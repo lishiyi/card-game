@@ -740,7 +740,7 @@ export function mountSpireApp(rootEl) {
         settings
       );
       stageRoot.innerHTML = `
-        <div class="spire-shell" data-character="${escapeHtml(previewCharId)}">
+        <div class="spire-shell" data-character="${escapeHtml(previewCharId)}" data-menu-view="${escapeHtml(menuView)}">
           ${renderCharacterSelectHeader({ hasActiveRun, menuView })}
           <main class="stage-viewport">
             ${renderCharacterSelectScreen({ state, meta, settings, ui, hasActiveRun })}

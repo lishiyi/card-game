@@ -1153,12 +1153,20 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const utilCount = document.querySelectorAll('.main-menu-utility-grid .menu-util-tile').length;
       const hasResume = Boolean(document.getElementById('btn-resume-active-run'));
       const hasCharSelect = Boolean(document.getElementById('character-select-screen'));
+      const rect = screen?.getBoundingClientRect();
+      const crestCount = document.querySelectorAll('.main-menu-crest-avatar').length;
+      const statPillCount = document.querySelectorAll('.main-menu-stat-pill').length;
+      const heroAscCount = document.querySelectorAll('.main-menu-hero-asc-btn').length;
       return {
         hasMainMenu: Boolean(screen),
         hasStdBtn: Boolean(stdBtn),
         hasDailyBtn: Boolean(dailyBtn),
         stdHeight: Math.round(stdBtn?.getBoundingClientRect().height || 0),
         utilCount,
+        crestCount,
+        statPillCount,
+        heroAscCount,
+        bottomGap: rect ? Math.round(window.innerHeight - rect.bottom) : 999,
         hasResume,
         hasCharSelect,
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
@@ -1170,24 +1178,33 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(home390Audit.hasDailyBtn, true);
     assert.ok(home390Audit.stdHeight >= 58, `Main Menu primary button should be >= 58px tall, got ${home390Audit.stdHeight}px`);
     assert.equal(home390Audit.utilCount, 4);
+    assert.equal(home390Audit.crestCount, 5);
+    assert.equal(home390Audit.statPillCount, 3);
+    assert.equal(home390Audit.heroAscCount, 5);
+    assert.ok(home390Audit.bottomGap <= 16, `390px Main Menu Hall should fill full viewport height, got bottomGap=${home390Audit.bottomGap}px`);
     assert.equal(home390Audit.hasResume, false);
     assert.equal(home390Audit.hasCharSelect, false);
     assert.equal(home390Audit.overflowX, false, '390px Main Menu Hall must not overflow horizontally');
     assert.equal(home390Audit.fitsOneScreen, true, '390px Main Menu Hall should fit cleanly in one viewport');
 
-    // 2. Mobile 360x760: Level 1 Main Menu Hall also fits cleanly in 1 screen with zero horizontal overflow
+    // 2. Mobile 360x760: Level 1 Main Menu Hall also fits cleanly in 1 screen with full-height fill and zero horizontal overflow
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 360,
       height: 760,
       deviceScaleFactor: 2,
       mobile: true,
     });
-    const home360Audit = await cdp.evaluate(`(() => ({
-      overflowX: document.documentElement.scrollWidth > window.innerWidth,
-      fitsOneScreen: document.documentElement.scrollHeight <= window.innerHeight + 2,
-    }))()`);
+    const home360Audit = await cdp.evaluate(`(() => {
+      const rect = document.getElementById('main-menu-screen')?.getBoundingClientRect();
+      return {
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        fitsOneScreen: document.documentElement.scrollHeight <= window.innerHeight + 2,
+        bottomGap: rect ? Math.round(window.innerHeight - rect.bottom) : 999,
+      };
+    })()`);
     assert.equal(home360Audit.overflowX, false, '360px Main Menu Hall must not overflow horizontally');
     assert.equal(home360Audit.fitsOneScreen, true, '360px Main Menu Hall should fit in 760px height');
+    assert.ok(home360Audit.bottomGap <= 16, `360px Main Menu Hall should fill full viewport height, got bottomGap=${home360Audit.bottomGap}px`);
 
     // Back to 390x844 for Level 2A & Level 2B flow checks
     await cdp.send('Emulation.setDeviceMetricsOverride', {

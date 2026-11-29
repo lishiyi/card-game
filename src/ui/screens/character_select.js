@@ -14,14 +14,18 @@ import {
   EXPANSION_CHARACTER_IDS,
   getCharacterDef,
   getEnabledCharacterIds,
+  isExpansionCharacter,
   normalizeEnabledCharacterId,
 } from '../../data/characters.js';
+import { ENEMY_TEMPLATES } from '../../data/enemies.js';
 import { getRelicIcon, POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getDailyChallengeSpec } from '../../engine/daily.js';
 import {
   ASCENSION_DEFS,
+  ensureCompendium,
   getCharacterProgress,
   getMaxAscensionForCharacter,
+  UNLOCK_TIERS,
 } from '../../engine/meta.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg } from '../icons.js';
@@ -113,18 +117,129 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
     })
     .join('');
 
-  const careerAscParts = enabledCharIds
+  const activeHeroId = normalizeEnabledCharacterId(meta?.selectedCharacterId, settings);
+  const heroAscBadgesHtml = enabledCharIds
     .map((charId) => {
       const def = CHARACTER_LIBRARY[charId];
       const maxA = getMaxAscensionForCharacter(meta, def.id);
-      return `${def.name} A${maxA}`;
+      const progress = getCharacterProgress(meta, def.id);
+      const isSelected = def.id === activeHeroId;
+      const tipBits = [`最高进阶 A${maxA}`];
+      if ((progress?.victories ?? 0) > 0) tipBits.push(`通关 ${progress.victories} 次`);
+      if ((progress?.bestFloor ?? 0) > 0) tipBits.push(`最远第 ${progress.bestFloor} 层`);
+      return `
+        <button
+          type="button"
+          class="main-menu-hero-asc-btn theme-${escapeHtml(def.accentTheme)}${isSelected ? ' is-selected' : ''}"
+          data-action="quick-select-hero"
+          data-character-id="${escapeHtml(def.id)}"
+          title="${escapeHtml(`${def.name}：${tipBits.join(' · ')}（点击直达备战）`)}"
+          aria-label="${escapeHtml(`${def.name} 最高解锁进阶 A${maxA}，点击直达职业选择`)}"
+        >
+          <span class="hero-asc-dot" aria-hidden="true"></span>
+          <span class="hero-asc-name">${escapeHtml(def.name)}</span>
+          <span class="hero-asc-lvl">A${maxA}</span>
+        </button>
+      `;
     })
-    .join(' · ');
+    .join('');
 
-  const heroCountLabel = enabledCharIds.length === 4 ? '四' : String(enabledCharIds.length);
+  const showExpansion = Boolean(settings?.enableExpansionCharacters);
+  const revealAll = Boolean(meta?.unlockAllOverride);
+  const compendium = ensureCompendium(meta);
+  const discoveredCards = new Set(compendium.cards || []);
+  const discoveredRelics = new Set(compendium.relics || []);
+  const discoveredPotions = new Set(compendium.potions || []);
+  const discoveredEnemies = new Set(compendium.enemies || []);
+  const allCardIds = Object.keys(CARD_LIBRARY).filter((id) => {
+    if (showExpansion) return true;
+    const def = CARD_LIBRARY[id];
+    if (!def) return false;
+    if (def.origin === 'expansion') return false;
+    const owner = def.character || null;
+    return !owner || !isExpansionCharacter(owner);
+  });
+  const allRelicIds = Object.keys(RELIC_LIBRARY).filter(
+    (id) => showExpansion || !isExpansionCharacter(RELIC_LIBRARY[id]?.character)
+  );
+  const allPotionIds = Object.keys(POTION_LIBRARY).filter(
+    (id) => showExpansion || !isExpansionCharacter(POTION_LIBRARY[id]?.character)
+  );
+  const allEnemyIds = Object.keys(ENEMY_TEMPLATES);
+  const countSeen = (ids, set) => (revealAll ? ids.length : ids.filter((id) => set.has(id)).length);
+  const compSeen =
+    countSeen(allCardIds, discoveredCards) +
+    countSeen(allRelicIds, discoveredRelics) +
+    countSeen(allPotionIds, discoveredPotions) +
+    countSeen(allEnemyIds, discoveredEnemies);
+  const compTotal =
+    allCardIds.length + allRelicIds.length + allPotionIds.length + allEnemyIds.length;
+
+  const runsPlayed = Math.max(0, Math.floor(Number(meta?.runsPlayed || 0)));
+  const victories = Math.max(0, Math.floor(Number(meta?.victories || 0)));
+  const bestFloor = Math.max(0, Math.floor(Number(meta?.bestFloor || 0)));
+  const bestScore = Math.max(0, Math.floor(Number(meta?.bestScore || 0)));
+  const xp = Math.max(0, Math.floor(Number(meta?.xp || 0)));
+  const effectiveTier = revealAll
+    ? UNLOCK_TIERS.length
+    : Math.min(UNLOCK_TIERS.length, Math.max(0, Math.floor(Number(meta?.unlockedTier || 0))));
+
+  const heroCountLabel =
+    enabledCharIds.length === 4 ? '四' : enabledCharIds.length === 5 ? '五' : String(enabledCharIds.length);
+  const careerRecordValue = runsPlayed > 0 ? `${victories}胜 / ${runsPlayed}局` : '0胜 / 0局';
+  const unlockValue = effectiveTier >= UNLOCK_TIERS.length ? '全觉醒' : `${effectiveTier}/${UNLOCK_TIERS.length} 阶`;
+  const bottomNoteText =
+    bestScore > 0
+      ? `最高积分 ${bestScore.toLocaleString()} · 最远第 ${bestFloor} 层 · ${heroCountLabel}大职业本地存档可续`
+      : `${heroCountLabel}大职业已集结 · 支持标准攀登与每日挑战 · 本地自动存档`;
 
   return `
     <section class="panel-stage main-menu-stage" id="main-menu-screen" aria-labelledby="main-menu-heading">
+      <div class="main-menu-backdrop" aria-hidden="true">
+        <svg class="main-menu-spire-svg" viewBox="0 0 600 440" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="mm-spire-halo" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#f2c97d" stop-opacity="0.22" />
+              <stop offset="52%" stop-color="#697999" stop-opacity="0.09" />
+              <stop offset="100%" stop-color="#0d1118" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="mm-spire-monolith" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#2c3547" stop-opacity="0.92" />
+              <stop offset="55%" stop-color="#151b26" stop-opacity="0.96" />
+              <stop offset="100%" stop-color="#0c1018" stop-opacity="1" />
+            </linearGradient>
+            <linearGradient id="mm-spire-mist" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#1b2331" stop-opacity="0" />
+              <stop offset="100%" stop-color="#090c12" stop-opacity="0.88" />
+            </linearGradient>
+          </defs>
+          <circle cx="300" cy="146" r="144" fill="url(#mm-spire-halo)" />
+          <circle cx="300" cy="146" r="92" fill="none" stroke="rgba(229, 184, 105, 0.14)" stroke-width="1" stroke-dasharray="5 7" />
+          <g class="mm-spire-stars" fill="rgba(244, 214, 152, 0.42)">
+            <circle cx="96" cy="112" r="1.3" />
+            <circle cx="148" cy="74" r="1" />
+            <circle cx="218" cy="102" r="1.4" />
+            <circle cx="386" cy="88" r="1.2" />
+            <circle cx="458" cy="126" r="1.5" />
+            <circle cx="516" cy="84" r="1" />
+            <circle cx="122" cy="198" r="1.1" />
+            <circle cx="478" cy="212" r="1.1" />
+          </g>
+          <path d="M0 370 L82 322 L152 346 L218 286 L282 324 L344 278 L422 332 L506 308 L600 356 L600 440 L0 440 Z" fill="rgba(13, 18, 28, 0.56)" />
+          <path d="M294 64 L306 64 L310 118 L324 128 L328 182 L346 196 L354 278 L374 294 L390 440 L210 440 L226 294 L246 278 L254 196 L272 182 L276 128 L290 118 Z" fill="url(#mm-spire-monolith)" stroke="rgba(218, 174, 98, 0.18)" stroke-width="1" />
+          <polygon points="300,32 308,66 292,66" fill="#d9aa5b" opacity="0.34" />
+          <rect x="296" y="136" width="8" height="22" rx="4" fill="rgba(240, 194, 114, 0.28)" />
+          <rect x="295" y="216" width="10" height="28" rx="5" fill="rgba(240, 194, 114, 0.22)" />
+          <path d="M168 358 L194 316 L218 358 Z M382 362 L408 312 L434 362 Z" fill="rgba(20, 26, 38, 0.72)" />
+          <g class="mm-spire-embers" fill="#f1bf6a" opacity="0.48">
+            <circle class="mm-ember-1" cx="244" cy="272" r="1.8" />
+            <circle class="mm-ember-2" cx="356" cy="248" r="1.6" />
+            <circle class="mm-ember-3" cx="278" cy="212" r="1.4" />
+            <circle class="mm-ember-4" cx="328" cy="306" r="1.9" />
+          </g>
+          <rect x="0" y="250" width="600" height="190" fill="url(#mm-spire-mist)" />
+        </svg>
+      </div>
       <div class="main-menu-hero">
         <div class="main-menu-crest-row">${trioCrestHtml}</div>
         <h2 id="main-menu-heading" class="main-menu-title">杀戮尖塔</h2>
@@ -225,7 +340,55 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
         </button>
       </div>
 
-      <p class="main-menu-career-foot">最高解锁进阶：${escapeHtml(careerAscParts)}</p>
+      <div class="main-menu-ledger" aria-label="尖塔档案概览">
+        <div class="main-menu-stat-strip" role="group" aria-label="生涯与图鉴统计">
+          <button
+            type="button"
+            id="btn-ledger-compendium"
+            class="main-menu-stat-pill"
+            data-action="open-modal"
+            data-modal="compendium"
+            title="点击打开尖塔图鉴"
+          >
+            <span class="main-menu-stat-val">${escapeHtml(`${compSeen}/${compTotal}`)}</span>
+            <span class="main-menu-stat-lbl">图鉴收录</span>
+          </button>
+          <button
+            type="button"
+            id="btn-ledger-meta"
+            class="main-menu-stat-pill"
+            data-action="open-modal"
+            data-modal="meta"
+            title="点击查看远征战绩与历史"
+          >
+            <span class="main-menu-stat-val">${escapeHtml(careerRecordValue)}</span>
+            <span class="main-menu-stat-lbl">远征战绩</span>
+          </button>
+          <button
+            type="button"
+            id="btn-ledger-unlocks"
+            class="main-menu-stat-pill"
+            data-action="open-modal"
+            data-modal="meta"
+            title="${escapeHtml(`当前累计 ${xp} 攀登经验`)}"
+          >
+            <span class="main-menu-stat-val">${escapeHtml(unlockValue)}</span>
+            <span class="main-menu-stat-lbl">觉醒阶段</span>
+          </button>
+        </div>
+
+        <div class="main-menu-career-block">
+          <div class="main-menu-career-head">
+            <span>最高解锁进阶</span>
+            <span class="main-menu-career-tip">点击职业直达备战</span>
+          </div>
+          <div class="main-menu-career-badges" role="group" aria-label="职业最高进阶快捷入口">
+            ${heroAscBadgesHtml}
+          </div>
+        </div>
+
+        <p class="main-menu-bottom-note">${escapeHtml(bottomNoteText)}</p>
+      </div>
     </section>
   `;
 }

@@ -3,6 +3,7 @@
  */
 
 export const SETTINGS_STORAGE_KEY = 'sts_lite_settings_v1';
+export const CURRENT_SETTINGS_VERSION = 2;
 
 export const ANIM_SPEED_OPTIONS = Object.freeze([
   { id: 'normal', label: '标准 (1x)', scale: 1 },
@@ -12,6 +13,7 @@ export const ANIM_SPEED_OPTIONS = Object.freeze([
 
 export function createDefaultSettings() {
   return {
+    settingsVersion: CURRENT_SETTINGS_VERSION,
     soundEnabled: true,
     volume: 65,
     animSpeed: 'normal',
@@ -21,7 +23,7 @@ export function createDefaultSettings() {
     mobileHandLayout: 'fan',
     showMechanicTips: true,
     seenMechanicTips: [],
-    enableExpansionCharacters: false,
+    enableExpansionCharacters: true,
   };
 }
 
@@ -46,7 +48,15 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
       parsed.mobileHandLayout === 'spread' || parsed.mobileHandLayout === 'fan'
         ? parsed.mobileHandLayout
         : base.mobileHandLayout;
+    const parsedVersion = Number.isFinite(parsed.settingsVersion) ? parsed.settingsVersion : 1;
+    const enableExpansionCharacters =
+      parsedVersion < CURRENT_SETTINGS_VERSION
+        ? true
+        : typeof parsed.enableExpansionCharacters === 'boolean'
+          ? parsed.enableExpansionCharacters
+          : base.enableExpansionCharacters;
     return {
+      settingsVersion: CURRENT_SETTINGS_VERSION,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : base.soundEnabled,
       volume,
       animSpeed: validSpeed,
@@ -62,10 +72,7 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
           ? parsed.showMechanicTips
           : base.showMechanicTips,
       seenMechanicTips,
-      enableExpansionCharacters:
-        typeof parsed.enableExpansionCharacters === 'boolean'
-          ? parsed.enableExpansionCharacters
-          : base.enableExpansionCharacters,
+      enableExpansionCharacters,
     };
   } catch {
     return base;

@@ -6,7 +6,7 @@
 import { normalizeEnabledCharacterId } from '../../data/characters.js';
 import { getLocalDateKey } from '../../engine/daily.js';
 import { exportSaveBackup } from '../../engine/meta.js';
-import { saveSettings } from '../settings.js';
+import { CURRENT_SETTINGS_VERSION, saveSettings } from '../settings.js';
 
 export const MODAL_ACTIONS = {
   'set-compendium-tab'(ctx, target) {
@@ -169,6 +169,7 @@ export const MODAL_ACTIONS = {
   'toggle-expansion-characters'(ctx) {
     const { ui, meta, settings, soundEngine } = ctx;
     settings.enableExpansionCharacters = !settings.enableExpansionCharacters;
+    settings.settingsVersion = CURRENT_SETTINGS_VERSION;
     saveSettings(settings);
     if (!settings.enableExpansionCharacters) {
       const safeChar = normalizeEnabledCharacterId(

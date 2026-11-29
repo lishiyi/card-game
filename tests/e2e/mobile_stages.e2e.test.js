@@ -660,7 +660,7 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
       };
     })()`);
 
-    assert.deepEqual(selectAudit.cards, ['ironclad', 'silent', 'watcher', 'defect']);
+    assert.deepEqual(selectAudit.cards, ['ironclad', 'silent', 'watcher', 'defect', 'hermit']);
     assert.equal(selectAudit.watcherSelected, true);
     assert.equal(selectAudit.hasWatcherSvg, true);
     assert.ok(selectAudit.launchText.includes('观者'));
@@ -1021,7 +1021,7 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
         visibleCardsAfter,
       };
     })()`);
-    assert.equal(mobileCharTabAudit.tabCount, 4, 'Mobile Character Select must render 4 hero tabs');
+    assert.equal(mobileCharTabAudit.tabCount, 5, 'Mobile Character Select must render 5 hero tabs');
     assert.equal(mobileCharTabAudit.visibleCardsBefore, 1, 'Mobile Character Select must show only 1 active hero card');
     assert.equal(mobileCharTabAudit.watcherSelected, true, 'Clicking mobile Watcher tab must select Watcher');
     assert.equal(mobileCharTabAudit.visibleCardsAfter, 1);
@@ -1122,9 +1122,9 @@ test('P0 & P1 Real Chromium E2E: ?debug=1 unlock guard, PWA endpoints, 4-tab Com
       };
     })()`);
     assert.equal(compInitial.open, true);
-    assert.ok(compInitial.cardTabText.includes('/361') || compInitial.cardTabText.includes('/'), 'Card tab shows total count');
-    assert.equal(compInitial.totalRelicCards, 113, 'Relics tab lists all 113 relics');
-    assert.equal(compInitial.totalPotionCards, 32, 'Potions tab lists all 32 potions');
+    assert.ok(compInitial.cardTabText.includes('/436'), `Card tab shows all 436 cards by default, got: ${compInitial.cardTabText}`);
+    assert.equal(compInitial.totalRelicCards, 127, 'Relics tab lists all 127 relics');
+    assert.equal(compInitial.totalPotionCards, 35, 'Potions tab lists all 35 potions');
     assert.equal(compInitial.totalEnemyCards, 64, 'Enemies tab lists all 64 enemies');
     assert.ok(compInitial.undiscoveredCount > 0 && compInitial.silhouettes > 0, 'Unseen entries render as silhouettes');
     await cdp.evaluate(`document.getElementById('btn-close-modal').click()`);
@@ -1731,24 +1731,52 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
       const cards = document.querySelectorAll('.character-card');
       const ids = [...cards].map((el) => el.dataset.characterId);
       const toggleText = document.getElementById('btn-char-select-toggle-expansion')?.textContent?.trim() || '';
-      const desktopOverflow4 = document.documentElement.scrollWidth > window.innerWidth + 1;
+      const desktopOverflow5 = document.documentElement.scrollWidth > window.innerWidth + 1;
+      const hermitCard = document.querySelector('.character-card[data-character-id="hermit"]');
+      const hasAmberTheme = Boolean(hermitCard?.classList.contains('theme-amber'));
+      const selectedBadgeCount = document.querySelectorAll('.character-selected-badge').length;
+      const hNameRect = hermitCard?.querySelector('.character-name')?.getBoundingClientRect();
+      const hExpRect = hermitCard?.querySelector('.char-expansion-badge')?.getBoundingClientRect();
+      const hermitHeaderSingleRow = Boolean(hNameRect && hExpRect && Math.abs(hNameRect.top - hExpRect.top) <= 8);
       document.getElementById('btn-open-compendium')?.click();
       const cardTabText = document.getElementById('btn-comp-tab-cards')?.textContent?.trim() || '';
       const relicTabText = document.getElementById('btn-comp-tab-relics')?.textContent?.trim() || '';
       const potionTabText = document.getElementById('btn-comp-tab-potions')?.textContent?.trim() || '';
       document.getElementById('btn-close-modal')?.click();
-      return { count: cards.length, ids, toggleText, desktopOverflow4, cardTabText, relicTabText, potionTabText };
+      return {
+        count: cards.length,
+        ids,
+        toggleText,
+        desktopOverflow5,
+        hasAmberTheme,
+        selectedBadgeCount,
+        hermitHeaderSingleRow,
+        cardTabText,
+        relicTabText,
+        potionTabText,
+      };
     })()`);
-    assert.equal(defaultCheck.count, 4, `Default Character Select must show 4 vanilla heroes, got ${defaultCheck.count}`);
-    assert.deepEqual(defaultCheck.ids, ['ironclad', 'silent', 'watcher', 'defect']);
-    assert.equal(defaultCheck.desktopOverflow4, false);
+    assert.equal(defaultCheck.count, 5, `Default Character Select must show 5 heroes with expansion ON by default, got ${defaultCheck.count}`);
+    assert.deepEqual(defaultCheck.ids, ['ironclad', 'silent', 'watcher', 'defect', 'hermit']);
+    assert.equal(defaultCheck.desktopOverflow5, false);
     assert.ok(defaultCheck.toggleText.includes('拓展角色'), `Expected expansion toggle pill, got: ${defaultCheck.toggleText}`);
-    assert.ok(defaultCheck.cardTabText.includes('/361'), `Vanilla Compendium cards must stay 361, got: ${defaultCheck.cardTabText}`);
-    assert.ok(defaultCheck.relicTabText.includes('/113'), `Vanilla Compendium relics must stay 113, got: ${defaultCheck.relicTabText}`);
-    assert.ok(defaultCheck.potionTabText.includes('/32'), `Vanilla Compendium potions must stay 32, got: ${defaultCheck.potionTabText}`);
+    assert.equal(defaultCheck.hasAmberTheme, true);
+    assert.equal(defaultCheck.selectedBadgeCount, 0, 'Redundant 已选择 badge must be removed from character select cards');
+    assert.equal(defaultCheck.hermitHeaderSingleRow, true, 'Hermit name + Downfall badge must remain on a single row on desktop');
+    assert.ok(defaultCheck.cardTabText.includes('/436'), `Default Compendium cards must include expansion (436), got: ${defaultCheck.cardTabText}`);
+    assert.ok(defaultCheck.relicTabText.includes('/127'), `Default Compendium relics must include expansion (127), got: ${defaultCheck.relicTabText}`);
+    assert.ok(defaultCheck.potionTabText.includes('/35'), `Default Compendium potions must include expansion (35), got: ${defaultCheck.potionTabText}`);
 
-    // 2. Toggle ✨ 拓展角色 ON -> 5 heroes visible on 1280px, 390px, and 375px with zero overflow & single-row Hermit header (no redundant 已选择 badge)
+    // 2. Toggle ✨ 拓展角色 OFF (verify vanilla 4-hero 361/113/32 isolation), then toggle back ON -> verify 1280/390/375px layout
     const enableCheck1280 = await cdp.evaluate(`(() => {
+      document.getElementById('btn-char-select-toggle-expansion')?.click();
+      const vanillaIds = [...document.querySelectorAll('.character-card')].map((el) => el.dataset.characterId);
+      document.getElementById('btn-open-compendium')?.click();
+      const vanillaCardsTab = document.getElementById('btn-comp-tab-cards')?.textContent?.trim() || '';
+      const vanillaRelicsTab = document.getElementById('btn-comp-tab-relics')?.textContent?.trim() || '';
+      const vanillaPotionsTab = document.getElementById('btn-comp-tab-potions')?.textContent?.trim() || '';
+      document.getElementById('btn-close-modal')?.click();
+
       document.getElementById('btn-char-select-toggle-expansion')?.click();
       const cards = document.querySelectorAll('.character-card');
       const ids = [...cards].map((el) => el.dataset.characterId);
@@ -1759,12 +1787,27 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
       const hExpRect = hermitCard?.querySelector('.char-expansion-badge')?.getBoundingClientRect();
       const hermitHeaderSingleRow = Boolean(hNameRect && hExpRect && Math.abs(hNameRect.top - hExpRect.top) <= 8);
       const overflow1280 = document.documentElement.scrollWidth > window.innerWidth + 1;
-      return { count: cards.length, ids, hasAmberTheme, selectedBadgeCount, hermitHeaderSingleRow, overflow1280 };
+      return {
+        vanillaIds,
+        vanillaCardsTab,
+        vanillaRelicsTab,
+        vanillaPotionsTab,
+        count: cards.length,
+        ids,
+        hasAmberTheme,
+        selectedBadgeCount,
+        hermitHeaderSingleRow,
+        overflow1280,
+      };
     })()`);
-    assert.equal(enableCheck1280.count, 5, 'Enabling expansion toggle must show 5 heroes');
+    assert.deepEqual(enableCheck1280.vanillaIds, ['ironclad', 'silent', 'watcher', 'defect'], 'Opting out must restore 4 vanilla heroes');
+    assert.ok(enableCheck1280.vanillaCardsTab.includes('/361'), `Opt-out Compendium cards must stay 361, got: ${enableCheck1280.vanillaCardsTab}`);
+    assert.ok(enableCheck1280.vanillaRelicsTab.includes('/113'), `Opt-out Compendium relics must stay 113, got: ${enableCheck1280.vanillaRelicsTab}`);
+    assert.ok(enableCheck1280.vanillaPotionsTab.includes('/32'), `Opt-out Compendium potions must stay 32, got: ${enableCheck1280.vanillaPotionsTab}`);
+    assert.equal(enableCheck1280.count, 5, 'Re-enabling expansion toggle must show 5 heroes');
     assert.ok(enableCheck1280.ids.includes('hermit'));
     assert.equal(enableCheck1280.hasAmberTheme, true);
-    assert.equal(enableCheck1280.selectedBadgeCount, 0, 'Redundant 已选择 badge must be removed from character select cards');
+    assert.equal(enableCheck1280.selectedBadgeCount, 0, 'Redundant 已选择 badge must remain removed');
     assert.equal(enableCheck1280.hermitHeaderSingleRow, true, 'Hermit name + Downfall badge must remain on a single row on desktop');
     assert.equal(enableCheck1280.overflow1280, false, '5-hero Character Select must not overflow 1280px desktop');
 
@@ -1886,10 +1929,9 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
     });
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
 
-    // 1. Enable ✨ 拓展角色, verify Compendium expands from 361/113/32 -> 436/127/35 with zero duplicate SVG IDs
+    // 1. Expansion is ON by default -> verify Compendium has 436/127/35 with zero duplicate SVG IDs, then verify OFF shrinks to 361/113/32, then restore ON
     const compAudit = await cdp.evaluate(`(async () => {
       document.getElementById('btn-menu-standard')?.click();
-      document.getElementById('btn-char-select-toggle-expansion')?.click();
       document.getElementById('btn-open-compendium')?.click();
       const { ensureCharacterCardArtLoaded } = await import('./src/ui/card_art.js');
       await ensureCharacterCardArtLoaded('hermit');
@@ -1905,10 +1947,19 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
       document.getElementById('btn-comp-tab-potions')?.click();
       const potionItems = document.querySelectorAll('#compendium-potions-grid article').length;
       document.getElementById('btn-close-modal')?.click();
+
+      // Toggle OFF -> verify vanilla isolation (361/113/32) -> toggle back ON for Hermit combat
+      document.getElementById('btn-char-select-toggle-expansion')?.click();
+      document.getElementById('btn-open-compendium')?.click();
+      const cardTabOff = document.getElementById('btn-comp-tab-cards')?.textContent?.trim() || '';
+      document.getElementById('btn-close-modal')?.click();
+      document.getElementById('btn-char-select-toggle-expansion')?.click();
+
       return {
         cardTabOn,
         relicTabOn,
         potionTabOn,
+        cardTabOff,
         hermitCardsRendered,
         relicDupIds,
         potionItems,
@@ -1918,6 +1969,7 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
     assert.ok(compAudit.cardTabOn.includes('/436'), `Expected /436 cards with expansion ON, got: ${compAudit.cardTabOn}`);
     assert.ok(compAudit.relicTabOn.includes('/127'), `Expected /127 relics with expansion ON, got: ${compAudit.relicTabOn}`);
     assert.ok(compAudit.potionTabOn.includes('/35'), `Expected /35 potions with expansion ON, got: ${compAudit.potionTabOn}`);
+    assert.ok(compAudit.cardTabOff.includes('/361'), `Expected /361 cards after opting out, got: ${compAudit.cardTabOff}`);
     assert.equal(compAudit.hermitCardsRendered, 73, `Expected 73 Hermit class cards in Compendium filter (2 starter + 20C + 34U + 17R; 2 curses in special tab), got ${compAudit.hermitCardsRendered}`);
     assert.equal(compAudit.relicDupIds, 0, 'Compendium relics must have zero duplicate SVG gradient IDs');
     assert.equal(compAudit.potionItems, 35, 'Compendium potions must render all 35 potions when expansion ON');

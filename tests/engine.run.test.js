@@ -3930,43 +3930,41 @@ test('Part A Features & STS1 Run/Meta/Event Fidelity: 50-run history + cardStats
   assert.ok(rarityCounts.common > rarityCounts.uncommon && rarityCounts.uncommon > rarityCounts.rare, `Expected common > uncommon > rare, got ${JSON.stringify(rarityCounts)}`);
 });
 
-test('Phase 0 expansion character decoupling: default-off vanilla isolation, settings backup round-trip, and vanilla-locked Daily rotation', () => {
-  // 1. Default settings keep enableExpansionCharacters = false for pure vanilla experience
+test('Phase 0 expansion character decoupling: default-on expansion roster, opt-out vanilla isolation, settings backup round-trip, and vanilla-locked Daily rotation', () => {
+  // 1. Default settings keep enableExpansionCharacters = true so expansion characters are immediately playable
   const defaults = createDefaultSettings();
-  assert.equal(defaults.enableExpansionCharacters, false);
+  assert.equal(defaults.enableExpansionCharacters, true);
   assert.deepEqual([...VANILLA_CHARACTER_IDS], ['ironclad', 'silent', 'watcher', 'defect']);
   for (const vid of VANILLA_CHARACTER_IDS) {
     assert.equal(isExpansionCharacter(vid), false);
   }
-  assert.deepEqual([...getEnabledCharacterIds(defaults)], [...VANILLA_CHARACTER_IDS]);
-  assert.deepEqual(
-    [...getEnabledCharacterIds({ ...defaults, enableExpansionCharacters: true })],
-    [...CHARACTER_IDS]
-  );
+  assert.deepEqual([...getEnabledCharacterIds(defaults)], [...CHARACTER_IDS]);
+  const vanillaOnly = { ...defaults, enableExpansionCharacters: false };
+  assert.deepEqual([...getEnabledCharacterIds(vanillaOnly)], [...VANILLA_CHARACTER_IDS]);
   assert.equal(
     normalizeEnabledCharacterId('unknown_hero', defaults),
     'ironclad'
   );
 
-  // 2. Save backup export/import preserves enableExpansionCharacters and mobileHandLayout cleanly
+  // 2. Save backup export/import preserves explicit enableExpansionCharacters opt-out and mobileHandLayout cleanly
   const meta = createDefaultMeta();
   const customSettings = {
     ...defaults,
-    enableExpansionCharacters: true,
+    enableExpansionCharacters: false,
     mobileHandLayout: 'spread',
   };
   const backupJson = exportSaveBackup({ meta, settings: customSettings, activeRun: null });
   const parsed = validateSaveBackup(backupJson, TOTAL_FLOORS);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.backup.settings.enableExpansionCharacters, true);
+  assert.equal(parsed.backup.settings.enableExpansionCharacters, false);
   assert.equal(parsed.backup.settings.mobileHandLayout, 'spread');
 
-  // Older backup without enableExpansionCharacters safely defaults to false
+  // Legacy backup omitting enableExpansionCharacters defaults to true under default-on policy
   const legacyObj = JSON.parse(backupJson);
   delete legacyObj.settings.enableExpansionCharacters;
   const parsedLegacy = validateSaveBackup(JSON.stringify(legacyObj), TOTAL_FLOORS);
   assert.equal(parsedLegacy.ok, true);
-  assert.equal(parsedLegacy.backup.settings.enableExpansionCharacters, false);
+  assert.equal(parsedLegacy.backup.settings.enableExpansionCharacters, true);
 
   // 3. Daily Challenge character rotation stays strictly locked to VANILLA_CHARACTER_IDS
   for (let day = 1; day <= 28; day += 1) {
@@ -3986,11 +3984,11 @@ test('Phase 0 expansion character decoupling: default-off vanilla isolation, set
   );
   assert.deepEqual([...EXPANSION_CHARACTER_IDS], ['hermit']);
   assert.equal(isExpansionCharacter('hermit'), true);
-  assert.equal(normalizeEnabledCharacterId('hermit', defaults), 'ironclad', 'Hermit blocked when expansion toggle off');
+  assert.equal(normalizeEnabledCharacterId('hermit', vanillaOnly), 'ironclad', 'Hermit blocked when expansion toggle off');
   assert.equal(
-    normalizeEnabledCharacterId('hermit', { ...defaults, enableExpansionCharacters: true }),
+    normalizeEnabledCharacterId('hermit', defaults),
     'hermit',
-    'Hermit allowed when expansion toggle on'
+    'Hermit allowed by default when expansion toggle on'
   );
 });
 

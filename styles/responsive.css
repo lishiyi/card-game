@@ -1228,6 +1228,28 @@
     font-size: 0.82rem;
   }
 
+  .spire-shell[data-menu-view='home'] {
+    min-height: 100dvh;
+    padding: 8px 10px 10px;
+    gap: 0;
+  }
+
+  .spire-shell[data-menu-view='home'] .stage-viewport {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .spire-shell[data-menu-view='home'] .main-menu-stage {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 18px 14px 14px;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
   .main-menu-stage {
     margin-top: 2px;
     padding: 18px 14px 16px;
@@ -2551,15 +2573,47 @@
     font-size: 0.96em;
   }
 
+  .spire-shell[data-menu-view='home'] .main-menu-stage {
+    padding: 14px 12px 12px;
+    gap: 10px;
+  }
+
   .main-menu-stage {
     padding: 14px 12px 14px;
     gap: 12px;
+  }
+
+  .main-menu-crest-row {
+    flex-wrap: nowrap;
+    gap: 8px;
   }
 
   .main-menu-crest-avatar {
     width: 44px;
     height: 44px;
     border-radius: 12px;
+  }
+
+  .main-menu-ledger {
+    padding-top: 10px;
+    gap: 8px;
+  }
+
+  .main-menu-stat-strip {
+    gap: 6px;
+  }
+
+  .main-menu-stat-pill {
+    padding: 6px 6px 5px;
+  }
+
+  .main-menu-stat-val {
+    font-size: 0.83rem;
+  }
+
+  .main-menu-hero-asc-btn {
+    padding: 4px 8px;
+    font-size: 0.71rem;
   }
 
   .main-menu-title {
@@ -2878,5 +2932,84 @@
   .top-hud.run-hud .potion-tooltip-anchor:hover .potion-slot.filled {
     transform: none;
     filter: none;
+  }
+}
+
+@media (max-width: 768px) and (max-height: 775px) {
+  .spire-shell[data-menu-view='home'] {
+    padding: 6px 8px 8px;
+  }
+
+  .spire-shell[data-menu-view='home'] .main-menu-stage {
+    padding: 12px 12px 10px;
+    gap: 8px;
+  }
+
+  .main-menu-hero {
+    gap: 4px;
+  }
+
+  .main-menu-crest-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .main-menu-title {
+    font-size: 1.24rem;
+  }
+
+  .main-menu-subtitle {
+    font-size: 0.72rem;
+  }
+
+  .main-menu-primary-stack {
+    gap: 8px;
+  }
+
+  .main-menu-utility-grid {
+    gap: 7px;
+  }
+
+  .menu-util-tile {
+    padding: 8px 10px;
+  }
+
+  .main-menu-ledger {
+    padding-top: 8px;
+    gap: 6px;
+  }
+
+  .main-menu-stat-pill {
+    padding: 5px 5px 4px;
+  }
+
+  .main-menu-hero-asc-btn {
+    padding: 3.5px 7px;
+    font-size: 0.69rem;
+  }
+
+  .main-menu-bottom-note {
+    font-size: 0.67rem;
+  }
+}
+
+@media (max-width: 768px) and (max-height: 695px) {
+  .spire-shell[data-menu-view='home'] .main-menu-stage {
+    padding: 10px 10px 8px;
+    gap: 6px;
+  }
+
+  .main-menu-crest-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .menu-action-card {
+    padding: 10px 12px;
+  }
+
+  .main-menu-career-head {
+    display: none;
   }
 }

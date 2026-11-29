@@ -43,6 +43,23 @@ export const MENU_ACTIONS = {
     }
   },
 
+  'quick-select-hero'(ctx, target) {
+    const { ui, meta, soundEngine } = ctx;
+    const nextChar = normalizeCharacterId(target.dataset.characterId);
+    ui.selectedCharacterId = nextChar;
+    meta.selectedCharacterId = nextChar;
+    const maxForChar = getMaxAscensionForCharacter(meta, nextChar);
+    if ((meta.selectedAscension ?? 0) > maxForChar) {
+      meta.selectedAscension = maxForChar;
+    }
+    ui.menuView = 'standard';
+    ui.seedDrawerOpen = false;
+    saveMeta(meta);
+    soundEngine.play('ui_click');
+    ctx.setNotice('');
+    ctx.render();
+  },
+
   'toggle-seed-drawer'(ctx) {
     const { ui, rootEl, soundEngine } = ctx;
     ui.seedDrawerOpen = !ui.seedDrawerOpen;

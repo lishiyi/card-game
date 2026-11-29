@@ -1220,7 +1220,8 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
       seenMechanicTips: Array.isArray(s.seenMechanicTips)
         ? [...new Set(s.seenMechanicTips.filter((id) => typeof id === 'string' && id.length > 0))]
         : [],
-      enableExpansionCharacters: Boolean(s.enableExpansionCharacters),
+      enableExpansionCharacters:
+        typeof s.enableExpansionCharacters === 'boolean' ? s.enableExpansionCharacters : true,
     };
   }
 

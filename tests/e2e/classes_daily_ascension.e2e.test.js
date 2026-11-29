@@ -1847,7 +1847,8 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
         seedHiddenOnDesktopTopBar,
         settingsHasSeedBtn,
         ids,
-        allSameRow: Math.max(...tops) - Math.min(...tops) <= 4,
+        row1Aligned: tops.length >= 3 && Math.max(...tops.slice(0, 3)) - Math.min(...tops.slice(0, 3)) <= 4,
+        row2Aligned: tops.length === 5 && Math.abs(tops[3] - tops[4]) <= 4 && tops[3] > tops[0],
         overflowX,
         defectSelected,
         defectAzure,
@@ -1868,9 +1869,10 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
     assert.equal(selectAudit.seedInMoreMenu, true, 'Seed button must live inside More menu');
     assert.equal(selectAudit.seedHiddenOnDesktopTopBar, true, 'Seed button must not clutter desktop top action bar');
     assert.equal(selectAudit.settingsHasSeedBtn, true, 'Settings modal must expose active run Seed & Copy Link button');
-    assert.deepEqual(selectAudit.ids, ['ironclad', 'silent', 'watcher', 'defect']);
-    assert.equal(selectAudit.allSameRow, true, 'All 4 hero cards must sit cleanly on 1 horizontal row on 1280px desktop');
-    assert.ok(selectAudit.overflowX <= 1, `Desktop 4-hero select must not overflow horizontally: ${selectAudit.overflowX}`);
+    assert.deepEqual(selectAudit.ids, ['ironclad', 'silent', 'watcher', 'defect', 'hermit']);
+    assert.equal(selectAudit.row1Aligned, true, 'First 3 hero cards must align on row 1 on 1280px desktop');
+    assert.equal(selectAudit.row2Aligned, true, 'Remaining 2 hero cards must align cleanly on row 2 on 1280px desktop');
+    assert.ok(selectAudit.overflowX <= 1, `Desktop 5-hero select must not overflow horizontally: ${selectAudit.overflowX}`);
     assert.equal(selectAudit.defectSelected, true);
     assert.equal(selectAudit.defectAzure, true);
     assert.equal(selectAudit.defectSvg, true);
@@ -2154,7 +2156,7 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
       assert.ok(mobileCombatAudit.tipDesc.includes('#1 队首·最右'), `Tooltip should note rightmost front orb first: ${mobileCombatAudit.tipDesc}`);
     }
 
-    // 6. Verify 375px Mobile 4-tab Character Select stays single-line with zero horizontal overflow
+    // 6. Verify 375px Mobile 5-tab Character Select stays single-line with zero horizontal overflow
     await cdp.evaluate(`window.localStorage.clear();`);
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
     await new Promise((r) => setTimeout(r, 380));
@@ -2168,8 +2170,8 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
         defectNameHeight: defectNameEl ? Math.round(defectNameEl.getBoundingClientRect().height) : 0,
       };
     })()`);
-    assert.equal(mobile375Tabs.tabCount, 4);
-    assert.ok(mobile375Tabs.overflowX <= 1, `375px 4-tab Character Select must not overflow horizontally: ${mobile375Tabs.overflowX}`);
+    assert.equal(mobile375Tabs.tabCount, 5);
+    assert.ok(mobile375Tabs.overflowX <= 1, `375px 5-tab Character Select must not overflow horizontally: ${mobile375Tabs.overflowX}`);
     assert.ok(mobile375Tabs.defectNameHeight > 0 && mobile375Tabs.defectNameHeight <= 20, `故障机器人 tab name must stay single-line on 375px (height=${mobile375Tabs.defectNameHeight})`);
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
