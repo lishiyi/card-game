@@ -672,7 +672,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     parts.push('斩杀时，获得赏金金币（普通 15 / 精英 40 / 首领 100）。');
   }
   if (stats.stunNonAttackingEnemies) {
-    parts.push('使当前意图不是攻击的敌人陷入【眩晕】（跳过行动并保留原意图）。');
+    parts.push('使当前意图不是攻击的敌人陷入【眩晕】。');
   }
   if (stats.playAllStrikesInHand) {
     parts.push('随后免费随机打出手中所有【打击】。');
@@ -947,7 +947,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`给予${targetLabel} ${stats.applyEnemyStatuses.vulnerable} 层易伤。`);
     }
     if (stats.applyEnemyStatuses.lockOn) {
-      parts.push(`给予${targetLabel} ${stats.applyEnemyStatuses.lockOn} 层【锁定】（充能球伤害 +50%）。`);
+      parts.push(`给予${targetLabel} ${stats.applyEnemyStatuses.lockOn} 层【锁定】。`);
     }
     if (stats.applyEnemyStatuses.talkToTheHand) {
       parts.push(
@@ -1352,7 +1352,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`每回合每累计打出 5 张牌，对所有敌人造成 ${stats.applySelfStatuses.panache} 点伤害。`);
     }
     if (stats.applySelfStatuses.buffer) {
-      parts.push(`获得 ${stats.applySelfStatuses.buffer} 层【缓冲】（抵消接下来 ${stats.applySelfStatuses.buffer} 次生命值损失）。`);
+      parts.push(`获得 ${stats.applySelfStatuses.buffer} 层【缓冲】。`);
     }
     if (typeof stats.applySelfStatuses.focus === 'number' && stats.applySelfStatuses.focus !== 0) {
       if (stats.applySelfStatuses.focus > 0) {
@@ -1419,7 +1419,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`自身获得 ${stats.applySelfStatuses.weak} 层【虚弱】。`);
     }
     if (stats.applySelfStatuses.concentration) {
-      parts.push('获得【专注】（本回合打出的下一张精准牌必定触发精准）。');
+      parts.push('获得【专注】。');
     }
     if (stats.applySelfStatuses.coalescence) {
       parts.push(`回合结束时，保留最多 ${stats.applySelfStatuses.coalescence} 张手牌。`);
@@ -1431,10 +1431,10 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`获得 ${stats.applySelfStatuses.platedArmor} 层【多层护甲】。`);
     }
     if (stats.applySelfStatuses.rugged) {
-      parts.push(`获得 ${stats.applySelfStatuses.rugged} 层【坚固】（下次受到的非格挡攻击伤害至多为 2）。`);
+      parts.push(`获得 ${stats.applySelfStatuses.rugged} 层【坚固】。`);
     }
     if (stats.applySelfStatuses.snipe) {
-      parts.push(`获得 ${stats.applySelfStatuses.snipe} 层【狙击】（本回合下次精准效果触发 2 次）。`);
+      parts.push(`获得 ${stats.applySelfStatuses.snipe} 层【狙击】。`);
     }
     if (stats.applySelfStatuses.bounty) {
       parts.push(`获得 ${stats.applySelfStatuses.bounty} 点【赏金】。`);

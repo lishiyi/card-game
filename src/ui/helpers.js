@@ -55,9 +55,13 @@ export const CARD_KEYWORD_DEFS = Object.freeze({
   印记: '打出【点穴】时，所有带印记敌人无视格挡失去等同于印记层数的生命。',
   无实体: '受到的所有伤害降至 1 点（每回合结束减少 1 层）。',
   人工制品: '免疫接下来对应次数的负面状态。',
+  缓冲: '抵消接下来对应次数的生命值损失（每抵消一次减少 1 层）。',
+  多层护甲: '回合结束时获得等同于层数的格挡；受到未格挡的攻击伤害时减少 1 层。',
+  眩晕: '跳过下一次行动并保留原意图（生效后解除）。',
   中毒: '敌人回合开始时无视格挡失去等同于层数的生命，随后层数 -1。',
   易伤: '受到的攻击伤害提高 50%（每回合结束减少 1 层）。',
   虚弱: '造成的攻击伤害降低 25%（每回合结束减少 1 层）。',
+  脆弱: '从卡牌获得的格挡降低 25%（每回合结束减少 1 层）。',
   力量: '每 1 点力量使每次攻击伤害 +1（负值则减伤）。',
   敏捷: '每 1 点敏捷使卡牌提供的格挡 +1（负值则减甲）。',
   充能: '按从右到左的顺序填入充能球槽位；若槽位已满，则先自动【激发】最右侧队首充能球腾出空位。',
@@ -87,7 +91,7 @@ export const CARD_KEYWORD_DEFS = Object.freeze({
 });
 
 const INLINE_KW_REGEX =
-  /(不能被打出|人工制品|等离子球|闪电球|冰霜球|黑暗球|无实体|固有|保留|虚无|消耗|斩杀|预见|真言|愤怒|平静|神格|印记|充能|激发|集中|锁定|精准|专注|瘀伤|坚固|赏金|狙击|恐惧|愈合|中毒|易伤|虚弱|力量|敏捷)/g;
+  /(不能被打出|人工制品|多层护甲|等离子球|闪电球|冰霜球|黑暗球|无实体|固有|保留|虚无|消耗|斩杀|预见|真言|愤怒|平静|神格|印记|缓冲|眩晕|充能|激发|集中|锁定|精准|专注|瘀伤|坚固|赏金|狙击|恐惧|愈合|中毒|易伤|虚弱|脆弱|力量|敏捷)/g;
 
 export function formatCardDescHtml(text) {
   return escapeHtml(text).replace(
@@ -122,6 +126,7 @@ export function extractCardKeywords(stats, descText = '') {
   if (stats?.unplayable && descText.includes('不能被打出')) add('不能被打出', true);
 
   const mechanicChecks = [
+    ['保留', () => descText.includes('【保留】')],
     ['预见', () => Boolean(stats?.scry || stats?.applySelfStatuses?.foresight || descText.includes('预见'))],
     ['真言', () => descText.includes('真言')],
     ['愤怒', () => descText.includes('【愤怒】')],
@@ -136,6 +141,9 @@ export function extractCardKeywords(stats, descText = '') {
     ['激发', () => descText.includes('激发')],
     ['集中', () => descText.includes('集中')],
     ['锁定', () => descText.includes('锁定')],
+    ['缓冲', () => descText.includes('【缓冲】')],
+    ['眩晕', () => descText.includes('【眩晕】')],
+    ['多层护甲', () => descText.includes('多层护甲')],
     ['精准', () => descText.includes('【精准】')],
     ['专注', () => descText.includes('【专注】')],
     ['瘀伤', () => descText.includes('【瘀伤】')],
@@ -149,6 +157,7 @@ export function extractCardKeywords(stats, descText = '') {
     ['中毒', () => descText.includes('中毒')],
     ['易伤', () => descText.includes('易伤')],
     ['虚弱', () => descText.includes('虚弱')],
+    ['脆弱', () => descText.includes('脆弱')],
     ['力量', () => descText.includes('力量')],
     ['敏捷', () => descText.includes('敏捷')],
   ];

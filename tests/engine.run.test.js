@@ -2805,6 +2805,63 @@ test('Official Simplified Chinese card names (436 unique: 361 vanilla + 75 Hermi
   const html = formatCardDescHtml(app.text);
   assert.ok(html.includes('<span class="card-kw-inline">虚无</span>'));
   assert.ok(html.includes('<span class="card-kw-inline">无实体</span>'));
+
+  // Concise keyword descriptions for Concentration, Rugged, Snipe, Lock-On, Buffer, Stun & complete keyword remarks
+  const checkDescVariant = (cardId, upgraded = false) => {
+    const inst = { instanceId: `t_${cardId}_${upgraded ? 'u' : 'b'}`, cardId, upgraded };
+    const stats = getCardStats(inst);
+    const desc = formatCardDescription(inst, null);
+    return { stats, text: desc.text, kws: extractCardKeywords(stats, desc.text) };
+  };
+
+  const trackShot = checkDescVariant('tracking_shot');
+  assert.ok(trackShot.text.includes('获得【专注】。'));
+  assert.equal(trackShot.text.includes('专注】（'), false);
+  assert.deepEqual(trackShot.kws.map((k) => k.key), ['专注']);
+
+  const snipePlus = checkDescVariant('snipe', true);
+  assert.ok(snipePlus.text.includes('获得【专注】。') && snipePlus.text.includes('获得 1 层【狙击】。'));
+  assert.equal(snipePlus.text.includes('（'), false);
+  assert.deepEqual(snipePlus.kws.map((k) => k.key), ['消耗', '专注', '狙击']);
+
+  const gestalt = checkDescVariant('gestalt');
+  assert.ok(gestalt.text.includes('获得 2 层【坚固】。'));
+  assert.equal(gestalt.text.includes('（'), false);
+  assert.ok(gestalt.kws.some((k) => k.key === '坚固'));
+
+  const bullseye = checkDescVariant('bullseye');
+  assert.ok(bullseye.text.includes('给予目标 2 层【锁定】。'));
+  assert.equal(bullseye.text.includes('（'), false);
+  assert.deepEqual(bullseye.kws.map((k) => k.key), ['锁定']);
+
+  const bufferCard = checkDescVariant('buffer_card');
+  assert.equal(bufferCard.text, '获得 1 层【缓冲】。');
+  assert.deepEqual(bufferCard.kws.map((k) => k.key), ['缓冲']);
+  assert.ok(formatCardDescHtml(bufferCard.text).includes('<span class="card-kw-inline">缓冲</span>'));
+
+  const roundhouse = checkDescVariant('roundhouse_kick');
+  assert.ok(roundhouse.text.includes('陷入【眩晕】。'));
+  assert.equal(roundhouse.text.includes('（'), false);
+  assert.deepEqual(roundhouse.kws.map((k) => k.key), ['消耗', '眩晕']);
+  assert.ok(formatCardDescHtml(roundhouse.text).includes('<span class="card-kw-inline">眩晕</span>'));
+
+  assert.ok(checkDescVariant('scavenge').kws.some((k) => k.key === '多层护甲'));
+  assert.ok(checkDescVariant('dive').kws.some((k) => k.key === '多层护甲'));
+  assert.ok(checkDescVariant('wish').kws.some((k) => k.key === '多层护甲'));
+  assert.ok(checkDescVariant('shame').kws.some((k) => k.key === '脆弱'));
+  assert.ok(checkDescVariant('establishment').kws.some((k) => k.key === '保留'));
+
+  // Global invariant: no card in the entire library repeats a parenthetical definition right after a 【keyword】
+  for (const cardId of Object.keys(CARD_LIBRARY)) {
+    for (const upgraded of [false, true]) {
+      const desc = formatCardDescription({ instanceId: `inv_${cardId}`, cardId, upgraded }, null);
+      assert.equal(
+        /【[^】]+】[（(]/.test(desc.text),
+        false,
+        `Card ${cardId}${upgraded ? '+' : ''} must not repeat inline parenthetical keyword explanation: ${desc.text}`
+      );
+    }
+  }
 });
 
 test('Official Simplified Chinese relic names (127 unique: 113 vanilla + 14 Hermit) & War Paint / Whetstone upgrade tracking', () => {
