@@ -788,10 +788,10 @@ function renderDailyChallengeScreen({ meta, ui }) {
           <button
             type="button"
             id="btn-copy-daily-link"
-            class="btn-stone"
+            class="btn-stone daily-copy-btn"
             data-action="copy-seed"
             data-daily-date="${escapeHtml(dailySpec.dateKey)}"
-          >📋 复制今日挑战链接</button>
+          >📋 复制<span class="daily-copy-long">今日挑战</span>链接</button>
           <button
             type="button"
             id="btn-start-daily-challenge"

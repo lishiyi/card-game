@@ -1265,7 +1265,7 @@ test('P0 & P1 Real Chromium E2E: ?debug=1 unlock guard, PWA endpoints, 4-tab Com
       );
     }
 
-    // 6. Debug URL (/?debug=1) on 390px mobile: return to Main Menu -> verify Daily Challenge distinct cerulean theme -> Daily Challenge screen & verify #btn-unlock-all-meta
+    // 6. Debug URL (/?debug=1) on 390px mobile: return to Main Menu -> verify Daily Challenge distinct rose-plum theme -> Daily Challenge screen & verify #btn-unlock-all-meta
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?debug=1` });
     await new Promise((r) => setTimeout(r, 350));
     const menuThemeAudit = await cdp.evaluate(`(() => {
@@ -1282,22 +1282,29 @@ test('P0 & P1 Real Chromium E2E: ?debug=1 unlock guard, PWA endpoints, 4-tab Com
       };
       const dailyBtn = document.getElementById('btn-menu-daily');
       const watcherCrest = document.querySelector('.main-menu-crest-avatar.theme-amethyst');
+      const defectCrest = document.querySelector('.main-menu-crest-avatar.theme-azure');
       const dailyBorder = dailyBtn ? parseRgb(getComputedStyle(dailyBtn).borderColor) : null;
       const dailyBg = dailyBtn ? parseRgb(getComputedStyle(dailyBtn).backgroundImage) : null;
       const watcherBorder = watcherCrest ? parseRgb(getComputedStyle(watcherCrest).borderColor) : null;
+      const defectBorder = defectCrest ? parseRgb(getComputedStyle(defectCrest).borderColor) : null;
       document.getElementById('btn-menu-daily')?.click();
-      return { dailyBorder, dailyBg, watcherBorder };
+      return { dailyBorder, dailyBg, watcherBorder, defectBorder };
     })()`);
-    assert.ok(menuThemeAudit.dailyBorder && menuThemeAudit.watcherBorder, 'Main menu daily card and watcher crest must exist');
+    assert.ok(menuThemeAudit.dailyBorder && menuThemeAudit.watcherBorder && menuThemeAudit.defectBorder, 'Main menu daily card, watcher crest, and defect crest must exist');
     assert.ok(
       menuThemeAudit.watcherBorder[0] > menuThemeAudit.watcherBorder[1] &&
         menuThemeAudit.watcherBorder[2] > menuThemeAudit.watcherBorder[1],
       `Watcher crest border should remain purple (R,B > G), got ${JSON.stringify(menuThemeAudit.watcherBorder)}`
     );
     assert.ok(
-      menuThemeAudit.dailyBorder[2] > menuThemeAudit.dailyBorder[0] &&
-        menuThemeAudit.dailyBorder[1] > menuThemeAudit.dailyBorder[0],
-      `Daily Challenge menu card border should be cerulean blue (B,G > R, distinct from Watcher purple), got ${JSON.stringify(menuThemeAudit.dailyBorder)}`
+      menuThemeAudit.defectBorder[2] > menuThemeAudit.defectBorder[0] &&
+        menuThemeAudit.defectBorder[1] > menuThemeAudit.defectBorder[0],
+      `Defect crest border should remain azure blue (B,G > R), got ${JSON.stringify(menuThemeAudit.defectBorder)}`
+    );
+    assert.ok(
+      menuThemeAudit.dailyBorder[0] > menuThemeAudit.dailyBorder[2] &&
+        menuThemeAudit.dailyBorder[2] > menuThemeAudit.dailyBorder[1],
+      `Daily Challenge menu card border should be celestial rose-plum (R > B > G, distinct from Defect blue & Watcher purple), got ${JSON.stringify(menuThemeAudit.dailyBorder)}`
     );
     const mobileDailyAudit = await cdp.evaluate(`(() => {
       const screen = document.getElementById('daily-challenge-screen');

@@ -140,7 +140,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
-    margin-bottom: 10px;
+    margin-bottom: 0;
   }
 
   .mobile-char-tabs[data-hero-count='5'] {
@@ -1282,23 +1282,110 @@
     font-size: 0.84rem;
   }
 
+  .spire-shell[data-menu-view='standard'],
+  .spire-shell[data-menu-view='daily'] {
+    min-height: 100dvh;
+    padding: 6px 8px 8px;
+    gap: 6px;
+  }
+
+  .spire-shell[data-menu-view='standard'] .top-hud.submenu-hud,
+  .spire-shell[data-menu-view='daily'] .top-hud.submenu-hud {
+    padding: 5px 8px;
+  }
+
+  .spire-shell[data-menu-view='standard'] .stage-viewport,
+  .spire-shell[data-menu-view='daily'] .stage-viewport {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .character-select-stage {
+    flex: 1 1 auto;
+    padding: 10px 10px;
+    gap: 10px;
+  }
+
+  .character-select-stage .character-launch-dock {
+    margin-top: auto;
+  }
+
+  .character-select-header {
+    padding-bottom: 6px;
+    margin-bottom: 0;
+  }
+
+  .character-select-header .stage-heading {
+    font-size: 1.08rem;
+  }
+
+  .character-select-header .stage-subtitle {
+    display: none;
+  }
+
   .seed-drawer-toggle {
     width: 100%;
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+  }
+
+  .daily-screen-stage {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .daily-screen-header {
+    padding-bottom: 6px;
+    margin-bottom: 0;
+  }
+
+  .daily-screen-header .stage-heading {
+    font-size: 1.08rem;
+  }
+
+  .daily-screen-header .stage-subtitle {
+    font-size: 0.74rem;
+    line-height: 1.32;
+    margin-top: 2px;
   }
 
   .daily-page-card {
-    padding: 14px 13px;
+    flex: 1 1 auto;
+    padding: 12px 11px;
     gap: 12px;
   }
 
   .daily-page-hero-row {
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
   }
 
   .daily-page-portrait {
-    width: 64px;
-    height: 64px;
+    width: 58px;
+    height: 58px;
+  }
+
+  .daily-page-portrait .unit-svg {
+    width: 50px;
+    height: 50px;
+  }
+
+  .daily-page-meta {
+    gap: 6px;
+  }
+
+  .daily-banner-top {
+    gap: 5px;
+  }
+
+  .daily-page-asc-note {
+    font-size: 0.76rem;
+    line-height: 1.38;
   }
 
   .daily-mod-detail-grid {
@@ -1306,14 +1393,51 @@
     gap: 8px;
   }
 
-  .daily-page-actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
+  .daily-mod-detail-card {
+    padding: 9px 11px;
+    gap: 4px;
   }
 
-  .daily-page-actions button {
-    width: 100%;
-    min-height: 44px;
+  .daily-mod-detail-name {
+    font-size: 0.84rem;
+  }
+
+  .daily-mod-detail-tag {
+    font-size: 0.69rem;
+  }
+
+  .daily-mod-detail-desc {
+    font-size: 0.76rem;
+    line-height: 1.38;
+  }
+
+  .daily-page-actions {
+    margin-top: auto;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 6px;
+  }
+
+  .daily-page-actions .daily-copy-btn {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 42px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .daily-page-actions .daily-copy-long {
+    display: none;
+  }
+
+  .daily-page-actions .btn-daily-launch {
+    flex: 1 1 auto;
+    width: auto;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
   }
 }
 
@@ -2431,18 +2555,22 @@
   }
 
   .character-card {
-    padding: 13px 12px;
+    padding: 12px 11px;
+    gap: 9px;
+  }
+
+  .character-card-head {
     gap: 10px;
   }
 
   .character-portrait-stage {
-    width: 72px;
-    height: 72px;
+    width: 64px;
+    height: 64px;
   }
 
   .character-portrait-stage .unit-svg {
-    width: 62px;
-    height: 62px;
+    width: 56px;
+    height: 56px;
   }
 
   .character-name-row {
@@ -2450,14 +2578,80 @@
   }
 
   .character-name {
-    font-size: 1.04rem;
+    font-size: 1rem;
     white-space: nowrap;
   }
 
   .character-en-tag {
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     letter-spacing: 0.01em;
     white-space: nowrap;
+  }
+
+  .character-title-line {
+    margin: 2px 0 4px;
+    font-size: 0.78rem;
+  }
+
+  .char-archetype-row {
+    gap: 4px;
+  }
+
+  .char-archetype-chip {
+    padding: 1.5px 6px;
+    font-size: 0.68rem;
+  }
+
+  .character-summary {
+    font-size: 0.79rem;
+    line-height: 1.44;
+    min-height: 4.35em;
+  }
+
+  .character-vitals-grid {
+    gap: 6px;
+  }
+
+  .char-stat-box {
+    padding: 6px 8px;
+    gap: 2px;
+  }
+
+  .char-stat-label {
+    font-size: 0.68rem;
+  }
+
+  .char-stat-val {
+    font-size: 0.98rem;
+  }
+
+  .char-career-strip {
+    padding: 5px 8px;
+    font-size: 0.73rem;
+  }
+
+  .character-gear-row {
+    gap: 6px;
+  }
+
+  .character-deck-preview {
+    padding-top: 7px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .char-deck-label {
+    font-size: 0.7rem;
+  }
+
+  .char-deck-chips {
+    gap: 4px;
+  }
+
+  .char-deck-chip {
+    padding: 2.5px 6.5px;
+    font-size: 0.7rem;
   }
 
   .char-expansion-badge {
@@ -2466,7 +2660,53 @@
   }
 
   .character-launch-dock {
-    padding: 12px;
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .launch-config-col {
+    gap: 6px;
+  }
+
+  .launch-asc-row {
+    gap: 5px 6px;
+  }
+
+  .launch-asc-row .launch-label {
+    order: 1;
+    font-size: 0.76rem;
+  }
+
+  .launch-asc-row .launch-asc-note {
+    order: 2;
+    margin-left: auto;
+    font-size: 0.73rem;
+  }
+
+  .launch-asc-row .char-asc-group {
+    order: 3;
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
+  }
+
+  .launch-asc-row .asc-pill-tooltip-anchor {
+    display: flex;
+    width: 100%;
+  }
+
+  .launch-asc-row .char-asc-pill {
+    min-width: 0;
+    width: 100%;
+    padding: 4px 0;
+    font-size: 0.72rem;
+  }
+
+  .launch-asc-desc {
+    margin: -2px 0 0;
+    font-size: 0.71rem;
+    line-height: 1.32;
   }
 
   .launch-config-col,
@@ -2476,6 +2716,11 @@
     width: 100%;
     min-width: 0;
     max-width: none;
+  }
+
+  .btn-launch-hero {
+    padding: 9px 16px;
+    font-size: 0.92rem;
   }
 
   .character-select-hud .top-actions {
@@ -3003,6 +3248,95 @@
   .main-menu-bottom-note {
     font-size: 0.67rem;
   }
+
+  .character-select-stage,
+  .daily-screen-stage {
+    padding: 8px 9px;
+    gap: 6px;
+  }
+
+  .character-select-header,
+  .daily-screen-header {
+    padding-bottom: 4px;
+  }
+
+  .character-select-header .stage-heading,
+  .daily-screen-header .stage-heading {
+    font-size: 1rem;
+  }
+
+  .character-card {
+    padding: 8px 9px;
+    gap: 5px;
+  }
+
+  .character-portrait-stage {
+    width: 52px;
+    height: 52px;
+  }
+
+  .character-portrait-stage .unit-svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .character-summary {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .char-stat-box {
+    padding: 4px 6px;
+  }
+
+  .char-stat-val {
+    font-size: 0.9rem;
+  }
+
+  .character-launch-dock {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+
+  .launch-config-col {
+    gap: 4px;
+  }
+
+  .seed-drawer-toggle {
+    min-height: 26px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+
+  .btn-launch-hero {
+    padding: 8px 14px;
+    font-size: 0.88rem;
+  }
+
+  .daily-page-card {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .daily-page-portrait {
+    width: 50px;
+    height: 50px;
+  }
+
+  .daily-page-portrait .unit-svg {
+    width: 42px;
+    height: 42px;
+  }
+
+  .daily-mod-detail-card {
+    padding: 6px 9px;
+  }
+
+  .daily-page-actions .daily-copy-btn,
+  .daily-page-actions .btn-daily-launch {
+    min-height: 38px;
+    padding: 7px 10px;
+  }
 }
 
 @media (max-width: 768px) and (max-height: 695px) {
@@ -3021,6 +3355,40 @@
   }
 
   .main-menu-career-head {
+    display: none;
+  }
+
+  .character-select-stage,
+  .daily-screen-stage {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-meta {
+    display: none;
+  }
+
+  .character-card {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .character-portrait-stage {
+    width: 46px;
+    height: 46px;
+  }
+
+  .character-portrait-stage .unit-svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .character-launch-dock {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .daily-screen-header .stage-subtitle {
     display: none;
   }
 }

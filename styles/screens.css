@@ -1880,9 +1880,9 @@ button.loot-reward-card.loot-kind-potion:hover {
   font-weight: 800;
   letter-spacing: 0.02em;
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, hsla(204, 64%, 31%, 0.94), hsla(212, 58%, 20%, 0.96));
-  border: 1px solid hsla(198, 86%, 64%, 0.68);
-  color: hsl(196, 100%, 92%);
+  background: linear-gradient(180deg, hsla(336, 56%, 32%, 0.94), hsla(340, 52%, 20%, 0.96));
+  border: 1px solid hsla(334, 82%, 68%, 0.7);
+  color: hsl(336, 100%, 93%);
   cursor: help;
 }
 
@@ -1896,10 +1896,10 @@ button.loot-reward-card.loot-kind-potion:hover {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   background:
-    radial-gradient(circle at 12% 18%, hsla(200, 80%, 44%, 0.22), transparent 55%),
-    linear-gradient(135deg, hsla(208, 36%, 16%, 0.94), hsla(214, 24%, 12%, 0.95));
-  border: 1px solid hsla(200, 76%, 56%, 0.56);
-  box-shadow: 0 8px 24px hsla(212, 48%, 6%, 0.38);
+    radial-gradient(circle at 12% 18%, hsla(334, 76%, 46%, 0.22), transparent 55%),
+    linear-gradient(135deg, hsla(334, 32%, 16%, 0.95), hsla(340, 22%, 11%, 0.97));
+  border: 1px solid hsla(334, 72%, 60%, 0.58);
+  box-shadow: 0 8px 24px hsla(336, 44%, 6%, 0.42);
 }
 
 .daily-challenge-banner.compact {
@@ -1933,9 +1933,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .daily-best-pill.fresh {
-  background: hsla(206, 44%, 24%, 0.58);
-  border-color: hsla(198, 70%, 58%, 0.46);
-  color: hsl(196, 76%, 86%);
+  background: hsla(334, 42%, 24%, 0.58);
+  border-color: hsla(334, 70%, 62%, 0.5);
+  color: hsl(336, 86%, 88%);
 }
 
 .daily-mod-row {
@@ -1992,10 +1992,10 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .btn-daily-launch {
-  background: linear-gradient(180deg, hsl(204, 74%, 43%), hsl(212, 74%, 28%));
-  border-color: hsl(196, 88%, 66%);
-  color: hsl(194, 100%, 96%);
-  box-shadow: 0 6px 18px hsla(208, 76%, 22%, 0.52);
+  background: linear-gradient(180deg, hsl(336, 66%, 44%), hsl(340, 68%, 29%));
+  border-color: hsl(334, 86%, 68%);
+  color: hsl(336, 100%, 96%);
+  box-shadow: 0 6px 18px hsla(336, 70%, 18%, 0.52);
 }
 
 .daily-active-strip {
@@ -2006,14 +2006,14 @@ button.loot-reward-card.loot-kind-potion:hover {
   margin-bottom: 12px;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  background: hsla(210, 36%, 15%, 0.82);
-  border: 1px solid hsla(200, 70%, 54%, 0.48);
+  background: hsla(336, 32%, 15%, 0.84);
+  border: 1px solid hsla(334, 68%, 58%, 0.5);
 }
 
 .daily-active-label {
   font-size: 0.79rem;
   font-weight: 700;
-  color: hsl(196, 86%, 88%);
+  color: hsl(336, 86%, 90%);
 }
 
 /* === Battle Report Card, Score Rank & History Review === */
@@ -2377,9 +2377,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .history-badge.daily {
-  background: hsla(204, 60%, 26%, 0.92);
-  border: 1px solid hsla(198, 80%, 62%, 0.62);
-  color: hsl(196, 100%, 92%);
+  background: hsla(336, 56%, 26%, 0.92);
+  border: 1px solid hsla(334, 80%, 64%, 0.62);
+  color: hsl(336, 100%, 93%);
 }
 
 .history-score-pill {
@@ -2893,10 +2893,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 }
 
 .menu-action-card.menu-card-daily {
-  border-color: hsla(200, 78%, 56%, 0.68);
+  border-color: hsla(334, 74%, 60%, 0.68);
   background:
-    radial-gradient(circle at 12% 20%, hsla(200, 82%, 44%, 0.24), transparent 58%),
-    linear-gradient(150deg, hsla(208, 38%, 17%, 0.96), hsla(214, 26%, 11%, 0.98));
+    radial-gradient(circle at 12% 20%, hsla(334, 78%, 46%, 0.24), transparent 58%),
+    linear-gradient(150deg, hsla(334, 34%, 17%, 0.96), hsla(340, 24%, 11%, 0.98));
 }
 
 .menu-card-icon {
@@ -2920,8 +2920,8 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 }
 
 .menu-card-daily .menu-card-icon {
-  background: linear-gradient(180deg, hsla(202, 78%, 42%, 0.38), hsla(210, 56%, 20%, 0.68));
-  border-color: hsla(196, 86%, 64%, 0.66);
+  background: linear-gradient(180deg, hsla(334, 72%, 44%, 0.38), hsla(340, 54%, 20%, 0.68));
+  border-color: hsla(334, 84%, 66%, 0.66);
 }
 
 .menu-card-body {
@@ -3272,12 +3272,14 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 .daily-mod-detail-name {
   font-size: 0.88rem;
   color: var(--text-ivory);
+  white-space: nowrap;
 }
 
 .daily-mod-detail-tag {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-sand);
+  text-align: right;
 }
 
 .daily-mod-detail-desc {

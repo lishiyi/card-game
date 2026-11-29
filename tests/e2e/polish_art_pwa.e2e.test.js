@@ -1214,7 +1214,7 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       mobile: true,
     });
 
-    // 3. Level 2A: Standard Character Select — NO Daily banner, 3 hero tabs right under heading, Seed drawer collapsed by default
+    // 3. Level 2A: Standard Character Select — NO Daily banner, 5 hero tabs right under heading, fits 1 screen on 390x844, Seed drawer collapsed by default
     const std390Audit = await cdp.evaluate(`(() => {
       document.getElementById('btn-menu-standard').click();
       const hasCharSelect = Boolean(document.getElementById('character-select-screen'));
@@ -1222,6 +1222,8 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const headingRect = document.getElementById('char-select-heading').getBoundingClientRect();
       const tabsRect = document.getElementById('mobile-char-tabs').getBoundingClientRect();
       const hasBackBtn = Boolean(document.getElementById('btn-back-main-menu'));
+      const fitsOneScreen = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      const ascRows = [...new Set([...document.querySelectorAll('.char-asc-pill')].map((p) => Math.round(p.getBoundingClientRect().top)))].length;
       const seedToggle = document.getElementById('btn-toggle-seed-drawer');
       const seedCollapsedInitially =
         seedToggle?.getAttribute('aria-expanded') === 'false' &&
@@ -1249,6 +1251,8 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         hasDailyBannerInsideStd,
         tabsRightBelowHeading: tabsRect.top >= headingRect.bottom - 2 && tabsRect.top - headingRect.bottom <= 48,
         hasBackBtn,
+        fitsOneScreen,
+        ascRows,
         seedCollapsedInitially,
         seedExpandedAfterClick,
         toggleLabelAfterCollapse,
@@ -1258,28 +1262,36 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     })()`);
     assert.equal(std390Audit.hasCharSelect, true);
     assert.equal(std390Audit.hasDailyBannerInsideStd, false, 'Standard Character Select must NOT contain Daily Challenge banner');
-    assert.equal(std390Audit.tabsRightBelowHeading, true, '3 hero tabs must sit directly below the heading');
+    assert.equal(std390Audit.tabsRightBelowHeading, true, 'Hero tabs must sit directly below the heading');
     assert.equal(std390Audit.hasBackBtn, true);
+    assert.equal(std390Audit.fitsOneScreen, true, '390x844 Character Select should fit on one single mobile screen');
+    assert.equal(std390Audit.ascRows, 1, '0-10 difficulty selector should stay on 1 single row on 390px mobile');
     assert.equal(std390Audit.seedCollapsedInitially, true, 'Seed input must be collapsed by default');
     assert.equal(std390Audit.seedExpandedAfterClick, true, 'Clicking seed toggle expands #char-seed-input');
     assert.ok(std390Audit.toggleLabelAfterCollapse.includes('123456'), std390Audit.toggleLabelAfterCollapse);
     assert.equal(std390Audit.returnedHome, true);
     assert.equal(std390Audit.overflowX, false);
 
-    // 4. Level 2B: Dedicated Daily Challenge Screen
+    // 4. Level 2B: Dedicated Daily Challenge Screen (1-screen fit on 390x844 + non-Defect rose theme)
     const daily390Audit = await cdp.evaluate(`(() => {
       document.getElementById('btn-menu-daily').click();
       const hasDailyScreen = Boolean(document.getElementById('daily-challenge-screen'));
       const hasCopyLink = Boolean(document.getElementById('btn-copy-daily-link'));
       const detailCards = document.querySelectorAll('.daily-mod-detail-card').length;
+      const fitsOneScreen = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      const bannerBorder = getComputedStyle(document.getElementById('daily-challenge-banner')).borderTopColor;
+      const rgbMatch = bannerBorder.match(/\\d+/g)?.map(Number) || [0, 0, 0];
+      const isDistinctFromBlue = rgbMatch[0] > rgbMatch[2];
       const overflowX = document.documentElement.scrollWidth > window.innerWidth;
       document.getElementById('btn-back-main-menu').click();
       const returnedHome = Boolean(document.getElementById('main-menu-screen'));
-      return { hasDailyScreen, hasCopyLink, detailCards, overflowX, returnedHome };
+      return { hasDailyScreen, hasCopyLink, detailCards, fitsOneScreen, bannerBorder, isDistinctFromBlue, overflowX, returnedHome };
     })()`);
     assert.equal(daily390Audit.hasDailyScreen, true);
     assert.equal(daily390Audit.hasCopyLink, true);
     assert.equal(daily390Audit.detailCards, 3);
+    assert.equal(daily390Audit.fitsOneScreen, true, '390x844 Daily Challenge should fit on one single mobile screen');
+    assert.equal(daily390Audit.isDistinctFromBlue, true, `Daily Challenge theme must not clash with Defect blue, got border=${daily390Audit.bannerBorder}`);
     assert.equal(daily390Audit.overflowX, false);
     assert.equal(daily390Audit.returnedHome, true);
 
