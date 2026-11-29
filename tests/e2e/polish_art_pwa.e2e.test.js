@@ -1190,6 +1190,12 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const crestCount = document.querySelectorAll('.main-menu-crest-avatar').length;
       const statPillCount = document.querySelectorAll('.main-menu-stat-pill').length;
       const heroAscCount = document.querySelectorAll('.main-menu-hero-asc-btn').length;
+      const utilGrid = document.querySelector('.main-menu-utility-grid');
+      const ledgerEl = document.querySelector('.main-menu-ledger');
+      const utilRect = utilGrid?.getBoundingClientRect();
+      const ledgerRect = ledgerEl?.getBoundingClientRect();
+      const gapPrimaryToUtil = utilRect && seedRect ? Math.round(utilRect.top - seedRect.bottom) : 0;
+      const gapUtilToLedger = ledgerRect && utilRect ? Math.round(ledgerRect.top - utilRect.bottom) : 999;
       return {
         hasMainMenu: Boolean(screen),
         hasStdBtn: Boolean(stdBtn),
@@ -1203,6 +1209,8 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         crestCount,
         statPillCount,
         heroAscCount,
+        gapPrimaryToUtil,
+        gapUtilToLedger,
         bottomGap: rect ? Math.round(window.innerHeight - rect.bottom) : 999,
         hasResume,
         hasCharSelect,
@@ -1222,6 +1230,10 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(home390Audit.crestCount, 5);
     assert.equal(home390Audit.statPillCount, 3);
     assert.equal(home390Audit.heroAscCount, 5);
+    assert.ok(
+      home390Audit.gapPrimaryToUtil >= 48 && home390Audit.gapPrimaryToUtil > home390Audit.gapUtilToLedger,
+      `Utility buttons on 390px Home must anchor down with generous gap below Play stack (primary->util=${home390Audit.gapPrimaryToUtil}px, util->ledger=${home390Audit.gapUtilToLedger}px)`
+    );
     assert.ok(home390Audit.bottomGap <= 16, `390px Main Menu Hall should fill full viewport height, got bottomGap=${home390Audit.bottomGap}px`);
     assert.equal(home390Audit.hasResume, false);
     assert.equal(home390Audit.hasCharSelect, false);
@@ -1400,6 +1412,11 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       document.getElementById('btn-confirm-new-run').click();
       const resumeBtns = document.querySelectorAll('[data-action="resume-active-run"]');
       const resumeText = resumeBtns[0]?.textContent || '';
+      const seedRect = document.getElementById('btn-menu-seed')?.getBoundingClientRect();
+      const utilRect = document.querySelector('.main-menu-utility-grid')?.getBoundingClientRect();
+      const ledgerRect = document.querySelector('.main-menu-ledger')?.getBoundingClientRect();
+      const gapPrimaryToUtil = seedRect && utilRect ? Math.round(utilRect.top - seedRect.bottom) : 0;
+      const gapUtilToLedger = ledgerRect && utilRect ? Math.round(ledgerRect.top - utilRect.bottom) : 999;
       const overflowX = document.documentElement.scrollWidth > window.innerWidth;
       const fitsOneScreenWithResume = document.documentElement.scrollHeight <= window.innerHeight + 2;
       resumeBtns[0].click();
@@ -1408,6 +1425,8 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         seededOk,
         resumeCount: resumeBtns.length,
         resumeText,
+        gapPrimaryToUtil,
+        gapUtilToLedger,
         overflowX,
         fitsOneScreenWithResume,
         backInRun,
@@ -1416,6 +1435,10 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(activeResumeAudit.seededOk, true, 'Home Seed Challenge modal must preserve and launch the seeded run');
     assert.equal(activeResumeAudit.resumeCount, 1, 'Main Menu must show exactly one deduplicated Continue Active Run button');
     assert.ok(activeResumeAudit.resumeText.includes('继续当前对局') && activeResumeAudit.resumeText.includes('铁甲战士'));
+    assert.ok(
+      activeResumeAudit.gapPrimaryToUtil >= 40 && activeResumeAudit.gapPrimaryToUtil > activeResumeAudit.gapUtilToLedger,
+      `Resume Main Menu must still separate Play stack from lower utility buttons (primary->util=${activeResumeAudit.gapPrimaryToUtil}px, util->ledger=${activeResumeAudit.gapUtilToLedger}px)`
+    );
     assert.equal(activeResumeAudit.overflowX, false);
     assert.equal(activeResumeAudit.fitsOneScreenWithResume, true, '390x844 Home screen with Resume + 3 mode cards must still fit on 1 screen');
     assert.equal(activeResumeAudit.backInRun, true);
