@@ -364,6 +364,10 @@
     align-items: center;
     gap: 6px;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: none;
+    touch-action: pan-x;
     scrollbar-width: none;
     padding-bottom: 1px;
   }
@@ -401,9 +405,13 @@
     width: 100%;
     min-width: 0;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: none;
+    touch-action: pan-x;
     flex-wrap: nowrap;
     scrollbar-width: none;
-    padding-bottom: 1px;
+    padding: 2px 2px 3px;
   }
 
   .brand-cluster::-webkit-scrollbar,
@@ -417,6 +425,7 @@
     flex-wrap: nowrap;
     flex-shrink: 0;
     gap: 4px;
+    touch-action: pan-x;
   }
 
   .top-hud.run-hud .potion-strip {
@@ -428,6 +437,10 @@
     align-items: center;
     flex-wrap: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: none;
+    touch-action: pan-x;
     scrollbar-width: none;
     gap: 4px;
     padding: 1px 2px;
@@ -442,6 +455,10 @@
   .top-actions {
     gap: 6px;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: none;
+    touch-action: pan-x;
     flex-wrap: nowrap;
     padding-bottom: 1px;
     scrollbar-width: none;

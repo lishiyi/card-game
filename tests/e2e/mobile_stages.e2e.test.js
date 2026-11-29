@@ -56,7 +56,17 @@ test('Real Chromium E2E: Mobile portrait (<=768px) modal top-row clearance & ove
       const deckBtn = document.getElementById('btn-open-deck').getBoundingClientRect();
       const mapBtn = document.getElementById('btn-open-map').getBoundingClientRect();
       const moreBtn = document.getElementById('btn-hud-more')?.getBoundingClientRect();
-      const relicScrollRect = document.querySelector('.hud-gear-scroll').getBoundingClientRect();
+      const relicScrollEl = document.querySelector('.hud-gear-scroll');
+      const relicScrollRect = relicScrollEl.getBoundingClientRect();
+      const relicScrollCs = getComputedStyle(relicScrollEl);
+      relicScrollEl.scrollTop = 40;
+      const relicScrolledY = relicScrollEl.scrollTop;
+      relicScrollEl.scrollTop = 0;
+      const relicScrollYLocked =
+        relicScrollCs.overflowY === 'hidden' &&
+        relicScrollCs.touchAction === 'pan-x' &&
+        relicScrollEl.scrollHeight <= relicScrollEl.clientHeight &&
+        relicScrolledY === 0;
       const menuClosedInitially = getComputedStyle(document.getElementById('hud-more-menu')).display === 'none';
 
       // Open More menu and confirm New Run & Restart Combat are visibly inside viewport on 390px phones
@@ -98,6 +108,7 @@ test('Real Chromium E2E: Mobile portrait (<=768px) modal top-row clearance & ove
         moreVisibleInHud: Boolean(moreBtn) && moreBtn.right <= topActions.right + 1 && moreBtn.right <= hud.right + 1,
         relicsFullWidthRow3:
           relicScrollRect.top >= deckBtn.bottom - 1 && relicScrollRect.width >= hud.width - 28,
+        relicScrollYLocked,
         newRunInTopActions: Boolean(topActionsEl.querySelector('#btn-new-run')),
         menuClosedInitially,
         menuOpen,
@@ -127,6 +138,7 @@ test('Real Chromium E2E: Mobile portrait (<=768px) modal top-row clearance & ove
     assert.equal(combat390.row2Aligned, true, 'HP/Gold, Potions, Deck, Map, and More button must align cleanly on Row 2');
     assert.equal(combat390.moreVisibleInHud, true, 'More menu trigger must fit cleanly inside 390px HUD');
     assert.equal(combat390.relicsFullWidthRow3, true, 'Relic strip must occupy full-width dedicated Row 3 below Row 2');
+    assert.equal(combat390.relicScrollYLocked, true, 'Mobile relic strip must lock vertical scroll (overflow-y: hidden, touch-action: pan-x, zero Y overflow)');
     assert.equal(combat390.newRunInTopActions, true, 'New run button must remain inside .top-actions');
     assert.equal(combat390.menuClosedInitially, true, 'Mobile More menu starts collapsed');
     assert.equal(combat390.menuOpen, true, 'Tapping ☰ opens mobile More menu');
