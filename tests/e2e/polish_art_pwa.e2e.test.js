@@ -3184,3 +3184,227 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
     await session?.close();
   }
 });
+
+test('E2E: Frameless combat stage (Act 1-4 backdrops, Shield-on-HP-Bar zero name truncation, enlarged 3/4-enemy mobile formations, targeting reticle & Defect orbital arch)', async (t) => {
+  if (!resolveBrowserBinary()) {
+    t.skip('Chromium/Chrome binary not available');
+    return;
+  }
+
+  let session = null;
+  try {
+    session = await suite.openIsolatedPage();
+    const { cdp, port } = session;
+    await cdp.send('Runtime.enable');
+    await cdp.send('Page.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1280,
+      height: 820,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
+    await new Promise((r) => setTimeout(r, 320));
+
+    // 1. Desktop: Act 1-4 pure-SVG backdrops, frameless units, Boss stature alignment, targeting reticle
+    const desktopAudit = await cdp.evaluate(`(() => {
+      window.localStorage.clear();
+      const app = window.__SPIRE_APP__;
+      document.getElementById('btn-menu-standard')?.click();
+      document.getElementById('btn-start-character-run')?.click();
+      const s = app.getState();
+      s.neowState = null;
+      app.render();
+      document.getElementById('map-node-f1_c0')?.click();
+
+      const st = app.getState();
+      const actChecks = [];
+      for (const actNum of [1, 2, 3, 4]) {
+        st.act = actNum;
+        st.player.block = 12;
+        st.combat.role = actNum === 4 ? 'boss' : 'normal';
+        st.combat.enemies = [
+          {
+            id: 'boss_' + actNum,
+            name: actNum === 4 ? '腐化心脏' : '远古哨卫',
+            artKey: actNum === 4 ? 'corrupt_heart' : 'sentry',
+            role: actNum === 4 ? 'boss' : 'normal',
+            hp: 40,
+            maxHp: 120,
+            block: 10,
+            statuses: {},
+            intent: { id: 'atk', name: '重击', type: 'attack', damage: 12, hits: 1 },
+          },
+        ];
+        app.render();
+        const arena = document.getElementById('combat-arena');
+        const svgIds = [...arena.querySelectorAll('svg defs [id]')].map((el) => el.id);
+        const dupSvgIds = svgIds.length - new Set(svgIds).size;
+        const pUnit = document.getElementById('player-unit');
+        const eUnit = document.getElementById('enemy-unit-boss_' + actNum);
+        const pRect = pUnit.getBoundingClientRect();
+        const eRect = eUnit.getBoundingClientRect();
+        const pBg = getComputedStyle(pUnit).backgroundColor;
+        const hasShieldCrestInHpWrap =
+          Boolean(pUnit.querySelector('.hp-bar-wrap.has-block #player-block-pill.shield-crest')) &&
+          Boolean(eUnit.querySelector('.hp-bar-wrap.has-block .block-pill.shield-crest'));
+        const hasGroundShadows =
+          Boolean(pUnit.querySelector('.unit-ground-shadow')) &&
+          Boolean(eUnit.querySelector('.unit-ground-shadow'));
+        const hasBossClass = eUnit.classList.contains('is-boss');
+        actChecks.push({
+          actNum,
+          dataAct: arena?.dataset?.act,
+          hasBackdropSvg: Boolean(arena?.querySelector('.arena-backdrop svg.arena-backdrop-svg')),
+          dupSvgIds,
+          pBg,
+          hasShieldCrestInHpWrap,
+          hasGroundShadows,
+          hasBossClass,
+          topAlignDiff: Math.abs(pRect.top - eRect.top),
+        });
+      }
+
+      // Trigger targeting corner reticle & deterministically flush CSS transition
+      const eEl = document.getElementById('enemy-unit-boss_4');
+      eEl.classList.add('enemy-targetable', 'enemy-selected');
+      const reticleEl = eEl.querySelector('.target-reticle');
+      reticleEl.getAnimations().forEach((anim) => anim.finish());
+      const reticleOpacity = Number(getComputedStyle(reticleEl).opacity);
+
+      return { actChecks, reticleOpacity };
+    })()`);
+
+    for (const ac of desktopAudit.actChecks) {
+      assert.equal(ac.dataAct, String(ac.actNum), `Arena data-act should be ${ac.actNum}`);
+      assert.equal(ac.hasBackdropSvg, true, `Act ${ac.actNum} must render inline SVG stage backdrop`);
+      assert.equal(ac.dupSvgIds, 0, `Act ${ac.actNum} must have zero duplicate SVG defs IDs`);
+      assert.equal(ac.pBg, 'rgba(0, 0, 0, 0)', `Act ${ac.actNum} frameless .fighter-unit must have transparent background`);
+      assert.equal(ac.hasShieldCrestInHpWrap, true, `Act ${ac.actNum} shield crest must overlay .hp-bar-wrap`);
+      assert.equal(ac.hasGroundShadows, true, `Act ${ac.actNum} fighters must render grounded contact shadows`);
+      assert.equal(ac.hasBossClass, ac.actNum === 4, `Act ${ac.actNum} boss class mismatch`);
+      assert.ok(ac.topAlignDiff <= 1, `Act ${ac.actNum} 1v1 top alignment drifted by ${ac.topAlignDiff}px`);
+    }
+    assert.ok(desktopAudit.reticleOpacity >= 0.85, `Selected enemy reticle should be clearly visible, got opacity=${desktopAudit.reticleOpacity}`);
+
+    // 2. Mobile 390x844: 1v1, 3-enemy Sentries + Defect 5 orbs, and 4-enemy Gremlin Pack
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await new Promise((r) => setTimeout(r, 140));
+
+    const mobileAudit = await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const st = app.getState();
+
+      const measure = () => {
+        app.render();
+        const arena = document.getElementById('combat-arena');
+        const aRect = arena.getBoundingClientRect();
+        const pRect = document.getElementById('player-unit').getBoundingClientRect();
+        const enemyRects = [...document.querySelectorAll('.enemy-side .fighter-unit')].map((el) => el.getBoundingClientRect());
+        const figs = [...document.querySelectorAll('.fighter-unit .unit-figure')].map((el) => Math.round(el.getBoundingClientRect().width));
+        const truncated = [...document.querySelectorAll('.unit-name-text')]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.textContent.trim());
+        let overlaps = 0;
+        for (let i = 0; i < enemyRects.length; i += 1) {
+          for (let j = i + 1; j < enemyRects.length; j += 1) {
+            const a = enemyRects[i];
+            const b = enemyRects[j];
+            if (a.left < b.right - 1.5 && b.left < a.right - 1.5 && a.top < b.bottom - 1.5 && b.top < a.bottom - 1.5) {
+              overlaps += 1;
+            }
+          }
+        }
+        const outOfBounds =
+          pRect.left < aRect.left - 1.5 ||
+          enemyRects.some((r) => r.left < aRect.left - 1.5 || r.right > aRect.right + 1.5);
+        const mOrbTops = [...document.querySelectorAll('#player-orb-rail-mobile .orb-slot')].map((el) => Math.round(el.getBoundingClientRect().top));
+        const mOrbSingleRow = mOrbTops.length > 0 ? Math.max(...mOrbTops) - Math.min(...mOrbTops) <= 6 : true;
+        return {
+          minFig: Math.min(...figs),
+          truncated,
+          overlaps,
+          outOfBounds,
+          mOrbSingleRow,
+          scrollW: document.documentElement.scrollWidth,
+          scrollH: document.documentElement.scrollHeight,
+        };
+      };
+
+      // Case 1: 1v1 Boss
+      st.act = 3;
+      st.player.name = '亡命之徒';
+      st.player.block = 20;
+      st.player.maxOrbSlots = 0;
+      st.player.orbs = [];
+      st.combat.role = 'boss';
+      st.combat.enemies = [
+        { id: 'mb1', name: '时间吞噬者', artKey: 'time_eater', role: 'boss', hp: 200, maxHp: 456, block: 18, statuses: {}, intent: { id: 'hs', name: '重锤', type: 'attack', damage: 26, hits: 1 } },
+      ];
+      const oneVsOne = measure();
+
+      // Case 2: 3-Enemy Sentries + Defect 5 Orbs + Shield on both
+      st.act = 2;
+      st.player.name = '故障机器人';
+      st.player.block = 9;
+      st.player.maxOrbSlots = 5;
+      st.player.orbs = [{ type: 'lightning' }, { type: 'frost' }, { type: 'dark', darkStored: 18 }];
+      st.combat.role = 'elite';
+      st.combat.enemies = [
+        { id: 'ms1', name: '远古哨卫', artKey: 'sentry', role: 'elite', hp: 29, maxHp: 29, block: 0, statuses: { artifact: 1 }, intent: { id: 'b', name: '干扰', type: 'debuff' } },
+        { id: 'ms2', name: '远古哨卫', artKey: 'sentry', role: 'elite', hp: 30, maxHp: 30, block: 10, statuses: { artifact: 1, vulnerable: 1 }, intent: { id: 'k', name: '光束', type: 'attack', damage: 9, hits: 1 } },
+        { id: 'ms3', name: '远古哨卫', artKey: 'sentry', role: 'elite', hp: 29, maxHp: 29, block: 0, statuses: { artifact: 1 }, intent: { id: 'b', name: '干扰', type: 'debuff' } },
+      ];
+      const threeSentries = measure();
+
+      // Case 3: 4-Enemy Gremlin Pack + Shield on both
+      st.act = 1;
+      st.player.name = '铁甲战士';
+      st.player.block = 12;
+      st.player.maxOrbSlots = 0;
+      st.player.orbs = [];
+      st.combat.role = 'normal';
+      st.combat.enemies = [
+        { id: 'mg1', name: '狡猾地精', artKey: 'sneaky_gremlin', hp: 13, maxHp: 13, block: 8, statuses: { vulnerable: 2, poison: 4 }, intent: { id: 'a', name: '偷袭', type: 'attack', damage: 6, hits: 1 } },
+        { id: 'mg2', name: '狂怒地精', artKey: 'mad_gremlin', hp: 16, maxHp: 16, block: 0, statuses: { strength: 1 }, intent: { id: 'a', name: '抓挠', type: 'attack', damage: 6, hits: 1 } },
+        { id: 'mg3', name: '胖地精', artKey: 'fat_gremlin', hp: 16, maxHp: 16, block: 0, statuses: { weak: 1 }, intent: { id: 'a', name: '拍击', type: 'attack_debuff', damage: 4, hits: 1 } },
+        { id: 'mg4', name: '盾地精', artKey: 'shield_gremlin', hp: 15, maxHp: 15, block: 0, statuses: {}, intent: { id: 'd', name: '护卫', type: 'defend', block: 7 } },
+      ];
+      const fourGremlins = measure();
+
+      return { oneVsOne, threeSentries, fourGremlins };
+    })()`);
+
+    assert.ok(mobileAudit.oneVsOne.minFig >= 72, `390px 1v1 figure must be >=72px, got ${mobileAudit.oneVsOne.minFig}px`);
+    assert.deepEqual(mobileAudit.oneVsOne.truncated, [], `390px 1v1 must not truncate names`);
+    assert.ok(mobileAudit.oneVsOne.scrollH <= 846 && mobileAudit.oneVsOne.scrollW <= 391);
+
+    assert.ok(mobileAudit.threeSentries.minFig >= 52, `390px 3-enemy figure must be >=52px, got ${mobileAudit.threeSentries.minFig}px`);
+    assert.deepEqual(mobileAudit.threeSentries.truncated, [], `390px 3-enemy Sentries + Shield must not truncate names: ${JSON.stringify(mobileAudit.threeSentries.truncated)}`);
+    assert.equal(mobileAudit.threeSentries.overlaps, 0, '390px 3-enemy must have zero overlap');
+    assert.equal(mobileAudit.threeSentries.outOfBounds, false, '390px 3-enemy must stay inside arena bounds');
+    assert.equal(mobileAudit.threeSentries.mOrbSingleRow, true, '390px 3-enemy Defect 5-orb arch must stay on a single row');
+    assert.ok(mobileAudit.threeSentries.scrollH <= 846 && mobileAudit.threeSentries.scrollW <= 391);
+
+    assert.ok(mobileAudit.fourGremlins.minFig >= 50, `390px 4-enemy figure must be >=50px, got ${mobileAudit.fourGremlins.minFig}px`);
+    assert.deepEqual(mobileAudit.fourGremlins.truncated, [], `390px 4-enemy Gremlin Pack + Shield must not truncate names: ${JSON.stringify(mobileAudit.fourGremlins.truncated)}`);
+    assert.equal(mobileAudit.fourGremlins.overlaps, 0, '390px 4-enemy staggered formation must have zero overlap');
+    assert.equal(mobileAudit.fourGremlins.outOfBounds, false, '390px 4-enemy must stay inside arena bounds');
+    assert.ok(mobileAudit.fourGremlins.scrollH <= 846 && mobileAudit.fourGremlins.scrollW <= 391);
+
+    const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    const consoleErrors = cdp.events.filter(
+      (e) => e.method === 'Runtime.consoleAPICalled' && e.params?.type === 'error'
+    );
+    assert.equal(exceptions.length, 0, `Uncaught exceptions: ${JSON.stringify(exceptions)}`);
+    assert.equal(consoleErrors.length, 0, `Console errors: ${JSON.stringify(consoleErrors)}`);
+  } finally {
+    await session?.close();
+  }
+});

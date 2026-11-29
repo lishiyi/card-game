@@ -954,26 +954,36 @@ button.loot-reward-card.loot-kind-potion:hover {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 3px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 50px;
+  min-height: 48px;
 }
 
 .next-intent-hint {
-  max-width: min(196px, 100%);
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: hsla(24, 16%, 10%, 0.86);
-  border: 1px dashed hsla(34, 24%, 38%, 0.65);
-  color: var(--text-sand);
-  font-size: 0.7rem;
+  max-width: min(192px, 100%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: hsla(220, 22%, 8%, 0.56);
+  border: 1px solid hsla(38, 28%, 46%, 0.24);
+  color: hsla(34, 24%, 76%, 0.88);
+  font-size: 0.69rem;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: help;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.combat-arena[data-enemy-count='3'] .next-intent-hint,
+.combat-arena[data-enemy-count='4'] .next-intent-hint {
+  padding: 1px 6px;
+  font-size: 0.64rem;
+  color: hsla(34, 22%, 72%, 0.82);
+  background: hsla(220, 22%, 7%, 0.44);
+  border-color: hsla(38, 24%, 44%, 0.18);
 }
 
 .spire-input {

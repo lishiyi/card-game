@@ -31,7 +31,7 @@
 
   .combat-arena {
     gap: 14px;
-    padding: 36px 16px 14px;
+    padding: 34px 16px 14px;
   }
 
   .fighters-group {
@@ -39,42 +39,48 @@
   }
 
   .fighters-group.player-side {
-    padding-right: 10px;
+    padding-right: 6px;
   }
 
   .fighter-unit {
-    flex: 0 1 172px;
-    width: 172px;
-    padding: 9px 10px 11px;
+    flex: 0 1 180px;
+    width: 180px;
+    padding: 5px 7px 7px;
   }
 
-  .unit-figure {
-    width: 84px;
-    height: 84px;
+  .unit-figure,
+  .combat-arena[data-enemy-count='1'] .unit-figure {
+    width: 96px;
+    height: 96px;
+  }
+
+  .combat-arena[data-enemy-count='2'] .unit-figure {
+    width: 90px;
+    height: 90px;
   }
 
   .combat-arena[data-enemy-count='3'] .fighter-unit,
   .combat-arena[data-enemy-count='4'] .fighter-unit {
     flex: 1 1 0;
     width: auto;
-    max-width: 158px;
-    padding: 8px 8px 10px;
+    max-width: 164px;
+    padding: 4px 5px 7px;
   }
 
   .combat-arena[data-enemy-count='3'] .unit-figure,
   .combat-arena[data-enemy-count='4'] .unit-figure {
-    width: 72px;
-    height: 72px;
+    width: 82px;
+    height: 82px;
   }
 
   .fighters-group.player-side.has-defect-orbs .fighter-unit {
-    flex: 0 1 152px;
-    width: 152px;
+    flex: 0 1 158px;
+    width: 158px;
   }
 
   .orb-rail-side .orb-slot {
-    width: 25px;
-    height: 25px;
+    width: 26px;
+    height: 26px;
   }
 
   .orb-rail-side.is-two-col .orb-slot {
@@ -236,7 +242,7 @@
     box-shadow: 0 0 12px hsla(34, 90%, 50%, 0.32);
   }
 
-  /* Adaptive Mobile Orb Rail: swap out turn badge inside .intent-stack for +0px vertical bloat */
+  /* Adaptive Mobile Orbital Halo Arch: swap out turn badge inside .intent-stack for +0px vertical bloat */
   .orb-rail-side {
     display: none;
   }
@@ -260,8 +266,21 @@
     gap: 3px;
     width: 100%;
     max-width: 100%;
-    padding: 1px 0;
-    border-radius: 8px;
+    padding: 3px 2px 1px;
+    border-radius: 999px;
+  }
+
+  .orb-rail-inline::before {
+    content: '';
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: 1px;
+    bottom: -2px;
+    border-radius: 999px 999px 0 0;
+    border-top: 1.5px solid hsla(196, 92%, 68%, 0.34);
+    background: radial-gradient(ellipse 80% 70% at 50% 45%, hsla(198, 92%, 56%, 0.16), transparent 76%);
+    pointer-events: none;
   }
 
   .orb-rail-inline::after {
@@ -271,8 +290,8 @@
   }
 
   .orb-rail-inline .orb-slot {
-    width: 22px;
-    height: 22px;
+    width: 23px;
+    height: 23px;
   }
 
   .orb-rail-inline.is-compact .orb-slot {
@@ -534,19 +553,25 @@
   }
 
   .fighters-group.player-side {
-    padding-right: 8px;
+    padding-right: 4px;
   }
 
   .fighter-unit {
-    flex: 0 1 154px;
-    width: 154px;
-    padding: 8px 8px 10px;
-    gap: 5px;
+    flex: 0 1 164px;
+    width: 164px;
+    padding: 5px 6px 8px;
+    gap: 4px;
   }
 
-  .unit-figure {
-    width: 74px;
-    height: 74px;
+  .unit-figure,
+  .combat-arena[data-enemy-count='1'] .unit-figure {
+    width: 86px;
+    height: 86px;
+  }
+
+  .combat-arena[data-enemy-count='2'] .unit-figure {
+    width: 78px;
+    height: 78px;
   }
 
   .intent-stack {
@@ -556,7 +581,7 @@
   .intent-badge {
     min-height: 24px;
     padding: 2px 7px;
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     gap: 4px;
   }
 
@@ -571,34 +596,34 @@
   }
 
   .unit-name-row {
-    min-height: 21px;
+    min-height: 20px;
     font-size: 0.8rem;
   }
 
   .combat-arena[data-enemy-count='2'] .enemy-side .fighter-unit {
     flex: 1 1 0;
     width: auto;
-    max-width: 154px;
+    max-width: 160px;
   }
 
   .combat-arena[data-enemy-count='3'] .fighter-unit,
   .combat-arena[data-enemy-count='4'] .fighter-unit {
     flex: 1 1 0;
     width: auto;
-    max-width: 146px;
-    padding: 7px 6px 9px;
+    max-width: 152px;
+    padding: 4px 4px 7px;
   }
 
   .combat-arena[data-enemy-count='3'] .unit-figure,
   .combat-arena[data-enemy-count='4'] .unit-figure {
-    width: 62px;
-    height: 62px;
+    width: 72px;
+    height: 72px;
   }
 
   .combat-arena[data-enemy-count='3'] .intent-badge,
   .combat-arena[data-enemy-count='4'] .intent-badge {
     padding: 2px 5px;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
   }
 
   .combat-arena[data-enemy-count='3'] .intent-badge.icon-only,
@@ -1536,7 +1561,7 @@
 
   .combat-arena {
     gap: 6px;
-    padding: 24px 6px 8px;
+    padding: 26px 6px 8px;
   }
 
   .incoming-damage-badge {
@@ -1550,7 +1575,20 @@
   }
 
   .fighters-group.player-side {
-    padding-right: 5px;
+    padding-right: 2px;
+  }
+
+  .target-reticle {
+    inset: -3px 6%;
+  }
+
+  .target-reticle i {
+    width: 10px;
+    height: 10px;
+  }
+
+  .unit-ground-shadow {
+    height: 13px;
   }
 
   .combat-arena[data-enemy-count='1'] {
@@ -1558,16 +1596,16 @@
   }
 
   .combat-arena[data-enemy-count='1'] .fighter-unit {
-    flex: 0 1 156px;
+    flex: 0 1 168px;
     width: 100%;
     min-width: 0;
-    padding: 6px 7px 7px;
+    padding: 3px 6px 5px;
     gap: 3px;
   }
 
   .combat-arena[data-enemy-count='1'] .unit-figure {
-    width: 54px;
-    height: 54px;
+    width: 76px;
+    height: 76px;
   }
 
   .combat-arena[data-enemy-count='2'] {
@@ -1580,18 +1618,26 @@
     width: 100%;
     max-width: none;
     min-width: 0;
-    padding: 5px 4px 6px;
+    padding: 3px 3px 5px;
     gap: 3px;
   }
 
-  .combat-arena[data-enemy-count='2'] .unit-figure {
-    width: 46px;
-    height: 46px;
+  .combat-arena[data-enemy-count='2'] .enemy-side .fighter-unit:nth-child(1) {
+    transform: translateY(3px);
   }
 
-  /* Plan 2: 3 enemies stay in a single compact horizontal row with subtle staggered depth */
+  .combat-arena[data-enemy-count='2'] .enemy-side .fighter-unit:nth-child(2) {
+    transform: translateY(-4px);
+  }
+
+  .combat-arena[data-enemy-count='2'] .unit-figure {
+    width: 64px;
+    height: 64px;
+  }
+
+  /* 3 enemies: frameless single-row arc with enlarged figures & zero name truncation */
   .combat-arena[data-enemy-count='3'] {
-    grid-template-columns: minmax(76px, 0.86fr) minmax(0, 2.34fr);
+    grid-template-columns: minmax(84px, 0.92fr) minmax(0, 2.38fr);
     align-items: stretch;
   }
 
@@ -1607,59 +1653,72 @@
     width: 100%;
     max-width: none;
     min-width: 0;
-    padding: 5px 3px 6px;
+    padding: 2px 2px 4px;
     gap: 3px;
   }
 
   .combat-arena[data-enemy-count='3'] .enemy-side .fighter-unit:nth-child(1),
   .combat-arena[data-enemy-count='3'] .enemy-side .fighter-unit:nth-child(3) {
-    transform: translateY(2px);
+    transform: translateY(4px);
   }
 
   .combat-arena[data-enemy-count='3'] .enemy-side .fighter-unit:nth-child(2) {
-    transform: translateY(-4px);
+    transform: translateY(-5px);
   }
 
   .combat-arena[data-enemy-count='3'] .enemy-side .fighter-unit.enemy-targetable:hover,
   .combat-arena[data-enemy-count='3'] .enemy-side .fighter-unit.enemy-selected,
   .combat-arena[data-enemy-count='3'] .enemy-side .fighter-unit.drag-target-hover {
-    transform: translateY(-6px) scale(1.03);
+    transform: translateY(-7px) scale(1.03);
   }
 
   .combat-arena[data-enemy-count='3'] .unit-figure {
-    width: 38px;
-    height: 38px;
+    width: 54px;
+    height: 54px;
   }
 
   .combat-arena[data-enemy-count='3'] .intent-badge {
     min-height: 20px;
-    padding: 1.5px 4px;
-    font-size: 0.63rem;
+    padding: 1px 4px;
+    font-size: 0.7rem;
     gap: 2px;
   }
 
   .combat-arena[data-enemy-count='3'] .intent-badge.icon-only {
-    min-width: 22px;
-    padding: 1.5px 4px;
+    min-width: 24px;
+    padding: 1px 4px;
   }
 
   .combat-arena[data-enemy-count='3'] .unit-name-row {
     min-height: 17px;
-    font-size: 0.64rem;
+    font-size: 0.68rem;
     gap: 2px;
   }
 
-  .combat-arena[data-enemy-count='3'] .block-pill {
-    padding: 0 4px;
-    font-size: 0.6rem;
+  .combat-arena[data-enemy-count='3'] .hp-bar-wrap.has-block {
+    padding-left: 6px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .block-pill.shield-crest {
+    width: 18px;
+    height: 20px;
+    left: -1px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .block-val {
+    font-size: 0.58rem;
   }
 
   .combat-arena[data-enemy-count='3'] .hp-track {
-    height: 13px;
+    height: 14px;
   }
 
   .combat-arena[data-enemy-count='3'] .hp-label {
-    font-size: 0.59rem;
+    font-size: 0.6rem;
+  }
+
+  .combat-arena[data-enemy-count='3'] .hp-bar-wrap.has-block .hp-label {
+    padding-left: 11px;
   }
 
   .combat-arena[data-enemy-count='3'] .status-row {
@@ -1686,16 +1745,18 @@
     letter-spacing: 0;
   }
 
-  /* 4+ enemy swarms (e.g. 4 Slimes / Reptomancer daggers): ultra-compact 2x2 fallback */
+  /* 4-enemy swarms (Gremlin Pack / 4 Slimes / Reptomancer Daggers): frameless 2-back + 2-front staggered formation */
   .combat-arena[data-enemy-count='4'] {
-    grid-template-columns: minmax(82px, 0.82fr) minmax(0, 2.18fr);
+    grid-template-columns: minmax(84px, 0.88fr) minmax(0, 2.22fr);
     align-items: center;
   }
 
   .combat-arena[data-enemy-count='4'] .fighters-group.enemy-side {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+    column-gap: 6px;
+    row-gap: 8px;
+    padding: 0 3px;
     align-items: stretch;
   }
 
@@ -1704,26 +1765,60 @@
     width: 100%;
     max-width: none;
     min-width: 0;
-    padding: 4px 4px 5px;
+    padding: 2px 3px 4px;
     gap: 2px;
   }
 
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit:nth-child(1),
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit:nth-child(2) {
+    transform: translate(2px, -3px);
+  }
+
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit:nth-child(3),
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit:nth-child(4) {
+    transform: translate(-2px, 3px);
+  }
+
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit.enemy-targetable:hover,
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit.enemy-selected,
+  .combat-arena[data-enemy-count='4'] .enemy-side .fighter-unit.drag-target-hover {
+    transform: translateY(-4px) scale(1.03);
+  }
+
   .combat-arena[data-enemy-count='4'] .unit-figure {
-    width: 34px;
-    height: 34px;
+    width: 52px;
+    height: 52px;
   }
 
   .combat-arena[data-enemy-count='4'] .unit-name-row {
     min-height: 16px;
-    font-size: 0.64rem;
+    font-size: 0.68rem;
+  }
+
+  .combat-arena[data-enemy-count='4'] .hp-bar-wrap.has-block {
+    padding-left: 6px;
+  }
+
+  .combat-arena[data-enemy-count='4'] .block-pill.shield-crest {
+    width: 18px;
+    height: 20px;
+    left: -1px;
+  }
+
+  .combat-arena[data-enemy-count='4'] .block-val {
+    font-size: 0.58rem;
   }
 
   .combat-arena[data-enemy-count='4'] .hp-track {
-    height: 13px;
+    height: 14px;
   }
 
   .combat-arena[data-enemy-count='4'] .hp-label {
-    font-size: 0.6rem;
+    font-size: 0.61rem;
+  }
+
+  .combat-arena[data-enemy-count='4'] .hp-bar-wrap.has-block .hp-label {
+    padding-left: 11px;
   }
 
   .combat-arena[data-enemy-count='4'] .status-row {
@@ -1741,26 +1836,36 @@
   }
 
   .intent-stack {
-    min-height: 20px;
+    min-height: 22px;
   }
 
-  .combat-arena[data-enemy-count='2'] .orb-rail-inline .orb-slot,
+  .combat-arena[data-enemy-count='2'] .orb-rail-inline .orb-slot {
+    width: 18px;
+    height: 18px;
+  }
+
   .combat-arena[data-enemy-count='3'] .orb-rail-inline .orb-slot,
   .combat-arena[data-enemy-count='4'] .orb-rail-inline .orb-slot {
-    width: 17px;
-    height: 17px;
+    width: 15.5px;
+    height: 15.5px;
   }
 
-  .combat-arena[data-enemy-count='2'] .orb-rail-inline,
+  .combat-arena[data-enemy-count='2'] .orb-rail-inline {
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+
   .combat-arena[data-enemy-count='3'] .orb-rail-inline,
   .combat-arena[data-enemy-count='4'] .orb-rail-inline {
-    gap: 2px;
+    gap: 1.5px;
+    padding: 2px 0 1px;
+    margin-bottom: 3px;
   }
 
   .combat-arena[data-enemy-count='3'] .orb-rail-inline.is-compact .orb-slot,
   .combat-arena[data-enemy-count='4'] .orb-rail-inline.is-compact .orb-slot {
-    width: 15px;
-    height: 15px;
+    width: 14.5px;
+    height: 14.5px;
   }
 
   .combat-arena[data-enemy-count='3'] .orb-rail-inline.is-compact,
@@ -1769,15 +1874,21 @@
   }
 
   .intent-badge {
-    min-height: 21px;
-    padding: 2px 5px;
-    font-size: 0.68rem;
+    min-height: 22px;
+    padding: 1.5px 6px;
+    font-size: 0.74rem;
     gap: 3px;
   }
 
+  .intent-badge.player-turn-badge {
+    min-height: 22px;
+    font-size: 0.66rem;
+    padding: 1px 6px;
+  }
+
   .intent-badge.icon-only {
-    min-width: 24px;
-    padding: 2px 5px;
+    min-width: 26px;
+    padding: 1.5px 5px;
   }
 
   .intent-sub-icon svg {
@@ -1793,8 +1904,22 @@
   }
 
   .unit-name-row {
-    min-height: 19px;
-    font-size: 0.72rem;
+    min-height: 18px;
+    font-size: 0.74rem;
+  }
+
+  .hp-bar-wrap {
+    max-width: 148px;
+  }
+
+  .block-pill.shield-crest {
+    width: 20px;
+    height: 22px;
+    left: -1px;
+  }
+
+  .block-val {
+    font-size: 0.63rem;
   }
 
   .preview-pill {
@@ -1803,11 +1928,15 @@
   }
 
   .hp-track {
-    height: 14px;
+    height: 15px;
   }
 
   .hp-label {
     font-size: 0.66rem;
+  }
+
+  .hp-bar-wrap.has-block .hp-label {
+    padding-left: 11px;
   }
 
   .status-row {
@@ -2691,12 +2820,41 @@
   }
 
   .combat-arena[data-enemy-count='3'] {
-    grid-template-columns: minmax(70px, 0.84fr) minmax(0, 2.36fr);
+    grid-template-columns: minmax(78px, 0.9fr) minmax(0, 2.35fr);
   }
 
   .combat-arena[data-enemy-count='3'] .unit-figure {
-    width: 34px;
-    height: 34px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .unit-name-row {
+    font-size: 0.64rem;
+  }
+
+  .combat-arena[data-enemy-count='4'] .unit-figure {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (max-width: 520px) and (max-height: 700px) {
+  .combat-arena {
+    padding: 22px 6px 6px;
+  }
+
+  .combat-arena[data-enemy-count='1'] .unit-figure {
+    width: 64px;
+    height: 64px;
+  }
+
+  .combat-arena[data-enemy-count='4'] .fighters-group.enemy-side {
+    row-gap: 4px;
+  }
+
+  .combat-arena[data-enemy-count='4'] .unit-figure {
+    width: 38px;
+    height: 38px;
   }
 }
 

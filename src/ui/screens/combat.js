@@ -19,6 +19,186 @@ import { detectActiveMechanicTip } from '../glossary.js';
 import { escapeHtml, renderCardHtml, renderStatusesHtml } from '../helpers.js';
 import { getCharacterSvg, getIntentIconSvg, getOrbSvg } from '../icons.js';
 
+function renderShieldCrestHtml(block, { id = '', tag = '', desc = '' } = {}) {
+  const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
+  return `<span${idAttr} class="block-pill shield-crest" tabindex="0" aria-label="${escapeHtml(`格挡 ${block}`)}" data-tooltip-title="${escapeHtml(`格挡 (${block})`)}" data-tooltip-tag="${escapeHtml(tag)}" data-tooltip-desc="${escapeHtml(desc)}"><svg class="shield-crest-svg" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1.2L22 5.1V12.8C22 18.7 17.8 22.8 12 24.8C6.2 22.8 2 18.7 2 12.8V5.1L12 1.2Z" fill="#1b5d8c" stroke="#7dd3fc" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 2.4L20.8 5.8V12.6C20.8 17.7 17.1 21.3 12 23.2V2.4Z" fill="#2c7db5" opacity="0.58"/><path d="M12 3.2L4.2 6.2V12.4C4.2 14.2 4.7 15.8 5.5 17.2L12 3.2Z" fill="#bae6fd" opacity="0.22"/></svg><span class="block-val">${escapeHtml(block)}</span></span>`;
+}
+
+function renderArenaBackdropSvg(act = 1, role = 'normal') {
+  const actNum = Math.min(4, Math.max(1, Number(act) || 1));
+  const isBoss = role === 'boss';
+  if (actNum === 2) {
+    // Act 2: The City — warm golden twilight colonnade arches & citadel paving stones
+    return `<svg class="arena-backdrop-svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="arena-bg-a2-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1c1512" stop-opacity="0.96"/>
+          <stop offset="62%" stop-color="#2a1d14" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#17100c" stop-opacity="0.95"/>
+        </linearGradient>
+        <radialGradient id="arena-bg-a2-glow" cx="56%" cy="34%" r="54%">
+          <stop offset="0%" stop-color="#e8a448" stop-opacity="${isBoss ? '0.22' : '0.14'}"/>
+          <stop offset="60%" stop-color="#8f5321" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#1c1512" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="arena-bg-a2-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a281a" stop-opacity="0.52"/>
+          <stop offset="100%" stop-color="#140d09" stop-opacity="0.92"/>
+        </linearGradient>
+      </defs>
+      <rect width="1200" height="320" fill="url(#arena-bg-a2-sky)"/>
+      <rect width="1200" height="320" fill="url(#arena-bg-a2-glow)"/>
+      <g opacity="0.34" fill="#120c08">
+        <path d="M54 226V58Q114 22 174 58V226H148V88Q114 66 80 88V226Z"/>
+        <path d="M250 226V42Q322 6 394 42V226H366V74Q322 50 278 74V226Z"/>
+        <path d="M510 226V32Q600 -4 690 32V226H660V68Q600 40 540 68V226Z"/>
+        <path d="M806 226V42Q878 6 950 42V226H922V74Q878 50 834 74V226Z"/>
+        <path d="M1026 226V58Q1086 22 1146 58V226H1120V88Q1086 66 1052 88V226Z"/>
+      </g>
+      <g opacity="0.22" fill="#f5c06b">
+        <rect x="108" y="96" width="12" height="26" rx="6"/>
+        <rect x="316" y="84" width="12" height="28" rx="6"/>
+        <rect x="593" y="76" width="14" height="32" rx="7"/>
+        <rect x="872" y="84" width="12" height="28" rx="6"/>
+        <rect x="1080" y="96" width="12" height="26" rx="6"/>
+      </g>
+      <path d="M0 220 L1200 220 L1200 320 L0 320 Z" fill="url(#arena-bg-a2-floor)"/>
+      <line x1="0" y1="220" x2="1200" y2="220" stroke="#d99a4a" stroke-opacity="0.16" stroke-width="1.2"/>
+      <g stroke="#d99a4a" stroke-opacity="0.06" stroke-width="1">
+        <line x1="220" y1="220" x2="90" y2="320"/>
+        <line x1="420" y1="220" x2="350" y2="320"/>
+        <line x1="600" y1="220" x2="600" y2="320"/>
+        <line x1="780" y1="220" x2="850" y2="320"/>
+        <line x1="980" y1="220" x2="1110" y2="320"/>
+        <line x1="0" y1="268" x2="1200" y2="268"/>
+      </g>
+    </svg>`;
+  }
+  if (actNum === 3) {
+    // Act 3: The Beyond — eerie violet-teal void, floating monoliths & glowing ley-lines
+    return `<svg class="arena-backdrop-svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="arena-bg-a3-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#111020" stop-opacity="0.96"/>
+          <stop offset="60%" stop-color="#181b2e" stop-opacity="0.78"/>
+          <stop offset="100%" stop-color="#0d111b" stop-opacity="0.95"/>
+        </linearGradient>
+        <radialGradient id="arena-bg-a3-nebula" cx="62%" cy="32%" r="54%">
+          <stop offset="0%" stop-color="#4fd1c5" stop-opacity="${isBoss ? '0.2' : '0.13'}"/>
+          <stop offset="48%" stop-color="#8b5cf6" stop-opacity="0.1"/>
+          <stop offset="100%" stop-color="#111020" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="arena-bg-a3-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1f253d" stop-opacity="0.44"/>
+          <stop offset="100%" stop-color="#0a0d16" stop-opacity="0.94"/>
+        </linearGradient>
+      </defs>
+      <rect width="1200" height="320" fill="url(#arena-bg-a3-sky)"/>
+      <rect width="1200" height="320" fill="url(#arena-bg-a3-nebula)"/>
+      <g opacity="0.34" fill="#0b0d19" stroke="#63e6dc" stroke-opacity="0.18" stroke-width="1.2">
+        <polygon points="145,28 195,56 184,186 130,174"/>
+        <polygon points="410,16 456,42 440,148 396,136"/>
+        <polygon points="738,24 804,52 786,184 720,166"/>
+        <polygon points="1010,36 1072,62 1054,196 994,180"/>
+        <polygon points="560,64 612,86 594,154 548,142"/>
+      </g>
+      <g opacity="0.26" stroke="#9f7aea" stroke-width="1.2" fill="none">
+        <circle cx="600" cy="112" r="78" stroke-dasharray="10 8"/>
+        <circle cx="600" cy="112" r="118" stroke-opacity="0.45" stroke-dasharray="4 10"/>
+      </g>
+      <path d="M0 224 L1200 224 L1200 320 L0 320 Z" fill="url(#arena-bg-a3-floor)"/>
+      <line x1="0" y1="224" x2="1200" y2="224" stroke="#5eead4" stroke-opacity="0.18" stroke-width="1.2"/>
+      <g stroke="#5eead4" stroke-opacity="0.06" stroke-width="1">
+        <line x1="260" y1="224" x2="140" y2="320"/>
+        <line x1="600" y1="224" x2="600" y2="320"/>
+        <line x1="940" y1="224" x2="1060" y2="320"/>
+      </g>
+    </svg>`;
+  }
+  if (actNum === 4) {
+    // Act 4: The Ending — crimson Spire Heart sanctum with rib-arches & pulsing crimson veins
+    return `<svg class="arena-backdrop-svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="arena-bg-a4-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#19090d" stop-opacity="0.98"/>
+          <stop offset="58%" stop-color="#2b0d14" stop-opacity="0.82"/>
+          <stop offset="100%" stop-color="#140609" stop-opacity="0.96"/>
+        </linearGradient>
+        <radialGradient id="arena-bg-a4-pulse" cx="64%" cy="46%" r="50%">
+          <stop offset="0%" stop-color="#ef4444" stop-opacity="0.24"/>
+          <stop offset="55%" stop-color="#991b1b" stop-opacity="0.1"/>
+          <stop offset="100%" stop-color="#19090d" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="arena-bg-a4-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#361018" stop-opacity="0.46"/>
+          <stop offset="100%" stop-color="#110407" stop-opacity="0.95"/>
+        </linearGradient>
+      </defs>
+      <rect width="1200" height="320" fill="url(#arena-bg-a4-sky)"/>
+      <rect width="1200" height="320" fill="url(#arena-bg-a4-pulse)" class="arena-heart-pulse"/>
+      <g opacity="0.4" fill="none" stroke="#450a14" stroke-width="18" stroke-linecap="round">
+        <path d="M90 232 Q150 78 270 12"/>
+        <path d="M260 232 Q310 92 420 20"/>
+        <path d="M940 232 Q890 92 780 20"/>
+        <path d="M1110 232 Q1050 78 930 12"/>
+      </g>
+      <g class="arena-heart-veins" opacity="0.28" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round">
+        <path d="M0 170 Q180 140 360 185 T720 165 T1200 180"/>
+        <path d="M0 205 Q240 185 480 212 T920 194 T1200 210" stroke-opacity="0.6"/>
+      </g>
+      <path d="M0 226 L1200 226 L1200 320 L0 320 Z" fill="url(#arena-bg-a4-floor)"/>
+      <line x1="0" y1="226" x2="1200" y2="226" stroke="#f87171" stroke-opacity="0.2" stroke-width="1.2"/>
+    </svg>`;
+  }
+  // Act 1: Exordium — cool blue-slate vaulted stone cavern, distant pillars, subtle torchlight & cracked flagstones
+  return `<svg class="arena-backdrop-svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="arena-bg-a1-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#13171e" stop-opacity="0.96"/>
+        <stop offset="60%" stop-color="#1c2129" stop-opacity="0.76"/>
+        <stop offset="100%" stop-color="#111318" stop-opacity="0.95"/>
+      </linearGradient>
+      <radialGradient id="arena-bg-a1-torch-l" cx="22%" cy="40%" r="34%">
+        <stop offset="0%" stop-color="#e59b49" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#13171e" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="arena-bg-a1-torch-r" cx="76%" cy="38%" r="40%">
+        <stop offset="0%" stop-color="${isBoss ? '#dc6843' : '#5e88b8'}" stop-opacity="${isBoss ? '0.2' : '0.14'}"/>
+        <stop offset="100%" stop-color="#13171e" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="arena-bg-a1-floor" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2a2826" stop-opacity="0.44"/>
+        <stop offset="100%" stop-color="#100f10" stop-opacity="0.94"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="320" fill="url(#arena-bg-a1-sky)"/>
+    <rect width="1200" height="320" fill="url(#arena-bg-a1-torch-l)"/>
+    <rect width="1200" height="320" fill="url(#arena-bg-a1-torch-r)"/>
+    <g opacity="0.34" fill="#0c0e13">
+      <rect x="86" y="0" width="44" height="224"/>
+      <rect x="78" y="210" width="60" height="14" rx="2"/>
+      <rect x="330" y="0" width="38" height="224"/>
+      <rect x="322" y="212" width="54" height="12" rx="2"/>
+      <rect x="790" y="0" width="40" height="224"/>
+      <rect x="782" y="212" width="56" height="12" rx="2"/>
+      <rect x="1062" y="0" width="48" height="224"/>
+      <rect x="1054" y="210" width="64" height="14" rx="2"/>
+      <path d="M130 52 Q230 8 330 52 L330 0 L130 0 Z"/>
+      <path d="M368 42 Q580 -8 790 42 L790 0 L368 0 Z"/>
+      <path d="M830 52 Q946 8 1062 52 L1062 0 L830 0 Z"/>
+    </g>
+    <path d="M0 222 L1200 222 L1200 320 L0 320 Z" fill="url(#arena-bg-a1-floor)"/>
+    <line x1="0" y1="222" x2="1200" y2="222" stroke="#8a9bb0" stroke-opacity="0.14" stroke-width="1.2"/>
+    <g stroke="#8a9bb0" stroke-opacity="0.055" stroke-width="1">
+      <line x1="210" y1="222" x2="70" y2="320"/>
+      <line x1="450" y1="222" x2="380" y2="320"/>
+      <line x1="740" y1="222" x2="820" y2="320"/>
+      <line x1="990" y1="222" x2="1120" y2="320"/>
+      <line x1="0" y1="268" x2="1200" y2="268"/>
+    </g>
+  </svg>`;
+}
+
 export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy }) {
   const combat = state.combat;
   const aliveEnemies = getAliveEnemies(combat);
@@ -129,7 +309,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         }
       }
 
+      const isBossUnit = !enemy.isMinion && (enemy.role === 'boss' || combat.role === 'boss');
+      const isEliteUnit = !isBossUnit && !enemy.isMinion && enemy.role === 'elite';
       const enemyAuraClasses = [
+        isBossUnit ? 'is-boss' : '',
+        isEliteUnit ? 'is-elite' : '',
         enemy.hp > 0 && enemy.block > 0 ? 'has-block' : '',
         enemy.hp > 0 && (enemy.statuses?.poison ?? 0) > 0 ? 'is-poisoned' : '',
         enemy.hp > 0 && ((enemy.statuses?.strength ?? 0) > 0 || (enemy.statuses?.ritual ?? 0) > 0)
@@ -178,6 +362,8 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             }
           </div>
           <div class="unit-figure-stage">
+            <div class="target-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="unit-ground-shadow" aria-hidden="true"></div>
             <div class="unit-figure">
               ${getCharacterSvg(enemy.artKey, enemy.mode)}
             </div>
@@ -195,16 +381,21 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                 ? `<span class="minion-tag" tabindex="0" data-tooltip-title="爪牙" data-tooltip-tag="随从单位" data-tooltip-desc="属于主敌召唤或随行的爪牙单位：击败所有非爪牙敌人后，剩余爪牙会立即逃跑并直接赢得战斗；击杀爪牙不会触发【斩杀】类卡牌效果（如狂宴、贪婪之手、勤学精进）！" data-tooltip-tone="buff">爪牙</span>`
                 : ''
             }
+          </div>
+          <div class="hp-bar-wrap${enemy.block > 0 ? ' has-block' : ''}">
             ${
               enemy.block > 0
-                ? `<span class="block-pill" tabindex="0" data-tooltip-title="${escapeHtml(`格挡 (${enemy.block})`)}" data-tooltip-tag="${escapeHtml(enemy.name)}" data-tooltip-desc="优先抵消受到的攻击伤害，下回合开始时清零（拥有壁垒时保留）。">盾 ${escapeHtml(enemy.block)}</span>`
+                ? renderShieldCrestHtml(enemy.block, {
+                    tag: enemy.name,
+                    desc: '优先抵消受到的攻击伤害，下回合开始时清零（拥有壁垒时保留）。',
+                  })
                 : ''
             }
-          </div>
-          <div class="hp-track">
-            <div class="hp-fill ${enemy.block > 0 ? 'shielded' : ''}" style="width: ${hpPct}%;"></div>
-            <div class="hp-preview-cut" data-preview-cut="${escapeHtml(enemy.id)}" style="left: 0%; width: 0%;"></div>
-            <span class="hp-label">${isRegrowing ? `复苏倒计时 ${escapeHtml(enemy.darklingRegrowTurns)}` : `${escapeHtml(enemy.hp)} / ${escapeHtml(enemy.maxHp)}`}</span>
+            <div class="hp-track">
+              <div class="hp-fill ${enemy.block > 0 ? 'shielded' : ''}" style="width: ${hpPct}%;"></div>
+              <div class="hp-preview-cut" data-preview-cut="${escapeHtml(enemy.id)}" style="left: 0%; width: 0%;"></div>
+              <span class="hp-label">${isRegrowing ? `复苏倒计时 ${escapeHtml(enemy.darklingRegrowTurns)}` : `${escapeHtml(enemy.hp)} / ${escapeHtml(enemy.maxHp)}`}</span>
+            </div>
           </div>
           ${renderStatusesHtml(enemy, enemy.name)}
         </div>
@@ -679,15 +870,35 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     }
     orbRailTooltipDesc = lines.join('\n');
 
+    const isTwoCol = maxOrbSlots > 5;
+    const rowsCount = isTwoCol ? Math.ceil(maxOrbSlots / 2) : maxOrbSlots;
+    const rowMid = (rowsCount - 1) / 2;
     const slotsHtml = Array.from({ length: maxOrbSlots }, (_, idx) => {
       const orb = playerOrbs[idx] || null;
       const isFront = idx === 0 && Boolean(orb);
+      const rowPos = isTwoCol ? Math.floor(idx / 2) : idx;
+      const tRow = rowsCount > 1 ? (rowPos - rowMid) / Math.max(1, rowMid) : 0;
+      const arcX =
+        variant === 'desktop'
+          ? isTwoCol
+            ? Math.round((1 - tRow * tRow) * 5)
+            : maxOrbSlots >= 3
+              ? Math.round((1 - tRow * tRow) * 7)
+              : 0
+          : 0;
+      const mobileMid = (maxOrbSlots - 1) / 2;
+      const tMob = maxOrbSlots > 1 ? (idx - mobileMid) / Math.max(1, mobileMid) : 0;
+      const mobileArcY =
+        variant === 'mobile' && !isTwoCol && maxOrbSlots >= 3
+          ? -Math.round((1 - tMob * tMob) * 3)
+          : 0;
+      const slotStyle = `style="--orb-arc-x: ${arcX}px; --orb-arc-y: ${mobileArcY}px; --orb-delay: ${(idx * 0.24).toFixed(2)}s;"`;
       if (!orb) {
-        return `<span class="orb-slot orb-empty" data-orb-index="${idx}">${getOrbSvg('empty', `${variant}_e${idx}`)}</span>`;
+        return `<span class="orb-slot orb-empty" data-orb-index="${idx}" ${slotStyle}>${getOrbSvg('empty', `${variant}_e${idx}`)}</span>`;
       }
       const vals = getOrbOutputValues(orb, state.player);
       const valLabel = orb.type === 'plasma' ? `+${vals.displayVal}` : String(vals.displayVal);
-      return `<span class="orb-slot orb-filled orb-${escapeHtml(orb.type)} ${isFront ? 'orb-front' : ''}" data-orb-index="${idx}" data-orb-type="${escapeHtml(orb.type)}">${getOrbSvg(orb.type, `${variant}_o${idx}`)}<span class="orb-val">${escapeHtml(valLabel)}</span></span>`;
+      return `<span class="orb-slot orb-filled orb-${escapeHtml(orb.type)} ${isFront ? 'orb-front' : ''}" data-orb-index="${idx}" data-orb-type="${escapeHtml(orb.type)}" ${slotStyle}>${getOrbSvg(orb.type, `${variant}_o${idx}`)}<span class="orb-val">${escapeHtml(valLabel)}</span></span>`;
     }).join('');
 
     const railId = variant === 'desktop' ? 'player-orb-rail-desktop' : 'player-orb-rail-mobile';
@@ -791,6 +1002,8 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
   ]
     .filter(Boolean)
     .join(' ');
+  const arenaAct = Math.min(4, Math.max(1, Number(state.act) || 1));
+  const arenaRole = combat.role || 'normal';
 
   return `
     ${
@@ -799,7 +1012,8 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         : ''
     }
 
-    <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" aria-label="战斗舞台">
+    <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" data-act="${arenaAct}" data-combat-role="${escapeHtml(arenaRole)}" aria-label="战斗舞台">
+      <div class="arena-backdrop" aria-hidden="true">${renderArenaBackdropSvg(arenaAct, arenaRole)}</div>
       ${incomingBadgeHtml}
       <div class="synergy-callout-bar" id="synergy-callout-bar" aria-live="polite" hidden></div>
       <div class="fighters-group player-side ${hasOrbRail ? 'has-defect-orbs' : ''}">
@@ -821,18 +1035,27 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                 : ''
             }
           </div>
-          <div class="unit-figure">${getCharacterSvg(playerArtKey)}</div>
+          <div class="unit-figure-stage">
+            <div class="unit-ground-shadow" aria-hidden="true"></div>
+            <div class="unit-figure">${getCharacterSvg(playerArtKey)}</div>
+          </div>
           <div class="unit-name-row">
             <span class="unit-name-text">${escapeHtml(state.player.name)}</span>
+          </div>
+          <div class="hp-bar-wrap${state.player.block > 0 ? ' has-block' : ''}">
             ${
               state.player.block > 0
-                ? `<span id="player-block-pill" class="block-pill" tabindex="0" data-tooltip-title="${escapeHtml(`格挡 (${state.player.block})`)}" data-tooltip-tag="自身" data-tooltip-desc="优先抵消敌方攻击伤害，下回合开始时清零。">盾 ${escapeHtml(state.player.block)}</span>`
+                ? renderShieldCrestHtml(state.player.block, {
+                    id: 'player-block-pill',
+                    tag: '自身',
+                    desc: '优先抵消敌方攻击伤害，下回合开始时清零。',
+                  })
                 : ''
             }
-          </div>
-          <div class="hp-track">
-            <div class="hp-fill ${state.player.block > 0 ? 'shielded' : ''}" style="width: ${playerHpPct}%;"></div>
-            <span class="hp-label">${escapeHtml(state.player.hp)} / ${escapeHtml(state.player.maxHp)}</span>
+            <div class="hp-track">
+              <div class="hp-fill ${state.player.block > 0 ? 'shielded' : ''}" style="width: ${playerHpPct}%;"></div>
+              <span class="hp-label">${escapeHtml(state.player.hp)} / ${escapeHtml(state.player.maxHp)}</span>
+            </div>
           </div>
           ${renderStatusesHtml(state.player, '自身')}
         </div>
