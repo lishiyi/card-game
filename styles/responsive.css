@@ -1442,14 +1442,14 @@
 }
 
 @media (max-width: 720px) {
+  .panel-stage.map-stage {
+    padding-top: 8px;
+  }
+
   .map-type-filter-bar {
     padding: 6px 8px;
     gap: 5px 6px;
     margin-bottom: 8px;
-  }
-
-  .map-type-filter-heading {
-    display: none;
   }
 
   .map-type-filter-chips {
@@ -1461,6 +1461,21 @@
     padding: 4px 7px 4px 5px;
     font-size: 0.7rem;
     gap: 3px;
+  }
+
+  .map-help-btn {
+    width: 24px;
+    height: 24px;
+    margin-left: 0;
+    font-size: 0.76rem;
+  }
+
+  .map-help-popover {
+    left: 0;
+    right: 0;
+    width: auto;
+    padding: 10px 11px;
+    gap: 8px;
   }
 
   .map-type-filter-icon {

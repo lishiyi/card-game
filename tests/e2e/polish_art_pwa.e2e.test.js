@@ -398,21 +398,51 @@ test('Real Chromium E2E: Concise card keyword tooltips (no card play), Map click
       const filterBar = document.querySelector('.map-type-filter-bar');
       const nodeRect = midBtn.getBoundingClientRect();
       const iconSvgRect = midBtn.querySelector('.node-icon-wrap svg').getBoundingClientRect();
+      const filterBarVisible = Boolean(filterBar && filterBar.getBoundingClientRect().height > 0);
+      const hasNodeText = Boolean(board.querySelector('.node-text'));
+      const restMatched = board.querySelectorAll('.map-node-btn.map-node-type-match[data-node-type="rest"]').length;
+      const inspected = midBtn.classList.contains('map-node-inspected');
+      const connectedCount = board.querySelectorAll('.map-node-btn.map-node-connected').length;
+      const hasClutterHeader = Boolean(document.querySelector('.map-stage .stage-header, #map-heading'));
+
+      st.restState = { lastAction: '小憩回复 20 点生命' };
+      app.render();
+      document.getElementById('btn-map-help')?.click();
+      const helpPanel = document.getElementById('map-help-panel');
+      const helpOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+      const helpShowsCamp = Boolean(helpPanel && helpPanel.textContent.includes('小憩回复 20 点生命'));
+      const helpShowsLegend = Boolean(helpPanel && helpPanel.querySelector('.map-help-legend'));
+      document.getElementById('btn-map-help-open-tutorial')?.click();
+      const tutorialHasMapGuide = Boolean(document.getElementById('tutorial-map-guide'));
+      document.getElementById('btn-close-modal')?.click();
+
       return {
         docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-        filterBarVisible: Boolean(filterBar && filterBar.getBoundingClientRect().height > 0),
-        hasNodeText: Boolean(board.querySelector('.node-text')),
+        filterBarVisible,
+        hasNodeText,
         nodeSize: Math.round(nodeRect.width),
         iconSize: Math.round(iconSvgRect.width),
-        restMatched: board.querySelectorAll('.map-node-btn.map-node-type-match[data-node-type="rest"]').length,
-        inspected: midBtn.classList.contains('map-node-inspected'),
-        connectedCount: board.querySelectorAll('.map-node-btn.map-node-connected').length,
+        restMatched,
+        inspected,
+        connectedCount,
+        hasClutterHeader,
+        helpOpened: Boolean(helpPanel),
+        helpOverflow,
+        helpShowsCamp,
+        helpShowsLegend,
+        tutorialHasMapGuide,
       };
     })()`);
 
     assert.equal(mobileMapAudit.docOverflow, false, 'Mobile 390px map with filter bar must not overflow horizontally');
     assert.equal(mobileMapAudit.filterBarVisible, true);
     assert.equal(mobileMapAudit.hasNodeText, false, 'Icon-only map rooms must not render text labels');
+    assert.equal(mobileMapAudit.hasClutterHeader, false, 'Map screen should not render redundant heading/subtitle clutter above the map');
+    assert.equal(mobileMapAudit.helpOpened, true, 'Clicking ? button on map filter bar must open #map-help-panel');
+    assert.equal(mobileMapAudit.helpOverflow, false, 'Mobile 390px map help popover must not overflow horizontally');
+    assert.equal(mobileMapAudit.helpShowsCamp, true, 'Map help popover must show last campfire action when available');
+    assert.equal(mobileMapAudit.helpShowsLegend, true, 'Map help popover must show route color legend');
+    assert.equal(mobileMapAudit.tutorialHasMapGuide, true, 'Jumping from map help to Tutorial must show #tutorial-map-guide');
     assert.ok(mobileMapAudit.nodeSize >= 42, `Mobile icon-only room medallion must be >=42px, got ${mobileMapAudit.nodeSize}`);
     assert.ok(mobileMapAudit.iconSize >= 22, `Mobile room icon SVG must be >=22px, got ${mobileMapAudit.iconSize}`);
     assert.ok(mobileMapAudit.restMatched > 0, 'Mobile campfire filter highlights all campfire rooms');

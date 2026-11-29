@@ -1493,7 +1493,9 @@ test('Real Chromium E2E: New-Run Confirmation, Tiered Chests, Dual Shop Relics +
       document.getElementById('btn-proceed-act3').click();
 
       const afterProceedAct = app.getState().act;
-      const act3MapTitle = document.getElementById('map-heading')?.textContent?.trim() || '';
+      document.getElementById('btn-map-help')?.click();
+      const act3MapHelpAct = document.querySelector('#map-help-panel .map-help-act-name')?.textContent?.trim() || '';
+      document.getElementById('btn-map-help')?.click();
 
       // Equip Medical Kit, Happy Flower, Red Mask, then enter Act 3 Boss via DOM click
       const s2 = app.getState();
@@ -1517,9 +1519,11 @@ test('Real Chromium E2E: New-Run Confirmation, Tiered Chests, Dual Shop Relics +
       const hasEventTierClass = Boolean(document.querySelector('.relic-badge.tier-event'));
       const hasBossSvg = Boolean(document.querySelector('.enemy-side .unit-figure svg'));
 
-      // Check map modal heading displays Act 3
+      // Check map modal ? help popover displays Act 3 cleanly while modal header stays minimal
       document.getElementById('btn-open-map').click();
       const mapModalTitle = document.getElementById('modal-title')?.textContent?.trim() || '';
+      document.getElementById('btn-map-help')?.click();
+      const mapModalHelpAct = document.querySelector('#map-inspector-modal #map-help-panel .map-help-act-name')?.textContent?.trim() || '';
       document.getElementById('btn-close-modal').click();
 
       // Game Over #btn-restart-gameover goes straight to character select WITHOUT confirm modal
@@ -1534,13 +1538,14 @@ test('Real Chromium E2E: New-Run Confirmation, Tiered Chests, Dual Shop Relics +
         hasAct3Btn,
         hasSettleAct2Btn,
         afterProceedAct,
-        act3MapTitle,
+        act3MapHelpAct,
         woundPlayable,
         hasHappyCounter,
         hasShopTierClass,
         hasEventTierClass,
         hasBossSvg,
         mapModalTitle,
+        mapModalHelpAct,
         goTitle,
         bypassedConfirmOnGameOver,
       };
@@ -1549,13 +1554,14 @@ test('Real Chromium E2E: New-Run Confirmation, Tiered Chests, Dual Shop Relics +
     assert.equal(act3UiAudit.hasAct3Btn, true);
     assert.equal(act3UiAudit.hasSettleAct2Btn, true);
     assert.equal(act3UiAudit.afterProceedAct, 3);
-    assert.ok(act3UiAudit.act3MapTitle.includes('第三幕 · 深渊圣殿'));
+    assert.ok(act3UiAudit.act3MapHelpAct.includes('第三幕 · 深渊圣殿'));
     assert.equal(act3UiAudit.woundPlayable, true, 'Medical Kit must render Wound as playable in hand');
     assert.equal(act3UiAudit.hasHappyCounter, true, 'Happy Flower must show counter pill in HUD');
     assert.equal(act3UiAudit.hasShopTierClass, true, 'Shop relics must use .tier-shop badge');
     assert.equal(act3UiAudit.hasEventTierClass, true, 'Event relics must use .tier-event badge');
     assert.equal(act3UiAudit.hasBossSvg, true);
-    assert.ok(act3UiAudit.mapModalTitle.includes('第三幕 · 深渊圣殿'));
+    assert.ok(act3UiAudit.mapModalTitle.includes('尖塔地图'));
+    assert.ok(act3UiAudit.mapModalHelpAct.includes('第三幕 · 深渊圣殿'));
     assert.ok(act3UiAudit.goTitle.includes('三幕终极登顶'));
     assert.equal(act3UiAudit.bypassedConfirmOnGameOver, true);
 

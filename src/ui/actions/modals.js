@@ -248,6 +248,7 @@ export const MODAL_ACTIONS = {
 
   'open-help-tab'(ctx, target) {
     const { ui, soundEngine } = ctx;
+    ui.mapHelpOpen = false;
     ui.helpTab = target.dataset.helpTab || 'tutorial';
     ui.modal = 'help';
     soundEngine.play('ui_click');

@@ -67,7 +67,74 @@ const MAP_FILTER_TYPES = Object.freeze([
   { type: 'boss', label: '首领' },
 ]);
 
-export function renderMapTypeFilterBar(state, activeType = null) {
+export function getActMapMeta(state) {
+  const act = state?.act ?? 1;
+  const actTotalFloors = getActTotalFloors(state);
+  const floorNum = Math.max(1, state?.floor || 1);
+  const bossName = getCurrentBossName(state);
+  const actName =
+    act >= 4
+      ? '第四幕 · 终末尖顶'
+      : act >= 3
+        ? '第三幕 · 深渊圣殿'
+        : act >= 2
+          ? '第二幕 · 钢铁城邦'
+          : '第一幕 · 塔底';
+  const guideText =
+    act >= 4
+      ? `三把钥匙已开启终末之门！前方仅余 4 层直通心脏：F1 篝火整备 → F2 神秘商人 → F3 尖塔之盾与尖塔之矛 → F4 终极首领【${bossName}】。`
+      : `自下而上沿连线逐层攀登（点击或悬停任意房间可高亮直接相连房间；点选顶部图例可高亮全图同类房间）：第 1–5 层无精英稳步发育，第 9 层必遇远古宝箱，第 ${actTotalFloors} 层迎战首领【${bossName}】。`;
+  return { act, actName, actTotalFloors, floorNum, bossName, guideText };
+}
+
+function renderMapHelpPanel(state, { readonly = false } = {}) {
+  const meta = getActMapMeta(state);
+  const lastCampAction = state?.restState?.lastAction || '';
+  return `
+    <div class="map-help-popover" id="map-help-panel" role="region" aria-label="地图详情与攀登说明">
+      <div class="map-help-popover-head">
+        <div class="map-help-title-group">
+          <strong class="map-help-act-name">${escapeHtml(meta.actName)}</strong>
+          <span class="map-help-pill">第 ${escapeHtml(meta.floorNum)} / ${escapeHtml(meta.actTotalFloors)} 层</span>
+          <span class="map-help-pill pill-boss">首领：${escapeHtml(meta.bossName)}</span>
+        </div>
+        <button
+          type="button"
+          id="btn-close-map-help"
+          class="map-help-close-btn"
+          data-action="toggle-map-help"
+          aria-label="关闭地图说明"
+        >×</button>
+      </div>
+      ${
+        lastCampAction
+          ? `<div class="map-help-camp-row" id="map-help-last-camp">🔥 上次营地：${escapeHtml(lastCampAction)}</div>`
+          : ''
+      }
+      <div class="map-legend-strip map-help-legend" aria-label="路线颜色图例">
+        <span class="map-legend-item"><i class="legend-swatch swatch-active"></i>${readonly ? '下层可选路线' : '当前可选路线'}</span>
+        <span class="map-legend-item"><i class="legend-swatch swatch-traveled"></i>已攀登足迹</span>
+        <span class="map-legend-item"><i class="legend-swatch swatch-reachable"></i>后续可达分支</span>
+      </div>
+      <p class="map-help-guide-text">${escapeHtml(meta.guideText)}</p>
+      <div class="map-help-footer">
+        <button
+          type="button"
+          id="btn-map-help-open-tutorial"
+          class="btn-stone btn-compact"
+          data-action="open-help-tab"
+          data-help-tab="tutorial"
+        >📖 查看新手引导与词典 →</button>
+      </div>
+    </div>
+  `;
+}
+
+export function renderMapTypeFilterBar(
+  state,
+  activeType = null,
+  { helpOpen = false, readonly = false } = {}
+) {
   const counts = {};
   for (const row of state?.map || []) {
     for (const node of row) {
@@ -97,9 +164,21 @@ export function renderMapTypeFilterBar(state, activeType = null) {
     .join('');
 
   return `
-    <div class="map-type-filter-bar" role="toolbar" aria-label="按房间类型高亮地图节点">
-      <span class="map-type-filter-heading">图例筛选：</span>
-      <div class="map-type-filter-chips">${chipsHtml}</div>
+    <div class="map-type-filter-bar ${helpOpen ? 'help-open' : ''}" role="toolbar" aria-label="按房间类型高亮地图节点">
+      <div class="map-type-filter-chips">
+        ${chipsHtml}
+        <button
+          type="button"
+          id="btn-map-help"
+          class="map-help-btn ${helpOpen ? 'active' : ''}"
+          data-action="toggle-map-help"
+          aria-expanded="${helpOpen ? 'true' : 'false'}"
+          aria-controls="map-help-panel"
+          aria-label="地图详情与攀登说明"
+          title="查看本幕详情、首领、路线图例与攀登说明"
+        >?</button>
+      </div>
+      ${helpOpen ? renderMapHelpPanel(state, { readonly }) : ''}
     </div>
   `;
 }
@@ -299,8 +378,8 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
 }
 
 export function renderMapScreen({ state, settings, ui }) {
-  const bossName = getCurrentBossName(state);
-  const actTotalFloors = getActTotalFloors(state);
+  const actMeta = getActMapMeta(state);
+  const bossName = actMeta.bossName;
   const pendingNeow = hasPendingNeowBlessing(state);
   const showNewbieBanner =
     !state.currentNodeId && (state.act ?? 1) === 1 && !settings?.tutorialDismissed;
@@ -398,33 +477,8 @@ export function renderMapScreen({ state, settings, ui }) {
         </div>`
       : '';
 
-  const act = state.act ?? 1;
-  const actHeading =
-    act >= 4
-      ? '第四幕 · 终末尖顶（心脏终战）'
-      : act >= 3
-        ? '第三幕 · 深渊圣殿攀登路线'
-        : act >= 2
-          ? '第二幕 · 钢铁城邦攀登路线'
-          : '尖塔攀登路线';
-  const actSubtitle =
-    act >= 4
-      ? `三把钥匙已开启终末之门！前方仅余 4 层直通心脏：F1 篝火整备 → F2 神秘商人 → F3 尖塔之盾与尖塔之矛 → F4 终极首领【${escapeHtml(bossName)}】！`
-      : `自下而上沿连线攀登（点击或悬停任意房间可高亮其直接相连房间；点选下方图例可高亮全部同类房间）：第 1–5 层无精英稳步发育，第 9 层必遇远古宝箱，第 ${escapeHtml(actTotalFloors)} 层迎战首领【${escapeHtml(bossName)}】。`;
   return `
-    <section class="panel-stage" aria-labelledby="map-heading">
-      <div class="stage-header">
-        <div>
-          <h2 id="map-heading" class="stage-heading">${actHeading}</h2>
-          <p class="stage-subtitle">${actSubtitle}</p>
-        </div>
-        ${
-          state.restState?.lastAction
-            ? `<span class="floor-indicator">上次营地：${escapeHtml(state.restState.lastAction)}</span>`
-            : ''
-        }
-      </div>
-
+    <section class="panel-stage map-stage" aria-label="${escapeHtml(actMeta.actName)}">
       ${dailyActiveBarHtml}
 
       ${
@@ -443,7 +497,7 @@ export function renderMapScreen({ state, settings, ui }) {
                   pendingNeow
                     ? '先完成上方 <strong>第 0 层鲸鱼赐福</strong>，再从最底部 <strong>F1</strong> 任选发光节点出发！'
                     : '直接从最底部 <strong>F1</strong> 任选发光节点出发！'
-                }随时点击顶部【词典/引导】查阅力量、易伤、消耗、混乱等词条。
+                }随时点击顶部【词典/引导】或地图右上角 <strong>?</strong> 查看路线说明。
               </div>
               <div class="newbie-guide-actions">
                 <button type="button" id="btn-open-tutorial" class="btn-brass btn-compact" data-action="open-help-tab" data-help-tab="tutorial">三步新手引导</button>
@@ -454,13 +508,10 @@ export function renderMapScreen({ state, settings, ui }) {
           : ''
       }
 
-      <div class="map-legend-strip" aria-hidden="true">
-        <span class="map-legend-item"><i class="legend-swatch swatch-active"></i>当前可选路线</span>
-        <span class="map-legend-item"><i class="legend-swatch swatch-traveled"></i>已攀登足迹</span>
-        <span class="map-legend-item"><i class="legend-swatch swatch-reachable"></i>后续可达分支</span>
-      </div>
-
-      ${renderMapTypeFilterBar(state, ui?.mapTypeFilter || null)}
+      ${renderMapTypeFilterBar(state, ui?.mapTypeFilter || null, {
+        helpOpen: Boolean(ui?.mapHelpOpen),
+        readonly: false,
+      })}
 
       ${renderMapBoardHtml(state, { interactive: true, idPrefix: 'map-node' })}
 

@@ -755,18 +755,26 @@ test('Real Chromium E2E: 3-4 col map + F9 Treasure Chest + Curse card UI + Boss 
       document.getElementById('btn-proceed-act2').click();
     })()`);
 
-    const act2Audit = await cdp.evaluate(`({
-      act: window.__SPIRE_APP__.getState().act,
-      maxEnergy: window.__SPIRE_APP__.getState().player.maxEnergy,
-      hp: window.__SPIRE_APP__.getState().player.hp,
-      floorIndicator: document.querySelector('.floor-indicator')?.textContent?.trim(),
-      mapHeading: document.getElementById('map-heading')?.textContent?.trim(),
-    })`);
+    const act2Audit = await cdp.evaluate(`(() => {
+      const hasMapHeading = Boolean(document.getElementById('map-heading'));
+      document.getElementById('btn-map-help')?.click();
+      const helpActName = document.querySelector('#map-help-panel .map-help-act-name')?.textContent?.trim() || '';
+      document.getElementById('btn-map-help')?.click();
+      return {
+        act: window.__SPIRE_APP__.getState().act,
+        maxEnergy: window.__SPIRE_APP__.getState().player.maxEnergy,
+        hp: window.__SPIRE_APP__.getState().player.hp,
+        floorIndicator: document.querySelector('.floor-indicator')?.textContent?.trim(),
+        hasMapHeading,
+        helpActName,
+      };
+    })()`);
     assert.equal(act2Audit.act, 2);
     assert.equal(act2Audit.maxEnergy, 4);
     assert.equal(act2Audit.hp, 70);
     assert.equal(act2Audit.floorIndicator, '第 2 幕 · 第 1 / 16 层');
-    assert.equal(act2Audit.mapHeading, '第二幕 · 钢铁城邦攀登路线');
+    assert.equal(act2Audit.hasMapHeading, false, 'Map screen should not render redundant act heading above the map');
+    assert.equal(act2Audit.helpActName, '第二幕 · 钢铁城邦');
 
     // 4. Open Meta/Ascension modal -> Unlock all -> Select Ascension 5 -> Start new Ascension 5 run!
     await cdp.evaluate(`document.getElementById('btn-open-meta').click()`);

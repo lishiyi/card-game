@@ -64,8 +64,18 @@ body.spire-modal-open {
   margin-bottom: 4px;
 }
 
+.modal-map-sheet .modal-header.map-modal-header {
+  padding: 10px 18px;
+  align-items: center;
+}
+
+.modal-map-sheet .map-modal-title {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
 .modal-map-sheet .modal-body {
-  padding: 12px 22px 20px;
+  padding: 10px 22px 20px;
 }
 
 .map-board.map-readonly .map-node-btn {

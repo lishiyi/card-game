@@ -1076,7 +1076,17 @@ function renderHelpModal({ ui }) {
       <div class="tutorial-grid">
         ${stepsHtml}
       </div>
-      <div class="summary-stats" style="margin-top:16px;flex-direction:column;gap:6px;">
+      <div class="summary-stats tutorial-map-guide" id="tutorial-map-guide" style="margin-top:16px;flex-direction:column;gap:8px;">
+        <strong style="color:var(--accent-brass);">🗺️ 尖塔地图攀登与图例说明</strong>
+        <div class="map-legend-strip tutorial-map-legend" aria-label="路线颜色图例">
+          <span class="map-legend-item"><i class="legend-swatch swatch-active"></i>当前可选路线</span>
+          <span class="map-legend-item"><i class="legend-swatch swatch-traveled"></i>已攀登足迹</span>
+          <span class="map-legend-item"><i class="legend-swatch swatch-reachable"></i>后续可达分支</span>
+        </div>
+        <span>• <strong>攀登节奏</strong>：地图<strong>自下而上</strong>沿连线攀登；第 1–5 层无精英稳步发育，第 9 层必遇远古宝箱，第 16 层迎战本幕首领；集齐红/绿/蓝三把钥匙击败第三幕首领后开启第四幕 4 层终局直道。</span>
+        <span>• <strong>交互与详情</strong>：点击或悬停任意房间可高亮其直接相连路径；点选地图顶部图例可高亮全图同类房间；点击图例栏右侧 <strong>?</strong> 图标可随时查看当前幕数、本幕首领与上次营地记录。</span>
+      </div>
+      <div class="summary-stats" style="margin-top:12px;flex-direction:column;gap:6px;">
         <strong style="color:var(--accent-brass);">伤害与格挡速算公式（悬停敌人时手牌自动实时预览！）</strong>
         <span>• 攻击最终伤害 = 向下取整( (基础伤害 + 力量) × [自身虚弱 0.75] × [目标易伤 1.5，有纸蛙为 1.75] )</span>
         <span>• 技能最终格挡 = 向下取整( (基础格挡 + 敏捷) × [自身脆弱 0.75] )</span>
@@ -1162,40 +1172,18 @@ function renderHelpModal({ ui }) {
 }
 
 function renderMapModal({ state, ui }) {
-  const act = state.act ?? 1;
-  const actTotalFloors = getActTotalFloors(state);
-  const actLabel =
-    act >= 4
-      ? '第四幕 · 终末尖顶地图'
-      : act >= 3
-        ? '第三幕 · 深渊圣殿地图'
-        : act >= 2
-          ? '第二幕 · 钢铁城邦地图'
-          : '第一幕 · 尖塔攀登地图';
-  const bossName = getCurrentBossName(state);
-  const floorNum = Math.max(1, state.floor || 1);
-
   return `
     <div class="modal-backdrop" id="modal-backdrop" data-action="close-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-sheet modal-map-sheet" id="map-inspector-modal">
-        <div class="modal-header">
-          <div>
-            <h2 id="modal-title" class="stage-heading">
-              ${actLabel}（当前第 ${escapeHtml(floorNum)} / ${escapeHtml(actTotalFloors)} 层）
-            </h2>
-            <p class="stage-subtitle">
-              只读路线预览：点击任意房间可高亮其直接相连房间，点选下方图例可按类型高亮全图房间，第 ${escapeHtml(actTotalFloors)} 层首领为【${escapeHtml(bossName)}】。
-            </p>
-          </div>
-          <button type="button" id="btn-close-modal" class="btn-stone" data-action="close-modal">关闭 (Esc / M)</button>
+        <div class="modal-header map-modal-header">
+          <h2 id="modal-title" class="stage-heading map-modal-title">🗺️ 尖塔地图</h2>
+          <button type="button" id="btn-close-modal" class="btn-stone btn-compact" data-action="close-modal">关闭 (Esc / M)</button>
         </div>
         <div class="modal-body">
-          <div class="map-legend-strip" aria-hidden="true">
-            <span class="map-legend-item"><i class="legend-swatch swatch-active"></i>下层可选路线</span>
-            <span class="map-legend-item"><i class="legend-swatch swatch-traveled"></i>已攀登足迹</span>
-            <span class="map-legend-item"><i class="legend-swatch swatch-reachable"></i>后续可达分支</span>
-          </div>
-          ${renderMapTypeFilterBar(state, ui?.mapTypeFilter || null)}
+          ${renderMapTypeFilterBar(state, ui?.mapTypeFilter || null, {
+            helpOpen: Boolean(ui?.mapHelpOpen),
+            readonly: true,
+          })}
           ${renderMapBoardHtml(state, { interactive: false, idPrefix: 'map-modal-node' })}
         </div>
       </div>

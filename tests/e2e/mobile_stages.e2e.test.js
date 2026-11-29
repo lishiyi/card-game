@@ -231,17 +231,17 @@ test('Real Chromium E2E: Mobile portrait (<=768px) modal top-row clearance & ove
     assert.equal(deckModalAudit.topOverscrollPrevented, true, 'Top overscroll inside modal must prevent underlying page bounce');
     assert.equal(deckModalAudit.headerDragPrevented, true, 'Dragging modal header must not scroll underlying page');
 
-    // Verify Map modal in combat: legend & F16 top row strictly below modal header when scrolled to top
+    // Verify Map modal in combat: top filter bar & F16 boss row strictly below modal header when scrolled to top
     const mapModalAudit = await cdp.evaluate(`(() => {
       document.getElementById('btn-open-map').click();
       const modal = document.getElementById('map-inspector-modal');
       const header = modal.querySelector('.modal-header').getBoundingClientRect();
       const body = modal.querySelector('.modal-body');
       body.scrollTop = 0;
-      const legend = body.querySelector('.map-legend-strip').getBoundingClientRect();
+      const filterBar = body.querySelector('.map-type-filter-bar').getBoundingClientRect();
       const bossRow = body.querySelector('.map-row:last-child').getBoundingClientRect();
       const ok = {
-        legendBelowHeader: legend.top >= header.bottom - 0.5,
+        filterBarBelowHeader: filterBar.top >= header.bottom - 0.5,
         bossRowBelowHeader: bossRow.top >= header.bottom - 0.5,
         headerWithinViewport: header.top >= 0,
       };
@@ -249,7 +249,7 @@ test('Real Chromium E2E: Mobile portrait (<=768px) modal top-row clearance & ove
       return ok;
     })()`);
     assert.equal(mapModalAudit.headerWithinViewport, true);
-    assert.equal(mapModalAudit.legendBelowHeader, true, 'Map modal legend must not be occluded by header');
+    assert.equal(mapModalAudit.filterBarBelowHeader, true, 'Map modal filter bar must not be occluded by header');
     assert.equal(mapModalAudit.bossRowBelowHeader, true, 'Map modal top boss row must not be occluded by header');
 
     // 3. 640px (tablet/wide portrait <=768px) check: End Turn right-aligned + Restart above Energy + Piles right-aligned

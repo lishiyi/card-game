@@ -206,7 +206,20 @@ export const OUTPOST_ACTIONS = {
     ui.mapTypeFilter = ui.mapTypeFilter === filterType ? null : filterType;
     ctx.hoveredMapTypeFilter = null;
     soundEngine.play('ui_click');
+    if (ui.mapHelpOpen) {
+      ui.mapHelpOpen = false;
+      ctx.render();
+      return;
+    }
     ctx.syncMapHighlights();
+  },
+
+  'toggle-map-help'(ctx) {
+    const { ui, soundEngine } = ctx;
+    ui.mapHelpOpen = !ui.mapHelpOpen;
+    soundEngine.play('ui_click');
+    ctx.hideTooltip();
+    ctx.render();
   },
 
   // === Treasure Room & Sapphire Key ===

@@ -2402,6 +2402,16 @@ button.loot-reward-card.loot-kind-potion:hover {
 
 /* === Map Room-Type Filter Legend Bar (Original StS Legend) === */
 
+.panel-stage.map-stage {
+  padding-top: 14px;
+}
+
+.tutorial-map-legend {
+  width: 100%;
+  margin: 2px 0;
+  gap: 12px 16px;
+}
+
 .map-type-filter-bar {
   position: sticky;
   top: 6px;
@@ -2412,7 +2422,7 @@ button.loot-reward-card.loot-kind-potion:hover {
   gap: 8px 10px;
   width: min(820px, 100%);
   margin: 0 auto 12px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-radius: var(--radius-md);
   background: linear-gradient(180deg, hsla(26, 18%, 16%, 0.94), hsla(24, 16%, 11%, 0.96));
   border: 1px solid hsla(34, 28%, 36%, 0.56);
@@ -2420,23 +2430,168 @@ button.loot-reward-card.loot-kind-potion:hover {
   backdrop-filter: blur(8px);
 }
 
-#map-inspector-modal .map-type-filter-bar {
-  top: 0;
+.map-type-filter-bar.help-open {
+  z-index: 24;
 }
 
-.map-type-filter-heading {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-sand);
-  white-space: nowrap;
+#map-inspector-modal .map-type-filter-bar {
+  top: 0;
 }
 
 .map-type-filter-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   flex: 1;
+}
+
+.map-help-btn {
+  width: 27px;
+  height: 27px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1;
+  color: hsl(40, 82%, 80%);
+  background: linear-gradient(180deg, hsla(34, 24%, 22%, 0.94), hsla(28, 20%, 14%, 0.96));
+  border: 1px solid hsla(38, 54%, 54%, 0.58);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+}
+
+.map-help-btn:hover,
+.map-help-btn:focus-visible {
+  transform: translateY(-1px);
+  color: hsl(44, 100%, 92%);
+  border-color: hsla(42, 88%, 64%, 0.88);
+  box-shadow: 0 0 0 1px hsla(42, 88%, 62%, 0.28), 0 4px 12px hsla(24, 34%, 4%, 0.45);
+}
+
+.map-help-btn.active {
+  color: hsl(26, 36%, 10%);
+  background: linear-gradient(180deg, hsl(42, 88%, 62%), hsl(35, 80%, 46%));
+  border-color: hsl(44, 96%, 74%);
+  box-shadow: 0 0 12px hsla(40, 92%, 58%, 0.5);
+}
+
+.map-help-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(470px, 100%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, hsla(26, 20%, 15%, 0.98), hsla(24, 18%, 10%, 0.99));
+  border: 1px solid hsla(38, 62%, 56%, 0.62);
+  box-shadow: 0 16px 38px hsla(20, 42%, 2%, 0.82);
+  backdrop-filter: blur(12px);
+}
+
+.map-help-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.map-help-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-help-act-name {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  color: var(--text-ivory);
+  letter-spacing: 0.02em;
+}
+
+.map-help-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-sand);
+  background: hsla(28, 18%, 20%, 0.9);
+  border: 1px solid hsla(34, 24%, 40%, 0.52);
+}
+
+.map-help-pill.pill-boss {
+  color: hsl(36, 96%, 84%);
+  background: hsla(14, 42%, 20%, 0.88);
+  border-color: hsla(18, 66%, 54%, 0.56);
+}
+
+.map-help-close-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: hsla(26, 16%, 20%, 0.86);
+  border: 1px solid hsla(32, 22%, 40%, 0.5);
+  color: var(--text-sand);
+  font-size: 0.96rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.map-help-close-btn:hover {
+  color: var(--text-ivory);
+  border-color: hsla(38, 60%, 56%, 0.72);
+}
+
+.map-help-camp-row {
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: hsl(40, 92%, 78%);
+  background: hsla(30, 40%, 16%, 0.72);
+  border: 1px solid hsla(36, 62%, 50%, 0.42);
+}
+
+.map-help-legend {
+  width: 100%;
+  margin: 0;
+  gap: 8px 14px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: hsla(24, 16%, 8%, 0.58);
+  border: 1px solid hsla(32, 20%, 28%, 0.42);
+  font-size: 0.73rem;
+}
+
+.map-help-guide-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-sand);
+}
+
+.map-help-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .map-type-filter-btn {

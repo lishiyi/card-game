@@ -441,6 +441,7 @@ export function mountSpireApp(rootEl) {
     deckStack: true,
     inspectedMapNodeId: null,
     mapTypeFilter: null,
+    mapHelpOpen: false,
     backupFeedback: '',
     backupFeedbackTone: 'ok',
     backupJsonDraft: '',
@@ -462,6 +463,7 @@ export function mountSpireApp(rootEl) {
     if (clearTypeFilter) {
       hoveredMapTypeFilter = null;
       ui.mapTypeFilter = null;
+      ui.mapHelpOpen = false;
     }
   }
 
@@ -1727,6 +1729,11 @@ export function mountSpireApp(rootEl) {
         }
       } else {
         hideTooltip();
+        if (ui.mapHelpOpen && !targetEl?.closest('#map-help-panel, #btn-map-help')) {
+          ui.mapHelpOpen = false;
+          render();
+          return;
+        }
         if (ui.inspectedMapNodeId && (state?.screen === 'map' || ui.modal === 'map')) {
           ui.inspectedMapNodeId = null;
           hoveredMapNodeId = null;
@@ -2067,6 +2074,12 @@ export function mountSpireApp(rootEl) {
     if (event.key === 'Escape') {
       if (dragController.isDragging()) {
         dragController.cancel();
+        return;
+      }
+      if (ui.mapHelpOpen) {
+        ui.mapHelpOpen = false;
+        soundEngine.play('ui_click');
+        render();
         return;
       }
       if (ui.modal) {
