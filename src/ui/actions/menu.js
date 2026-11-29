@@ -34,9 +34,7 @@ export const MENU_ACTIONS = {
     const nextView = target.dataset.menuView || 'home';
     if (['home', 'standard', 'daily'].includes(nextView)) {
       ui.menuView = nextView;
-      if (nextView === 'home') {
-        ui.seedDrawerOpen = false;
-      }
+      ui.seedDrawerOpen = false;
       soundEngine.play('ui_click');
       ctx.setNotice('');
       ctx.render();
@@ -66,7 +64,15 @@ export const MENU_ACTIONS = {
     soundEngine.play('ui_click');
     ctx.render();
     if (ui.seedDrawerOpen && !ctx.isCoarseTouchDevice()) {
-      rootEl.querySelector('#char-seed-input')?.focus();
+      rootEl.querySelector('#home-seed-input')?.focus();
+    }
+  },
+
+  'start-home-seed'(ctx) {
+    const ok = ctx.startSeededRunFromInput('#home-seed-input');
+    if (!ok) {
+      ctx.setNotice('请输入有效种子代码（如 S-16）或粘贴好友挑战链接（?seed= / ?daily=）。', 'warn');
+      ctx.render();
     }
   },
 

@@ -333,6 +333,66 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
         </button>
       </div>
 
+      ${(() => {
+        const seedTrimmed = (ui.seedInput || '').trim();
+        const seedDrawerOpen = Boolean(ui.seedDrawerOpen);
+        const selectedHeroDef = getCharacterDef(activeHeroId);
+        const selectedHeroAsc = Math.min(
+          meta?.selectedAscension ?? 0,
+          getMaxAscensionForCharacter(meta, activeHeroId)
+        );
+        return `
+          <div class="main-menu-seed-entry ${seedDrawerOpen ? 'open' : ''}">
+            <button
+              type="button"
+              id="btn-toggle-seed-drawer"
+              class="btn-stone seed-drawer-toggle main-menu-seed-toggle ${seedDrawerOpen ? 'open' : ''} ${seedTrimmed ? 'has-value' : ''}"
+              data-action="toggle-seed-drawer"
+              aria-expanded="${seedDrawerOpen ? 'true' : 'false'}"
+              aria-controls="seed-drawer-body"
+            >
+              <span class="main-menu-seed-label">🔑 ${
+                seedTrimmed
+                  ? `已填种子（${escapeHtml(seedTrimmed.slice(0, 14))}${seedTrimmed.length > 14 ? '…' : ''}）`
+                  : '种子 / 挑战链接'
+              }</span>
+              <span class="main-menu-seed-right">
+                ${seedTrimmed ? '' : '<span class="main-menu-seed-hint">同图种子或好友链接</span>'}
+                <span class="seed-drawer-caret" aria-hidden="true">${seedDrawerOpen ? '▾' : '▸'}</span>
+              </span>
+            </button>
+            ${
+              seedDrawerOpen
+                ? `
+                  <div class="home-seed-drawer" id="seed-drawer-body">
+                    <div class="home-seed-input-row">
+                      <input
+                        type="text"
+                        id="home-seed-input"
+                        class="spire-input home-seed-input"
+                        aria-label="种子或挑战链接"
+                        placeholder="输入种子码（如 S-16）或粘贴 ?seed= / ?daily= 链接"
+                        value="${escapeHtml(ui.seedInput || '')}"
+                        maxlength="240"
+                      />
+                      <button
+                        type="button"
+                        id="btn-home-start-seed"
+                        class="btn-brass btn-compact home-seed-go-btn"
+                        data-action="start-home-seed"
+                      >开启 →</button>
+                    </div>
+                    <p class="home-seed-meta-note">
+                      挑战/每日链接自动匹配职业与进阶；纯种子码将以【${escapeHtml(selectedHeroDef.name)} · 进阶 ${escapeHtml(selectedHeroAsc)}】开局。
+                    </p>
+                  </div>
+                `
+                : ''
+            }
+          </div>
+        `;
+      })()}
+
       <div class="main-menu-ledger" aria-label="尖塔档案概览">
         <div class="main-menu-stat-strip" role="group" aria-label="生涯与图鉴统计">
           <button
@@ -611,9 +671,6 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
       `
       : '';
 
-  const seedTrimmed = (ui.seedInput || '').trim();
-  const seedDrawerOpen = Boolean(ui.seedDrawerOpen);
-
   return `
     <section class="panel-stage character-select-stage" id="character-select-screen" aria-labelledby="char-select-heading">
       <div class="stage-header character-select-header">
@@ -637,41 +694,11 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
       <div class="character-launch-dock theme-${escapeHtml(selectedDef.accentTheme)}">
         <div class="launch-config-col">
           <div class="launch-asc-row">
-            <span class="launch-label">进阶难度：</span>
+            <span class="launch-label">进阶难度</span>
             <div class="char-asc-group" role="group" aria-label="选择进阶难度">${ascPillsHtml}</div>
             <span class="launch-asc-note">${escapeHtml(ascDef.name)}</span>
           </div>
           <p class="launch-asc-desc" id="launch-asc-desc">${escapeHtml(ascDef.description)}</p>
-          <div class="launch-seed-collapsible">
-            <button
-              type="button"
-              id="btn-toggle-seed-drawer"
-              class="btn-stone seed-drawer-toggle ${seedDrawerOpen ? 'open' : ''} ${seedTrimmed ? 'has-value' : ''}"
-              data-action="toggle-seed-drawer"
-              aria-expanded="${seedDrawerOpen ? 'true' : 'false'}"
-              aria-controls="seed-drawer-body"
-            >
-              <span>🔑 ${seedTrimmed ? `自定义种子已填（${escapeHtml(seedTrimmed.slice(0, 14))}${seedTrimmed.length > 14 ? '…' : ''}）` : '种子 / 挑战链接（可选）'}</span>
-              <span class="seed-drawer-caret" aria-hidden="true">${seedDrawerOpen ? '▾' : '▸'}</span>
-            </button>
-            ${
-              seedDrawerOpen
-                ? `
-                  <div class="launch-seed-row" id="seed-drawer-body">
-                    <input
-                      type="text"
-                      id="char-seed-input"
-                      class="spire-input char-seed-input"
-                      aria-label="种子或挑战链接"
-                      placeholder="留空随机开局，或输入种子码 / 挑战链接 / ?daily=日期"
-                      value="${escapeHtml(ui.seedInput || '')}"
-                      maxlength="240"
-                    />
-                  </div>
-                `
-                : ''
-            }
-          </div>
         </div>
 
         <div class="launch-cta-col">

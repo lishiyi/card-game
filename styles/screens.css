@@ -1704,40 +1704,59 @@ button.loot-reward-card.loot-kind-potion:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   flex-wrap: wrap;
   padding: 14px 18px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, hsla(26, 18%, 15%, 0.95), hsla(22, 16%, 10%, 0.98));
+  background: linear-gradient(135deg, hsla(26, 18%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
   border: 1.5px solid var(--border-stone);
+  box-shadow: 0 8px 24px hsla(20, 32%, 4%, 0.42), inset 0 1px 0 hsla(42, 48%, 76%, 0.08);
+}
+
+.character-launch-dock.theme-crimson {
+  border-color: hsla(12, 68%, 50%, 0.62);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(12, 74%, 44%, 0.14), transparent 52%),
+    linear-gradient(135deg, hsla(22, 22%, 15%, 0.96), hsla(20, 16%, 10%, 0.98));
 }
 
 .character-launch-dock.theme-emerald {
   border-color: hsla(148, 62%, 44%, 0.62);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(148, 70%, 38%, 0.14), transparent 52%),
+    linear-gradient(135deg, hsla(152, 20%, 14%, 0.96), hsla(22, 16%, 10%, 0.98));
 }
 
 .character-launch-dock.theme-amethyst {
   border-color: hsla(284, 68%, 58%, 0.68);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(282, 72%, 48%, 0.16), transparent 52%),
+    linear-gradient(135deg, hsla(278, 22%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
 }
 
 .character-launch-dock.theme-azure {
   border-color: hsla(200, 82%, 58%, 0.7);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(202, 82%, 46%, 0.16), transparent 52%),
+    linear-gradient(135deg, hsla(208, 24%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
 }
 
 .character-launch-dock.theme-amber {
   border-color: hsla(36, 86%, 56%, 0.72);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(36, 84%, 48%, 0.16), transparent 52%),
+    linear-gradient(135deg, hsla(32, 24%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
 }
 
 .launch-config-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   min-width: 260px;
 }
 
-.launch-asc-row,
-.launch-seed-row {
+.launch-asc-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1759,23 +1778,31 @@ button.loot-reward-card.loot-kind-potion:hover {
 
 .char-asc-pill {
   min-width: 30px;
+  min-height: 30px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 7px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 800;
   text-align: center;
-  background: hsla(24, 14%, 14%, 0.9);
-  border: 1px solid var(--border-stone);
+  background: hsla(24, 14%, 14%, 0.92);
+  border: 1px solid hsla(32, 20%, 34%, 0.64);
   color: var(--text-sand);
   cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.char-asc-pill:not(:disabled):hover {
+  border-color: hsla(40, 74%, 56%, 0.72);
+  color: var(--text-ivory);
 }
 
 .char-asc-pill.active {
-  background: hsla(38, 76%, 48%, 0.24);
+  background: hsla(38, 78%, 46%, 0.26);
   border-color: var(--accent-brass);
-  color: var(--accent-brass);
+  color: hsl(44, 96%, 78%);
+  box-shadow: 0 0 0 1px hsla(40, 86%, 60%, 0.24), 0 3px 10px hsla(34, 72%, 14%, 0.45);
 }
 
 .asc-pill-tooltip-anchor {
@@ -1789,27 +1816,28 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .char-asc-pill:disabled {
-  opacity: 0.35;
+  opacity: 0.34;
   cursor: not-allowed;
 }
 
 .launch-asc-note {
-  font-size: 0.76rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
   font-weight: 700;
-  color: var(--text-sand);
+  color: hsl(42, 86%, 82%);
+  background: hsla(36, 36%, 18%, 0.72);
+  border: 1px solid hsla(40, 56%, 52%, 0.42);
 }
 
 .launch-asc-desc {
-  margin: -2px 0 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--text-ash);
-}
-
-.char-seed-input {
-  flex: 1;
-  min-width: 210px;
-  max-width: 380px;
+  margin: 0;
+  font-size: 0.77rem;
+  line-height: 1.42;
+  color: var(--text-sand);
+  opacity: 0.86;
 }
 
 .launch-cta-col {
@@ -3310,24 +3338,29 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   letter-spacing: 0.02em;
 }
 
-/* Collapsible Seed / Challenge Link Drawer on Character Select */
+/* Collapsible Seed / Challenge Link Entry on Main Menu Home */
 
-.launch-seed-collapsible {
+.main-menu-seed-entry {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
 }
 
 .seed-drawer-toggle {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 34px;
-  padding: 5px 12px;
-  font-size: 0.8rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: var(--radius-md);
+  background: hsla(26, 18%, 13%, 0.84);
+  border: 1px solid hsla(36, 26%, 40%, 0.48);
+  font-size: 0.81rem;
   font-weight: 600;
   color: var(--text-sand);
 }
@@ -3335,12 +3368,73 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 .seed-drawer-toggle.open,
 .seed-drawer-toggle.has-value {
   border-color: hsla(40, 72%, 56%, 0.65);
-  color: hsl(42, 92%, 80%);
+  color: hsl(42, 92%, 82%);
+  background: hsla(30, 24%, 15%, 0.92);
+}
+
+.main-menu-seed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-menu-seed-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.main-menu-seed-hint {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-ash);
 }
 
 .seed-drawer-caret {
   font-size: 0.85rem;
   opacity: 0.85;
+}
+
+.home-seed-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  background: hsla(24, 18%, 10%, 0.92);
+  border: 1px solid hsla(38, 48%, 50%, 0.46);
+  box-shadow: 0 8px 20px hsla(20, 36%, 3%, 0.5);
+}
+
+.home-seed-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.home-seed-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.home-seed-go-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 6px 13px;
+  font-weight: 800;
+}
+
+.home-seed-meta-note {
+  margin: 0;
+  font-size: 0.71rem;
+  line-height: 1.38;
+  color: var(--text-ash);
 }
 
 /* Level 2B: Dedicated Daily Challenge Screen */

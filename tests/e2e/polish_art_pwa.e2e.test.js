@@ -1244,33 +1244,49 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       mobile: true,
     });
 
-    // 3. Level 2A: Standard Character Select — NO Daily banner, 5 hero tabs right under heading, fits 1 screen on 390x844, Seed drawer collapsed by default
+    // 3. Level 1 Home Seed drawer + Level 2A Standard Character Select (clean dock without seed drawer, 1-screen fit on 390x844)
+    const homeSeed390Audit = await cdp.evaluate(`(() => {
+      const seedToggle = document.getElementById('btn-toggle-seed-drawer');
+      const seedCollapsedInitially =
+        Boolean(seedToggle) &&
+        seedToggle.getAttribute('aria-expanded') === 'false' &&
+        !document.getElementById('home-seed-input');
+
+      seedToggle.click();
+      const seedExpandedAfterClick =
+        document.getElementById('btn-toggle-seed-drawer')?.getAttribute('aria-expanded') === 'true' &&
+        Boolean(document.getElementById('home-seed-input')) &&
+        Boolean(document.getElementById('btn-home-start-seed'));
+      const fitsWhenExpanded = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      const seedInput = document.getElementById('home-seed-input');
+      seedInput.value = '123456';
+      seedInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+      document.getElementById('btn-toggle-seed-drawer').click();
+      const toggleLabelAfterCollapse = document.getElementById('btn-toggle-seed-drawer')?.textContent || '';
+
+      return {
+        seedCollapsedInitially,
+        seedExpandedAfterClick,
+        fitsWhenExpanded,
+        toggleLabelAfterCollapse,
+      };
+    })()`);
+    assert.equal(homeSeed390Audit.seedCollapsedInitially, true, 'Home Seed drawer must be collapsed by default');
+    assert.equal(homeSeed390Audit.seedExpandedAfterClick, true, 'Clicking Home seed toggle expands #home-seed-input and #btn-home-start-seed');
+    assert.equal(homeSeed390Audit.fitsWhenExpanded, true, '390x844 Home screen should fit in one viewport even with seed drawer open');
+    assert.ok(homeSeed390Audit.toggleLabelAfterCollapse.includes('123456'), homeSeed390Audit.toggleLabelAfterCollapse);
+
     const std390Audit = await cdp.evaluate(`(() => {
       document.getElementById('btn-menu-standard').click();
       const hasCharSelect = Boolean(document.getElementById('character-select-screen'));
       const hasDailyBannerInsideStd = Boolean(document.getElementById('daily-challenge-banner'));
+      const hasSeedInsideStd = Boolean(document.querySelector('#character-select-screen #btn-toggle-seed-drawer, #char-seed-input'));
       const headingRect = document.getElementById('char-select-heading').getBoundingClientRect();
       const tabsRect = document.getElementById('mobile-char-tabs').getBoundingClientRect();
       const hasBackBtn = Boolean(document.getElementById('btn-back-main-menu'));
       const fitsOneScreen = document.documentElement.scrollHeight <= window.innerHeight + 2;
       const ascRows = [...new Set([...document.querySelectorAll('.char-asc-pill')].map((p) => Math.round(p.getBoundingClientRect().top)))].length;
-      const seedToggle = document.getElementById('btn-toggle-seed-drawer');
-      const seedCollapsedInitially =
-        seedToggle?.getAttribute('aria-expanded') === 'false' &&
-        !document.getElementById('char-seed-input');
-
-      // Expand seed drawer, type custom seed, verify input opens cleanly
-      seedToggle.click();
-      const seedExpandedAfterClick =
-        document.getElementById('btn-toggle-seed-drawer')?.getAttribute('aria-expanded') === 'true' &&
-        Boolean(document.getElementById('char-seed-input'));
-      const seedInput = document.getElementById('char-seed-input');
-      seedInput.value = '123456';
-      seedInput.dispatchEvent(new Event('input', { bubbles: true }));
-
-      // Collapse again -> value preserved in label badge
-      document.getElementById('btn-toggle-seed-drawer').click();
-      const toggleLabelAfterCollapse = document.getElementById('btn-toggle-seed-drawer')?.textContent || '';
 
       // Back to Main Menu Hall
       document.getElementById('btn-back-main-menu').click();
@@ -1279,26 +1295,22 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       return {
         hasCharSelect,
         hasDailyBannerInsideStd,
+        hasSeedInsideStd,
         tabsRightBelowHeading: tabsRect.top >= headingRect.bottom - 2 && tabsRect.top - headingRect.bottom <= 48,
         hasBackBtn,
         fitsOneScreen,
         ascRows,
-        seedCollapsedInitially,
-        seedExpandedAfterClick,
-        toggleLabelAfterCollapse,
         returnedHome,
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
       };
     })()`);
     assert.equal(std390Audit.hasCharSelect, true);
     assert.equal(std390Audit.hasDailyBannerInsideStd, false, 'Standard Character Select must NOT contain Daily Challenge banner');
+    assert.equal(std390Audit.hasSeedInsideStd, false, 'Seed / Challenge drawer must be moved out of Character Select to Home screen');
     assert.equal(std390Audit.tabsRightBelowHeading, true, 'Hero tabs must sit directly below the heading');
     assert.equal(std390Audit.hasBackBtn, true);
     assert.equal(std390Audit.fitsOneScreen, true, '390x844 Character Select should fit on one single mobile screen');
     assert.equal(std390Audit.ascRows, 1, '0-10 difficulty selector should stay on 1 single row on 390px mobile');
-    assert.equal(std390Audit.seedCollapsedInitially, true, 'Seed input must be collapsed by default');
-    assert.equal(std390Audit.seedExpandedAfterClick, true, 'Clicking seed toggle expands #char-seed-input');
-    assert.ok(std390Audit.toggleLabelAfterCollapse.includes('123456'), std390Audit.toggleLabelAfterCollapse);
     assert.equal(std390Audit.returnedHome, true);
     assert.equal(std390Audit.overflowX, false);
 
@@ -1325,10 +1337,10 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(daily390Audit.overflowX, false);
     assert.equal(daily390Audit.returnedHome, true);
 
-    // 5. Start seeded run from Standard -> open New Run -> Confirm -> Main Menu shows single Continue card with live summary
+    // 5. Start seeded run directly from Home seed drawer -> open New Run -> Confirm -> Main Menu shows single Continue card with live summary
     const activeResumeAudit = await cdp.evaluate(`(() => {
-      document.getElementById('btn-menu-standard').click();
-      document.getElementById('btn-start-character-run').click();
+      document.getElementById('btn-toggle-seed-drawer').click();
+      document.getElementById('btn-home-start-seed').click();
       const st = window.__SPIRE_APP__.getState();
       const seededOk = st.seed === 123456;
       // Open mobile More menu -> New Run -> Confirm
@@ -1348,7 +1360,7 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         backInRun,
       };
     })()`);
-    assert.equal(activeResumeAudit.seededOk, true, 'Collapsed seed input value must still launch the seeded run');
+    assert.equal(activeResumeAudit.seededOk, true, 'Home seed drawer must preserve and launch the seeded run');
     assert.equal(activeResumeAudit.resumeCount, 1, 'Main Menu must show exactly one deduplicated Continue Active Run button');
     assert.ok(activeResumeAudit.resumeText.includes('继续当前对局') && activeResumeAudit.resumeText.includes('铁甲战士'));
     assert.equal(activeResumeAudit.overflowX, false);

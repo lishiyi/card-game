@@ -1447,12 +1447,6 @@ export function mountSpireApp(rootEl) {
   }
 
   function startCharacterSelectRun() {
-    const seedEl = rootEl.querySelector('#char-seed-input');
-    const rawSeed = (seedEl ? seedEl.value : ui.seedInput || '').trim();
-    if (rawSeed) {
-      startSeededRunFromInput('#char-seed-input');
-      return;
-    }
     const safeChar = normalizeEnabledCharacterId(
       ui.selectedCharacterId || meta.selectedCharacterId,
       settings
@@ -1778,7 +1772,7 @@ export function mountSpireApp(rootEl) {
         resultsEl.innerHTML = renderGlossaryItemsHtml(ui);
       }
     } else if (
-      (target.id === 'seed-input-box' || target.id === 'char-seed-input') &&
+      (target.id === 'seed-input-box' || target.id === 'home-seed-input') &&
       target instanceof HTMLInputElement
     ) {
       ui.seedInput = target.value;
@@ -2028,9 +2022,13 @@ export function mountSpireApp(rootEl) {
         startSeededRunFromInput('#seed-input-box');
         return;
       }
-      if (event.target.id === 'char-seed-input') {
+      if (event.target.id === 'home-seed-input') {
         event.preventDefault();
-        startCharacterSelectRun();
+        const ok = startSeededRunFromInput('#home-seed-input');
+        if (!ok) {
+          setNotice('请输入有效种子代码（如 S-16）或粘贴好友挑战链接（?seed= / ?daily=）。', 'warn');
+          render();
+        }
         return;
       }
     }
@@ -2091,6 +2089,10 @@ export function mountSpireApp(rootEl) {
       } else if (ui.selectedCardId || ui.inspectedCardId || ui.selectedPotionSlot !== null || ui.mobileLogExpanded) {
         clearCombatSelection();
         ui.mobileLogExpanded = false;
+        render();
+      } else if ((ui.showCharacterSelect || !state) && ui.seedDrawerOpen) {
+        ui.seedDrawerOpen = false;
+        soundEngine.play('ui_click');
         render();
       } else if ((ui.showCharacterSelect || !state) && ui.menuView && ui.menuView !== 'home') {
         ui.menuView = 'home';
