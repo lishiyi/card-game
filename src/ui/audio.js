@@ -14,6 +14,8 @@ export const AUDIO_CUES = Object.freeze([
   'hit',
   'hit_heavy',
   'hit_multi',
+  'player_hurt',
+  'block_deflect',
   'enemy_kill',
   'shiv',
   'poison',
@@ -38,6 +40,7 @@ export const AUDIO_CUES = Object.freeze([
   'heal',
   'potion',
   'gold',
+  'relic_proc',
   'upgrade',
   'smith',
   'dig',
@@ -55,13 +58,83 @@ export const AUDIO_CUES = Object.freeze([
   'test',
 ]);
 
-export function createSoundEngine(getSettings) {
+const CUE_COOLDOWN_MS = Object.freeze({
+  ui_click: 28,
+  card_select: 32,
+  card_draw: 40,
+  card_shuffle: 120,
+  card_attack: 36,
+  card_skill: 36,
+  hit: 40,
+  hit_multi: 55,
+  player_hurt: 45,
+  block_deflect: 42,
+  shiv: 38,
+  block: 38,
+  buff: 45,
+  debuff: 45,
+  poison: 45,
+  orb_channel: 40,
+  orb_evoke: 40,
+  orb_lightning: 40,
+  orb_frost: 40,
+  orb_dark: 40,
+  orb_plasma: 40,
+  relic_proc: 70,
+  gold: 40,
+  gunshot: 42,
+});
+
+const COMBO_RAMP_CUES = new Set([
+  'shiv',
+  'hit',
+  'card_attack',
+  'gunshot',
+  'orb_lightning',
+  'orb_frost',
+  'orb_dark',
+  'orb_plasma',
+  'gold',
+  'bounty_coin',
+]);
+
+const PINK_NOISE_CUES = new Set([
+  'card_select',
+  'card_draw',
+  'card_shuffle',
+  'hit',
+  'hit_heavy',
+  'player_hurt',
+  'exhaust',
+  'dig',
+  'smith',
+]);
+
+const DUCKING_CUES = new Set([
+  'victory',
+  'defeat',
+  'boss_intro',
+  'enemy_kill',
+  'hit_heavy',
+  'shield_break',
+  'chest_open',
+]);
+
+export function createSoundEngine(getSettings, { onDuck } = {}) {
   let ctx = null;
   let noiseBuffer = null;
+  let pinkNoiseBuffer = null;
   let dryBus = null;
   let wetBus = null;
   let lastCue = null;
   const recentCues = [];
+  const lastCueTimestamp = new Map();
+  let lastComboCue = null;
+  let lastComboAt = 0;
+  let comboStep = 0;
+  let activePan = 0;
+  let activePitchScale = 1;
+  let activeNoiseType = 'white';
 
   function setupAudioGraph(audioCtx) {
     if (dryBus) return;
@@ -169,17 +242,51 @@ export function createSoundEngine(getSettings) {
     return buf;
   }
 
+  function getPinkNoiseBuffer(audioCtx) {
+    if (pinkNoiseBuffer) return pinkNoiseBuffer;
+    const length = Math.floor(audioCtx.sampleRate * 0.65);
+    const buf = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    let b3 = 0;
+    let b4 = 0;
+    let b5 = 0;
+    let b6 = 0;
+    for (let i = 0; i < length; i += 1) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.969 * b2 + white * 0.153852;
+      b3 = 0.8665 * b3 + white * 0.3104856;
+      b4 = 0.55 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.016898;
+      data[i] = Math.max(-0.95, Math.min(0.95, (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11));
+      b6 = white * 0.115926;
+    }
+    pinkNoiseBuffer = buf;
+    return buf;
+  }
+
   function jitter(freq, spread = 0.045) {
     return freq * (1 + (Math.random() * 2 - 1) * spread);
   }
 
-  function routeOutput(audioCtx, node, reverb = 0.14) {
+  function routeOutput(audioCtx, node, reverb = 0.14, pan = activePan) {
+    let sourceOut = node;
+    if (Math.abs(pan) > 0.01 && typeof audioCtx.createStereoPanner === 'function') {
+      const panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+      node.connect(panner);
+      sourceOut = panner;
+    }
     const targetDry = dryBus || audioCtx.destination;
-    node.connect(targetDry);
+    sourceOut.connect(targetDry);
     if (reverb > 0.01 && wetBus && wetBus !== targetDry) {
       const sendGain = audioCtx.createGain();
       sendGain.gain.value = Math.min(0.85, reverb);
-      node.connect(sendGain);
+      sourceOut.connect(sendGain);
       sendGain.connect(wetBus);
     }
   }
@@ -209,15 +316,19 @@ export function createSoundEngine(getSettings) {
       filterFreq = null,
       filterType = 'lowpass',
       reverb = 0.14,
+      pan = activePan,
     }
   ) {
     const now = audioCtx.currentTime + start;
     const osc = audioCtx.createOscillator();
     const amp = audioCtx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freq), now);
+    osc.frequency.setValueAtTime(Math.max(20, freq * activePitchScale), now);
     if (endFreq !== null) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(20, endFreq * activePitchScale),
+        now + duration
+      );
     }
     applyEnvelope(amp, now, gain, attack, duration);
 
@@ -230,7 +341,7 @@ export function createSoundEngine(getSettings) {
       chain = filter;
     }
     chain.connect(amp);
-    routeOutput(audioCtx, amp, reverb);
+    routeOutput(audioCtx, amp, reverb, pan);
     osc.start(now);
     osc.stop(now + duration + 0.03);
   }
@@ -246,6 +357,7 @@ export function createSoundEngine(getSettings) {
       duration = 0.18,
       gain = 0.14,
       reverb = 0.24,
+      pan = activePan,
     }
   ) {
     const now = audioCtx.currentTime + start;
@@ -256,8 +368,8 @@ export function createSoundEngine(getSettings) {
 
     carrier.type = 'sine';
     mod.type = 'sine';
-    carrier.frequency.setValueAtTime(Math.max(20, carrierFreq), now);
-    mod.frequency.setValueAtTime(Math.max(20, modFreq), now);
+    carrier.frequency.setValueAtTime(Math.max(20, carrierFreq * activePitchScale), now);
+    mod.frequency.setValueAtTime(Math.max(20, modFreq * activePitchScale), now);
     modGain.gain.setValueAtTime(Math.max(1, modDepth), now);
     modGain.gain.exponentialRampToValueAtTime(0.5, now + duration);
 
@@ -266,7 +378,7 @@ export function createSoundEngine(getSettings) {
     mod.connect(modGain);
     modGain.connect(carrier.frequency);
     carrier.connect(amp);
-    routeOutput(audioCtx, amp, reverb);
+    routeOutput(audioCtx, amp, reverb, pan);
 
     carrier.start(now);
     mod.start(now);
@@ -286,11 +398,15 @@ export function createSoundEngine(getSettings) {
       q = 1.2,
       gain = 0.15,
       reverb = 0.12,
+      noiseType = null,
+      pan = activePan,
     }
   ) {
     const now = audioCtx.currentTime + start;
     const src = audioCtx.createBufferSource();
-    src.buffer = getNoiseBuffer(audioCtx);
+    const effectiveNoise = noiseType || activeNoiseType;
+    src.buffer =
+      effectiveNoise === 'pink' ? getPinkNoiseBuffer(audioCtx) : getNoiseBuffer(audioCtx);
     const filter = audioCtx.createBiquadFilter();
     filter.type = filterType;
     filter.Q.value = q;
@@ -302,19 +418,56 @@ export function createSoundEngine(getSettings) {
     applyEnvelope(amp, now, gain, attack, duration);
     src.connect(filter);
     filter.connect(amp);
-    routeOutput(audioCtx, amp, reverb);
+    routeOutput(audioCtx, amp, reverb, pan);
     src.start(now);
     src.stop(now + duration + 0.03);
   }
 
   function play(cue, opts = {}) {
     const baseGain = getMasterGainValue();
-    if (baseGain <= 0.0005) return;
+    if (baseGain <= 0.0005) return false;
+
+    const nowMs = Date.now();
+    const cooldownMs = opts.bypassCooldown ? 0 : CUE_COOLDOWN_MS[cue] ?? 0;
+    if (cooldownMs > 0) {
+      const prevMs = lastCueTimestamp.get(cue) ?? 0;
+      if (nowMs - prevMs < cooldownMs) {
+        return false;
+      }
+    }
+    lastCueTimestamp.set(cue, nowMs);
+
     lastCue = cue;
     recentCues.push(cue);
     if (recentCues.length > 24) recentCues.shift();
+
+    if (typeof onDuck === 'function' && DUCKING_CUES.has(cue)) {
+      try {
+        onDuck(cue);
+      } catch {
+        // Ignore duck callback failure
+      }
+    }
+
     const audioCtx = ensureContext();
-    if (!audioCtx) return;
+    if (!audioCtx) return true;
+
+    // Combo pitch ramp for rapid consecutive attack / shiv / orb / gold cues
+    if (COMBO_RAMP_CUES.has(cue)) {
+      if (lastComboCue === cue && nowMs - lastComboAt <= 680) {
+        comboStep = Math.min(6, comboStep + 1);
+      } else {
+        comboStep = 0;
+      }
+      lastComboCue = cue;
+      lastComboAt = nowMs;
+      activePitchScale = Math.pow(2, (comboStep * 1.1) / 12);
+    } else {
+      activePitchScale = 1;
+    }
+
+    activePan = Number.isFinite(opts.pan) ? Math.max(-0.8, Math.min(0.8, opts.pan)) : 0;
+    activeNoiseType = PINK_NOISE_CUES.has(cue) ? 'pink' : 'white';
 
     try {
       switch (cue) {
@@ -1506,22 +1659,136 @@ export function createSoundEngine(getSettings) {
           });
           break;
         }
+        case 'player_hurt': {
+          // Heavy armor thud + low-passed pink-noise body impact
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: jitter(136, 0.05),
+            endFreq: 42,
+            duration: 0.22,
+            attack: 0.003,
+            gain: baseGain * 0.96,
+            reverb: 0.2,
+          });
+          playTone(audioCtx, {
+            type: 'sawtooth',
+            freq: jitter(175, 0.05),
+            endFreq: 68,
+            duration: 0.14,
+            attack: 0.002,
+            filterFreq: 520,
+            gain: baseGain * 0.56,
+            reverb: 0.16,
+          });
+          playNoiseBurst(audioCtx, {
+            duration: 0.13,
+            attack: 0.002,
+            filterFreq: 720,
+            endFilterFreq: 210,
+            filterType: 'lowpass',
+            gain: baseGain * 0.64,
+            reverb: 0.16,
+            noiseType: 'pink',
+          });
+          break;
+        }
+        case 'block_deflect': {
+          // Crisp metallic shield parry clang when player's Block absorbs enemy blow
+          const root = jitter(740, 0.05);
+          playFmTone(audioCtx, {
+            carrierFreq: root,
+            modFreq: root * 1.48,
+            modDepth: 290,
+            duration: 0.19,
+            attack: 0.002,
+            gain: baseGain * 0.66,
+            reverb: 0.26,
+          });
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: root * 1.5,
+            endFreq: root * 1.25,
+            start: 0.01,
+            duration: 0.11,
+            attack: 0.002,
+            gain: baseGain * 0.36,
+            reverb: 0.24,
+          });
+          playNoiseBurst(audioCtx, {
+            duration: 0.045,
+            filterFreq: 3400,
+            endFilterFreq: 1800,
+            filterType: 'bandpass',
+            q: 2.4,
+            gain: baseGain * 0.34,
+            reverb: 0.14,
+            noiseType: 'white',
+          });
+          break;
+        }
+        case 'relic_proc': {
+          // Crystalline Spire relic resonance chime (Pen Nib / Happy Flower / Sundial / Feather)
+          playFmTone(audioCtx, {
+            carrierFreq: 1174.66,
+            modFreq: 2349.32,
+            modDepth: 115,
+            duration: 0.22,
+            attack: 0.004,
+            gain: baseGain * 0.54,
+            reverb: 0.42,
+          });
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 1760.0,
+            start: 0.06,
+            attack: 0.005,
+            duration: 0.24,
+            gain: baseGain * 0.44,
+            reverb: 0.46,
+          });
+          break;
+        }
         default:
           break;
       }
+      return true;
     } catch {
       // Never allow audio failures to interrupt gameplay
+      return false;
+    } finally {
+      activePan = 0;
+      activePitchScale = 1;
+      activeNoiseType = 'white';
+    }
+  }
+
+  function suspend() {
+    if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') {
+      ctx.suspend().catch(() => {});
+    }
+  }
+
+  function resume() {
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      ctx.resume().catch(() => {});
     }
   }
 
   return {
     play,
     cues: AUDIO_CUES,
+    getAudioContext: ensureContext,
+    suspend,
+    resume,
     getLastCue: () => lastCue,
     getRecentCues: () => [...recentCues],
     clearRecentCues: () => {
       lastCue = null;
       recentCues.length = 0;
+      lastCueTimestamp.clear();
+      lastComboCue = null;
+      lastComboAt = 0;
+      comboStep = 0;
     },
   };
 }

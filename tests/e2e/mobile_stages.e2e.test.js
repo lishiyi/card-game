@@ -985,21 +985,22 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
     assert.equal(potionTip.open, true, 'Potion tooltip on Character Select must stay open after real touch tap');
     assert.ok(potionTip.title.includes('狂怒药水'), `Unexpected potion tooltip title: ${potionTip.title}`);
 
-    // 6c. Real touch tap on unlocked A1 & A2 pills + locked A3 pill must show detailed tooltip & inline desc
+    // 6c. Real touch tap on unlocked A1 & A2 pills updates inline desc cleanly without popping a redundant tooltip over CTA; locked A3 pill still opens its unlock tooltip
     await realTouchTap('#btn-char-asc-1');
     const a1Tip = await readTooltip();
     const a1InlineDesc = await cdp.evaluate(`document.getElementById('launch-asc-desc')?.textContent?.trim() || ''`);
-    assert.equal(a1Tip.open, true, 'Unlocked A1 pill tooltip must stay open after real touch tap');
-    assert.ok(a1Tip.title.includes('进阶 1'));
+    assert.equal(a1Tip.open, false, 'Unlocked A1 pill must not pop a redundant tooltip over CTA');
     assert.ok(a1InlineDesc.includes('精英'));
 
     await realTouchTap('#btn-char-asc-2');
     const a2Tip = await readTooltip();
-    assert.equal(a2Tip.open, true, 'Unlocked A2 pill tooltip must stay open after real touch tap');
-    assert.ok(a2Tip.title.includes('进阶 2'));
-
-    await realTouchTap('#btn-char-asc-2');
-    assert.equal((await readTooltip()).open, false, 'Second tap on already-selected A2 pill should toggle tooltip closed');
+    const a2State = await cdp.evaluate(`(() => ({
+      active: Boolean(document.getElementById('btn-char-asc-2')?.classList.contains('active')),
+      desc: document.getElementById('launch-asc-desc')?.textContent?.trim() || '',
+    }))()`);
+    assert.equal(a2Tip.open, false, 'Unlocked A2 pill must not pop a redundant tooltip over CTA');
+    assert.equal(a2State.active, true, 'Unlocked A2 pill must become active on touch tap');
+    assert.ok(a2State.desc.length > 0 && a2State.desc !== a1InlineDesc, 'Inline Ascension desc must update for A2');
 
     await realTouchTap('.asc-pill-tooltip-anchor');
     const lockedAscTip = await readTooltip();

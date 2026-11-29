@@ -3826,3 +3826,139 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   font-size: 0.74rem;
   font-weight: 700;
 }
+
+/* === Campfire Hearth & Merchant Shop Atmospheric Scene Banners === */
+
+.outpost-scene-banner {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.campfire-scene-banner {
+  height: 76px;
+  background:
+    radial-gradient(ellipse 56% 90% at 50% 88%, hsla(24, 92%, 44%, 0.24), transparent 72%),
+    linear-gradient(180deg, hsla(24, 24%, 10%, 0.94), hsla(22, 22%, 14%, 0.96));
+  border: 1px solid hsla(32, 64%, 44%, 0.42);
+  box-shadow: inset 0 -10px 24px hsla(22, 88%, 26%, 0.24);
+}
+
+.shop-scene-banner {
+  height: 54px;
+  background:
+    radial-gradient(ellipse 46% 90% at 50% 70%, hsla(42, 82%, 48%, 0.16), transparent 72%),
+    linear-gradient(180deg, hsla(338, 30%, 13%, 0.92), hsla(26, 20%, 11%, 0.96));
+  border: 1px solid hsla(38, 54%, 46%, 0.38);
+}
+
+.outpost-scene-svg {
+  width: 100%;
+  max-width: 380px;
+  height: 100%;
+  display: block;
+}
+
+.shop-scene-svg {
+  max-width: none;
+}
+
+@keyframes campfireFlameFlicker {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scaleY(1.06) scaleX(0.96);
+    opacity: 1;
+  }
+}
+
+@keyframes campfireEmberRise {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+
+@keyframes shopLanternSway {
+  0%, 100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+.campfire-flame-outer {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: campfireFlameFlicker 1.9s ease-in-out infinite;
+}
+
+.campfire-flame-inner {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: campfireFlameFlicker 1.35s ease-in-out infinite reverse;
+}
+
+.cf-ember {
+  animation: campfireEmberRise 2.4s ease-out infinite;
+}
+
+.cf-e2 {
+  animation-delay: 0.6s;
+}
+
+.cf-e3 {
+  animation-delay: 1.2s;
+}
+
+.cf-e4 {
+  animation-delay: 1.75s;
+}
+
+.shop-lantern-sway {
+  transform-origin: 600px 24px;
+  animation: shopLanternSway 3.8s ease-in-out infinite;
+}
+
+#app[data-anim-speed='off'] .campfire-flame-outer,
+#app[data-anim-speed='off'] .campfire-flame-inner,
+#app[data-anim-speed='off'] .cf-ember,
+#app[data-anim-speed='off'] .shop-lantern-sway {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campfire-flame-outer,
+  .campfire-flame-inner,
+  .cf-ember,
+  .shop-lantern-sway {
+    animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .campfire-scene-banner {
+    height: 58px;
+    margin-bottom: 8px;
+  }
+
+  .shop-scene-banner {
+    height: 44px;
+    margin-bottom: 8px;
+  }
+}

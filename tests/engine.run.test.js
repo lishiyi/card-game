@@ -26,6 +26,7 @@ import {
 } from '../src/data/characters.js';
 import { createEnemyInstance, ENCOUNTERS, ENEMY_TEMPLATES, predictNextTurnIntents } from '../src/data/enemies.js';
 import { AUDIO_CUES, createSoundEngine } from '../src/ui/audio.js';
+import { BGM_MOODS, createBgmEngine, resolveBgmMood } from '../src/ui/bgm.js';
 import {
   CARD_THEME_ART,
   ensureAllCardArtLoaded,
@@ -36,7 +37,14 @@ import {
 import { detectActiveMechanicTip, getGlossaryEntries, MECHANIC_TIPS } from '../src/ui/glossary.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 import { extractCardKeywords, formatCardDescHtml } from '../src/ui/helpers.js';
-import { getCharacterSvg, getOrbSvg, getVitalIconSvg } from '../src/ui/icons.js';
+import {
+  getCampfireSceneSvg,
+  getCharacterSvg,
+  getOrbSvg,
+  getShopSceneSvg,
+  getUiIconSvg,
+  getVitalIconSvg,
+} from '../src/ui/icons.js';
 import { getRelicSvg, getUndiscoveredRelicSvg, RELIC_SVG_ART } from '../src/ui/relic_art.js';
 import {
   getPotionIconSvg,
@@ -4132,10 +4140,10 @@ test('Phase 2 The Hermit run integration: 75 cards (20C/34U/17R), Tonic starter 
   assert.equal(completeEventCardAction(hRun, hRun.player.deck[0].instanceId).ok, true);
   assert.equal(hRun.player.hp, 65, 'Straight Razor heals +15 HP on card transform (50 -> 65)');
 
-  // 5. All 49 Audio Cues including 4 Western cues
-  assert.equal(AUDIO_CUES.length, 49, `Expected 49 audio cues, got ${AUDIO_CUES.length}`);
-  for (const cue of ['gunshot', 'reload', 'dead_on_chime', 'bounty_coin']) {
-    assert.equal(AUDIO_CUES.includes(cue), true, `Missing Western audio cue "${cue}"`);
+  // 5. All 52 Audio Cues including 4 Western cues & 3 Combat/Relic feedback cues
+  assert.equal(AUDIO_CUES.length, 52, `Expected 52 audio cues, got ${AUDIO_CUES.length}`);
+  for (const cue of ['gunshot', 'reload', 'dead_on_chime', 'bounty_coin', 'player_hurt', 'block_deflect', 'relic_proc']) {
+    assert.equal(AUDIO_CUES.includes(cue), true, `Missing audio cue "${cue}"`);
   }
 });
 
@@ -4185,4 +4193,84 @@ test('All relic-granting events record gainedRelicIds (and paired gainedGold) on
   altarRun.eventState = { eventId: 'forgotten_altar', resolved: false, outcomeText: '' };
   assert.equal(chooseEventOption(altarRun, 'offer_golden_idol').ok, true);
   assert.deepEqual(altarRun.eventState.gainedRelicIds, ['bloody_idol']);
+});
+
+test('Audio Polish & Adaptive Procedural BGM: per-cue cooldown, ducking hook, 14 BGM moods, settings/backup persistence & gilded UI/Scene SVGs', () => {
+  // 1. Per-cue cooldown blocks rapid duplicate spam while allowing bypassCooldown & distinct cues
+  const duckedCues = [];
+  const sfx = createSoundEngine(
+    () => ({ soundEnabled: true, volume: 70 }),
+    { onDuck: (cue) => duckedCues.push(cue) }
+  );
+  assert.equal(sfx.play('shiv', { pan: 0.25 }), true);
+  assert.equal(sfx.play('shiv', { pan: 0.25 }), false, 'Duplicate shiv within cooldown must be throttled');
+  assert.equal(sfx.play('shiv', { bypassCooldown: true }), true, 'bypassCooldown should override throttle');
+  assert.equal(sfx.play('player_hurt', { pan: -0.22 }), true);
+  assert.equal(sfx.play('block_deflect', { pan: -0.22 }), true);
+  assert.equal(sfx.play('relic_proc', { pan: -0.22 }), true);
+  assert.equal(sfx.play('hit_heavy', { pan: 0.25 }), true);
+  assert.ok(duckedCues.includes('hit_heavy'), 'High-impact SFX should invoke onDuck hook for BGM ducking');
+
+  // 2. Adaptive BGM mood resolution covers all 14 scene/act/encounter moods
+  assert.equal(BGM_MOODS.length, 14);
+  assert.equal(resolveBgmMood({ state: null, ui: { showCharacterSelect: true } }), 'menu');
+  assert.equal(resolveBgmMood({ state: { screen: 'map', act: 1 } }), 'map_act1');
+  assert.equal(resolveBgmMood({ state: { screen: 'map', act: 2 } }), 'map_act2');
+  assert.equal(resolveBgmMood({ state: { screen: 'map', act: 3 } }), 'map_act3');
+  assert.equal(resolveBgmMood({ state: { screen: 'rest', act: 1 } }), 'campfire');
+  assert.equal(resolveBgmMood({ state: { screen: 'shop', act: 2 } }), 'shop');
+  assert.equal(resolveBgmMood({ state: { screen: 'combat', act: 1, combat: { encounterRole: 'normal' } } }), 'combat_act1');
+  assert.equal(resolveBgmMood({ state: { screen: 'combat', act: 2, combat: { encounterRole: 'normal' } } }), 'combat_act2');
+  assert.equal(resolveBgmMood({ state: { screen: 'combat', act: 3, combat: { encounterRole: 'normal' } } }), 'combat_act3');
+  assert.equal(resolveBgmMood({ state: { screen: 'combat', act: 2, combat: { encounterRole: 'elite' } } }), 'elite');
+  assert.equal(resolveBgmMood({ state: { screen: 'combat', act: 3, combat: { encounterRole: 'boss' } } }), 'boss');
+  assert.equal(
+    resolveBgmMood({
+      state: { screen: 'combat', act: 4, combat: { encounterRole: 'boss', enemies: [{ templateId: 'corrupt_heart' }] } },
+    }),
+    'act4_heart'
+  );
+  assert.equal(resolveBgmMood({ state: { screen: 'game_over', runOutcome: 'victory' } }), 'victory');
+  assert.equal(resolveBgmMood({ state: { screen: 'game_over', runOutcome: 'defeat' } }), 'defeat');
+
+  // 3. BGM engine safe lifecycle without browser AudioContext + settings/backup round-trip
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  const defSettings = createDefaultSettings();
+  assert.equal(defSettings.musicEnabled, true);
+  assert.equal(defSettings.musicVolume, 32);
+  defSettings.musicEnabled = false;
+  defSettings.musicVolume = 50;
+  saveSettings(defSettings, mockStorage);
+  const reloaded = loadSettings(mockStorage);
+  assert.equal(reloaded.musicEnabled, false);
+  assert.equal(reloaded.musicVolume, 50);
+
+  const backupJson = exportSaveBackup({ meta: createDefaultMeta(), settings: reloaded, activeRun: null });
+  const validated = validateSaveBackup(backupJson);
+  assert.equal(validated.ok, true);
+  assert.equal(validated.backup.settings.musicEnabled, false);
+  assert.equal(validated.backup.settings.musicVolume, 50);
+
+  const bgm = createBgmEngine(() => reloaded, { getAudioContext: () => null });
+  bgm.syncScene({ state: { screen: 'combat', act: 3, combat: { encounterRole: 'boss' } } });
+  assert.equal(bgm.getCurrentMood(), 'boss');
+  bgm.setPageHidden(true);
+  assert.equal(bgm.isPlaying(), false);
+  bgm.destroy();
+
+  // 4. Unified gilded UI SVG icons & Campfire/Shop scene banners render clean non-empty SVG markup
+  const uiIconNames = [
+    'play', 'swords', 'daily', 'key', 'trophy', 'tome', 'lantern', 'gear',
+    'deck', 'map', 'seed', 'restart', 'new_run', 'campfire', 'anvil', 'music', 'copy',
+  ];
+  for (const name of uiIconNames) {
+    const svg = getUiIconSvg(name, { size: 18 });
+    assert.ok(svg.includes('<svg') && svg.includes(`data-ui-icon="${name}"`), `UI SVG icon "${name}" must render cleanly`);
+  }
+  assert.ok(getCampfireSceneSvg().includes('campfire-scene-svg'));
+  assert.ok(getShopSceneSvg().includes('shop-scene-svg'));
 });

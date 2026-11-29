@@ -42,7 +42,7 @@ import { formatSeedCode } from '../../engine/rng.js';
 import { getEnemySvg } from '../enemy_art.js';
 import { getGlossaryEntries, TUTORIAL_STEPS } from '../glossary.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
-import { getPotionIconSvg, getUndiscoveredPotionSvg } from '../icons.js';
+import { getPotionIconSvg, getUiIconSvg, getUndiscoveredPotionSvg } from '../icons.js';
 import { getRelicSvg, getUndiscoveredRelicSvg } from '../relic_art.js';
 import { ANIM_SPEED_OPTIONS } from '../settings.js';
 import { getStatusSvg } from '../status_art.js';
@@ -854,8 +854,8 @@ function renderSettingsModal({ settings, ui, state }) {
       <div class="modal-sheet modal-medium-sheet" id="settings-modal">
         <div class="modal-header">
           <div>
-            <h2 id="modal-title" class="stage-heading">⚙️ 游戏设置</h2>
-            <p class="stage-subtitle">自定义音效、动画速度、防误触体验，并支持本局种子分享与本地存档 JSON 备份迁移。</p>
+            <h2 id="modal-title" class="stage-heading heading-with-icon">${getUiIconSvg('gear', { size: 22 })}<span>游戏设置</span></h2>
+            <p class="stage-subtitle">自定义音效、背景氛围音乐、动画速度与防误触体验，并支持本局种子分享与本地存档备份迁移。</p>
           </div>
           <button type="button" id="btn-close-modal" class="btn-stone" data-action="close-modal">关闭 (Esc)</button>
         </div>
@@ -886,7 +886,7 @@ function renderSettingsModal({ settings, ui, state }) {
 
             <div class="settings-row">
               <div>
-                <div class="settings-label">主音量大小：<span id="settings-volume-label">${escapeHtml(settings.volume)}%</span></div>
+                <div class="settings-label">音效音量大小：<span id="settings-volume-label">${escapeHtml(settings.volume)}%</span></div>
                 <div class="settings-desc">拖动滑块实时调节合成音效响度。</div>
               </div>
               <div class="settings-slider-wrap">
@@ -897,7 +897,42 @@ function renderSettingsModal({ settings, ui, state }) {
                   max="100"
                   step="5"
                   value="${escapeHtml(settings.volume)}"
-                  aria-label="主音量百分比"
+                  aria-label="音效音量百分比"
+                />
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label label-with-icon">${getUiIconSvg('music', { size: 15 })}<span>背景氛围音乐（BGM）</span></div>
+                <div class="settings-desc">自适应暗黑奇幻氛围配乐（随幕数、精英/首领战、篝火与商店平滑转场，切后台自动静音）。</div>
+              </div>
+              <button
+                type="button"
+                id="btn-toggle-music"
+                class="${settings.musicEnabled !== false ? 'btn-brass' : 'btn-stone'} btn-toggle"
+                data-action="toggle-music"
+                aria-pressed="${settings.musicEnabled !== false ? 'true' : 'false'}"
+              >
+                ${settings.musicEnabled !== false ? '音乐：已开启' : '音乐：已关闭'}
+              </button>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">背景音乐音量：<span id="settings-music-volume-label">${escapeHtml(settings.musicVolume ?? 32)}%</span></div>
+                <div class="settings-desc">柔和低频混音不遮挡战斗音效，可随时独立微调。</div>
+              </div>
+              <div class="settings-slider-wrap">
+                <input
+                  type="range"
+                  id="input-music-volume"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="${escapeHtml(settings.musicVolume ?? 32)}"
+                  aria-label="背景音乐音量百分比"
+                  ${settings.musicEnabled === false ? 'disabled' : ''}
                 />
               </div>
             </div>
@@ -1176,7 +1211,7 @@ function renderMapModal({ state, ui }) {
     <div class="modal-backdrop" id="modal-backdrop" data-action="close-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-sheet modal-map-sheet" id="map-inspector-modal">
         <div class="modal-header map-modal-header">
-          <h2 id="modal-title" class="stage-heading map-modal-title">🗺️ 尖塔地图</h2>
+          <h2 id="modal-title" class="stage-heading map-modal-title heading-with-icon">${getUiIconSvg('map', { size: 20 })}<span>尖塔地图</span></h2>
           <button type="button" id="btn-close-modal" class="btn-stone btn-compact" data-action="close-modal">关闭 (Esc / M)</button>
         </div>
         <div class="modal-body">
@@ -1753,7 +1788,7 @@ function renderSeedChallengeModal({ meta, settings, ui }) {
       <div class="modal-sheet modal-confirm-sheet seed-challenge-sheet" id="seed-challenge-modal">
         <div class="modal-header">
           <div>
-            <h2 id="modal-title" class="stage-heading">🔑 种子 / 挑战链接</h2>
+            <h2 id="modal-title" class="stage-heading heading-with-icon">${getUiIconSvg('key', { size: 22 })}<span>种子 / 挑战链接</span></h2>
             <p class="stage-subtitle">输入同图种子码与好友公平竞速，或直接粘贴挑战 / 每日链接。</p>
           </div>
           <button type="button" class="btn-stone btn-compact" data-action="close-modal" aria-label="关闭窗口">关闭</button>

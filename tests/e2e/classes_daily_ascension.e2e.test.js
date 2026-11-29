@@ -462,7 +462,7 @@ test('Real Chromium E2E: Character Select screen (Desktop & Mobile), The Silent 
     assert.equal(silentHudAudit.heroName, '静默猎手');
     assert.equal(silentHudAudit.hp, 70);
     assert.equal(silentHudAudit.maxHp, 70);
-    assert.equal(silentHudAudit.deckBtnText, '🃏 牌组 (12)');
+    assert.equal(silentHudAudit.deckBtnText, '牌组 (12)');
     assert.equal(silentHudAudit.heroBadgeText, '静默猎手');
     assert.equal(silentHudAudit.relicText, '蛇之戒指');
     assert.equal(silentHudAudit.relicSvgKey, 'ring_of_the_snake');

@@ -77,7 +77,7 @@ test('Real Chromium browser E2E flow: map -> modal -> combat -> play card -> pot
     assert.equal(initialAudit.legacySvgLines, 0, 'Map must no longer use straight dashed <line> elements');
     assert.ok(initialAudit.bezierEdgeCount >= 22, 'Expected 16-floor Spire map cubic Bezier route curves');
     assert.equal(initialAudit.allCubicBezier, true, 'Every map edge must be a smooth cubic Bezier curve');
-    assert.equal(initialAudit.deckBtnText, '🃏 牌组 (10)');
+    assert.equal(initialAudit.deckBtnText, '牌组 (10)');
     assert.equal(initialAudit.allNodesHaveIcons, true, 'Every map node must render an icon');
     assert.notEqual(initialAudit.combatSvgMarkup, initialAudit.eliteSvgMarkup, 'Normal combat and Elite must use distinct monster icons');
     assert.notEqual(initialAudit.combatIconColor, initialAudit.eliteIconColor, 'Normal combat and Elite icons must have distinct color accents');
@@ -793,7 +793,7 @@ test('Real Chromium E2E: 3-4 col map + F9 Treasure Chest + Curse card UI + Boss 
     assert.equal(asc5Audit.ascension, 5);
     assert.equal(asc5Audit.maxHp, 75);
     assert.equal(asc5Audit.ascPillText, '进阶 5');
-    assert.equal(asc5Audit.deckBtnText, '🃏 牌组 (11)');
+    assert.equal(asc5Audit.deckBtnText, '牌组 (11)');
     assert.equal(asc5Audit.hasAscendersBane, true);
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');

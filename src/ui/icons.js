@@ -713,4 +713,184 @@ export function getKeysEmblemSvg(keys = {}) {
   </svg>`;
 }
 
+export function getUiIconSvg(name, { size = 18 } = {}) {
+  const s = Number.isFinite(size) ? size : 18;
+  const wrap = (inner) =>
+    `<svg viewBox="0 0 24 24" width="${s}" height="${s}" class="ui-icon-svg ui-icon-${name}" data-ui-icon="${name}" fill="none" aria-hidden="true">${inner}</svg>`;
+
+  switch (name) {
+    case 'play':
+      return wrap(
+        `<path d="M7.5 5.2L19.2 12L7.5 18.8V5.2Z" fill="hsl(44, 92%, 72%)" stroke="hsl(36, 78%, 42%)" stroke-width="1.5" stroke-linejoin="round"/>
+         <path d="M9 8.1L15.8 12L9 15.9V8.1Z" fill="hsl(48, 100%, 88%)" fill-opacity="0.45"/>`
+      );
+    case 'swords':
+      return wrap(
+        `<path d="M5 19L15.6 8.4L19.4 4.6L19.4 8.4L8.8 19" stroke="hsl(42, 86%, 76%)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M19 19L8.4 8.4L4.6 4.6L4.6 8.4L15.2 19" stroke="hsl(36, 74%, 64%)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M4.5 15.8L8.2 19.5M19.5 15.8L15.8 19.5" stroke="hsl(44, 96%, 72%)" stroke-width="1.8" stroke-linecap="round"/>
+         <circle cx="12" cy="12" r="1.4" fill="hsl(46, 100%, 84%)"/>`
+      );
+    case 'daily':
+      return wrap(
+        `<circle cx="12" cy="12" r="7.4" fill="hsla(334, 62%, 34%, 0.42)" stroke="hsl(338, 86%, 74%)" stroke-width="1.6"/>
+         <circle cx="12" cy="12" r="4.1" stroke="hsl(42, 92%, 76%)" stroke-width="1.2" stroke-dasharray="2.2 1.8"/>
+         <path d="M12 2.4V5.2M12 18.8V21.6M2.4 12H5.2M18.8 12H21.6" stroke="hsl(44, 94%, 78%)" stroke-width="1.6" stroke-linecap="round"/>
+         <polygon points="12,8.4 14.3,12 12,15.6 9.7,12" fill="hsl(46, 100%, 82%)"/>`
+      );
+    case 'key':
+      return wrap(
+        `<circle cx="8.2" cy="12" r="4.3" fill="hsla(176, 56%, 32%, 0.42)" stroke="hsl(174, 84%, 72%)" stroke-width="1.7"/>
+         <circle cx="8.2" cy="12" r="1.6" fill="hsl(44, 96%, 78%)"/>
+         <path d="M12.5 12H20.6M17.2 12V15.4M20.2 12V14.8" stroke="hsl(174, 86%, 74%)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'trophy':
+      return wrap(
+        `<path d="M7.5 4.5H16.5V9.8C16.5 12.6 14.5 14.7 12 14.7C9.5 14.7 7.5 12.6 7.5 9.8V4.5Z" fill="hsla(40, 74%, 44%, 0.36)" stroke="hsl(42, 90%, 72%)" stroke-width="1.6" stroke-linejoin="round"/>
+         <path d="M7.5 6.4H4.7C4.7 9.3 5.8 10.9 7.7 11.2M16.5 6.4H19.3C19.3 9.3 18.2 10.9 16.3 11.2" stroke="hsl(38, 82%, 64%)" stroke-width="1.5" stroke-linecap="round"/>
+         <path d="M12 14.7V18.6M8.4 19.2H15.6" stroke="hsl(42, 88%, 72%)" stroke-width="1.7" stroke-linecap="round"/>`
+      );
+    case 'tome':
+      return wrap(
+        `<path d="M4.8 5.6C7.5 4.8 10.2 5.2 12 6.6C13.8 5.2 16.5 4.8 19.2 5.6V18.4C16.5 17.6 13.8 18 12 19.4C10.2 18 7.5 17.6 4.8 18.4V5.6Z" fill="hsla(214, 42%, 34%, 0.34)" stroke="hsl(38, 76%, 72%)" stroke-width="1.6" stroke-linejoin="round"/>
+         <path d="M12 6.6V19.2" stroke="hsl(42, 86%, 68%)" stroke-width="1.5"/>
+         <path d="M7.3 9.5H9.8M7.3 12.5H9.8M14.2 9.5H16.7M14.2 12.5H16.7" stroke="hsl(44, 72%, 82%)" stroke-width="1.3" stroke-linecap="round"/>`
+      );
+    case 'lantern':
+      return wrap(
+        `<path d="M9.5 4.5H14.5M12 2.8V4.5" stroke="hsl(40, 78%, 68%)" stroke-width="1.6" stroke-linecap="round"/>
+         <path d="M8.2 6.4H15.8L17.1 14.8L14.8 18.2H9.2L6.9 14.8L8.2 6.4Z" fill="hsla(42, 86%, 48%, 0.28)" stroke="hsl(42, 92%, 74%)" stroke-width="1.6" stroke-linejoin="round"/>
+         <path d="M12 9.2C13.3 10.8 13.4 12.5 12 14.2C10.6 12.5 10.7 10.8 12 9.2Z" fill="hsl(48, 100%, 80%)"/>
+         <path d="M9.2 20.4H14.8" stroke="hsl(38, 74%, 64%)" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'gear':
+      return wrap(
+        `<circle cx="12" cy="12" r="3.1" fill="hsla(210, 28%, 54%, 0.28)" stroke="hsl(38, 66%, 74%)" stroke-width="1.6"/>
+         <path d="M12 3.2V5.6M12 18.4V20.8M3.2 12H5.6M18.4 12H20.8M5.8 5.8L7.5 7.5M16.5 16.5L18.2 18.2M18.2 5.8L16.5 7.5M7.5 16.5L5.8 18.2" stroke="hsl(38, 56%, 70%)" stroke-width="1.9" stroke-linecap="round"/>
+         <circle cx="12" cy="12" r="6.3" stroke="hsl(38, 52%, 68%)" stroke-width="1.5"/>`
+      );
+    case 'deck':
+      return wrap(
+        `<rect x="5.2" y="5.4" width="9.8" height="13.8" rx="2" fill="hsla(34, 34%, 24%, 0.55)" stroke="hsl(38, 64%, 64%)" stroke-width="1.5"/>
+         <rect x="9" y="3.8" width="9.8" height="13.8" rx="2" fill="hsla(26, 28%, 16%, 0.9)" stroke="hsl(42, 86%, 74%)" stroke-width="1.5"/>
+         <polygon points="13.9,8.2 15.9,10.7 13.9,13.2 11.9,10.7" fill="hsl(44, 96%, 76%)"/>`
+      );
+    case 'map':
+      return wrap(
+        `<path d="M4.2 6.4L9.4 4.6L14.6 6.4L19.8 4.6V17.6L14.6 19.4L9.4 17.6L4.2 19.4V6.4Z" fill="hsla(36, 42%, 30%, 0.34)" stroke="hsl(40, 82%, 72%)" stroke-width="1.55" stroke-linejoin="round"/>
+         <path d="M9.4 4.8V17.4M14.6 6.6V19.2" stroke="hsl(38, 60%, 60%)" stroke-width="1.2" stroke-dasharray="2 1.6"/>
+         <path d="M6.8 14.8L11.6 11.5L16.8 9.2" stroke="hsl(46, 98%, 78%)" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'seed':
+      return wrap(
+        `<path d="M12 19.5V10.5M12 12.2C12 8.2 15.2 5.6 19.2 5.8C19 9.8 16.2 12.4 12 12.2ZM12 14.5C12 11.2 9.2 9 5.5 9.2C5.7 12.6 8.3 14.7 12 14.5Z" fill="hsla(152, 62%, 38%, 0.36)" stroke="hsl(152, 76%, 68%)" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"/>`
+      );
+    case 'restart':
+      return wrap(
+        `<path d="M6.2 9.4A6.8 6.8 0 1 1 6.4 15.4" stroke="hsl(40, 82%, 74%)" stroke-width="1.75" stroke-linecap="round"/>
+         <path d="M5.6 5.4V9.8H10" stroke="hsl(44, 92%, 78%)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'new_run':
+      return wrap(
+        `<path d="M5.6 10.2A6.8 6.8 0 0 1 17.6 7.4M18.4 13.8A6.8 6.8 0 0 1 6.4 16.6" stroke="hsl(40, 82%, 74%)" stroke-width="1.7" stroke-linecap="round"/>
+         <path d="M17.8 4.4V7.8H14.4M6.2 19.6V16.2H9.6" stroke="hsl(44, 92%, 78%)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'campfire':
+      return wrap(
+        `<path d="M12.2 3.4C14.8 6.6 17.6 9.3 17.6 13.1C17.6 16.2 15.1 18.6 12 18.6C8.9 18.6 6.4 16.2 6.4 13.1C6.4 10.6 7.8 8.6 9.4 7.1C9.4 9.1 10.4 9.8 10.8 9.8C10.5 7.4 11.2 5.1 12.2 3.4Z" fill="hsla(24, 94%, 54%, 0.42)" stroke="hsl(32, 98%, 68%)" stroke-width="1.6" stroke-linejoin="round"/>
+         <path d="M12 11.2C13.4 12.6 14 13.8 14 15.1C14 16.4 13.1 17.3 12 17.3C10.9 17.3 10 16.4 10 15.1C10 13.8 10.8 12.6 12 11.2Z" fill="hsl(48, 100%, 80%)"/>
+         <path d="M6.4 20.6L17.6 18.8M6.4 18.8L17.6 20.6" stroke="hsl(26, 48%, 54%)" stroke-width="1.7" stroke-linecap="round"/>`
+      );
+    case 'anvil':
+      return wrap(
+        `<path d="M4.2 8.2H18.4L19.8 10.6C17.4 11.2 16 12.3 15.6 13.8H9.2C8.6 12.2 6.6 11.2 4.2 10.8V8.2Z" fill="hsla(212, 24%, 44%, 0.42)" stroke="hsl(38, 72%, 74%)" stroke-width="1.6" stroke-linejoin="round"/>
+         <path d="M9.6 13.8L8.4 17.8H16.4L15.2 13.8M6.4 19.6H18.4" stroke="hsl(40, 76%, 68%)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M12 3.2V5.6M9.4 4.2L10.6 5.8M14.6 4.2L13.4 5.8" stroke="hsl(46, 100%, 78%)" stroke-width="1.5" stroke-linecap="round"/>`
+      );
+    case 'music':
+      return wrap(
+        `<path d="M9.6 17.2V6.6L18.4 4.8V15.4" stroke="hsl(42, 88%, 74%)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+         <circle cx="7.4" cy="17.4" r="2.4" fill="hsla(42, 88%, 56%, 0.4)" stroke="hsl(44, 94%, 78%)" stroke-width="1.5"/>
+         <circle cx="16.2" cy="15.6" r="2.4" fill="hsla(42, 88%, 56%, 0.4)" stroke="hsl(44, 94%, 78%)" stroke-width="1.5"/>`
+      );
+    case 'copy':
+      return wrap(
+        `<rect x="8.2" y="7.2" width="10.4" height="12.6" rx="2" fill="hsla(36, 36%, 24%, 0.48)" stroke="hsl(42, 84%, 74%)" stroke-width="1.55"/>
+         <path d="M6.4 15.8H5.8C4.8 15.8 4.2 15.1 4.2 14.2V5.6C4.2 4.7 4.9 4 5.8 4H13.6C14.5 4 15.2 4.7 15.2 5.6V6.2" stroke="hsl(38, 62%, 62%)" stroke-width="1.5" stroke-linecap="round"/>`
+      );
+    default:
+      return '';
+  }
+}
+
+export function getCampfireSceneSvg() {
+  return `<svg class="outpost-scene-svg campfire-scene-svg" viewBox="0 0 360 76" aria-hidden="true">
+    <ellipse cx="180" cy="64" rx="116" ry="12" fill="hsla(24, 88%, 48%, 0.16)"/>
+    <ellipse cx="180" cy="61" rx="64" ry="8" fill="hsla(28, 96%, 54%, 0.24)"/>
+    <path d="M36 66 Q92 48 148 64 M212 64 Q268 48 324 66" stroke="hsla(32, 24%, 38%, 0.38)" stroke-width="1.4" fill="none"/>
+    <g class="campfire-anvil-sil" opacity="0.72">
+      <path d="M266 52 H296 L302 57 C295 58 291 60 290 63 H274 C273 60 269 58 264 57 Z" fill="hsla(220, 14%, 22%, 0.9)" stroke="hsla(38, 52%, 58%, 0.55)" stroke-width="1.1"/>
+      <rect x="271" y="63" width="22" height="4" rx="1.2" fill="hsla(220, 14%, 18%, 0.95)"/>
+    </g>
+    <g class="campfire-stones" fill="hsla(28, 14%, 22%, 0.92)" stroke="hsla(34, 24%, 40%, 0.55)" stroke-width="1">
+      <ellipse cx="144" cy="62" rx="11" ry="5.5"/>
+      <ellipse cx="164" cy="66" rx="12" ry="5"/>
+      <ellipse cx="196" cy="66" rx="12" ry="5"/>
+      <ellipse cx="216" cy="62" rx="11" ry="5.5"/>
+    </g>
+    <g stroke-linecap="round">
+      <line x1="154" y1="61" x2="206" y2="54" stroke="hsl(24, 42%, 30%)" stroke-width="5.5"/>
+      <line x1="155" y1="54" x2="205" y2="61" stroke="hsl(22, 46%, 24%)" stroke-width="5.5"/>
+    </g>
+    <g class="campfire-flame-outer">
+      <path d="M180 12 C194 26 202 39 199 52 C197 59 189 62 180 62 C171 62 163 59 161 52 C158 39 167 27 174 20 C173 27 177 29 178 29 C177 21 178 16 180 12 Z" fill="hsla(20, 94%, 52%, 0.88)"/>
+    </g>
+    <g class="campfire-flame-inner">
+      <path d="M180 26 C189 36 192 45 190 54 C188 58 184 60 180 60 C176 60 172 58 170 54 C168 45 172 36 180 26 Z" fill="hsl(44, 100%, 72%)"/>
+    </g>
+    <g class="campfire-embers" fill="hsl(42, 100%, 78%)">
+      <circle class="cf-ember cf-e1" cx="171" cy="24" r="1.7"/>
+      <circle class="cf-ember cf-e2" cx="191" cy="19" r="1.4"/>
+      <circle class="cf-ember cf-e3" cx="183" cy="10" r="1.3"/>
+      <circle class="cf-ember cf-e4" cx="163" cy="34" r="1.2"/>
+    </g>
+  </svg>`;
+}
+
+export function getShopSceneSvg() {
+  return `<svg class="outpost-scene-svg shop-scene-svg" viewBox="0 0 1200 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M0 0 H1200 V22 Q1170 34 1140 22 Q1110 34 1080 22 Q1050 34 1020 22 Q990 34 960 22 Q930 34 900 22 Q870 34 840 22 Q810 34 780 22 Q750 34 720 22 Q690 34 660 22 Q630 34 600 22 Q570 34 540 22 Q510 34 480 22 Q450 34 420 22 Q390 34 360 22 Q330 34 300 22 Q270 34 240 22 Q210 34 180 22 Q150 34 120 22 Q90 34 60 22 Q30 34 0 22 Z" fill="hsla(336, 48%, 22%, 0.72)" stroke="hsla(42, 74%, 58%, 0.58)" stroke-width="1.2"/>
+    <path d="M0 16 H1200" stroke="hsla(42, 78%, 62%, 0.34)" stroke-width="1" stroke-dasharray="6 4"/>
+    <g fill="hsl(42, 86%, 64%)" opacity="0.78">
+      <circle cx="120" cy="24" r="2.1"/>
+      <circle cx="240" cy="24" r="2.1"/>
+      <circle cx="360" cy="24" r="2.1"/>
+      <circle cx="480" cy="24" r="2.2"/>
+      <circle cx="540" cy="24" r="2.2"/>
+      <circle cx="600" cy="24" r="2.6"/>
+      <circle cx="660" cy="24" r="2.2"/>
+      <circle cx="720" cy="24" r="2.2"/>
+      <circle cx="840" cy="24" r="2.1"/>
+      <circle cx="960" cy="24" r="2.1"/>
+      <circle cx="1080" cy="24" r="2.1"/>
+    </g>
+    <g class="shop-lantern-sway">
+      <line x1="600" y1="24" x2="600" y2="31" stroke="hsl(40, 76%, 64%)" stroke-width="1.3"/>
+      <polygon points="594,31 606,31 608,43 603,48 597,48 592,43" fill="hsla(42, 92%, 52%, 0.34)" stroke="hsl(42, 90%, 70%)" stroke-width="1.3"/>
+      <circle cx="600" cy="39" r="3.4" fill="hsl(48, 100%, 80%)" opacity="0.88"/>
+    </g>
+    <g opacity="0.58" stroke="hsla(40, 62%, 66%, 0.65)" stroke-width="1.1" fill="hsla(26, 26%, 16%, 0.8)">
+      <rect x="462" y="34" width="16" height="20" rx="2"/>
+      <rect x="484" y="36" width="16" height="18" rx="2"/>
+      <circle cx="714" cy="44" r="7"/>
+      <path d="M732 36 H742 L744 49 H730 Z"/>
+    </g>
+    <g opacity="0.34" stroke="hsla(40, 62%, 66%, 0.55)" stroke-width="1" fill="hsla(26, 26%, 16%, 0.72)">
+      <rect x="250" y="37" width="34" height="12" rx="6"/>
+      <circle cx="932" cy="44" r="6"/>
+      <circle cx="948" cy="46" r="4.5"/>
+    </g>
+  </svg>`;
+}
+
 export { getPotionAccentColor, getPotionIconSvg, getUndiscoveredPotionSvg };

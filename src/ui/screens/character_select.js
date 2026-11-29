@@ -28,7 +28,7 @@ import {
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
 import { escapeHtml } from '../helpers.js';
-import { getCharacterSvg, getPotionIconSvg } from '../icons.js';
+import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
 
 function summarizeStarterDeck(deckIds) {
@@ -71,16 +71,16 @@ export function renderCharacterSelectHeader({ menuView = 'home' } = {}) {
       </div>
       <nav class="top-actions submenu-top-actions" aria-label="全局操作">
         <button type="button" id="btn-open-meta" class="btn-stone submenu-util-btn" data-action="open-modal" data-modal="meta" aria-label="进阶与生涯">
-          <span class="nav-btn-emoji" aria-hidden="true">🏆</span><span class="submenu-util-label"> 进阶/生涯</span>
+          <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('trophy', { size: 16 })}</span><span class="submenu-util-label">进阶/生涯</span>
         </button>
         <button type="button" id="btn-open-compendium" class="btn-stone submenu-util-btn" data-action="open-modal" data-modal="compendium" aria-label="尖塔图鉴">
-          <span class="nav-btn-emoji" aria-hidden="true">📖</span><span class="submenu-util-label"> 图鉴</span>
+          <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('tome', { size: 16 })}</span><span class="submenu-util-label">图鉴</span>
         </button>
         <button type="button" id="btn-open-help" class="btn-stone submenu-util-btn" data-action="open-modal" data-modal="help" aria-label="词典与引导">
-          <span class="nav-btn-emoji" aria-hidden="true">💡</span><span class="submenu-util-label"> 词典</span>
+          <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('lantern', { size: 16 })}</span><span class="submenu-util-label">词典</span>
         </button>
         <button type="button" id="btn-open-settings" class="btn-stone submenu-util-btn" data-action="open-modal" data-modal="settings" aria-label="游戏设置">
-          <span class="nav-btn-emoji" aria-hidden="true">⚙️</span><span class="submenu-util-label"> 设置</span>
+          <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('gear', { size: 16 })}</span><span class="submenu-util-label">设置</span>
         </button>
       </nav>
     </header>
@@ -251,7 +251,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
                 class="menu-action-card menu-card-resume"
                 data-action="resume-active-run"
               >
-                <span class="menu-card-icon" aria-hidden="true">▶</span>
+                <span class="menu-card-icon" aria-hidden="true">${getUiIconSvg('play', { size: 22 })}</span>
                 <span class="menu-card-body">
                   <span class="menu-card-title-row">
                     <span class="menu-card-title">继续当前对局</span>
@@ -279,7 +279,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           data-action="open-menu-view"
           data-menu-view="standard"
         >
-          <span class="menu-card-icon" aria-hidden="true">⚔️</span>
+          <span class="menu-card-icon" aria-hidden="true">${getUiIconSvg('swords', { size: 22 })}</span>
           <span class="menu-card-body">
             <span class="menu-card-title-row">
               <span class="menu-card-title">开始攀登</span>
@@ -297,7 +297,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           data-action="open-menu-view"
           data-menu-view="daily"
         >
-          <span class="menu-card-icon" aria-hidden="true">📅</span>
+          <span class="menu-card-icon" aria-hidden="true">${getUiIconSvg('daily', { size: 22 })}</span>
           <span class="menu-card-body">
             <span class="menu-card-title-row">
               <span class="menu-card-title">每日挑战</span>
@@ -326,7 +326,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
               data-action="open-modal"
               data-modal="seed_challenge"
             >
-              <span class="menu-card-icon" aria-hidden="true">🔑</span>
+              <span class="menu-card-icon" aria-hidden="true">${getUiIconSvg('key', { size: 22 })}</span>
               <span class="menu-card-body">
                 <span class="menu-card-title-row">
                   <span class="menu-card-title">种子挑战</span>
@@ -346,19 +346,19 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
 
       <div class="main-menu-utility-grid" aria-label="系统入口">
         <button type="button" id="btn-open-meta" class="btn-stone menu-util-tile" data-action="open-modal" data-modal="meta">
-          <span class="menu-util-icon" aria-hidden="true">🏆</span>
+          <span class="menu-util-icon" aria-hidden="true">${getUiIconSvg('trophy', { size: 19 })}</span>
           <span class="menu-util-text">进阶与生涯</span>
         </button>
         <button type="button" id="btn-open-compendium" class="btn-stone menu-util-tile" data-action="open-modal" data-modal="compendium">
-          <span class="menu-util-icon" aria-hidden="true">📖</span>
+          <span class="menu-util-icon" aria-hidden="true">${getUiIconSvg('tome', { size: 19 })}</span>
           <span class="menu-util-text">尖塔图鉴</span>
         </button>
         <button type="button" id="btn-open-help" class="btn-stone menu-util-tile" data-action="open-modal" data-modal="help">
-          <span class="menu-util-icon" aria-hidden="true">💡</span>
+          <span class="menu-util-icon" aria-hidden="true">${getUiIconSvg('lantern', { size: 19 })}</span>
           <span class="menu-util-text">词典与引导</span>
         </button>
         <button type="button" id="btn-open-settings" class="btn-stone menu-util-tile" data-action="open-modal" data-modal="settings">
-          <span class="menu-util-icon" aria-hidden="true">⚙️</span>
+          <span class="menu-util-icon" aria-hidden="true">${getUiIconSvg('gear', { size: 19 })}</span>
           <span class="menu-util-text">游戏设置</span>
         </button>
       </div>
@@ -585,12 +585,8 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         class="char-asc-pill ${active ? 'active' : ''}"
         data-action="select-ascension"
         data-ascension="${def.level}"
-        aria-label="进阶 ${def.level}"
+        aria-label="${escapeHtml(def.name)}"
         aria-pressed="${active ? 'true' : 'false'}"
-        data-tooltip-title="${escapeHtml(def.name)}"
-        data-tooltip-tag="${active ? '当前已选进阶' : '点击切换进阶'}"
-        data-tooltip-desc="${escapeHtml(def.description)}"
-        data-tooltip-tone="${def.level > 0 ? 'debuff' : 'buff'}"
       >
         ${def.level}
       </button>
@@ -726,7 +722,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
     <section class="panel-stage daily-screen-stage" id="daily-challenge-screen" aria-labelledby="daily-screen-heading">
       <div class="stage-header daily-screen-header">
         <div>
-          <h2 id="daily-screen-heading" class="stage-heading">📅 今日每日挑战</h2>
+          <h2 id="daily-screen-heading" class="stage-heading heading-with-icon">${getUiIconSvg('daily', { size: 22 })}<span>今日每日挑战</span></h2>
           <p class="stage-subtitle">全网同日同地图、同职业与随机进阶（0–6）统一开局，不提供第 0 层鲸鱼赐福。</p>
         </div>
       </div>
@@ -785,10 +781,10 @@ function renderDailyChallengeScreen({ meta, ui }) {
           <button
             type="button"
             id="btn-copy-daily-link"
-            class="btn-stone daily-copy-btn"
+            class="btn-stone daily-copy-btn btn-with-icon"
             data-action="copy-seed"
             data-daily-date="${escapeHtml(dailySpec.dateKey)}"
-          >📋 复制<span class="daily-copy-long">今日挑战</span>链接</button>
+          >${getUiIconSvg('copy', { size: 15 })}<span>复制<span class="daily-copy-long">今日挑战</span>链接</span></button>
           <button
             type="button"
             id="btn-start-daily-challenge"

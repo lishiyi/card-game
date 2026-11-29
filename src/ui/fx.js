@@ -258,6 +258,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       encounterId: state.combat.encounterId || '',
       reshuffleCount: state.combat.reshuffleCount ?? 0,
       turn: state.combat.turn ?? 1,
+      relicCounters: { ...(state.relicCounters || {}) },
     };
   }
 
@@ -393,6 +394,9 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     if (!prevSnap || !nextState) return;
 
     let playedHit = false;
+    let playedPlayerHurt = false;
+    let playedBlockDeflect = false;
+    let playedRelicProc = false;
     let playedShiv = false;
     let maxDamageDealt = 0;
     let hitEnemyCount = 0;
@@ -419,6 +423,20 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     const nextStance = nextState.combat?.stance || nextState.player.stance || 'neutral';
     let pStack = 0;
 
+    // Detect relic counter triggers (Pen Nib ready/fire, Happy Flower, Nunchaku, Sundial, Incense Burner)
+    const prevRC = prevSnap.relicCounters || {};
+    const nextRC = nextState.relicCounters || {};
+    if (
+      ((nextRC.pen_nib ?? 0) === 9 && (prevRC.pen_nib ?? 0) !== 9) ||
+      ((prevRC.pen_nib ?? 0) === 9 && (nextRC.pen_nib ?? 0) === 0) ||
+      ((prevRC.happy_flower ?? 0) === 2 && (nextRC.happy_flower ?? 0) === 0) ||
+      ((prevRC.nunchaku ?? 0) === 9 && (nextRC.nunchaku ?? 0) === 0) ||
+      ((prevRC.sundial ?? 0) === 2 && (nextRC.sundial ?? 0) === 0) ||
+      ((prevRC.incense_burner ?? 0) === 5 && (nextRC.incense_burner ?? 0) === 0)
+    ) {
+      playedRelicProc = true;
+    }
+
     if (kind === 'endTurn' && prevSnap.player.block > 0 && playerHpDelta < 0) {
       spawnShieldBreakBurst(playerFigRect);
       spawnFloatingPopup(playerRect, '护盾击碎!', 'shatter', pStack++);
@@ -433,7 +451,11 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       spawnImpactSvg(playerFigRect, dmgAbs >= 15 ? 'heavy' : 'slash');
       triggerUnitClass('#player-unit', dmgAbs >= 15 ? 'fx-hit-heavy' : 'fx-hit-shake', 440);
       triggerUnitClass('#player-unit', 'fx-hit-flash', 260);
-      playedHit = true;
+      if (kind === 'endTurn') {
+        playedPlayerHurt = true;
+      } else {
+        playedHit = true;
+      }
     } else if (playerHpDelta > 0) {
       spawnFloatingPopup(playerRect, `+${playerHpDelta} 生命`, 'heal', pStack++);
       spawnImpactSvg(playerFigRect, 'heal');
@@ -489,7 +511,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     if ((nextPlayerStatuses.artifact ?? 0) < (prevSnap.player.statuses?.artifact ?? 0)) {
       spawnFloatingPopup(playerRect, '免疫!', 'artifact', pStack++);
       triggerUnitClass('#player-unit', 'fx-buff-pulse', 340);
-      playedBlock = true;
+      playedBlockDeflect = true;
     }
     const mantraDelta = (nextPlayerStatuses.mantra ?? 0) - (prevSnap.player.statuses?.mantra ?? 0);
     if (mantraDelta > 0 && nextStance !== 'divinity') {
@@ -534,6 +556,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
 
     let playerStruckAnyEnemy = false;
     const attackingEnemySelectors = [];
+    let enemyHitIndex = 0;
 
     for (const [enemyId, prevEnemy] of prevSnap.enemies.entries()) {
       const nextEnemy = nextEnemiesById.get(enemyId);
@@ -569,7 +592,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
         spawnImpactSvg(figRect, blockImpact);
         triggerUnitClass(domSelector, 'fx-hit-shake', 320);
         triggerUnitClass(domSelector, 'fx-hit-flash', 220);
-        playedBlock = true;
+        playedBlockDeflect = true;
         playerStruckAnyEnemy = true;
       }
 
@@ -617,7 +640,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       if (nextEnemy && nextHp > 0 && (nextEnemy.statuses?.artifact ?? 0) < (prevEnemy.statuses?.artifact ?? 0)) {
         spawnFloatingPopup(rect, '免疫!', 'artifact', eStack++);
         triggerUnitClass(domSelector, 'fx-buff-pulse', 340);
-        playedBlock = true;
+        playedBlockDeflect = true;
       }
 
       // Enemy debuffs applied by player
@@ -634,63 +657,119 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
         spawnFloatingPopup(rect, `+${nextBlock} 盾`, 'block', eStack++);
         spawnImpactSvg(figRect, 'block');
       }
+      enemyHitIndex += 1;
     }
 
-    // 3. Attacker lunge choreography
+    // Player cleanly deflected incoming enemy attack(s) with Block (0 HP lost)
+    if (
+      kind === 'endTurn' &&
+      playerHpDelta === 0 &&
+      prevSnap.player.block > 0 &&
+      attackingEnemySelectors.length > 0
+    ) {
+      spawnImpactSvg(playerFigRect, 'block');
+      triggerUnitClass('#player-unit', 'fx-buff-pulse', 320);
+      playedBlockDeflect = true;
+    }
+
+    // 3. Attacker lunge choreography (staggered multi-enemy actions) + tasteful micro screen shake
+    const animScale = getAnimScale();
     if (playerStruckAnyEnemy && (kind === 'card' || kind === 'potion')) {
       triggerUnitClass('#player-unit', 'fx-lunge-right', 300);
     }
-    if (kind === 'endTurn' && (playerHpDelta < 0 || (prevSnap.player.block > 0 && playerBlockDelta < 0))) {
-      for (const sel of attackingEnemySelectors) {
-        triggerUnitClass(sel, 'fx-lunge-left', 320);
+    if (kind === 'endTurn' && attackingEnemySelectors.length > 0) {
+      const staggerMs = animScale > 0 && attackingEnemySelectors.length > 1 ? Math.round(135 * animScale) : 0;
+      attackingEnemySelectors.forEach((sel, idx) => {
+        if (idx === 0 || staggerMs === 0) {
+          triggerUnitClass(sel, 'fx-lunge-left', 320);
+          triggerUnitClass(sel, 'fx-enemy-acting', 380);
+        } else {
+          scheduleFxTimer(() => {
+            triggerUnitClass(sel, 'fx-lunge-left', 320);
+            triggerUnitClass(sel, 'fx-enemy-acting', 380);
+            if (soundEngine && idx < 3) {
+              soundEngine.play(playerHpDelta < 0 ? 'player_hurt' : 'block_deflect', { pan: -0.2 });
+            }
+          }, idx * staggerMs);
+        }
+      });
+    }
+
+    if (animScale > 0) {
+      const isHeavyImpact =
+        maxDamageDealt >= 15 ||
+        playedShieldBreak ||
+        (playedKill && (nextState.combat?.encounterRole === 'boss' || nextState.combat?.encounterRole === 'elite')) ||
+        playerHpDelta <= -12;
+      if (isHeavyImpact) {
+        const shakeClass =
+          maxDamageDealt >= 22 || playerHpDelta <= -18 || playedKill
+            ? 'fx-stage-shake-lg'
+            : 'fx-stage-shake-sm';
+        triggerUnitClass('.combat-arena', shakeClass, 220);
       }
     }
 
-    // 4. Escalated combat audio cue selection
+    // 4. Dual-layer stereo-panned combat audio queue (Primary + up to 1 staggered secondary feedback)
     if (soundEngine) {
       const hitsCount = meta?.cardStats?.hits ?? 1;
+      const enemyPan = Math.min(0.32, 0.18 + Math.min(2, Math.max(0, enemyHitIndex - 1)) * 0.06);
+      const playerPan = -0.22;
+      const cueQueue = [];
+      const enqueue = (cue, opts = {}) => {
+        if (!cue) return;
+        if (cueQueue.some((item) => item.cue === cue)) return;
+        cueQueue.push({ cue, opts });
+      };
+
       if (
         nextState.screen === 'reward' ||
         nextState.screen === 'boss_reward' ||
         (nextState.screen === 'game_over' && nextState.runOutcome === 'victory')
       ) {
-        soundEngine.play('victory');
+        enqueue('victory', { pan: 0 });
       } else if (nextState.screen === 'game_over' && nextState.runOutcome === 'defeat') {
-        soundEngine.play('defeat');
-      } else if (playedKill) {
-        soundEngine.play('enemy_kill');
-      } else if (playedShieldBreak) {
-        soundEngine.play('shield_break');
-      } else if (newStanceCue) {
-        soundEngine.play(newStanceCue);
-      } else if (playedMantra) {
-        soundEngine.play('mantra');
-      } else if (playedShiv) {
-        soundEngine.play('shiv');
-      } else if (playedHit) {
-        if (maxDamageDealt >= 15) {
-          soundEngine.play('hit_heavy');
-        } else if (hitsCount >= 2 || hitEnemyCount >= 2) {
-          soundEngine.play('hit_multi', { hits: Math.max(hitsCount, hitEnemyCount) });
-        } else {
-          soundEngine.play('hit');
+        enqueue('defeat', { pan: 0 });
+      } else {
+        if (playedShieldBreak) {
+          enqueue('shield_break', { pan: kind === 'endTurn' && playerHpDelta < 0 ? playerPan : enemyPan });
         }
-      } else if (playedPoison) {
-        soundEngine.play('poison');
-      } else if (playedHeal) {
-        soundEngine.play('heal');
-      } else if (playedOrbSlot) {
-        soundEngine.play('orb_slot');
-      } else if (playedStrengthUp) {
-        soundEngine.play('strength_up');
-      } else if (playedBlock) {
-        soundEngine.play('block');
-      } else if (playedExhaust) {
-        soundEngine.play('exhaust');
-      } else if (playedBuff) {
-        soundEngine.play('buff');
-      } else if (playedDebuff) {
-        soundEngine.play('debuff');
+        if (playedKill) enqueue('enemy_kill', { pan: enemyPan });
+        if (newStanceCue) enqueue(newStanceCue, { pan: playerPan });
+        if (playedMantra) enqueue('mantra', { pan: playerPan });
+        if (playedShiv) enqueue('shiv', { pan: enemyPan });
+        if (playedPlayerHurt) enqueue('player_hurt', { pan: playerPan });
+        if (playedHit) {
+          if (maxDamageDealt >= 15) {
+            enqueue('hit_heavy', { pan: enemyPan });
+          } else if (hitsCount >= 2 || hitEnemyCount >= 2) {
+            enqueue('hit_multi', { hits: Math.max(hitsCount, hitEnemyCount), pan: enemyPan });
+          } else {
+            enqueue('hit', { pan: enemyPan });
+          }
+        }
+        if (playedBlockDeflect) {
+          enqueue('block_deflect', { pan: kind === 'endTurn' ? playerPan : enemyPan });
+        }
+        if (playedPoison) enqueue('poison', { pan: enemyPan });
+        if (playedHeal) enqueue('heal', { pan: playerPan });
+        if (playedRelicProc) enqueue('relic_proc', { pan: playerPan });
+        if (playedOrbSlot) enqueue('orb_slot', { pan: playerPan });
+        if (playedStrengthUp) enqueue('strength_up', { pan: playerPan });
+        if (playedBlock) enqueue('block', { pan: playerPan });
+        if (playedExhaust) enqueue('exhaust', { pan: playerPan });
+        if (playedBuff) enqueue('buff', { pan: playerPan });
+        if (playedDebuff) enqueue('debuff', { pan: kind === 'endTurn' ? playerPan : enemyPan });
+      }
+
+      if (cueQueue.length > 0) {
+        soundEngine.play(cueQueue[0].cue, cueQueue[0].opts);
+      }
+      if (cueQueue.length > 1) {
+        const secondary = cueQueue[1];
+        scheduleFxTimer(() => {
+          soundEngine.play(secondary.cue, secondary.opts);
+        }, 55);
       }
     }
 

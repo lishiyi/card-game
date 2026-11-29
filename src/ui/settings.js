@@ -16,6 +16,8 @@ export function createDefaultSettings() {
     settingsVersion: CURRENT_SETTINGS_VERSION,
     soundEnabled: true,
     volume: 65,
+    musicEnabled: true,
+    musicVolume: 32,
     animSpeed: 'normal',
     showDamageNumbers: true,
     tutorialDismissed: false,
@@ -41,6 +43,9 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
     const volume = Number.isFinite(parsed.volume)
       ? Math.max(0, Math.min(100, Math.round(parsed.volume)))
       : base.volume;
+    const musicVolume = Number.isFinite(parsed.musicVolume)
+      ? Math.max(0, Math.min(100, Math.round(parsed.musicVolume)))
+      : base.musicVolume;
     const seenMechanicTips = Array.isArray(parsed.seenMechanicTips)
       ? [...new Set(parsed.seenMechanicTips.filter((id) => typeof id === 'string' && id.length > 0))]
       : [];
@@ -59,6 +64,9 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
       settingsVersion: CURRENT_SETTINGS_VERSION,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : base.soundEnabled,
       volume,
+      musicEnabled:
+        typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : base.musicEnabled,
+      musicVolume,
       animSpeed: validSpeed,
       showDamageNumbers:
         typeof parsed.showDamageNumbers === 'boolean'

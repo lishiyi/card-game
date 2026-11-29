@@ -3573,3 +3573,246 @@ test('E2E: Frameless combat stage (Act 1-4 backdrops, Shield-on-HP-Bar zero name
     await session?.close();
   }
 });
+
+test('E2E: Gilded UI SVG Icons, Clean Unlocked Ascension Pills, Adaptive BGM & Settings, Act 1-4 Grading, Campfire/Shop Banners & Block/Hurt Audio', async (t) => {
+  if (!resolveBrowserBinary()) {
+    t.skip('No Chrome/Chromium binary available for real browser E2E');
+    return;
+  }
+
+  let session = null;
+  try {
+    session = await suite.openIsolatedPage();
+    const { port, cdp } = session;
+    await cdp.send('Runtime.enable');
+    await cdp.send('Page.enable');
+
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
+    for (let i = 0; i < 60; i++) {
+      if (await cdp.evaluate(`Boolean(document.getElementById('main-menu-screen'))`)) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+
+    // 1. Main Menu gilded SVG icons + initial menu BGM mood + Settings in-place BGM toggle/slider
+    const menuAudit = await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const menuMood = app.getBgmMood();
+      const modeSvgs = [
+        document.querySelector('#btn-menu-standard svg[data-ui-icon="swords"]'),
+        document.querySelector('#btn-menu-daily svg[data-ui-icon="daily"]'),
+        document.querySelector('#btn-menu-seed svg[data-ui-icon="key"]'),
+      ].every(Boolean);
+      const utilSvgs = document.querySelectorAll('.main-menu-utility-grid svg.ui-icon-svg').length;
+      const bodyActMenu = document.body.dataset.act || '';
+
+      // Open Settings modal -> verify BGM toggle updates in-place + slider updates volume live
+      document.getElementById('btn-open-settings').click();
+      const modalNode = document.getElementById('settings-modal');
+      const hasMusicToggle = Boolean(document.getElementById('btn-toggle-music'));
+      const hasMusicSlider = Boolean(document.getElementById('input-music-volume'));
+      document.getElementById('btn-toggle-music').click();
+      const sameModalNode = document.getElementById('settings-modal') === modalNode;
+      const musicDisabledAfterToggle = app.getSettings().musicEnabled === false;
+      const sliderDisabled = document.getElementById('input-music-volume')?.disabled === true;
+      document.getElementById('btn-toggle-music').click();
+      const slider = document.getElementById('input-music-volume');
+      slider.value = '45';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      const musicVolAfterSlide = app.getSettings().musicVolume;
+      const musicLabelText = document.getElementById('settings-music-volume-label')?.textContent?.trim() || '';
+      document.getElementById('btn-close-modal').click();
+
+      // Open Character Select -> clicking unlocked Ascension pill must NOT open a redundant tooltip
+      document.getElementById('btn-menu-standard').click();
+      const asc0Btn = document.getElementById('btn-char-asc-0');
+      const unlockedHasTooltip = Boolean(asc0Btn?.hasAttribute('data-tooltip-desc'));
+      asc0Btn.click();
+      const tooltipHiddenAfterUnlockedClick = Boolean(document.getElementById('spire-tooltip')?.hidden);
+      const lockedHasTooltip = Boolean(document.querySelector('.asc-pill-tooltip-anchor[data-tooltip-desc]'));
+
+      return {
+        menuMood,
+        modeSvgs,
+        utilSvgs,
+        bodyActMenu,
+        hasMusicToggle,
+        hasMusicSlider,
+        sameModalNode,
+        musicDisabledAfterToggle,
+        sliderDisabled,
+        musicVolAfterSlide,
+        musicLabelText,
+        unlockedHasTooltip,
+        tooltipHiddenAfterUnlockedClick,
+        lockedHasTooltip,
+      };
+    })()`);
+
+    assert.equal(menuAudit.menuMood, 'menu');
+    assert.equal(menuAudit.modeSvgs, true, 'Main Menu primary cards must render gilded SVG icons');
+    assert.equal(menuAudit.utilSvgs, 4, 'Main Menu 4 utility tiles must render gilded SVG icons');
+    assert.equal(menuAudit.bodyActMenu, '', 'Menu view must clear body[data-act]');
+    assert.equal(menuAudit.hasMusicToggle, true);
+    assert.equal(menuAudit.hasMusicSlider, true);
+    assert.equal(menuAudit.sameModalNode, true, 'Toggling BGM must update Settings modal in-place');
+    assert.equal(menuAudit.musicDisabledAfterToggle, true);
+    assert.equal(menuAudit.sliderDisabled, true, 'Disabling BGM must disable #input-music-volume');
+    assert.equal(menuAudit.musicVolAfterSlide, 45);
+    assert.equal(menuAudit.musicLabelText, '45%');
+    assert.equal(menuAudit.unlockedHasTooltip, false, 'Unlocked Ascension pills must not carry redundant tooltips');
+    assert.equal(menuAudit.tooltipHiddenAfterUnlockedClick, true, 'Clicking unlocked Ascension pill must not pop tooltip over CTA');
+    assert.equal(menuAudit.lockedHasTooltip, true, 'Locked Ascension pills must still show unlock tooltip');
+
+    // 2. Start run -> verify HUD SVG icons, Act 1-4 body[data-act], BGM mood transitions & Campfire/Shop banners
+    const runAudit = await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      document.getElementById('btn-start-character-run').click();
+      const st = app.getState();
+
+      const hudDeckSvg = Boolean(document.querySelector('#btn-open-deck svg[data-ui-icon="deck"]'));
+      const mapAct1 = { actAttr: document.body.dataset.act, mood: app.getBgmMood() };
+
+      // Campfire screen
+      st.screen = 'rest';
+      st.act = 2;
+      app.render();
+      const campfire = {
+        actAttr: document.body.dataset.act,
+        mood: app.getBgmMood(),
+        hasSceneSvg: Boolean(document.querySelector('.campfire-scene-banner svg.campfire-scene-svg')),
+        hasHeadingSvg: Boolean(document.querySelector('#rest-heading svg[data-ui-icon="campfire"]')),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      };
+
+      // Shop screen
+      st.screen = 'shop';
+      st.act = 3;
+      st.shop = {
+        cards: [
+          {
+            card: { uid: 'shop_c1', cardId: 'inflame', upgraded: false },
+            basePrice: 75,
+            price: 75,
+            sold: false,
+            onSale: false,
+          },
+          {
+            card: { uid: 'shop_c2', cardId: 'shrug_it_off', upgraded: false },
+            basePrice: 55,
+            price: 36,
+            sold: false,
+            onSale: true,
+          },
+        ],
+        colorlessCards: [
+          {
+            card: { uid: 'shop_cc1', cardId: 'flash_of_steel', upgraded: false },
+            basePrice: 85,
+            price: 85,
+            sold: false,
+            onSale: false,
+          },
+        ],
+        relicOffer: { relicId: 'vajra', basePrice: 155, price: 155, sold: false },
+        shopRelicOffer: { relicId: 'orichalcum', basePrice: 160, price: 160, sold: false },
+        potionOffer: { potionId: 'fire_potion', basePrice: 50, price: 50, sold: false },
+        purgeCost: 75,
+        purgeUsed: false,
+      };
+      app.render();
+      const shop = {
+        actAttr: document.body.dataset.act,
+        mood: app.getBgmMood(),
+        hasSceneSvg: Boolean(document.querySelector('.shop-scene-banner svg.shop-scene-svg')),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      };
+
+      // Act 4 Corrupt Heart combat mood & Act 4 grading
+      st.act = 4;
+      st.screen = 'combat';
+      st.combat = {
+        encounterId: 'corrupt_heart',
+        encounterName: '腐化之心',
+        encounterRole: 'boss',
+        turn: 1,
+        phase: 'player',
+        status: 'ongoing',
+        energy: 3,
+        maxEnergy: 3,
+        playerBlock: 0,
+        playerStatuses: {},
+        hand: [],
+        drawPile: [],
+        discardPile: [],
+        exhaustPile: [],
+        enemies: [
+          {
+            id: 'heart_0',
+            templateId: 'corrupt_heart',
+            name: '腐化之心',
+            artKey: 'corrupt_heart',
+            hp: 750,
+            maxHp: 750,
+            block: 0,
+            statuses: {},
+            intent: { type: 'attack', name: '血之回响', damage: 20, hits: 1 },
+          },
+        ],
+        logs: [],
+      };
+      app.render();
+      const heart = {
+        actAttr: document.body.dataset.act,
+        mood: app.getBgmMood(),
+      };
+
+      return { hudDeckSvg, mapAct1, campfire, shop, heart };
+    })()`);
+
+    assert.equal(runAudit.hudDeckSvg, true, 'Run HUD Deck button must render gilded deck SVG');
+    assert.equal(runAudit.mapAct1.actAttr, '1');
+    assert.equal(runAudit.mapAct1.mood, 'map_act1');
+    assert.equal(runAudit.campfire.actAttr, '2');
+    assert.equal(runAudit.campfire.mood, 'campfire');
+    assert.equal(runAudit.campfire.hasSceneSvg, true, 'Campfire screen must render animated hearth SVG banner');
+    assert.equal(runAudit.campfire.hasHeadingSvg, true);
+    assert.equal(runAudit.campfire.overflowX, false, '390px Campfire screen must not overflow horizontally');
+    assert.equal(runAudit.shop.actAttr, '3');
+    assert.equal(runAudit.shop.mood, 'shop');
+    assert.equal(runAudit.shop.hasSceneSvg, true, 'Shop screen must render merchant tapestry SVG banner');
+    assert.equal(runAudit.shop.overflowX, false, '390px Shop screen must not overflow horizontally');
+    assert.equal(runAudit.heart.actAttr, '4');
+    assert.equal(runAudit.heart.mood, 'act4_heart');
+
+    // 3. Desktop 1280x820 HUD specificity guard: #btn-hud-more and #btn-copy-seed remain hidden on desktop
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1280,
+      height: 820,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const desktopHud = await cdp.evaluate(`(() => ({
+      deckDisplay: getComputedStyle(document.getElementById('btn-open-deck')).display,
+      moreDisplay: getComputedStyle(document.getElementById('btn-hud-more')).display,
+      seedDisplay: getComputedStyle(document.getElementById('btn-copy-seed')).display,
+    }))()`);
+    assert.equal(desktopHud.deckDisplay, 'flex');
+    assert.equal(desktopHud.moreDisplay, 'none', 'Desktop HUD must hide mobile More button');
+    assert.equal(desktopHud.seedDisplay, 'none', 'Desktop HUD must hide mobile-drawer Seed button');
+
+    const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    const consoleErrors = cdp.events.filter(
+      (e) => e.method === 'Runtime.consoleAPICalled' && e.params?.type === 'error'
+    );
+    assert.equal(exceptions.length, 0, `Uncaught exceptions: ${JSON.stringify(exceptions)}`);
+    assert.equal(consoleErrors.length, 0, `Console errors: ${JSON.stringify(consoleErrors)}`);
+  } finally {
+    await session?.close();
+  }
+});

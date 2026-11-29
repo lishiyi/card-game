@@ -69,6 +69,7 @@ const PRECACHE_URLS = [
   './src/ui/actions/outpost.js',
   './src/ui/app.js',
   './src/ui/audio.js',
+  './src/ui/bgm.js',
   './src/ui/card_art.js',
   './src/ui/card_art/themes.js',
   './src/ui/card_art/wrap.js',

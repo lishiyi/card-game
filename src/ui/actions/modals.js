@@ -93,6 +93,20 @@ export const MODAL_ACTIONS = {
     ctx.soundEngine.play('test');
   },
 
+  'toggle-music'(ctx) {
+    const { settings, soundEngine, bgmEngine } = ctx;
+    settings.musicEnabled = settings.musicEnabled === false;
+    saveSettings(settings);
+    if (bgmEngine) {
+      if (settings.musicEnabled) {
+        bgmEngine.unlock();
+      }
+      bgmEngine.syncSettings();
+    }
+    soundEngine.play('ui_click');
+    if (!ctx.syncSettingsModalDom?.()) ctx.render();
+  },
+
   'set-anim-speed'(ctx, target) {
     const { settings, fxManager, soundEngine } = ctx;
     const speed = target.dataset.speed;

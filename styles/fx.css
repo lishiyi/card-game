@@ -1430,3 +1430,64 @@
 .fx-orb-beam.fx-orb-kind-evoke {
   height: 6px;
 }
+
+/* === Tasteful Micro Screen Shake & Staggered Enemy Action Highlight === */
+
+@keyframes fxStageShakeSm {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-2.5px, 1.5px, 0);
+  }
+  45% {
+    transform: translate3d(2.5px, -1.5px, 0);
+  }
+  70% {
+    transform: translate3d(-1.5px, -1px, 0);
+  }
+}
+
+@keyframes fxStageShakeLg {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(-4.5px, 2.5px, 0);
+  }
+  34% {
+    transform: translate3d(4.5px, -2px, 0);
+  }
+  54% {
+    transform: translate3d(-3px, -2px, 0);
+  }
+  74% {
+    transform: translate3d(2px, 1.5px, 0);
+  }
+}
+
+.combat-arena.fx-stage-shake-sm {
+  animation: fxStageShakeSm calc(180ms * var(--anim-scale, 1)) ease-out;
+}
+
+.combat-arena.fx-stage-shake-lg {
+  animation: fxStageShakeLg calc(220ms * var(--anim-scale, 1)) ease-out;
+}
+
+.fighter-unit.fx-enemy-acting {
+  box-shadow:
+    0 0 0 2px hsla(14, 92%, 62%, 0.78),
+    0 0 22px hsla(10, 88%, 48%, 0.45);
+}
+
+#app[data-anim-speed='off'] .combat-arena.fx-stage-shake-sm,
+#app[data-anim-speed='off'] .combat-arena.fx-stage-shake-lg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combat-arena.fx-stage-shake-sm,
+  .combat-arena.fx-stage-shake-lg {
+    animation: none;
+  }
+}

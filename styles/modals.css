@@ -601,11 +601,37 @@ body.spire-modal-open {
 }
 
 .nav-btn-emoji {
-  display: inline-block;
-  margin-right: 4px;
-  font-size: 0.94em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 5px;
   line-height: 1;
-  vertical-align: -1px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.ui-icon-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.heading-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .intent-primary-row {

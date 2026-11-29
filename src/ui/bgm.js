@@ -1,0 +1,706 @@
+/**
+ * Zero-dependency adaptive procedural Dark Fantasy BGM & ambient soundscape engine.
+ * Synthesizes warm low-passed harmonic pads, sparse modal plucked harp/cello motifs,
+ * adaptive boss war-drum pulses, and hearth crackle via Web Audio API with smooth
+ * crossfades, SFX ducking, and automatic background-tab suspension.
+ */
+
+export const BGM_MOODS = Object.freeze([
+  'menu',
+  'map_act1',
+  'combat_act1',
+  'map_act2',
+  'combat_act2',
+  'map_act3',
+  'combat_act3',
+  'elite',
+  'boss',
+  'act4_heart',
+  'campfire',
+  'shop',
+  'victory',
+  'defeat',
+]);
+
+// Musical mood definitions (Hz frequencies kept in warm dark registers <= 880Hz)
+const MOOD_PROFILES = Object.freeze({
+  menu: {
+    droneRoots: [73.42, 110.0, 146.83], // D2, A2, D3 (D Dorian spire hall)
+    scale: [146.83, 164.81, 174.61, 220.0, 246.94, 293.66, 329.63, 349.23, 440.0],
+    stepMs: 2150,
+    restChance: 0.28,
+    pluckGain: 0.24,
+    padGain: 0.34,
+    padCutoff: 580,
+    drumMode: 'none',
+    ambience: 'wind',
+  },
+  map_act1: {
+    droneRoots: [73.42, 110.0, 146.83], // D Minor cavernous
+    scale: [146.83, 164.81, 174.61, 196.0, 220.0, 261.63, 293.66, 349.23],
+    stepMs: 2050,
+    restChance: 0.3,
+    pluckGain: 0.24,
+    padGain: 0.32,
+    padCutoff: 540,
+    drumMode: 'none',
+    ambience: 'wind',
+  },
+  combat_act1: {
+    droneRoots: [73.42, 110.0, 174.61], // D Minor tension
+    scale: [146.83, 164.81, 174.61, 196.0, 220.0, 233.08, 293.66, 329.63, 349.23],
+    stepMs: 1180,
+    restChance: 0.2,
+    pluckGain: 0.27,
+    padGain: 0.3,
+    padCutoff: 660,
+    drumMode: 'light',
+    ambience: 'none',
+  },
+  map_act2: {
+    droneRoots: [82.41, 110.0, 164.81], // A Phrygian urban twilight
+    scale: [164.81, 174.61, 196.0, 220.0, 233.08, 261.63, 329.63, 349.23],
+    stepMs: 1950,
+    restChance: 0.28,
+    pluckGain: 0.24,
+    padGain: 0.32,
+    padCutoff: 600,
+    drumMode: 'none',
+    ambience: 'wind',
+  },
+  combat_act2: {
+    droneRoots: [82.41, 116.54, 164.81], // A Phrygian / E b2 edge
+    scale: [164.81, 174.61, 196.0, 220.0, 233.08, 261.63, 293.66, 329.63, 349.23],
+    stepMs: 1080,
+    restChance: 0.18,
+    pluckGain: 0.28,
+    padGain: 0.3,
+    padCutoff: 700,
+    drumMode: 'light',
+    ambience: 'none',
+  },
+  map_act3: {
+    droneRoots: [65.41, 98.0, 146.83], // Mystical C/G/D open astral
+    scale: [164.81, 196.0, 220.0, 246.94, 293.66, 329.63, 392.0, 440.0],
+    stepMs: 2200,
+    restChance: 0.32,
+    pluckGain: 0.25,
+    padGain: 0.35,
+    padCutoff: 640,
+    drumMode: 'none',
+    ambience: 'astral',
+  },
+  combat_act3: {
+    droneRoots: [65.41, 98.0, 155.56], // Deep astral tension
+    scale: [164.81, 185.0, 196.0, 246.94, 261.63, 329.63, 369.99, 392.0],
+    stepMs: 1060,
+    restChance: 0.18,
+    pluckGain: 0.27,
+    padGain: 0.33,
+    padCutoff: 720,
+    drumMode: 'light',
+    ambience: 'astral',
+  },
+  elite: {
+    droneRoots: [61.74, 92.5, 123.47], // B Minor fierce elite
+    scale: [123.47, 138.59, 146.83, 185.0, 196.0, 246.94, 277.18, 293.66],
+    stepMs: 920,
+    restChance: 0.16,
+    pluckGain: 0.28,
+    padGain: 0.36,
+    padCutoff: 760,
+    drumMode: 'war',
+    ambience: 'none',
+  },
+  boss: {
+    droneRoots: [55.0, 82.41, 110.0], // A1 Deep Spire Boss
+    scale: [110.0, 116.54, 130.81, 164.81, 174.61, 220.0, 233.08, 261.63, 329.63],
+    stepMs: 820,
+    restChance: 0.14,
+    pluckGain: 0.3,
+    padGain: 0.4,
+    padCutoff: 820,
+    drumMode: 'boss',
+    ambience: 'none',
+  },
+  act4_heart: {
+    droneRoots: [51.91, 77.78, 103.83], // Ab1 Corrupt Heart dread
+    scale: [103.83, 110.0, 123.47, 155.56, 164.81, 207.65, 220.0, 246.94, 311.13],
+    stepMs: 760,
+    restChance: 0.15,
+    pluckGain: 0.28,
+    padGain: 0.42,
+    padCutoff: 840,
+    drumMode: 'heartbeat',
+    ambience: 'none',
+  },
+  campfire: {
+    droneRoots: [73.42, 110.0, 164.81], // Warm Dsus2 hearth fifths
+    scale: [146.83, 164.81, 185.0, 220.0, 246.94, 293.66, 329.63, 369.99],
+    stepMs: 2450,
+    restChance: 0.36,
+    pluckGain: 0.21,
+    padGain: 0.3,
+    padCutoff: 500,
+    drumMode: 'none',
+    ambience: 'hearth',
+  },
+  shop: {
+    droneRoots: [98.0, 146.83, 196.0], // G Dorian cozy merchant
+    scale: [196.0, 220.0, 233.08, 261.63, 293.66, 329.63, 349.23, 392.0],
+    stepMs: 1420,
+    restChance: 0.26,
+    pluckGain: 0.25,
+    padGain: 0.24,
+    padCutoff: 620,
+    drumMode: 'none',
+    ambience: 'none',
+  },
+  victory: {
+    droneRoots: [73.42, 110.0, 185.0], // Warm D Major resolution
+    scale: [146.83, 185.0, 220.0, 293.66, 369.99, 440.0],
+    stepMs: 2500,
+    restChance: 0.4,
+    pluckGain: 0.22,
+    padGain: 0.28,
+    padCutoff: 560,
+    drumMode: 'none',
+    ambience: 'none',
+  },
+  defeat: {
+    droneRoots: [65.41, 77.78, 98.0], // Low C Minor somber fade
+    scale: [130.81, 146.83, 155.56, 196.0, 207.65, 261.63],
+    stepMs: 2800,
+    restChance: 0.48,
+    pluckGain: 0.16,
+    padGain: 0.24,
+    padCutoff: 420,
+    drumMode: 'none',
+    ambience: 'wind',
+  },
+});
+
+/**
+ * Resolves the target BGM mood from current game/UI state.
+ */
+export function resolveBgmMood({ state, ui } = {}) {
+  if (!state || ui?.showCharacterSelect) {
+    return 'menu';
+  }
+  const screen = state.screen || 'map';
+  const act = Math.max(1, Math.min(4, Number(state.act) || 1));
+
+  if (screen === 'rest') return 'campfire';
+  if (screen === 'shop') return 'shop';
+  if (screen === 'game_over') {
+    return state.runOutcome === 'victory' ? 'victory' : 'defeat';
+  }
+  if (screen === 'combat' && state.combat) {
+    const role = state.combat.encounterRole || 'normal';
+    const isHeart =
+      act >= 4 &&
+      (role === 'boss' ||
+        (Array.isArray(state.combat.enemies) &&
+          state.combat.enemies.some((e) => e.templateId === 'corrupt_heart')));
+    if (isHeart) return 'act4_heart';
+    if (role === 'boss') return 'boss';
+    if (role === 'elite') return 'elite';
+    if (act === 2) return 'combat_act2';
+    if (act >= 3) return 'combat_act3';
+    return 'combat_act1';
+  }
+
+  // Map, reward, treasure, event
+  if (act >= 4) return 'act4_heart';
+  if (act === 3) return 'map_act3';
+  if (act === 2) return 'map_act2';
+  return 'map_act1';
+}
+
+export function createBgmEngine(getSettings, { getAudioContext } = {}) {
+  let ctx = null;
+  let masterGain = null;
+  let duckGain = null;
+  let mainFilter = null;
+  let reverbSend = null;
+  let pinkBuffer = null;
+
+  let currentMood = 'menu';
+  let unlocked = false;
+  let pageHidden = false;
+  let active = false;
+
+  let droneNodes = null;
+  let stepTimer = null;
+  let ambienceTimer = null;
+  let beatIndex = 0;
+  let noteIndex = 2;
+
+  function getTargetMasterGain() {
+    if (pageHidden) return 0;
+    const settings = getSettings ? getSettings() : null;
+    if (!settings || settings.musicEnabled === false) return 0;
+    const vol = Math.max(0, Math.min(100, settings.musicVolume ?? 32));
+    // Soft restrained gain curve so BGM stays comfortably underneath SFX
+    return Math.pow(vol / 100, 1.35) * 0.16;
+  }
+
+  function ensureGraph() {
+    if (masterGain && ctx) return ctx;
+    const audioCtx = typeof getAudioContext === 'function' ? getAudioContext() : null;
+    if (!audioCtx || typeof audioCtx.createGain !== 'function') return null;
+    ctx = audioCtx;
+    try {
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.0001;
+
+      duckGain = ctx.createGain();
+      duckGain.gain.value = 1;
+
+      mainFilter =
+        typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (mainFilter) {
+        mainFilter.type = 'lowpass';
+        mainFilter.frequency.value = 920;
+        mainFilter.Q.value = 0.6;
+        mainFilter.connect(duckGain);
+      }
+
+      duckGain.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      // Gentle wide ambient echo send dedicated to BGM plucks
+      if (
+        mainFilter &&
+        typeof ctx.createDelay === 'function' &&
+        typeof ctx.createBiquadFilter === 'function'
+      ) {
+        const send = ctx.createGain();
+        send.gain.value = 0.34;
+        const d1 = ctx.createDelay(0.45);
+        d1.delayTime.value = 0.17;
+        const d2 = ctx.createDelay(0.45);
+        d2.delayTime.value = 0.29;
+        const damp = ctx.createBiquadFilter();
+        damp.type = 'lowpass';
+        damp.frequency.value = 1100;
+        const fb = ctx.createGain();
+        fb.gain.value = 0.28;
+
+        send.connect(d1);
+        send.connect(d2);
+        d1.connect(damp);
+        d2.connect(damp);
+        damp.connect(mainFilter);
+        damp.connect(fb);
+        fb.connect(d1);
+        reverbSend = send;
+      }
+      return ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  function getPinkNoiseBuffer(audioCtx) {
+    if (pinkBuffer) return pinkBuffer;
+    const len = Math.floor(audioCtx.sampleRate * 0.8);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < len; i += 1) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.099046;
+      b1 = 0.963 * b1 + white * 0.2965164;
+      b2 = 0.57 * b2 + white * 1.0526913;
+      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.18;
+    }
+    pinkBuffer = buf;
+    return buf;
+  }
+
+  function stopDrone(fadeSec = 1.1) {
+    if (!droneNodes || !ctx) {
+      droneNodes = null;
+      return;
+    }
+    const old = droneNodes;
+    droneNodes = null;
+    const now = ctx.currentTime;
+    try {
+      old.bus.gain.cancelScheduledValues(now);
+      old.bus.gain.setValueAtTime(Math.max(0.0001, old.bus.gain.value), now);
+      old.bus.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+      const stopAt = now + fadeSec + 0.08;
+      for (const osc of old.oscs) {
+        try {
+          osc.stop(stopAt);
+        } catch {
+          // Ignore stop race
+        }
+      }
+    } catch {
+      // Ignore cleanup race
+    }
+  }
+
+  function startDroneForMood(mood) {
+    const audioCtx = ensureGraph();
+    if (!audioCtx || !mainFilter) return;
+    stopDrone(1.1);
+
+    const profile = MOOD_PROFILES[mood] || MOOD_PROFILES.menu;
+    const now = audioCtx.currentTime;
+    try {
+      const bus = audioCtx.createGain();
+      bus.gain.setValueAtTime(0.0001, now);
+      bus.gain.linearRampToValueAtTime(profile.padGain, now + 1.4);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(profile.padCutoff, now);
+      filter.Q.value = 0.8;
+
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.085;
+      lfoGain.gain.value = profile.padCutoff * 0.18;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start(now);
+
+      const oscs = [lfo];
+      const freqs = profile.droneRoots || [73.42, 110.0];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const voiceGain = audioCtx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f * (idx === 1 ? 1.002 : 0.998), now);
+        voiceGain.gain.value = idx === 0 ? 0.56 : 0.26;
+        osc.connect(voiceGain);
+        voiceGain.connect(filter);
+        osc.start(now);
+        oscs.push(osc);
+      });
+
+      filter.connect(bus);
+      bus.connect(mainFilter);
+      droneNodes = { bus, filter, oscs, mood };
+    } catch {
+      droneNodes = null;
+    }
+  }
+
+  function triggerPluck(audioCtx, freq, gainVal, panVal = 0) {
+    if (!mainFilter) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const overtone = audioCtx.createOscillator();
+    const amp = audioCtx.createGain();
+    const overGain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(freq * 2, now);
+    overGain.gain.value = 0.22;
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(1400, freq * 3.4), now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(220, freq * 1.15), now + 1.25);
+
+    const dur = 1.45;
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.linearRampToValueAtTime(Math.max(0.0002, gainVal), now + 0.014);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    overtone.connect(overGain);
+    overGain.connect(filter);
+    filter.connect(amp);
+
+    let out = amp;
+    if (typeof audioCtx.createStereoPanner === 'function') {
+      const panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-0.5, Math.min(0.5, panVal));
+      amp.connect(panner);
+      out = panner;
+    }
+    out.connect(mainFilter);
+    if (reverbSend) out.connect(reverbSend);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + dur + 0.05);
+    overtone.stop(now + dur + 0.05);
+  }
+
+  function triggerWarDrum(audioCtx, mode, step) {
+    if (!mainFilter || mode === 'none') return;
+    const now = audioCtx.currentTime;
+    const isStrongBeat = step % 4 === 0;
+    const isSubBeat = step % 4 === 2;
+
+    if (mode === 'heartbeat') {
+      // Corrupt Heart double lub-dub sub-thump
+      const playBeat = (offset, peakGain, startHz) => {
+        const osc = audioCtx.createOscillator();
+        const amp = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startHz, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(34, now + offset + 0.24);
+        amp.gain.setValueAtTime(0.0001, now + offset);
+        amp.gain.linearRampToValueAtTime(peakGain, now + offset + 0.012);
+        amp.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.3);
+        osc.connect(amp);
+        amp.connect(mainFilter);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.34);
+      };
+      if (isStrongBeat || isSubBeat) {
+        playBeat(0, 0.38, 66);
+        playBeat(0.22, 0.26, 56);
+      }
+      return;
+    }
+
+    if (mode === 'light' && !isStrongBeat) return;
+    if ((mode === 'war' || mode === 'boss') && !isStrongBeat && !isSubBeat) return;
+
+    const osc = audioCtx.createOscillator();
+    const amp = audioCtx.createGain();
+    osc.type = 'sine';
+    const startHz = isStrongBeat ? 76 : 62;
+    const peakGain = mode === 'boss' ? (isStrongBeat ? 0.36 : 0.22) : mode === 'war' ? 0.28 : 0.16;
+    osc.frequency.setValueAtTime(startHz, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.22);
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+    amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc.connect(amp);
+    amp.connect(mainFilter);
+    osc.start(now);
+    osc.stop(now + 0.32);
+  }
+
+  function triggerAmbienceTick(audioCtx, ambience) {
+    if (!mainFilter || ambience === 'none') return;
+    const now = audioCtx.currentTime;
+    try {
+      if (ambience === 'hearth') {
+        // Gentle warm campfire crackle pop
+        const src = audioCtx.createBufferSource();
+        src.buffer = getPinkNoiseBuffer(audioCtx);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 950 + Math.random() * 900;
+        filter.Q.value = 2.4;
+        const amp = audioCtx.createGain();
+        const dur = 0.045 + Math.random() * 0.055;
+        amp.gain.setValueAtTime(0.0001, now);
+        amp.gain.linearRampToValueAtTime(0.09 + Math.random() * 0.07, now + 0.006);
+        amp.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filter);
+        filter.connect(amp);
+        amp.connect(mainFilter);
+        src.start(now, Math.random() * 0.3, dur + 0.02);
+      } else if (ambience === 'wind' || ambience === 'astral') {
+        // Slow subtle distant cavern breath
+        const src = audioCtx.createBufferSource();
+        src.buffer = getPinkNoiseBuffer(audioCtx);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(ambience === 'astral' ? 520 : 280, now);
+        filter.frequency.exponentialRampToValueAtTime(ambience === 'astral' ? 360 : 190, now + 0.72);
+        filter.Q.value = 1.6;
+        const amp = audioCtx.createGain();
+        amp.gain.setValueAtTime(0.0001, now);
+        amp.gain.linearRampToValueAtTime(0.045, now + 0.28);
+        amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+        src.connect(filter);
+        filter.connect(amp);
+        amp.connect(mainFilter);
+        src.start(now, 0, 0.78);
+      }
+    } catch {
+      // Ignore ambience synthesis failure
+    }
+  }
+
+  function clearLoops() {
+    if (stepTimer) {
+      clearTimeout(stepTimer);
+      stepTimer = null;
+    }
+    if (ambienceTimer) {
+      clearTimeout(ambienceTimer);
+      ambienceTimer = null;
+    }
+  }
+
+  function scheduleNextStep() {
+    clearTimeout(stepTimer);
+    if (!active || pageHidden || getTargetMasterGain() <= 0.0002) return;
+    const profile = MOOD_PROFILES[currentMood] || MOOD_PROFILES.menu;
+    const humanize = 1 + (Math.random() * 0.14 - 0.07);
+    const delayMs = Math.max(420, Math.round(profile.stepMs * humanize));
+    stepTimer = setTimeout(() => {
+      if (!active || pageHidden || getTargetMasterGain() <= 0.0002) return;
+      const audioCtx = ensureGraph();
+      if (audioCtx && audioCtx.state === 'running') {
+        const curProfile = MOOD_PROFILES[currentMood] || MOOD_PROFILES.menu;
+        triggerWarDrum(audioCtx, curProfile.drumMode, beatIndex);
+
+        if (Math.random() > curProfile.restChance) {
+          const scale = curProfile.scale;
+          // Musical stepwise / 3rd Markov walk with occasional 5th leap
+          const roll = Math.random();
+          let delta = 0;
+          if (roll < 0.34) delta = 1;
+          else if (roll < 0.68) delta = -1;
+          else if (roll < 0.84) delta = 2;
+          else if (roll < 0.94) delta = -2;
+          else delta = 0;
+          noteIndex = Math.max(0, Math.min(scale.length - 1, noteIndex + delta));
+          const freq = scale[noteIndex];
+          const panVal = (Math.random() * 0.6 - 0.3);
+          const vel = curProfile.pluckGain * (0.82 + Math.random() * 0.32);
+          triggerPluck(audioCtx, freq, vel, panVal);
+        }
+        beatIndex = (beatIndex + 1) % 16;
+      }
+      scheduleNextStep();
+    }, delayMs);
+  }
+
+  function scheduleAmbience() {
+    clearTimeout(ambienceTimer);
+    if (!active || pageHidden || getTargetMasterGain() <= 0.0002) return;
+    const profile = MOOD_PROFILES[currentMood] || MOOD_PROFILES.menu;
+    if (profile.ambience === 'none') return;
+    const baseMs = profile.ambience === 'hearth' ? 680 : 3200;
+    const jitterMs = Math.round(Math.random() * (profile.ambience === 'hearth' ? 950 : 2200));
+    ambienceTimer = setTimeout(() => {
+      if (!active || pageHidden || getTargetMasterGain() <= 0.0002) return;
+      const audioCtx = ensureGraph();
+      if (audioCtx && audioCtx.state === 'running') {
+        const curProfile = MOOD_PROFILES[currentMood] || MOOD_PROFILES.menu;
+        triggerAmbienceTick(audioCtx, curProfile.ambience);
+      }
+      scheduleAmbience();
+    }, baseMs + jitterMs);
+  }
+
+  function applyGainNow(rampSec = 0.35) {
+    if (!ctx || !masterGain) return;
+    const target = getTargetMasterGain();
+    const now = ctx.currentTime;
+    try {
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+      if (target <= 0.0002) {
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.08, rampSec));
+      } else {
+        masterGain.gain.linearRampToValueAtTime(target, now + Math.max(0.08, rampSec));
+      }
+    } catch {
+      // Ignore Web Audio gain ramp errors
+    }
+  }
+
+  function syncSettings() {
+    const target = getTargetMasterGain();
+    if (target <= 0.0002) {
+      applyGainNow(0.25);
+      clearLoops();
+      stopDrone(0.35);
+      active = false;
+      return;
+    }
+    if (!unlocked) return;
+    const audioCtx = ensureGraph();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    if (!active || !droneNodes || droneNodes.mood !== currentMood) {
+      active = true;
+      startDroneForMood(currentMood);
+      scheduleNextStep();
+      scheduleAmbience();
+    }
+    applyGainNow(0.45);
+  }
+
+  function setMood(nextMood) {
+    const safeMood = MOOD_PROFILES[nextMood] ? nextMood : 'menu';
+    const changed = safeMood !== currentMood;
+    currentMood = safeMood;
+    if (!changed && active) return;
+    if (unlocked && getTargetMasterGain() > 0.0002) {
+      active = true;
+      startDroneForMood(currentMood);
+      applyGainNow(0.8);
+      scheduleNextStep();
+      scheduleAmbience();
+    }
+  }
+
+  function syncScene({ state, ui } = {}) {
+    setMood(resolveBgmMood({ state, ui }));
+  }
+
+  function unlock() {
+    unlocked = true;
+    syncSettings();
+  }
+
+  function duck(amount = 0.56, holdSec = 0.38) {
+    if (!ctx || !duckGain || !active || pageHidden) return;
+    const now = ctx.currentTime;
+    try {
+      duckGain.gain.cancelScheduledValues(now);
+      duckGain.gain.setValueAtTime(Math.max(0.1, duckGain.gain.value), now);
+      duckGain.gain.linearRampToValueAtTime(Math.max(0.25, amount), now + 0.04);
+      duckGain.gain.linearRampToValueAtTime(1, now + 0.04 + holdSec);
+    } catch {
+      // Ignore ducking ramp race
+    }
+  }
+
+  function setPageHidden(hidden) {
+    pageHidden = Boolean(hidden);
+    if (pageHidden) {
+      applyGainNow(0.18);
+      clearLoops();
+      stopDrone(0.25);
+      active = false;
+    } else if (unlocked) {
+      syncSettings();
+    }
+  }
+
+  function destroy() {
+    clearLoops();
+    stopDrone(0.1);
+    active = false;
+  }
+
+  return {
+    moods: BGM_MOODS,
+    unlock,
+    setMood,
+    syncScene,
+    syncSettings,
+    duck,
+    setPageHidden,
+    destroy,
+    getCurrentMood: () => currentMood,
+    isPlaying: () => Boolean(active && !pageHidden && getTargetMasterGain() > 0.0002),
+    isUnlocked: () => unlocked,
+  };
+}

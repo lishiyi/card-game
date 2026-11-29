@@ -1354,6 +1354,10 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
     validatedSettings = {
       soundEnabled: typeof s.soundEnabled === 'boolean' ? s.soundEnabled : true,
       volume: Number.isFinite(s.volume) ? Math.max(0, Math.min(100, Math.round(s.volume))) : 65,
+      musicEnabled: typeof s.musicEnabled === 'boolean' ? s.musicEnabled : true,
+      musicVolume: Number.isFinite(s.musicVolume)
+        ? Math.max(0, Math.min(100, Math.round(s.musicVolume)))
+        : 32,
       animSpeed:
         s.animSpeed === 'normal' || s.animSpeed === 'fast' || s.animSpeed === 'off'
           ? s.animSpeed

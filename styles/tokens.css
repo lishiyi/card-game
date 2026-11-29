@@ -60,6 +60,31 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.45s ease;
+}
+
+body[data-act='2'] {
+  background-color: hsl(222, 20%, 8%);
+  background-image:
+    radial-gradient(ellipse 82% 55% at 50% 16%, hsla(212, 34%, 20%, 0.48), transparent 72%),
+    radial-gradient(ellipse 68% 45% at 50% 95%, hsla(36, 36%, 16%, 0.34), transparent 70%),
+    linear-gradient(180deg, hsl(220, 18%, 12%) 0%, hsl(222, 20%, 7%) 100%);
+}
+
+body[data-act='3'] {
+  background-color: hsl(262, 22%, 7%);
+  background-image:
+    radial-gradient(ellipse 80% 54% at 50% 18%, hsla(274, 40%, 22%, 0.48), transparent 72%),
+    radial-gradient(ellipse 64% 46% at 50% 95%, hsla(184, 42%, 15%, 0.36), transparent 70%),
+    linear-gradient(180deg, hsl(262, 20%, 12%) 0%, hsl(262, 24%, 6%) 100%);
+}
+
+body[data-act='4'] {
+  background-color: hsl(352, 26%, 6%);
+  background-image:
+    radial-gradient(ellipse 78% 52% at 50% 20%, hsla(352, 58%, 22%, 0.52), transparent 70%),
+    radial-gradient(ellipse 66% 44% at 50% 95%, hsla(288, 38%, 14%, 0.38), transparent 70%),
+    linear-gradient(180deg, hsl(352, 24%, 11%) 0%, hsl(354, 28%, 5%) 100%);
 }
 
 button {

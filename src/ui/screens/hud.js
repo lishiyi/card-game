@@ -14,7 +14,7 @@ import { getActTotalFloors, getCollectedKeyCount } from '../../engine/game.js';
 import { ASCENSION_DEFS } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { escapeHtml } from '../helpers.js';
-import { getKeysEmblemSvg, getPotionAccentColor, getPotionIconSvg, getVitalIconSvg } from '../icons.js';
+import { getKeysEmblemSvg, getPotionAccentColor, getPotionIconSvg, getUiIconSvg, getVitalIconSvg } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
 
 export function renderTopHud({ state, ui }) {
@@ -319,7 +319,7 @@ export function renderTopHud({ state, ui }) {
             data-modal="deck"
             aria-label="${escapeHtml(`查看牌组 (${state.player.deck.length} 张)`)}"
           >
-            <span class="nav-btn-emoji" aria-hidden="true">🃏</span><span class="nav-btn-label"> 牌组</span><span class="nav-btn-count"><span class="nav-btn-paren"> (</span>${escapeHtml(state.player.deck.length)}<span class="nav-btn-paren">)</span></span>
+            <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('deck', { size: 15 })}</span><span class="nav-btn-label">牌组</span><span class="nav-btn-count"><span class="nav-btn-paren"> (</span>${escapeHtml(state.player.deck.length)}<span class="nav-btn-paren">)</span></span>
           </button>
           ${
             state.screen !== 'map' && state.screen !== 'game_over'
@@ -334,7 +334,7 @@ export function renderTopHud({ state, ui }) {
                   data-tooltip-tag="路线预览"
                   data-tooltip-desc="随时查看当前幕完整攀登路线、当前所在位置、后续可选分支与关底首领，关闭后直接回到当前房间。"
                 >
-                  <span class="nav-btn-emoji" aria-hidden="true">🗺️</span><span class="nav-btn-label"> 地图</span>
+                  <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('map', { size: 15 })}</span><span class="nav-btn-label">地图</span>
                 </button>`
               : ''
           }
@@ -354,16 +354,16 @@ export function renderTopHud({ state, ui }) {
           </button>
           <div class="top-actions-secondary${menuOpen ? ' open' : ''}" id="hud-more-menu" role="menu">
             <button type="button" id="btn-open-meta" class="btn-stone" data-action="open-modal" data-modal="meta">
-              <span class="nav-btn-emoji" aria-hidden="true">🏆</span><span class="nav-btn-text"> 进阶<span class="hud-btn-long">/生涯</span></span>
+              <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('trophy', { size: 15 })}</span><span class="nav-btn-text">进阶<span class="hud-btn-long">/生涯</span></span>
             </button>
             <button type="button" id="btn-open-compendium" class="btn-stone" data-action="open-modal" data-modal="compendium">
-              <span class="nav-btn-emoji" aria-hidden="true">📖</span><span class="nav-btn-text"> 图鉴</span>
+              <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('tome', { size: 15 })}</span><span class="nav-btn-text">图鉴</span>
             </button>
             <button type="button" id="btn-open-help" class="btn-stone" data-action="open-modal" data-modal="help">
-              <span class="nav-btn-emoji" aria-hidden="true">💡</span><span class="nav-btn-text"> 词典<span class="hud-btn-long">/引导</span></span>
+              <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('lantern', { size: 15 })}</span><span class="nav-btn-text">词典<span class="hud-btn-long">/引导</span></span>
             </button>
             <button type="button" id="btn-open-settings" class="btn-stone" data-action="open-modal" data-modal="settings">
-              <span class="nav-btn-emoji" aria-hidden="true">⚙️</span><span class="nav-btn-text"> 设置</span>
+              <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('gear', { size: 15 })}</span><span class="nav-btn-text">设置</span>
             </button>
             <button
               type="button"
@@ -382,7 +382,7 @@ export function renderTopHud({ state, ui }) {
                   : `点击直接复制完整挑战链接（含角色【${escapeHtml(charName)}】、本局种子与进阶 ${escapeHtml(asc)}）。好友点开链接即可体验 100% 相同的地图、鲸鱼赐福与掉落！`
               }"
             >
-              <span class="nav-btn-emoji" aria-hidden="true">🌱</span><span class="nav-btn-text"> 种子 ${escapeHtml(seedCode)}</span>
+              <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('seed', { size: 15 })}</span><span class="nav-btn-text">种子 ${escapeHtml(seedCode)}</span>
             </button>
             <span class="hud-menu-divider" aria-hidden="true"></span>
             ${
@@ -394,12 +394,12 @@ export function renderTopHud({ state, ui }) {
                     data-action="restart-combat"
                     ${state.combatSnapshot ? '' : 'disabled'}
                   >
-                    <span class="nav-btn-emoji" aria-hidden="true">↺</span><span class="nav-btn-text"> 重启本场战斗${(state.stats?.combatRestarts ?? 0) > 0 ? ` (${escapeHtml(state.stats.combatRestarts)})` : ''}</span>
+                    <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('restart', { size: 15 })}</span><span class="nav-btn-text">重启本场战斗${(state.stats?.combatRestarts ?? 0) > 0 ? ` (${escapeHtml(state.stats.combatRestarts)})` : ''}</span>
                   </button>`
                 : ''
             }
             <button type="button" id="btn-new-run" class="btn-stone" data-action="new-run">
-              <span class="nav-btn-emoji" aria-hidden="true">🔄</span><span class="nav-btn-text"> 新<span class="hud-btn-long">的一</span>局</span>
+              <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('new_run', { size: 15 })}</span><span class="nav-btn-text">新<span class="hud-btn-long">的一</span>局</span>
             </button>
           </div>
         </div>

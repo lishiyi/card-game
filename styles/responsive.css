@@ -2831,6 +2831,10 @@
     border-radius: 8px;
   }
 
+  .top-hud.run-hud .hud-deck-btn .nav-btn-count {
+    margin-left: 0;
+  }
+
   .top-hud.run-hud .hud-map-btn,
   .top-hud.run-hud .hud-more-btn {
     width: 30px;

@@ -19,7 +19,14 @@ import {
 } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
-import { getKeyIconSvg, getLootIconSvg, getPotionIconSvg } from '../icons.js';
+import {
+  getCampfireSceneSvg,
+  getKeyIconSvg,
+  getLootIconSvg,
+  getPotionIconSvg,
+  getShopSceneSvg,
+  getUiIconSvg,
+} from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
 
 export function renderTreasureScreen({ state }) {
@@ -674,10 +681,13 @@ export function renderRestScreen({ state }) {
   const canRecallRubyKey = !state.keys?.ruby && (state.act ?? 1) <= 3;
 
   return `
-    <section class="panel-stage" aria-labelledby="rest-heading">
+    <section class="panel-stage rest-stage" id="rest-stage" aria-labelledby="rest-heading">
+      <div class="outpost-scene-banner campfire-scene-banner" aria-hidden="true">
+        ${getCampfireSceneSvg()}
+      </div>
       <div class="stage-header">
         <div>
-          <h2 id="rest-heading" class="stage-heading">🔥 篝火营地</h2>
+          <h2 id="rest-heading" class="stage-heading heading-with-icon">${getUiIconSvg('campfire', { size: 22 })}<span>篝火营地</span></h2>
           <p class="stage-subtitle">摇曳的火光驱散了尖塔寒意。你可以小憩恢复体力、在铁砧上锻造升级卡牌${
             canRecallRubyKey ? '、通过「召回」取得红宝石钥匙，' : '，'
           }或施展营火遗物的专属能力。</p>
@@ -698,11 +708,11 @@ export function renderRestScreen({ state }) {
           data-action="rest-heal"
           ${hasCoffeeDripper ? 'disabled' : ''}
         >
-          <span class="choice-title">${
+          <span class="choice-title choice-title-with-relic">${getUiIconSvg('campfire', { size: 18 })}<span>${
             hasCoffeeDripper
-              ? '🔥 篝火休息（已禁用 · 咖啡滤杯）'
-              : `🔥 篝火休息（回复 ${escapeHtml(healAmount)} 点生命）`
-          }</span>
+              ? '篝火休息（已禁用 · 咖啡滤杯）'
+              : `篝火休息（回复 ${escapeHtml(healAmount)} 点生命）`
+          }</span></span>
           <span class="choice-detail">${
             hasCoffeeDripper
               ? '持有首领遗物【咖啡滤杯】，无法在篝火营地通过休息回复生命（仍可执行其他营火操作）。'
@@ -718,9 +728,9 @@ export function renderRestScreen({ state }) {
           data-modal="smith"
           ${hasMidas || upgradable.length === 0 ? 'disabled' : ''}
         >
-          <span class="choice-title">${
-            hasMidas ? '🔨 铁砧锻造（已禁用 · 点金之手）' : '🔨 铁砧锻造（升级 1 张卡牌）'
-          }</span>
+          <span class="choice-title choice-title-with-relic">${getUiIconSvg('anvil', { size: 18 })}<span>${
+            hasMidas ? '铁砧锻造（已禁用 · 点金之手）' : '铁砧锻造（升级 1 张卡牌）'
+          }</span></span>
           <span class="choice-detail">
             ${
               hasMidas
@@ -870,7 +880,10 @@ export function renderShopScreen({ state, ui }) {
   const canResetShop = hasShopChanges(state);
 
   return `
-    <section class="panel-stage" aria-labelledby="shop-heading">
+    <section class="panel-stage shop-stage" id="shop-stage" aria-labelledby="shop-heading">
+      <div class="outpost-scene-banner shop-scene-banner" aria-hidden="true">
+        ${getShopSceneSvg()}
+      </div>
       <div class="stage-header">
         <div>
           <h2 id="shop-heading" class="stage-heading">神秘商人${hasMembership ? ' <span class="shop-member-badge">会员卡全场半价 (-50%)</span>' : ''}</h2>
@@ -880,14 +893,14 @@ export function renderShopScreen({ state, ui }) {
           <button
             type="button"
             id="btn-reset-shop"
-            class="btn-stone"
+            class="btn-stone btn-with-icon"
             data-action="reset-shop"
             ${canResetShop ? '' : 'disabled'}
             data-tooltip-title="重新购买（还原商店）"
             data-tooltip-tag="防误触回滚"
             data-tooltip-desc="撤销本次进店后的所有购买、移牌与弃药水操作，将商品货架、价格、金币、牌组与遗物完整恢复到刚进入商店时的状态。"
           >
-            🔄 重新购买
+            ${getUiIconSvg('restart', { size: 15 })}<span>重新购买</span>
           </button>
           <button type="button" id="btn-leave-shop" class="btn-brass" data-action="leave-shop">
             离开商店 →
@@ -968,11 +981,11 @@ export function renderShopScreen({ state, ui }) {
         <button
           type="button"
           id="btn-reset-shop-bottom"
-          class="btn-stone"
+          class="btn-stone btn-with-icon"
           data-action="reset-shop"
           ${canResetShop ? '' : 'disabled'}
         >
-          🔄 重新购买
+          ${getUiIconSvg('restart', { size: 15 })}<span>重新购买</span>
         </button>
         <button type="button" id="btn-leave-shop-bottom" class="btn-brass" data-action="leave-shop">
           离开商店 →

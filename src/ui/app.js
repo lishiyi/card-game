@@ -59,6 +59,7 @@ import {
 } from '../engine/rng.js';
 import { dispatchUiAction } from './actions/index.js';
 import { createSoundEngine } from './audio.js';
+import { createBgmEngine } from './bgm.js';
 import {
   ensureAllCardArtLoaded,
   ensureCharacterCardArtLoaded,
@@ -285,9 +286,35 @@ export function mountSpireApp(rootEl) {
 
   rootEl.append(stageRoot, fxLayerEl, dragLayerEl, tooltipEl);
 
-  const soundEngine = createSoundEngine(() => settings);
+  let bgmEngine = null;
+  const soundEngine = createSoundEngine(() => settings, {
+    onDuck: () => bgmEngine?.duck(),
+  });
+  bgmEngine = createBgmEngine(() => settings, {
+    getAudioContext: () => soundEngine.getAudioContext(),
+  });
   const fxManager = createFxManager(rootEl, fxLayerEl, () => settings);
   fxManager.applyAnimSpeedAttr();
+
+  let audioGestureUnlocked = false;
+  function unlockAudioOnGesture() {
+    if (audioGestureUnlocked) return;
+    audioGestureUnlocked = true;
+    bgmEngine.unlock();
+  }
+  window.addEventListener('pointerdown', unlockAudioOnGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', unlockAudioOnGesture, { capture: true, passive: true });
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        bgmEngine.setPageHidden(true);
+        soundEngine.suspend();
+      } else {
+        soundEngine.resume();
+        bgmEngine.setPageHidden(false);
+      }
+    });
+  }
 
   let activeTooltipAnchor = null;
   let tooltipPinnedByTap = false;
@@ -749,6 +776,10 @@ export function mountSpireApp(rootEl) {
         </div>
         ${renderModal({ state, meta, settings, ui, animateEnter: animateModalEnter })}
       `;
+      if (typeof document !== 'undefined' && document.body) {
+        delete document.body.dataset.act;
+      }
+      bgmEngine.syncScene({ state, ui });
       lastRenderedModal = ui.modal;
       syncModalScrollLock(Boolean(rootEl.querySelector('#modal-backdrop')), {
         restoreScroll: !screenChanged,
@@ -822,8 +853,13 @@ export function mountSpireApp(rootEl) {
     const savedHandScrollLeft = shouldKeepHandScroll ? prevHandTray.scrollLeft : 0;
 
     const shellCharId = normalizeCharacterId(state.characterId);
+    const activeAct = Math.max(1, Math.min(4, Number(state.act) || 1));
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.act = String(activeAct);
+    }
+    bgmEngine.syncScene({ state, ui });
     stageRoot.innerHTML = `
-      <div class="spire-shell" data-character="${escapeHtml(shellCharId)}" data-screen="${escapeHtml(state.screen)}">
+      <div class="spire-shell" data-character="${escapeHtml(shellCharId)}" data-screen="${escapeHtml(state.screen)}" data-act="${escapeHtml(activeAct)}">
         ${renderTopHud({ state, ui })}
         <main class="stage-viewport">
           ${mainHtml}
@@ -1092,6 +1128,7 @@ export function mountSpireApp(rootEl) {
       settings = backup.settings;
       saveSettings(settings);
       fxManager.applyAnimSpeedAttr();
+      bgmEngine.syncSettings();
     }
     if (backup.activeRun) {
       state = backup.activeRun;
@@ -1554,6 +1591,11 @@ export function mountSpireApp(rootEl) {
     const testSoundBtn = settingsModal.querySelector('#btn-test-sound');
     if (testSoundBtn) testSoundBtn.disabled = !settings.soundEnabled;
 
+    const musicOn = settings.musicEnabled !== false;
+    syncToggleBtn('btn-toggle-music', musicOn, '音乐：已开启', '音乐：已关闭');
+    const musicVolInput = settingsModal.querySelector('#input-music-volume');
+    if (musicVolInput) musicVolInput.disabled = !musicOn;
+
     for (const speedBtn of settingsModal.querySelectorAll('[data-action="set-anim-speed"]')) {
       speedBtn.classList.toggle('btn-active-choice', speedBtn.dataset.speed === settings.animSpeed);
     }
@@ -1593,6 +1635,7 @@ export function mountSpireApp(rootEl) {
     rootEl,
     ui,
     soundEngine,
+    bgmEngine,
     fxManager,
     get state() {
       return state;
@@ -1764,6 +1807,14 @@ export function mountSpireApp(rootEl) {
       saveSettings(settings);
       const labelEl = rootEl.querySelector('#settings-volume-label');
       if (labelEl) labelEl.textContent = `${vol}%`;
+    } else if (target.id === 'input-music-volume' && target instanceof HTMLInputElement) {
+      const vol = Math.max(0, Math.min(100, Math.round(Number(target.value) || 0)));
+      settings.musicVolume = vol;
+      saveSettings(settings);
+      const labelEl = rootEl.querySelector('#settings-music-volume-label');
+      if (labelEl) labelEl.textContent = `${vol}%`;
+      bgmEngine.unlock();
+      bgmEngine.syncSettings();
     } else if (target.id === 'input-glossary-search' && target instanceof HTMLInputElement) {
       ui.glossaryQuery = target.value;
       const resultsEl = rootEl.querySelector('#glossary-results-container');
@@ -2236,6 +2287,8 @@ export function mountSpireApp(rootEl) {
     getLastAudioCue: () => soundEngine.getLastCue(),
     getRecentAudioCues: () => soundEngine.getRecentCues(),
     clearRecentAudioCues: () => soundEngine.clearRecentCues(),
+    getBgmMood: () => bgmEngine.getCurrentMood(),
+    isBgmPlaying: () => bgmEngine.isPlaying(),
     ensureAllCardArtLoaded,
     isCharacterSelect: () => Boolean(ui.showCharacterSelect || !state),
     render,
