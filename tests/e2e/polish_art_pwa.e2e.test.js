@@ -1180,10 +1180,13 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const screen = document.getElementById('main-menu-screen');
       const stdBtn = document.getElementById('btn-menu-standard');
       const dailyBtn = document.getElementById('btn-menu-daily');
+      const seedBtn = document.getElementById('btn-menu-seed');
       const utilCount = document.querySelectorAll('.main-menu-utility-grid .menu-util-tile').length;
       const hasResume = Boolean(document.getElementById('btn-resume-active-run'));
       const hasCharSelect = Boolean(document.getElementById('character-select-screen'));
       const rect = screen?.getBoundingClientRect();
+      const dailyRect = dailyBtn?.getBoundingClientRect();
+      const seedRect = seedBtn?.getBoundingClientRect();
       const crestCount = document.querySelectorAll('.main-menu-crest-avatar').length;
       const statPillCount = document.querySelectorAll('.main-menu-stat-pill').length;
       const heroAscCount = document.querySelectorAll('.main-menu-hero-asc-btn').length;
@@ -1191,7 +1194,11 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         hasMainMenu: Boolean(screen),
         hasStdBtn: Boolean(stdBtn),
         hasDailyBtn: Boolean(dailyBtn),
+        hasSeedBtn: Boolean(seedBtn),
+        seedInPrimaryStack: Boolean(seedBtn?.closest('.main-menu-primary-stack')),
+        seedBelowDaily: Boolean(dailyRect && seedRect && seedRect.top >= dailyRect.bottom - 1),
         stdHeight: Math.round(stdBtn?.getBoundingClientRect().height || 0),
+        seedHeight: Math.round(seedRect?.height || 0),
         utilCount,
         crestCount,
         statPillCount,
@@ -1206,7 +1213,11 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(home390Audit.hasMainMenu, true);
     assert.equal(home390Audit.hasStdBtn, true);
     assert.equal(home390Audit.hasDailyBtn, true);
+    assert.equal(home390Audit.hasSeedBtn, true, 'Home screen must render primary Seed Challenge action card');
+    assert.equal(home390Audit.seedInPrimaryStack, true, 'Seed Challenge button must sit inside .main-menu-primary-stack');
+    assert.equal(home390Audit.seedBelowDaily, true, 'Seed Challenge card must sit directly below Daily Challenge');
     assert.ok(home390Audit.stdHeight >= 58, `Main Menu primary button should be >= 58px tall, got ${home390Audit.stdHeight}px`);
+    assert.ok(home390Audit.seedHeight >= 58, `Seed Challenge primary card should match action button height (>= 58px), got ${home390Audit.seedHeight}px`);
     assert.equal(home390Audit.utilCount, 4);
     assert.equal(home390Audit.crestCount, 5);
     assert.equal(home390Audit.statPillCount, 3);
@@ -1244,38 +1255,38 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       mobile: true,
     });
 
-    // 3. Level 1 Home Seed drawer + Level 2A Standard Character Select (clean dock without seed drawer, 1-screen fit on 390x844)
+    // 3. Level 1 Home Seed Challenge Modal + Level 2A Standard Character Select (clean tooltips, 0px card click drift, 0px A0-A10 dock jump)
     const homeSeed390Audit = await cdp.evaluate(`(() => {
-      const seedToggle = document.getElementById('btn-toggle-seed-drawer');
-      const seedCollapsedInitially =
-        Boolean(seedToggle) &&
-        seedToggle.getAttribute('aria-expanded') === 'false' &&
-        !document.getElementById('home-seed-input');
+      const seedBtn = document.getElementById('btn-menu-seed');
+      const modalClosedInitially = Boolean(seedBtn) && !document.getElementById('seed-challenge-modal');
 
-      seedToggle.click();
-      const seedExpandedAfterClick =
-        document.getElementById('btn-toggle-seed-drawer')?.getAttribute('aria-expanded') === 'true' &&
+      seedBtn.click();
+      const modalOpenAfterClick =
+        Boolean(document.getElementById('seed-challenge-modal')) &&
         Boolean(document.getElementById('home-seed-input')) &&
         Boolean(document.getElementById('btn-home-start-seed'));
-      const fitsWhenExpanded = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      const heroPillCount = document.querySelectorAll('.seed-modal-hero-pill').length;
       const seedInput = document.getElementById('home-seed-input');
       seedInput.value = '123456';
       seedInput.dispatchEvent(new Event('input', { bubbles: true }));
 
-      document.getElementById('btn-toggle-seed-drawer').click();
-      const toggleLabelAfterCollapse = document.getElementById('btn-toggle-seed-drawer')?.textContent || '';
+      document.querySelector('#seed-challenge-modal [data-action="close-modal"]').click();
+      const modalClosedAfterDismiss = !document.getElementById('seed-challenge-modal');
+      const cardLabelAfterClose = document.getElementById('btn-menu-seed')?.textContent || '';
 
       return {
-        seedCollapsedInitially,
-        seedExpandedAfterClick,
-        fitsWhenExpanded,
-        toggleLabelAfterCollapse,
+        modalClosedInitially,
+        modalOpenAfterClick,
+        heroPillCount,
+        modalClosedAfterDismiss,
+        cardLabelAfterClose,
       };
     })()`);
-    assert.equal(homeSeed390Audit.seedCollapsedInitially, true, 'Home Seed drawer must be collapsed by default');
-    assert.equal(homeSeed390Audit.seedExpandedAfterClick, true, 'Clicking Home seed toggle expands #home-seed-input and #btn-home-start-seed');
-    assert.equal(homeSeed390Audit.fitsWhenExpanded, true, '390x844 Home screen should fit in one viewport even with seed drawer open');
-    assert.ok(homeSeed390Audit.toggleLabelAfterCollapse.includes('123456'), homeSeed390Audit.toggleLabelAfterCollapse);
+    assert.equal(homeSeed390Audit.modalClosedInitially, true, 'Seed Challenge modal must be closed by default');
+    assert.equal(homeSeed390Audit.modalOpenAfterClick, true, 'Clicking #btn-menu-seed opens #seed-challenge-modal with #home-seed-input and #btn-home-start-seed');
+    assert.equal(homeSeed390Audit.heroPillCount, 5, 'Seed Challenge modal should expose quick hero pills for all enabled heroes');
+    assert.equal(homeSeed390Audit.modalClosedAfterDismiss, true, 'Closing Seed Challenge modal dismisses backdrop cleanly');
+    assert.ok(homeSeed390Audit.cardLabelAfterClose.includes('123456'), homeSeed390Audit.cardLabelAfterClose);
 
     const std390Audit = await cdp.evaluate(`(() => {
       document.getElementById('btn-menu-standard').click();
@@ -1287,6 +1298,36 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const hasBackBtn = Boolean(document.getElementById('btn-back-main-menu'));
       const fitsOneScreen = document.documentElement.scrollHeight <= window.innerHeight + 2;
       const ascRows = [...new Set([...document.querySelectorAll('.char-asc-pill')].map((p) => Math.round(p.getBoundingClientRect().top)))].length;
+
+      // Verify starter relic tooltip omits legacy emoji prefix and clicking relic/card produces 0px vertical drift
+      const cardEl = document.getElementById('char-card-ironclad');
+      const cardTopBefore = Math.round(cardEl.getBoundingClientRect().top * 10) / 10;
+      const relicBadge = cardEl.querySelector('.relic-badge');
+      relicBadge.click();
+      const relicTipTitle = document.querySelector('#spire-tooltip .spire-tooltip-title')?.textContent?.trim() || '';
+      const cardTopAfterRelicTap = Math.round(document.getElementById('char-card-ironclad').getBoundingClientRect().top * 10) / 10;
+      document.getElementById('char-card-ironclad').click();
+      const cardTopAfterCardClick = Math.round(document.getElementById('char-card-ironclad').getBoundingClientRect().top * 10) / 10;
+
+      // Verify .character-launch-dock maintains identical height across ALL 11 Ascension levels A0-A10
+      const app = window.__SPIRE_APP__;
+      const meta = app.getMeta();
+      const prevUnlockAll = Boolean(meta.unlockAllOverride);
+      const prevAsc = meta.selectedAscension ?? 0;
+      meta.unlockAllOverride = true;
+      app.render();
+      const dockHeights = [];
+      let allAscFitOneScreen = true;
+      for (let a = 0; a <= 10; a += 1) {
+        document.getElementById('btn-char-asc-' + a).click();
+        dockHeights.push(Math.round(document.querySelector('.character-launch-dock').getBoundingClientRect().height));
+        if (document.documentElement.scrollHeight > window.innerHeight + 2) {
+          allAscFitOneScreen = false;
+        }
+      }
+      meta.unlockAllOverride = prevUnlockAll;
+      meta.selectedAscension = prevAsc;
+      app.render();
 
       // Back to Main Menu Hall
       document.getElementById('btn-back-main-menu').click();
@@ -1300,17 +1341,27 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         hasBackBtn,
         fitsOneScreen,
         ascRows,
+        relicTipTitle,
+        cardDriftRelic: Math.abs(cardTopAfterRelicTap - cardTopBefore),
+        cardDriftBody: Math.abs(cardTopAfterCardClick - cardTopBefore),
+        dockHeightDelta: Math.max(...dockHeights) - Math.min(...dockHeights),
+        allAscFitOneScreen,
         returnedHome,
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
       };
     })()`);
     assert.equal(std390Audit.hasCharSelect, true);
     assert.equal(std390Audit.hasDailyBannerInsideStd, false, 'Standard Character Select must NOT contain Daily Challenge banner');
-    assert.equal(std390Audit.hasSeedInsideStd, false, 'Seed / Challenge drawer must be moved out of Character Select to Home screen');
+    assert.equal(std390Audit.hasSeedInsideStd, false, 'Seed / Challenge entry must stay outside Character Select');
     assert.equal(std390Audit.tabsRightBelowHeading, true, 'Hero tabs must sit directly below the heading');
     assert.equal(std390Audit.hasBackBtn, true);
     assert.equal(std390Audit.fitsOneScreen, true, '390x844 Character Select should fit on one single mobile screen');
     assert.equal(std390Audit.ascRows, 1, '0-10 difficulty selector should stay on 1 single row on 390px mobile');
+    assert.equal(std390Audit.relicTipTitle, '燃烧之血', 'Character Select starter relic tooltip must not prepend legacy emoji icon');
+    assert.equal(std390Audit.cardDriftRelic, 0, 'Tapping starter relic badge must not shift .character-card vertically');
+    assert.equal(std390Audit.cardDriftBody, 0, 'Clicking selected .character-card must not shift it vertically');
+    assert.equal(std390Audit.dockHeightDelta, 0, 'Character launch dock height must stay identical (0px delta) across A0-A10');
+    assert.equal(std390Audit.allAscFitOneScreen, true, '390x844 Character Select must fit on 1 screen across all A0-A10 levels');
     assert.equal(std390Audit.returnedHome, true);
     assert.equal(std390Audit.overflowX, false);
 
@@ -1337,9 +1388,9 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(daily390Audit.overflowX, false);
     assert.equal(daily390Audit.returnedHome, true);
 
-    // 5. Start seeded run directly from Home seed drawer -> open New Run -> Confirm -> Main Menu shows single Continue card with live summary
+    // 5. Start seeded run directly from Home Seed Challenge modal -> open New Run -> Confirm -> Main Menu shows single Continue card with live summary and still fits 1 screen
     const activeResumeAudit = await cdp.evaluate(`(() => {
-      document.getElementById('btn-toggle-seed-drawer').click();
+      document.getElementById('btn-menu-seed').click();
       document.getElementById('btn-home-start-seed').click();
       const st = window.__SPIRE_APP__.getState();
       const seededOk = st.seed === 123456;
@@ -1350,6 +1401,7 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const resumeBtns = document.querySelectorAll('[data-action="resume-active-run"]');
       const resumeText = resumeBtns[0]?.textContent || '';
       const overflowX = document.documentElement.scrollWidth > window.innerWidth;
+      const fitsOneScreenWithResume = document.documentElement.scrollHeight <= window.innerHeight + 2;
       resumeBtns[0].click();
       const backInRun = Boolean(document.querySelector('.map-board'));
       return {
@@ -1357,13 +1409,15 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         resumeCount: resumeBtns.length,
         resumeText,
         overflowX,
+        fitsOneScreenWithResume,
         backInRun,
       };
     })()`);
-    assert.equal(activeResumeAudit.seededOk, true, 'Home seed drawer must preserve and launch the seeded run');
+    assert.equal(activeResumeAudit.seededOk, true, 'Home Seed Challenge modal must preserve and launch the seeded run');
     assert.equal(activeResumeAudit.resumeCount, 1, 'Main Menu must show exactly one deduplicated Continue Active Run button');
     assert.ok(activeResumeAudit.resumeText.includes('继续当前对局') && activeResumeAudit.resumeText.includes('铁甲战士'));
     assert.equal(activeResumeAudit.overflowX, false);
+    assert.equal(activeResumeAudit.fitsOneScreenWithResume, true, '390x844 Home screen with Resume + 3 mode cards must still fit on 1 screen');
     assert.equal(activeResumeAudit.backInRun, true);
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');

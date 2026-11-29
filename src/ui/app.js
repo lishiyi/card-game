@@ -409,7 +409,6 @@ export function mountSpireApp(rootEl) {
     debugMode: initialDebugMode,
     showCharacterSelect: initialShowCharacterSelect,
     menuView: 'home',
-    seedDrawerOpen: false,
     selectedCharacterId: state?.characterId || meta.selectedCharacterId || 'ironclad',
     selectedCardId: null,
     inspectedCardId: null,
@@ -1099,7 +1098,6 @@ export function mountSpireApp(rootEl) {
       persistRun(state);
       ui.showCharacterSelect = false;
       ui.menuView = 'home';
-      ui.seedDrawerOpen = false;
       ui.selectedCharacterId = state.characterId || meta.selectedCharacterId || 'ironclad';
     } else {
       state = null;
@@ -1110,7 +1108,6 @@ export function mountSpireApp(rootEl) {
       }
       ui.showCharacterSelect = true;
       ui.menuView = 'home';
-      ui.seedDrawerOpen = false;
       ui.selectedCharacterId = meta.selectedCharacterId || 'ironclad';
     }
     lastGameOverSummary = null;
@@ -1286,7 +1283,6 @@ export function mountSpireApp(rootEl) {
     ui.selectedCharacterId = safeChar;
     ui.showCharacterSelect = false;
     ui.menuView = 'home';
-    ui.seedDrawerOpen = false;
     state = createNewRun(buildNewRunOptions({ characterId: safeChar, ...overrides }));
     lastGameOverSummary = null;
     ui.pendingChallenge = null;
@@ -1479,6 +1475,9 @@ export function mountSpireApp(rootEl) {
     }
     if (ui.modal === 'map') {
       clearMapInspectState({ clearTypeFilter: true });
+    }
+    if (ui.modal === 'seed_challenge' && ui.noticeTone === 'warn') {
+      setNotice('');
     }
     ui.modal = null;
     soundEngine.play('ui_click');
@@ -2090,13 +2089,8 @@ export function mountSpireApp(rootEl) {
         clearCombatSelection();
         ui.mobileLogExpanded = false;
         render();
-      } else if ((ui.showCharacterSelect || !state) && ui.seedDrawerOpen) {
-        ui.seedDrawerOpen = false;
-        soundEngine.play('ui_click');
-        render();
       } else if ((ui.showCharacterSelect || !state) && ui.menuView && ui.menuView !== 'home') {
         ui.menuView = 'home';
-        ui.seedDrawerOpen = false;
         soundEngine.play('ui_click');
         render();
       }

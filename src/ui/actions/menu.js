@@ -18,6 +18,11 @@ export const MENU_ACTIONS = {
   'select-character'(ctx, target) {
     const { ui, meta, soundEngine } = ctx;
     const nextChar = normalizeCharacterId(target.dataset.characterId);
+    const currentChar = normalizeCharacterId(ui.selectedCharacterId || meta.selectedCharacterId);
+    if (nextChar === currentChar && meta.selectedCharacterId === nextChar) {
+      ctx.hideTooltip();
+      return;
+    }
     ui.selectedCharacterId = nextChar;
     meta.selectedCharacterId = nextChar;
     const maxForChar = getMaxAscensionForCharacter(meta, nextChar);
@@ -34,7 +39,6 @@ export const MENU_ACTIONS = {
     const nextView = target.dataset.menuView || 'home';
     if (['home', 'standard', 'daily'].includes(nextView)) {
       ui.menuView = nextView;
-      ui.seedDrawerOpen = false;
       soundEngine.play('ui_click');
       ctx.setNotice('');
       ctx.render();
@@ -51,21 +55,10 @@ export const MENU_ACTIONS = {
       meta.selectedAscension = maxForChar;
     }
     ui.menuView = 'standard';
-    ui.seedDrawerOpen = false;
     saveMeta(meta);
     soundEngine.play('ui_click');
     ctx.setNotice('');
     ctx.render();
-  },
-
-  'toggle-seed-drawer'(ctx) {
-    const { ui, rootEl, soundEngine } = ctx;
-    ui.seedDrawerOpen = !ui.seedDrawerOpen;
-    soundEngine.play('ui_click');
-    ctx.render();
-    if (ui.seedDrawerOpen && !ctx.isCoarseTouchDevice()) {
-      rootEl.querySelector('#home-seed-input')?.focus();
-    }
   },
 
   'start-home-seed'(ctx) {
@@ -85,7 +78,6 @@ export const MENU_ACTIONS = {
     if (state && state.screen !== 'game_over') {
       ui.showCharacterSelect = false;
       ui.menuView = 'home';
-      ui.seedDrawerOpen = false;
       ui.modal = null;
       soundEngine.play('ui_click');
       ctx.setNotice('');
@@ -106,7 +98,6 @@ export const MENU_ACTIONS = {
     ui.selectedCharacterId = state?.characterId || meta.selectedCharacterId || 'ironclad';
     ui.showCharacterSelect = true;
     ui.menuView = 'home';
-    ui.seedDrawerOpen = false;
     ui.modal = null;
     ui.seedInput = '';
     ctx.clearCombatSelection();
@@ -120,7 +111,6 @@ export const MENU_ACTIONS = {
     ui.selectedCharacterId = state?.characterId || meta.selectedCharacterId || 'ironclad';
     ui.showCharacterSelect = true;
     ui.menuView = 'home';
-    ui.seedDrawerOpen = false;
     ui.modal = null;
     ui.seedInput = '';
     ctx.clearCombatSelection();

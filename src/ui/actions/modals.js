@@ -285,16 +285,22 @@ export const MODAL_ACTIONS = {
   },
 
   'open-modal'(ctx, target) {
-    const { ui, soundEngine } = ctx;
+    const { ui, rootEl, soundEngine } = ctx;
     const nextModal = target.dataset.modal || null;
     if (nextModal === 'settings') {
       ui.backupFeedback = '';
+    }
+    if (nextModal === 'seed_challenge') {
+      ctx.setNotice('');
     }
     ui.hudMenuOpen = false;
     ui.activePotionPopoverSlot = null;
     ui.modal = nextModal;
     soundEngine.play('ui_click');
     ctx.render();
+    if (nextModal === 'seed_challenge' && !ctx.isCoarseTouchDevice()) {
+      rootEl.querySelector('#home-seed-input')?.focus();
+    }
   },
 
   'set-deck-sort'(ctx, target) {

@@ -18,7 +18,7 @@ import {
   normalizeEnabledCharacterId,
 } from '../../data/characters.js';
 import { ENEMY_TEMPLATES } from '../../data/enemies.js';
-import { getRelicIcon, POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
+import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getDailyChallengeSpec } from '../../engine/daily.js';
 import {
   ASCENSION_DEFS,
@@ -285,7 +285,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
               <span class="menu-card-title">开始攀登</span>
               <span class="menu-card-tag">标准模式</span>
             </span>
-            <span class="menu-card-desc">${escapeHtml(heroCountLabel)}职业自由选择 · 进阶 0–10 · 鲸鱼赐福开局</span>
+            <span class="menu-card-desc">${escapeHtml(heroCountLabel)}职业可选 · 进阶 0–10 · 鲸鱼赐福开局</span>
           </span>
           <span class="menu-card-arrow" aria-hidden="true">→</span>
         </button>
@@ -312,6 +312,36 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           </span>
           <span class="menu-card-arrow" aria-hidden="true">→</span>
         </button>
+
+        ${(() => {
+          const seedTrimmed = (ui.seedInput || '').trim();
+          const seedTagText = seedTrimmed
+            ? `已填 · ${seedTrimmed.slice(0, 10)}${seedTrimmed.length > 10 ? '…' : ''}`
+            : '好友同图';
+          return `
+            <button
+              type="button"
+              id="btn-menu-seed"
+              class="menu-action-card menu-card-seed ${seedTrimmed ? 'has-value' : ''}"
+              data-action="open-modal"
+              data-modal="seed_challenge"
+            >
+              <span class="menu-card-icon" aria-hidden="true">🔑</span>
+              <span class="menu-card-body">
+                <span class="menu-card-title-row">
+                  <span class="menu-card-title">种子挑战</span>
+                  <span class="menu-card-tag menu-card-tag-seed">${escapeHtml(seedTagText)}</span>
+                </span>
+                <span class="menu-card-desc">${
+                  seedTrimmed
+                    ? '已记录种子/挑战链接 · 点击核对或立即开启对局'
+                    : '输入种子码或粘贴好友链接 · 全程同图竞速'
+                }</span>
+              </span>
+              <span class="menu-card-arrow" aria-hidden="true">→</span>
+            </button>
+          `;
+        })()}
       </div>
 
       <div class="main-menu-utility-grid" aria-label="系统入口">
@@ -332,66 +362,6 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           <span class="menu-util-text">游戏设置</span>
         </button>
       </div>
-
-      ${(() => {
-        const seedTrimmed = (ui.seedInput || '').trim();
-        const seedDrawerOpen = Boolean(ui.seedDrawerOpen);
-        const selectedHeroDef = getCharacterDef(activeHeroId);
-        const selectedHeroAsc = Math.min(
-          meta?.selectedAscension ?? 0,
-          getMaxAscensionForCharacter(meta, activeHeroId)
-        );
-        return `
-          <div class="main-menu-seed-entry ${seedDrawerOpen ? 'open' : ''}">
-            <button
-              type="button"
-              id="btn-toggle-seed-drawer"
-              class="btn-stone seed-drawer-toggle main-menu-seed-toggle ${seedDrawerOpen ? 'open' : ''} ${seedTrimmed ? 'has-value' : ''}"
-              data-action="toggle-seed-drawer"
-              aria-expanded="${seedDrawerOpen ? 'true' : 'false'}"
-              aria-controls="seed-drawer-body"
-            >
-              <span class="main-menu-seed-label">🔑 ${
-                seedTrimmed
-                  ? `已填种子（${escapeHtml(seedTrimmed.slice(0, 14))}${seedTrimmed.length > 14 ? '…' : ''}）`
-                  : '种子 / 挑战链接'
-              }</span>
-              <span class="main-menu-seed-right">
-                ${seedTrimmed ? '' : '<span class="main-menu-seed-hint">同图种子或好友链接</span>'}
-                <span class="seed-drawer-caret" aria-hidden="true">${seedDrawerOpen ? '▾' : '▸'}</span>
-              </span>
-            </button>
-            ${
-              seedDrawerOpen
-                ? `
-                  <div class="home-seed-drawer" id="seed-drawer-body">
-                    <div class="home-seed-input-row">
-                      <input
-                        type="text"
-                        id="home-seed-input"
-                        class="spire-input home-seed-input"
-                        aria-label="种子或挑战链接"
-                        placeholder="输入种子码（如 S-16）或粘贴 ?seed= / ?daily= 链接"
-                        value="${escapeHtml(ui.seedInput || '')}"
-                        maxlength="240"
-                      />
-                      <button
-                        type="button"
-                        id="btn-home-start-seed"
-                        class="btn-brass btn-compact home-seed-go-btn"
-                        data-action="start-home-seed"
-                      >开启 →</button>
-                    </div>
-                    <p class="home-seed-meta-note">
-                      挑战/每日链接自动匹配职业与进阶；纯种子码将以【${escapeHtml(selectedHeroDef.name)} · 进阶 ${escapeHtml(selectedHeroAsc)}】开局。
-                    </p>
-                  </div>
-                `
-                : ''
-            }
-          </div>
-        `;
-      })()}
 
       <div class="main-menu-ledger" aria-label="尖塔档案概览">
         <div class="main-menu-stat-strip" role="group" aria-label="生涯与图鉴统计">
@@ -551,7 +521,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
               ? `<span
                   class="relic-badge tier-starter"
                   tabindex="0"
-                  data-tooltip-title="${escapeHtml(`${getRelicIcon(starterRelic.id)} ${starterRelic.name}`)}"
+                  data-tooltip-title="${escapeHtml(starterRelic.name)}"
                   data-tooltip-tag="${escapeHtml(RELIC_TIER_LABELS.starter)}"
                   data-tooltip-desc="${escapeHtml(starterRelic.description)}"
                   data-tooltip-tone="relic"

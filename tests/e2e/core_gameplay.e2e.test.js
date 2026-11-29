@@ -252,7 +252,7 @@ test('Real Chromium E2E: Common/Uncommon/Rare card colors, Smith cost-reduction 
     const relicTip = await hoverSelector('.relic-badge');
     assert.equal(relicTip.hidden, false);
     assert.notEqual(relicTip.display, 'none');
-    assert.equal(relicTip.title, '🩸 燃烧之血');
+    assert.equal(relicTip.title, '燃烧之血');
     assert.ok(relicTip.desc.includes('回复 6 点生命'));
 
     const isPotionDisabledOnMap = await cdp.evaluate(`document.getElementById('potion-slot-0').disabled`);

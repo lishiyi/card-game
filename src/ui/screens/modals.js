@@ -13,10 +13,11 @@ import {
   getCharacterDef,
   getEnabledCharacterIds,
   isExpansionCharacter,
+  normalizeEnabledCharacterId,
 } from '../../data/characters.js';
 import { ENEMY_TEMPLATES } from '../../data/enemies.js';
 import { TOTAL_FLOORS } from '../../data/events.js';
-import { getRelicIcon, POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
+import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getDailyChallengeSpec, getDailyModifierDefs } from '../../engine/daily.js';
 import {
   formatRelicUpgradeSummary,
@@ -589,11 +590,10 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
       const r = RELIC_LIBRARY[rid];
       if (!r) return '';
       const tierLabel = RELIC_TIER_LABELS[r.tier] || '遗物';
-      const icon = getRelicIcon(rid);
       return `<span
         class="relic-badge tier-${escapeHtml(r.tier)}"
         tabindex="0"
-        data-tooltip-title="${escapeHtml(`${icon} ${r.name}`)}"
+        data-tooltip-title="${escapeHtml(r.name)}"
         data-tooltip-tag="${escapeHtml(tierLabel)}"
         data-tooltip-desc="${escapeHtml(r.description)}"
         data-tooltip-tone="relic"
@@ -1716,6 +1716,93 @@ function renderCompendiumModal({ meta, settings, ui }) {
   `;
 }
 
+function renderSeedChallengeModal({ meta, settings, ui }) {
+  const enabledCharIds = getEnabledCharacterIds(settings);
+  const activeHeroId = normalizeEnabledCharacterId(
+    ui.selectedCharacterId || meta?.selectedCharacterId,
+    settings
+  );
+  const selectedHeroDef = getCharacterDef(activeHeroId);
+  const selectedHeroAsc = Math.min(
+    meta?.selectedAscension ?? 0,
+    getMaxAscensionForCharacter(meta, activeHeroId)
+  );
+  const heroPillsHtml = enabledCharIds
+    .map((charId) => {
+      const def = CHARACTER_LIBRARY[charId];
+      const maxAsc = getMaxAscensionForCharacter(meta, charId);
+      const isSelected = charId === activeHeroId;
+      return `
+        <button
+          type="button"
+          class="seed-modal-hero-pill theme-${escapeHtml(def.accentTheme)} ${isSelected ? 'active' : ''}"
+          data-action="select-character"
+          data-character-id="${escapeHtml(def.id)}"
+          aria-pressed="${isSelected ? 'true' : 'false'}"
+        >
+          <span class="hero-asc-dot" aria-hidden="true"></span>
+          <span class="hero-asc-name">${escapeHtml(def.name)}</span>
+          <span class="hero-asc-lvl">A${escapeHtml(maxAsc)}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="modal-backdrop" id="modal-backdrop" data-action="close-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-sheet modal-confirm-sheet seed-challenge-sheet" id="seed-challenge-modal">
+        <div class="modal-header">
+          <div>
+            <h2 id="modal-title" class="stage-heading">🔑 种子 / 挑战链接</h2>
+            <p class="stage-subtitle">输入同图种子码与好友公平竞速，或直接粘贴挑战 / 每日链接。</p>
+          </div>
+          <button type="button" class="btn-stone btn-compact" data-action="close-modal" aria-label="关闭窗口">关闭</button>
+        </div>
+
+        <div class="modal-body seed-modal-body">
+          ${
+            ui.notice && ui.noticeTone === 'warn'
+              ? `<div class="toast-banner warn seed-modal-warn">${escapeHtml(ui.notice)}</div>`
+              : ''
+          }
+
+          <div class="seed-modal-input-row">
+            <input
+              type="text"
+              id="home-seed-input"
+              class="spire-input seed-modal-input"
+              aria-label="种子或挑战链接"
+              placeholder="输入种子码（如 S-16）或粘贴挑战 / 每日链接"
+              value="${escapeHtml(ui.seedInput || '')}"
+              maxlength="240"
+            />
+            <button
+              type="button"
+              id="btn-home-start-seed"
+              class="btn-brass seed-modal-go-btn"
+              data-action="start-home-seed"
+            >开启挑战 →</button>
+          </div>
+
+          <div class="seed-modal-hero-section">
+            <div class="seed-modal-hero-head">
+              <span>纯种子码开局职业</span>
+              <span class="seed-modal-hero-asc">当前：${escapeHtml(selectedHeroDef.name)} · 进阶 ${escapeHtml(selectedHeroAsc)}</span>
+            </div>
+            <div class="seed-modal-hero-row" role="group" aria-label="选择纯种子码开局职业">
+              ${heroPillsHtml}
+            </div>
+          </div>
+
+          <p class="seed-modal-note">
+            粘贴好友挑战链接（<code>?seed=</code>）或每日链接（<code>?daily=</code>）时，将自动对齐链接中的职业与进阶难度。
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export function renderModal({ state, meta, settings, ui, animateEnter = true }) {
   const html = renderModalContent({ state, meta, settings, ui });
   if (!html || animateEnter) return html;
@@ -1764,6 +1851,10 @@ function renderModalContent({ state, meta, settings, ui }) {
 
   if (ui.modal === 'help') {
     return renderHelpModal({ ui });
+  }
+
+  if (ui.modal === 'seed_challenge') {
+    return renderSeedChallengeModal({ meta, settings, ui });
   }
 
   if (ui.modal === 'confirm_challenge') {

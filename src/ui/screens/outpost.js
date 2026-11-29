@@ -3,7 +3,7 @@
  */
 
 import { CARD_LIBRARY, getCardCharacter } from '../../data/cards.js';
-import { getRelicIcon, POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
+import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getDailyModifierDefs, hasDailyModifier } from '../../engine/daily.js';
 import {
   getActTotalFloors,
@@ -1049,11 +1049,10 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
       const r = RELIC_LIBRARY[id];
       if (!r) return '';
       const tierLabel = RELIC_TIER_LABELS[r.tier] || '遗物';
-      const icon = getRelicIcon(id);
       return `<span
         class="relic-badge tier-${escapeHtml(r.tier)}"
         tabindex="0"
-        data-tooltip-title="${escapeHtml(`${icon} ${r.name}`)}"
+        data-tooltip-title="${escapeHtml(r.name)}"
         data-tooltip-tag="${escapeHtml(tierLabel)}"
         data-tooltip-desc="${escapeHtml(r.description)}"
         data-tooltip-tone="relic"

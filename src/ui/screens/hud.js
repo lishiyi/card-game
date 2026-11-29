@@ -5,7 +5,6 @@
 import { getCharacterDef } from '../../data/characters.js';
 import {
   getPotionEffectiveDescription,
-  getRelicIcon,
   POTION_LIBRARY,
   RELIC_LIBRARY,
   RELIC_TIER_LABELS,
@@ -42,7 +41,6 @@ export function renderTopHud({ state, ui }) {
       const r = RELIC_LIBRARY[id];
       if (!r) return '';
       const tierLabel = RELIC_TIER_LABELS[r.tier] || '遗物';
-      const icon = getRelicIcon(id);
       let counterText = '';
       let counterShort = '';
       let tooltipExtra = '';
@@ -89,7 +87,7 @@ export function renderTopHud({ state, ui }) {
         data-relic-id="${escapeHtml(id)}"
         tabindex="0"
         aria-label="${escapeHtml(`${r.name}${counterText ? ` (${counterText})` : ''}`)}"
-        data-tooltip-title="${escapeHtml(`${icon} ${r.name}`)}"
+        data-tooltip-title="${escapeHtml(r.name)}"
         data-tooltip-tag="${escapeHtml(tierLabel)}"
         data-tooltip-desc="${escapeHtml(`${r.description}${tooltipExtra}`)}"
         data-tooltip-tone="relic"
