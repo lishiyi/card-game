@@ -945,6 +945,8 @@ test('Real Chromium E2E: Daily Challenge + ?daily= invite + Shop Colorless shelf
         hasReportCard: Boolean(document.getElementById('battle-report-card')),
         scoreText: document.getElementById('gameover-score-value')?.textContent?.trim() || '',
         gradeText: document.querySelector('#gameover-score-badge .score-rank-letter')?.textContent?.trim() || '',
+        gradeTitle: document.querySelector('#gameover-score-badge .score-rank-title')?.textContent?.trim() || '',
+        gradeNext: document.querySelector('#gameover-score-badge .score-rank-next')?.textContent?.trim() || '',
         breakdownCount: document.querySelectorAll('#battle-report-card .score-breakdown-item').length,
         relicBadgeCount: document.querySelectorAll('#battle-report-card .report-relics-strip .relic-badge').length,
         copied,
@@ -952,7 +954,9 @@ test('Real Chromium E2E: Daily Challenge + ?daily= invite + Shop Colorless shelf
     })()`);
     assert.equal(gameOverAudit.hasReportCard, true);
     assert.ok(Number(gameOverAudit.scoreText.replace(/,/g, '')) >= 1000);
-    assert.ok(['S+', 'S', 'A'].includes(gameOverAudit.gradeText));
+    assert.ok(['SS', 'S+', 'S', 'A', 'B'].includes(gameOverAudit.gradeText), `Unexpected calibrated grade: ${gameOverAudit.gradeText}`);
+    assert.ok(gameOverAudit.gradeTitle.length >= 2, `Expected prestige grade title, got: ${gameOverAudit.gradeTitle}`);
+    assert.ok(gameOverAudit.gradeNext.length >= 4, `Expected next-grade hint, got: ${gameOverAudit.gradeNext}`);
     assert.ok(gameOverAudit.breakdownCount >= 6);
     assert.ok(gameOverAudit.relicBadgeCount >= 4);
     assert.ok(gameOverAudit.copied.includes(`每日挑战 ${charDailyAudit.dailyDate}`));
@@ -1813,14 +1817,18 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
     await new Promise((r) => setTimeout(r, 420));
 
-    // 1. Desktop 1280px: Main Menu retains 杀戮尖塔 title; 4-hero Character Select (1 horizontal row, zero overflow, azure Defect card & launch)
+    // 1. Desktop 1280px: Main Menu omits redundant top header bar (keeps centered H1 title); 5-hero Character Select has uniform card heights and clean 0-10 numeric difficulty buttons
     const selectAudit = await cdp.evaluate(`(() => {
-      const mainMenuHasTitle = Boolean(document.querySelector('.menu-home-hud .game-title'));
+      const hasHomeHeader = Boolean(document.querySelector('.menu-home-hud'));
+      const homeHeading = document.getElementById('main-menu-heading');
+      const mainMenuHasH1Title = Boolean(homeHeading && homeHeading.tagName === 'H1' && homeHeading.textContent.includes('杀戮尖塔'));
       document.getElementById('btn-menu-standard')?.click();
       const stdSubmenuHasTitle = Boolean(document.querySelector('.top-hud .game-title'));
       const cards = [...document.querySelectorAll('.character-card')];
       const ids = cards.map((el) => el.dataset.characterId);
       const tops = cards.map((el) => Math.round(el.getBoundingClientRect().top));
+      const cardHeights = cards.map((el) => Math.round(el.getBoundingClientRect().height));
+      const ascLabels = [...document.querySelectorAll('.char-asc-pill')].map((el) => el.textContent.trim());
       const overflowX = document.documentElement.scrollWidth - window.innerWidth;
       document.getElementById('char-card-defect')?.click();
       const defectSelected = document.getElementById('char-card-defect')?.classList.contains('selected');
@@ -1839,7 +1847,8 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
       const settingsHasSeedBtn = Boolean(document.getElementById('btn-settings-copy-seed'));
       document.getElementById('btn-close-modal')?.click();
       return {
-        mainMenuHasTitle,
+        hasHomeHeader,
+        mainMenuHasH1Title,
         stdSubmenuHasTitle,
         inRunHasTitle,
         seedInTopBrand,
@@ -1849,6 +1858,8 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
         ids,
         row1Aligned: tops.length >= 3 && Math.max(...tops.slice(0, 3)) - Math.min(...tops.slice(0, 3)) <= 4,
         row2Aligned: tops.length === 5 && Math.abs(tops[3] - tops[4]) <= 4 && tops[3] > tops[0],
+        cardHeightSpread: cardHeights.length ? Math.max(...cardHeights) - Math.min(...cardHeights) : 999,
+        ascLabels,
         overflowX,
         defectSelected,
         defectAzure,
@@ -1862,7 +1873,8 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
       };
     })()`);
 
-    assert.equal(selectAudit.mainMenuHasTitle, true, 'Main Menu must retain top-left 杀戮尖塔 title');
+    assert.equal(selectAudit.hasHomeHeader, false, 'Main Menu must omit redundant top header bar');
+    assert.equal(selectAudit.mainMenuHasH1Title, true, 'Main Menu must render centered H1 杀戮尖塔 heading');
     assert.equal(selectAudit.stdSubmenuHasTitle, false, 'Submenu must omit top-left 杀戮尖塔 title');
     assert.equal(selectAudit.inRunHasTitle, false, 'In-run HUD must omit top-left 杀戮尖塔 title');
     assert.equal(selectAudit.seedInTopBrand, false, 'Seed button must no longer occupy top brand bar');
@@ -1872,6 +1884,8 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
     assert.deepEqual(selectAudit.ids, ['ironclad', 'silent', 'watcher', 'defect', 'hermit']);
     assert.equal(selectAudit.row1Aligned, true, 'First 3 hero cards must align on row 1 on 1280px desktop');
     assert.equal(selectAudit.row2Aligned, true, 'Remaining 2 hero cards must align cleanly on row 2 on 1280px desktop');
+    assert.ok(selectAudit.cardHeightSpread <= 2, `All 5 hero cards must have uniform height (spread=${selectAudit.cardHeightSpread}px)`);
+    assert.deepEqual(selectAudit.ascLabels, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     assert.ok(selectAudit.overflowX <= 1, `Desktop 5-hero select must not overflow horizontally: ${selectAudit.overflowX}`);
     assert.equal(selectAudit.defectSelected, true);
     assert.equal(selectAudit.defectAzure, true);
@@ -2162,17 +2176,28 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
     await new Promise((r) => setTimeout(r, 380));
     const mobile375Tabs = await cdp.evaluate(`(() => {
       document.getElementById('btn-menu-standard')?.click();
-      const tabs = [...document.querySelectorAll('#mobile-char-tabs .mobile-char-tab')];
+      const tabIds = [...document.querySelectorAll('#mobile-char-tabs .mobile-char-tab')].map((el) => el.dataset.characterId);
       const defectNameEl = document.querySelector('#mobile-char-tab-defect .mobile-char-tab-name');
+      const defectNameHeight = defectNameEl ? Math.round(defectNameEl.getBoundingClientRect().height) : 0;
+      const cardHeights = {};
+      for (const cid of tabIds) {
+        document.getElementById('mobile-char-tab-' + cid)?.click();
+        const card = document.getElementById('char-card-' + cid);
+        cardHeights[cid] = card ? Math.round(card.getBoundingClientRect().height) : 0;
+      }
+      const heightValues = Object.values(cardHeights);
       return {
-        tabCount: tabs.length,
+        tabCount: tabIds.length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        defectNameHeight: defectNameEl ? Math.round(defectNameEl.getBoundingClientRect().height) : 0,
+        defectNameHeight,
+        cardHeights,
+        heightSpread: heightValues.length ? Math.max(...heightValues) - Math.min(...heightValues) : 999,
       };
     })()`);
     assert.equal(mobile375Tabs.tabCount, 5);
     assert.ok(mobile375Tabs.overflowX <= 1, `375px 5-tab Character Select must not overflow horizontally: ${mobile375Tabs.overflowX}`);
     assert.ok(mobile375Tabs.defectNameHeight > 0 && mobile375Tabs.defectNameHeight <= 20, `故障机器人 tab name must stay single-line on 375px (height=${mobile375Tabs.defectNameHeight})`);
+    assert.ok(mobile375Tabs.heightSpread <= 2, `All 5 hero cards must share identical height on 375px mobile: ${JSON.stringify(mobile375Tabs.cardHeights)}`);
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
     const consoleErrors = cdp.events.filter(

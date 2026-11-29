@@ -97,7 +97,7 @@ export const CHARACTER_LIBRARY = deepFreeze({
     starterPotion: 'stance_potion',
     archetypes: ['姿态舞', '真言神格', '预见保留'],
     summary:
-      '洞察命运的盲眼苦行僧。在【平静】蓄能与【愤怒】双倍爆发之间灵动切换，汇聚 10 点【真言】步入三倍伤害的【神格】，或以【预见】与【保留】精算斩杀。',
+      '洞察命运的盲眼圣僧。在【平静】与【愤怒】间灵动切换，汇聚【真言】踏入【神格】三倍爆发，或凭【预见】精算斩杀。',
     starterDeck: [
       'strike',
       'strike',
@@ -116,7 +116,7 @@ export const CHARACTER_LIBRARY = deepFreeze({
     origin: 'vanilla',
     name: '故障机器人',
     englishName: 'The Defect',
-    title: '驾驭充能球、集中与机械协议的觉醒构装体',
+    title: '驾驭充能球与机械协议的构装体',
     accentTheme: 'azure',
     artKey: 'defect',
     maxHp: 72,
@@ -128,7 +128,7 @@ export const CHARACTER_LIBRARY = deepFreeze({
     starterPotion: 'potion_of_capacity',
     archetypes: ['充能球流', '集中冰盾', '零费连击'],
     summary:
-      '重获自我意识的尖塔战斗构装体。引导闪电、冰霜、黑暗与等离子四类充能球协同作战，叠加【集中】放大攻防收益，或以零费技能与能力引擎高速运转。',
+      '重获意识的尖塔构装体。引导闪电、冰霜、黑暗与等离子充能球协同作战，叠加【集中】放大攻防，或以零费引擎高速运转。',
     starterDeck: [
       'strike',
       'strike',
@@ -160,7 +160,7 @@ export const CHARACTER_LIBRARY = deepFreeze({
     starterPotion: 'tonic',
     archetypes: ['精准瞄准', '瘀伤爆发', '诅咒驭暗'],
     summary:
-      '来自经典社区拓展 Downfall 的独行枪手。围绕手牌正中触发【精准】奇效、叠高【瘀伤】放大多段火力，或拥抱【诅咒】将其化为防御与爆发资源。',
+      '来自拓展 Downfall 的荒野枪手。围绕手牌正中触发【精准】奇效、叠高【瘀伤】放大火力，或化【诅咒】为攻防资源。',
     starterDeck: [
       'strike',
       'strike',

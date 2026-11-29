@@ -12,7 +12,11 @@ import {
   getUpgradableDeckCards,
   hasShopChanges,
 } from '../../engine/game.js';
-import { buildRunReportFromState } from '../../engine/meta.js';
+import {
+  buildRunReportFromState,
+  getScoreGradeInfo,
+  getScoreGradeInfoByGrade,
+} from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import { getKeyIconSvg, getLootIconSvg, getPotionIconSvg } from '../icons.js';
@@ -979,17 +983,23 @@ export function renderShopScreen({ state, ui }) {
 }
 
 function getRankCssClass(grade) {
+  if (grade === 'SS') return 'rank-ss';
   if (grade === 'S+') return 'rank-sp';
   if (grade === 'S') return 'rank-s';
   if (grade === 'A') return 'rank-a';
   if (grade === 'B') return 'rank-b';
-  return 'rank-c';
+  if (grade === 'C') return 'rank-c';
+  return 'rank-d';
 }
 
 export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
   const isWin = state.runOutcome === 'victory';
   const summary = ensureRunRecorded();
   const report = summary?.historyEntry || buildRunReportFromState(state);
+  const scoreVal = Number.isFinite(report.score) ? report.score : 0;
+  const gradeInfo = report.grade
+    ? getScoreGradeInfoByGrade(report.grade, scoreVal)
+    : getScoreGradeInfo(scoreVal);
   const seedCode = formatSeedCode(state.seed);
   const daily = state.dailyChallenge || null;
   const dailyMods = daily ? getDailyModifierDefs(daily.modifierIds) : [];
@@ -1020,16 +1030,18 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
   const skillCount = deck.filter((c) => CARD_LIBRARY[c.cardId]?.type === 'skill').length;
   const powerCount = deck.filter((c) => CARD_LIBRARY[c.cardId]?.type === 'power').length;
 
-  const breakdownHtml = (report.scoreBreakdown || [])
-    .map(
-      (item) => `
-        <div class="score-breakdown-item">
+  const breakdownList = Array.isArray(report.scoreBreakdown) ? report.scoreBreakdown : [];
+  const breakdownHtml = breakdownList
+    .map((item) => {
+      const cat = item.category || (item.label?.includes('倍率') || item.label?.includes('试炼') ? 'multiplier' : 'base');
+      return `
+        <div class="score-breakdown-item cat-${escapeHtml(cat)}">
           <span class="score-bd-label">${escapeHtml(item.label)}</span>
           <span class="score-bd-detail">${escapeHtml(item.detail)}</span>
           <strong class="score-bd-pts">+${escapeHtml(item.points)}</strong>
         </div>
-      `
-    )
+      `;
+    })
     .join('');
 
   const relicsHtml = (state.player.relics || [])
@@ -1169,11 +1181,36 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
             ${dailyModsHtml ? `<div class="daily-mod-row" style="margin-top:6px;">${dailyModsHtml}</div>` : ''}
           </div>
 
-          <div class="score-rank-badge ${getRankCssClass(report.grade)}" id="gameover-score-badge">
-            <span class="score-rank-letter">${escapeHtml(report.grade)}</span>
+          <div
+            class="score-rank-badge ${getRankCssClass(gradeInfo.grade)}"
+            id="gameover-score-badge"
+            tabindex="0"
+            data-tooltip-title="战绩评级阶梯"
+            data-tooltip-tag="${escapeHtml(`${gradeInfo.grade} · ${gradeInfo.title}`)}"
+            data-tooltip-desc="${escapeHtml(gradeInfo.ladderDesc)}"
+            data-tooltip-tone="relic"
+          >
+            <div class="score-rank-emblem">
+              <span class="score-rank-letter">${escapeHtml(gradeInfo.grade)}</span>
+            </div>
             <div class="score-rank-meta">
-              <span class="score-rank-label">战绩评分</span>
-              <strong class="score-rank-value" id="gameover-score-value">${escapeHtml((report.score ?? 0).toLocaleString())}</strong>
+              <div class="score-rank-top-line">
+                <span class="score-rank-title">${escapeHtml(gradeInfo.title)}</span>
+                <span class="score-rank-label">战绩评分</span>
+              </div>
+              <strong class="score-rank-value" id="gameover-score-value">${escapeHtml(scoreVal.toLocaleString())}</strong>
+              <div class="score-rank-progress-wrap">
+                <div class="score-rank-progress-bar" aria-hidden="true">
+                  <span class="score-rank-progress-fill" style="width:${escapeHtml(gradeInfo.progressPct)}%"></span>
+                </div>
+                <span class="score-rank-next">
+                  ${
+                    gradeInfo.nextGrade
+                      ? `距 ${escapeHtml(gradeInfo.nextGrade)} 还差 ${escapeHtml(gradeInfo.pointsToNext.toLocaleString())} 分`
+                      : '★ 已登顶最高殿堂评级'
+                  }
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -1208,7 +1245,10 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
         ${
           breakdownHtml
             ? `<div class="score-breakdown-wrap">
-                <div class="report-subhead">评分明细</div>
+                <div class="report-subhead report-subhead-flex">
+                  <span>评分明细（共 ${escapeHtml(breakdownList.length)} 项）</span>
+                  <span class="score-breakdown-total-pill">总计 ${escapeHtml(scoreVal.toLocaleString())} 分</span>
+                </div>
                 <div class="score-breakdown-grid">${breakdownHtml}</div>
               </div>`
             : ''

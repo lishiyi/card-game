@@ -150,6 +150,7 @@ import {
   getLockedContentSets,
   getMaxAscensionForCharacter,
   getScoreGrade,
+  getScoreGradeInfo,
   loadSavedMeta,
   MAX_ASCENSION,
   MAX_RUN_HISTORY,
@@ -1371,12 +1372,37 @@ test('Daily Challenge determinism, ?daily= URL round-trip, all 10 modifiers, Run
     'cursed_run must boost enemy maxHp by +12%'
   );
 
-  // 4. Deterministic Run Scoring, Grade thresholds, dailyRecords, anti-Ascension-skip, & Shareable Battle Report
-  assert.equal(getScoreGrade(1400), 'S+');
-  assert.equal(getScoreGrade(1050), 'S');
-  assert.equal(getScoreGrade(750), 'A');
-  assert.equal(getScoreGrade(450), 'B');
-  assert.equal(getScoreGrade(200), 'C');
+  // 4. Deterministic Run Scoring, Calibrated 7-Tier Grade thresholds (SS..D), dailyRecords, anti-Ascension-skip, & Shareable Battle Report
+  assert.equal(getScoreGrade(3200), 'SS');
+  assert.equal(getScoreGrade(2500), 'S+');
+  assert.equal(getScoreGrade(1900), 'S');
+  assert.equal(getScoreGrade(1450), 'A');
+  assert.equal(getScoreGrade(1000), 'B');
+  assert.equal(getScoreGrade(600), 'C');
+  assert.equal(getScoreGrade(200), 'D');
+  const aInfo = getScoreGradeInfo(1675);
+  assert.equal(aInfo.grade, 'A');
+  assert.equal(aInfo.title, '登顶勇者');
+  assert.equal(aInfo.nextGrade, 'S');
+  assert.equal(aInfo.pointsToNext, 75);
+  const ssInfo = getScoreGradeInfo(3180);
+  assert.equal(ssInfo.grade, 'SS');
+  assert.equal(ssInfo.title, '弑心神话');
+  assert.equal(ssInfo.nextGrade, null);
+  assert.equal(ssInfo.progressPct, 100);
+
+  // Verify STS1 bonuses (Overkill >=99, Rich >=1000g, Minimalist <=15, Clean Run 0 restarts, Act 3 cleared partial bonus on Act 4 defeat)
+  const act4FailRun = createNewRun({ seed: 'ACT4-FAIL-SCORE', skipNeow: true });
+  act4FailRun.act = 4;
+  act4FailRun.floor = 4;
+  act4FailRun.act3Cleared = true;
+  act4FailRun.runOutcome = 'defeat';
+  act4FailRun.stats.highestSingleHit = 120;
+  act4FailRun.stats.goldEarned = 1150;
+  const act4FailScore = calculateRunScore(act4FailRun);
+  assert.ok(act4FailScore.breakdown.some((b) => b.label.includes('三幕破关') && b.points === 250));
+  assert.ok(act4FailScore.breakdown.some((b) => b.label === '毁灭重击' && b.points === 50));
+  assert.ok(act4FailScore.breakdown.some((b) => b.label === '财大气粗' && b.points === 50));
 
   const meta = createDefaultMeta();
   const dailyAttempt1 = createNewRun({ dailyDateKey: '2026-11-19' });

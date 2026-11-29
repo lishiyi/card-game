@@ -53,14 +53,7 @@ function summarizeStarterDeck(deckIds) {
 
 export function renderCharacterSelectHeader({ menuView = 'home' } = {}) {
   if (menuView === 'home') {
-    return `
-      <header class="top-hud character-select-hud menu-home-hud">
-        <div class="brand-cluster">
-          <h1 class="game-title">杀戮尖塔<span class="title-subtitle"> · 简明版</span></h1>
-          <span class="floor-indicator">尖塔大厅</span>
-        </div>
-      </header>
-    `;
+    return '';
   }
 
   const modeLabel = menuView === 'daily' ? '每日挑战' : '标准攀登';
@@ -242,7 +235,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
       </div>
       <div class="main-menu-hero">
         <div class="main-menu-crest-row">${trioCrestHtml}</div>
-        <h2 id="main-menu-heading" class="main-menu-title">杀戮尖塔</h2>
+        <h1 id="main-menu-heading" class="main-menu-title">杀戮尖塔</h1>
         <p class="main-menu-subtitle">构筑专属牌组 · 运筹遗物协同 · 征服尖塔之巅</p>
       </div>
 
@@ -292,7 +285,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
               <span class="menu-card-title">开始攀登</span>
               <span class="menu-card-tag">标准模式</span>
             </span>
-            <span class="menu-card-desc">${escapeHtml(heroCountLabel)}职业自由选择 · 进阶 A0–A10 · 鲸鱼赐福开局</span>
+            <span class="menu-card-desc">${escapeHtml(heroCountLabel)}职业自由选择 · 进阶 0–10 · 鲸鱼赐福开局</span>
           </span>
           <span class="menu-card-arrow" aria-hidden="true">→</span>
         </button>
@@ -547,9 +540,10 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
             class="char-asc-pill"
             data-action="select-ascension"
             data-ascension="${def.level}"
+            aria-label="进阶 ${def.level}（未解锁）"
             disabled
           >
-            A${def.level}
+            ${def.level}
           </button>
         </span>
       `;
@@ -561,12 +555,14 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         class="char-asc-pill ${active ? 'active' : ''}"
         data-action="select-ascension"
         data-ascension="${def.level}"
+        aria-label="进阶 ${def.level}"
+        aria-pressed="${active ? 'true' : 'false'}"
         data-tooltip-title="${escapeHtml(def.name)}"
         data-tooltip-tag="${active ? '当前已选进阶' : '点击切换进阶'}"
         data-tooltip-desc="${escapeHtml(def.description)}"
         data-tooltip-tone="${def.level > 0 ? 'debuff' : 'buff'}"
       >
-        A${def.level}
+        ${def.level}
       </button>
     `;
   }).join('');
@@ -734,7 +730,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
       <div class="stage-header daily-screen-header">
         <div>
           <h2 id="daily-screen-heading" class="stage-heading">📅 今日每日挑战</h2>
-          <p class="stage-subtitle">全网同日同地图、同职业与随机进阶（A0–A6）统一开局，不提供第 0 层鲸鱼赐福。</p>
+          <p class="stage-subtitle">全网同日同地图、同职业与随机进阶（0–6）统一开局，不提供第 0 层鲸鱼赐福。</p>
         </div>
       </div>
 

@@ -32,6 +32,8 @@ import {
   getCharacterProgress,
   getMaxAscensionForCharacter,
   getScoreGrade,
+  getScoreGradeInfo,
+  getScoreGradeInfoByGrade,
   MAX_ASCENSION,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
@@ -106,11 +108,13 @@ export function renderGlossaryItemsHtml(ui) {
 }
 
 function getRankCssClass(grade) {
+  if (grade === 'SS') return 'rank-ss';
   if (grade === 'S+') return 'rank-sp';
   if (grade === 'S') return 'rank-s';
   if (grade === 'A') return 'rank-a';
   if (grade === 'B') return 'rank-b';
-  return 'rank-c';
+  if (grade === 'C') return 'rank-c';
+  return 'rank-d';
 }
 
 function renderMetaModal({ state, meta, settings, ui }) {
@@ -573,7 +577,9 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
   const recCharName = rec.characterName || getCharacterDef(recCharId).name;
   const sCode = rec.seedCode || formatSeedCode(rec.seed);
   const score = Number.isFinite(rec.score) ? rec.score : 0;
-  const grade = rec.grade || getScoreGrade(score);
+  const gradeInfo = rec.grade
+    ? getScoreGradeInfoByGrade(rec.grade, score)
+    : getScoreGradeInfo(score);
   const isDaily = Boolean(rec.dailyDateKey);
   const dailyMods = isDaily ? getDailyModifierDefs(rec.dailyModifierIds) : [];
   const maxAscAllowed = meta.unlockAllOverride ? MAX_ASCENSION : meta.maxAscensionUnlocked ?? 0;
@@ -595,16 +601,18 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
     })
     .join('');
 
-  const breakdownHtml = (rec.scoreBreakdown || [])
-    .map(
-      (item) => `
-        <div class="score-breakdown-item">
+  const breakdownList = Array.isArray(rec.scoreBreakdown) ? rec.scoreBreakdown : [];
+  const breakdownHtml = breakdownList
+    .map((item) => {
+      const cat = item.category || (item.label?.includes('倍率') || item.label?.includes('试炼') ? 'multiplier' : 'base');
+      return `
+        <div class="score-breakdown-item cat-${escapeHtml(cat)}">
           <span class="score-bd-label">${escapeHtml(item.label)}</span>
           <span class="score-bd-detail">${escapeHtml(item.detail)}</span>
           <strong class="score-bd-pts">+${escapeHtml(item.points)}</strong>
         </div>
-      `
-    )
+      `;
+    })
     .join('');
 
   const deckCardsHtml =
@@ -677,11 +685,35 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
                 </div>
                 ${dailyModsHtml ? `<div class="daily-mod-row" style="margin-top:6px;">${dailyModsHtml}</div>` : ''}
               </div>
-              <div class="score-rank-badge ${getRankCssClass(grade)}">
-                <span class="score-rank-letter">${escapeHtml(grade)}</span>
+              <div
+                class="score-rank-badge ${getRankCssClass(gradeInfo.grade)}"
+                tabindex="0"
+                data-tooltip-title="战绩评级阶梯"
+                data-tooltip-tag="${escapeHtml(`${gradeInfo.grade} · ${gradeInfo.title}`)}"
+                data-tooltip-desc="${escapeHtml(gradeInfo.ladderDesc)}"
+                data-tooltip-tone="relic"
+              >
+                <div class="score-rank-emblem">
+                  <span class="score-rank-letter">${escapeHtml(gradeInfo.grade)}</span>
+                </div>
                 <div class="score-rank-meta">
-                  <span class="score-rank-label">战绩评分</span>
+                  <div class="score-rank-top-line">
+                    <span class="score-rank-title">${escapeHtml(gradeInfo.title)}</span>
+                    <span class="score-rank-label">战绩评分</span>
+                  </div>
                   <strong class="score-rank-value">${escapeHtml(score.toLocaleString())}</strong>
+                  <div class="score-rank-progress-wrap">
+                    <div class="score-rank-progress-bar" aria-hidden="true">
+                      <span class="score-rank-progress-fill" style="width:${escapeHtml(gradeInfo.progressPct)}%"></span>
+                    </div>
+                    <span class="score-rank-next">
+                      ${
+                        gradeInfo.nextGrade
+                          ? `距 ${escapeHtml(gradeInfo.nextGrade)} 还差 ${escapeHtml(gradeInfo.pointsToNext.toLocaleString())} 分`
+                          : '★ 已登顶最高殿堂评级'
+                      }
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -716,7 +748,10 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
             ${
               breakdownHtml
                 ? `<div class="score-breakdown-wrap">
-                    <div class="report-subhead">评分明细</div>
+                    <div class="report-subhead report-subhead-flex">
+                      <span>评分明细（共 ${escapeHtml(breakdownList.length)} 项）</span>
+                      <span class="score-breakdown-total-pill">总计 ${escapeHtml(score.toLocaleString())} 分</span>
+                    </div>
                     <div class="score-breakdown-grid">${breakdownHtml}</div>
                   </div>`
                 : ''

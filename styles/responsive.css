@@ -2346,7 +2346,8 @@
 
   .score-rank-badge {
     width: 100%;
-    justify-content: center;
+    min-width: 0;
+    justify-content: flex-start;
   }
 
   .report-stats-grid {
@@ -2614,6 +2615,16 @@
   .main-menu-hero-asc-btn {
     padding: 4px 8px;
     font-size: 0.71rem;
+  }
+
+  .char-asc-group {
+    gap: 3px;
+  }
+
+  .char-asc-pill {
+    min-width: 26px;
+    padding: 4px 5px;
+    font-size: 0.74rem;
   }
 
   .main-menu-title {

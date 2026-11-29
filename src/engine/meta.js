@@ -495,18 +495,81 @@ export function calculateRunXp(state) {
   );
 }
 
+export const SCORE_GRADE_TIERS = deepFreeze([
+  { grade: 'SS', minScore: 3000, title: '弑心神话', cssClass: 'rank-ss' },
+  { grade: 'S+', minScore: 2300, title: '传奇征服者', cssClass: 'rank-sp' },
+  { grade: 'S', minScore: 1750, title: '尖塔大师', cssClass: 'rank-s' },
+  { grade: 'A', minScore: 1250, title: '登顶勇者', cssClass: 'rank-a' },
+  { grade: 'B', minScore: 850, title: '百战精锐', cssClass: 'rank-b' },
+  { grade: 'C', minScore: 450, title: '尖塔行者', cssClass: 'rank-c' },
+  { grade: 'D', minScore: 0, title: '塔底初探', cssClass: 'rank-d' },
+]);
+
+export const SCORE_GRADE_LADDER_DESC = SCORE_GRADE_TIERS.slice()
+  .reverse()
+  .map((t) => (t.minScore === 0 ? `${t.grade} ${t.title} (<450)` : `${t.grade} ${t.title} (${t.minScore.toLocaleString()}+)`))
+  .join(' · ');
+
+export function getScoreGradeInfo(score) {
+  const s = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
+  let tierIdx = SCORE_GRADE_TIERS.length - 1;
+  for (let i = 0; i < SCORE_GRADE_TIERS.length; i += 1) {
+    if (s >= SCORE_GRADE_TIERS[i].minScore) {
+      tierIdx = i;
+      break;
+    }
+  }
+  const current = SCORE_GRADE_TIERS[tierIdx];
+  const next = tierIdx > 0 ? SCORE_GRADE_TIERS[tierIdx - 1] : null;
+  const span = next ? Math.max(1, next.minScore - current.minScore) : 1;
+  const progressPct = next
+    ? Math.max(0, Math.min(100, Math.round(((s - current.minScore) / span) * 100)))
+    : 100;
+  return {
+    grade: current.grade,
+    title: current.title,
+    cssClass: current.cssClass,
+    minScore: current.minScore,
+    nextGrade: next ? next.grade : null,
+    nextTitle: next ? next.title : null,
+    nextThreshold: next ? next.minScore : null,
+    pointsToNext: next ? Math.max(0, next.minScore - s) : 0,
+    progressPct,
+    ladderDesc: SCORE_GRADE_LADDER_DESC,
+  };
+}
+
+export function getScoreGradeInfoByGrade(grade, score = 0) {
+  const matched = SCORE_GRADE_TIERS.find((t) => t.grade === grade);
+  if (!matched) return getScoreGradeInfo(score);
+  const idx = SCORE_GRADE_TIERS.indexOf(matched);
+  const next = idx > 0 ? SCORE_GRADE_TIERS[idx - 1] : null;
+  const s = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
+  const span = next ? Math.max(1, next.minScore - matched.minScore) : 1;
+  const progressPct = next
+    ? Math.max(0, Math.min(100, Math.round(((s - matched.minScore) / span) * 100)))
+    : 100;
+  return {
+    grade: matched.grade,
+    title: matched.title,
+    cssClass: matched.cssClass,
+    minScore: matched.minScore,
+    nextGrade: next ? next.grade : null,
+    nextTitle: next ? next.title : null,
+    nextThreshold: next ? next.minScore : null,
+    pointsToNext: next ? Math.max(0, next.minScore - s) : 0,
+    progressPct,
+    ladderDesc: SCORE_GRADE_LADDER_DESC,
+  };
+}
+
 export function getScoreGrade(score) {
-  const s = Number.isFinite(score) ? score : 0;
-  if (s >= 1350) return 'S+';
-  if (s >= 1000) return 'S';
-  if (s >= 700) return 'A';
-  if (s >= 400) return 'B';
-  return 'C';
+  return getScoreGradeInfo(score).grade;
 }
 
 export function calculateRunScore(state) {
   if (!state) {
-    return { totalScore: 0, grade: 'C', breakdown: [] };
+    return { totalScore: 0, grade: 'D', gradeTitle: '塔底初探', breakdown: [] };
   }
   const act = Math.max(1, state.act ?? 1);
   const floor = Math.max(1, state.floor ?? 1);
@@ -517,6 +580,9 @@ export function calculateRunScore(state) {
     state.stats?.bossesSlain ??
     (state.runOutcome === 'victory' ? act : Math.max(0, act - 1));
   const perfectCombats = state.stats?.perfectCombats ?? 0;
+  const highestSingleHit = state.stats?.highestSingleHit ?? 0;
+  const goldEarned = state.stats?.goldEarned ?? 0;
+  const combatRestarts = state.stats?.combatRestarts ?? 0;
   const deck = Array.isArray(state.player?.deck) ? state.player.deck : [];
   const relics = Array.isArray(state.player?.relics) ? state.player.relics : [];
   const upgradedCount = deck.filter((c) => Boolean(c.upgraded)).length;
@@ -526,28 +592,32 @@ export function calculateRunScore(state) {
   const breakdown = [];
   breakdown.push({
     label: '攀登层数',
-    points: totalFloorsReached * 10,
+    points: totalFloorsReached * 5,
     detail: `第 ${act} 幕 F${floor}（共 ${totalFloorsReached} 层）`,
+    category: 'base',
   });
   if (enemiesSlain > 0) {
     breakdown.push({
       label: '斩敌战功',
-      points: enemiesSlain * 8,
+      points: enemiesSlain * 5,
       detail: `击败 ${enemiesSlain} 名敌人`,
+      category: 'base',
     });
   }
   if (elitesSlain > 0) {
     breakdown.push({
       label: '精英猎手',
-      points: elitesSlain * 35,
+      points: elitesSlain * 25,
       detail: `击败 ${elitesSlain} 名精英`,
+      category: 'base',
     });
   }
   if (bossesSlain > 0) {
     breakdown.push({
       label: '首领击破',
-      points: bossesSlain * 120,
+      points: bossesSlain * 75,
       detail: `击败 ${bossesSlain} 位首领`,
+      category: 'base',
     });
   }
   if (isVictory) {
@@ -555,20 +625,38 @@ export function calculateRunScore(state) {
       label: act >= 3 ? '三幕终极登顶' : act >= 2 ? '双幕登顶凯旋' : '第一幕凯旋结算',
       points: act >= 3 ? 500 : act >= 2 ? 300 : 150,
       detail: act >= 3 ? '彻底征服深渊圣殿终战' : act >= 2 ? '征服钢铁城邦终战' : '成功斩落第一幕首领',
+      category: 'milestone',
     });
     if (state.heartVictory) {
       breakdown.push({
         label: '心脏斩杀（真结局）',
         points: 250,
         detail: '集齐三把钥匙并击碎第四幕【腐化之心】',
+        category: 'bonus',
       });
     }
+  } else if (state.act3Cleared) {
+    breakdown.push({
+      label: '三幕破关（进军终末）',
+      points: 250,
+      detail: '已攻克深渊圣殿并直面第四幕终局试炼',
+      category: 'milestone',
+    });
   }
   if (perfectCombats > 0) {
     breakdown.push({
       label: '无伤完美战斗',
       points: perfectCombats * 25,
       detail: `${perfectCombats} 场 0 失血胜仗`,
+      category: 'bonus',
+    });
+  }
+  if (highestSingleHit >= 99) {
+    breakdown.push({
+      label: '毁灭重击',
+      points: 50,
+      detail: `单次命中造成 ${highestSingleHit} 点伤害`,
+      category: 'bonus',
     });
   }
   if (relics.length > 0) {
@@ -576,6 +664,7 @@ export function calculateRunScore(state) {
       label: '遗物收藏',
       points: relics.length * 15,
       detail: `共持有 ${relics.length} 件遗物`,
+      category: 'base',
     });
   }
   if (upgradedCount > 0) {
@@ -583,20 +672,70 @@ export function calculateRunScore(state) {
       label: '精工锻造',
       points: upgradedCount * 8,
       detail: `${upgradedCount} 张已升级卡牌`,
+      category: 'base',
     });
   }
   if (colorlessCount > 0) {
     breakdown.push({
       label: '无色秘宝',
       points: colorlessCount * 20,
-      detail: `购入 ${colorlessCount} 张商店无色牌`,
+      detail: `持有 ${colorlessCount} 张无色卡牌`,
+      category: 'bonus',
     });
   }
-  if (isVictory && deck.length > 0 && deck.length <= 20) {
+  if (goldEarned >= 1000) {
+    breakdown.push({
+      label: '财大气粗',
+      points: goldEarned >= 1500 ? 75 : 50,
+      detail: `累计获取 ${goldEarned.toLocaleString()} 金币`,
+      category: 'bonus',
+    });
+  }
+  if (isVictory && deck.length > 0 && deck.length <= 15) {
+    breakdown.push({
+      label: '极简大师',
+      points: 100,
+      detail: `通关牌组仅 ${deck.length} 张`,
+      category: 'bonus',
+    });
+  } else if (isVictory && deck.length > 0 && deck.length <= 20) {
     breakdown.push({
       label: '精简构筑',
       points: 60,
       detail: `通关牌组仅 ${deck.length} 张`,
+      category: 'bonus',
+    });
+  }
+  if (isVictory && deck.length >= 12) {
+    const nonStarterCounts = new Map();
+    let hasDuplicate = false;
+    let nonStarterTotal = 0;
+    for (const c of deck) {
+      const def = CARD_LIBRARY[c.cardId];
+      if (!def || def.rarity === 'starter' || def.type === 'curse' || def.type === 'status') continue;
+      nonStarterTotal += 1;
+      const nextCount = (nonStarterCounts.get(c.cardId) ?? 0) + 1;
+      nonStarterCounts.set(c.cardId, nextCount);
+      if (nextCount > 1) {
+        hasDuplicate = true;
+        break;
+      }
+    }
+    if (nonStarterTotal >= 5 && !hasDuplicate) {
+      breakdown.push({
+        label: '百花齐放',
+        points: 75,
+        detail: `除初始牌外 ${nonStarterTotal} 张牌无一重复`,
+        category: 'bonus',
+      });
+    }
+  }
+  if (isVictory && combatRestarts === 0) {
+    breakdown.push({
+      label: '无瑕征途',
+      points: 50,
+      detail: '全程 0 次重启战斗一气呵成',
+      category: 'bonus',
     });
   }
 
@@ -605,12 +744,13 @@ export function calculateRunScore(state) {
 
   const asc = Math.max(0, state.ascension ?? 0);
   if (asc > 0) {
-    const ascBonus = Math.round(subtotal * asc * 0.15);
+    const ascBonus = Math.round(subtotal * asc * 0.1);
     totalScore += ascBonus;
     breakdown.push({
       label: `进阶 ${asc} 倍率加成`,
       points: ascBonus,
-      detail: `+${asc * 15}% 难度评分`,
+      detail: `+${asc * 10}% 难度评分`,
+      category: 'multiplier',
     });
   }
 
@@ -621,12 +761,15 @@ export function calculateRunScore(state) {
       label: '暗影试炼加成',
       points: cursedBonus,
       detail: '每日词条 +15% 评分',
+      category: 'multiplier',
     });
   }
 
+  const gradeInfo = getScoreGradeInfo(totalScore);
   return {
     totalScore,
-    grade: getScoreGrade(totalScore),
+    grade: gradeInfo.grade,
+    gradeTitle: gradeInfo.title,
     breakdown,
   };
 }
@@ -736,9 +879,12 @@ export function formatShareableBattleReport(report, shareUrl = '') {
           : '🏆 第一幕凯旋'
     : `💀 折戟于第 ${report.act ?? 1} 幕 · F${report.floor ?? 1}`;
 
+  const gradeInfo = report.grade
+    ? getScoreGradeInfoByGrade(report.grade, report.score ?? 0)
+    : getScoreGradeInfo(report.score ?? 0);
   const lines = [
     `【杀戮尖塔 · 简明版】${modeHeader} 战绩卡`,
-    `${outcomeTitle}（第 ${report.act ?? 1} 幕 · F${report.floor ?? 1}）| 总分：${(report.score ?? 0).toLocaleString()} 分 (${report.grade || getScoreGrade(report.score)})`,
+    `${outcomeTitle}（第 ${report.act ?? 1} 幕 · F${report.floor ?? 1}）| 总分：${(report.score ?? 0).toLocaleString()} 分 (${gradeInfo.grade} · ${gradeInfo.title})`,
     `🧙 角色：${report.characterName || '铁甲战士'} | 种子：${report.seedCode || formatSeedCode(report.seed)}`,
   ];
 
