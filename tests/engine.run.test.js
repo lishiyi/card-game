@@ -4138,3 +4138,51 @@ test('Phase 2 The Hermit run integration: 75 cards (20C/34U/17R), Tonic starter 
     assert.equal(AUDIO_CUES.includes(cue), true, `Missing Western audio cue "${cue}"`);
   }
 });
+
+test('All relic-granting events record gainedRelicIds (and paired gainedGold) on eventState for Treasure-style loot plaque rendering', () => {
+  const cases = [
+    { eventId: 'colosseum_trial', choiceId: 'accept_trial', expectGold: true },
+    { eventId: 'golden_idol', choiceId: 'smash_trap', expectGold: true, expectedRelic: 'golden_idol_relic' },
+    { eventId: 'cursed_tome', choiceId: 'read_final_chapter', expectedRelic: 'enchiridion' },
+    { eventId: 'cursed_tome', choiceId: 'embrace_necronomicurse' },
+    { eventId: 'thorn_reliquary', choiceId: 'open_reliquary' },
+    { eventId: 'sensory_stone', choiceId: 'recall_3' },
+    { eventId: 'big_fish', choiceId: 'open_fish_box' },
+    { eventId: 'the_mausoleum', choiceId: 'open_coffin' },
+    { eventId: 'the_mausoleum', choiceId: 'ring_cursed_bell' },
+    { eventId: 'tomb_of_red_mask', choiceId: 'offer_all_gold', expectedRelic: 'red_mask' },
+    { eventId: 'mysterious_sphere', choiceId: 'smash_sphere', expectGold: true },
+    { eventId: 'secret_portal', choiceId: 'siphon_portal' },
+  ];
+
+  for (const tc of cases) {
+    const run = createNewRun({ seed: 20261129, characterId: 'ironclad', unlockedTier: 3 });
+    run.player.hp = 80;
+    run.player.maxHp = 80;
+    run.player.gold = 120;
+    run.screen = 'event';
+    run.eventState = { eventId: tc.eventId, resolved: false, outcomeText: '' };
+    const res = chooseEventOption(run, tc.choiceId);
+    assert.equal(res.ok, true, `${tc.eventId}/${tc.choiceId} should succeed`);
+    assert.equal(run.eventState.resolved, true, `${tc.eventId}/${tc.choiceId} should resolve`);
+    assert.equal(
+      Array.isArray(run.eventState.gainedRelicIds) && run.eventState.gainedRelicIds.length >= 1,
+      true,
+      `${tc.eventId}/${tc.choiceId} must populate gainedRelicIds`
+    );
+    if (tc.expectedRelic) {
+      assert.deepEqual(run.eventState.gainedRelicIds, [tc.expectedRelic]);
+    }
+    if (tc.expectGold) {
+      assert.ok(run.eventState.gainedGold > 0, `${tc.eventId}/${tc.choiceId} must record paired gainedGold`);
+    }
+  }
+
+  // Relic replacement event: Forgotten Altar replaces golden_idol_relic with bloody_idol
+  const altarRun = createNewRun({ seed: 20261129, characterId: 'ironclad', unlockedTier: 3 });
+  altarRun.player.relics.push('golden_idol_relic');
+  altarRun.screen = 'event';
+  altarRun.eventState = { eventId: 'forgotten_altar', resolved: false, outcomeText: '' };
+  assert.equal(chooseEventOption(altarRun, 'offer_golden_idol').ok, true);
+  assert.deepEqual(altarRun.eventState.gainedRelicIds, ['bloody_idol']);
+});

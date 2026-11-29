@@ -8,8 +8,11 @@ import {
   getEventChoicesForAscension,
   getEventTuning,
 } from '../../data/events.js';
+import { RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getUpgradableDeckCards, playerHasHeavyAttackCard } from '../../engine/game.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
+import { getLootIconSvg } from '../icons.js';
+import { getRelicSvg } from '../relic_art.js';
 
 export function renderEventScreen({ state, ui }) {
   const evState = state.eventState;
@@ -95,12 +98,60 @@ export function renderEventScreen({ state, ui }) {
       <div class="card-showcase" id="event-library-choices">${libHtml}</div>
     `;
   } else if (evState.resolved) {
+    const gainedRelics = (Array.isArray(evState.gainedRelicIds) ? evState.gainedRelicIds : [])
+      .map((id) => RELIC_LIBRARY[id])
+      .filter(Boolean);
+    const gainedGold = Math.max(0, Number(evState.gainedGold || 0));
     const upgradedCards = (evState.upgradedCardIds || [])
       .map((id) => state.player.deck.find((c) => c.instanceId === id))
       .filter(Boolean);
     const addedCards = (evState.addedCardIds || [])
       .map((id) => state.player.deck.find((c) => c.instanceId === id))
       .filter(Boolean);
+
+    const relicLootHtml =
+      gainedRelics.length > 0
+        ? `<div class="loot-list event-loot-list" id="event-relic-loot-list" style="margin:14px 0 16px;">
+            ${gainedRelics
+              .map((relicObj) => {
+                const tierLabel = RELIC_TIER_LABELS[relicObj.tier] || '事件遗物';
+                return `
+                  <div
+                    class="loot-reward-card loot-kind-relic loot-claimed"
+                    data-event-relic-id="${escapeHtml(relicObj.id)}"
+                    tabindex="0"
+                    data-tooltip-title="${escapeHtml(relicObj.name)}"
+                    data-tooltip-tag="${escapeHtml(tierLabel)}"
+                    data-tooltip-desc="${escapeHtml(relicObj.description)}"
+                    data-tooltip-tone="relic"
+                  >
+                    <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(relicObj.id, { scope: `event-${relicObj.id}`, className: 'relic-svg-lg', lootIcon: true })}</span>
+                    <span class="loot-card-body">
+                      <span class="loot-card-title">
+                        已装备遗物：${escapeHtml(relicObj.name)}
+                        <span class="loot-sub-pill">${escapeHtml(tierLabel)}</span>
+                      </span>
+                      <span class="loot-card-desc">${escapeHtml(relicObj.description)}</span>
+                    </span>
+                    <span class="loot-claim-cta claimed">✓ 已拿走</span>
+                  </div>
+                `;
+              })
+              .join('')}
+            ${
+              gainedGold > 0
+                ? `<div class="loot-reward-card loot-kind-gold loot-claimed">
+                    <span class="loot-icon-badge loot-badge-gold">${getLootIconSvg('gold')}</span>
+                    <span class="loot-card-body">
+                      <span class="loot-card-title">获得金币 +${escapeHtml(gainedGold)}</span>
+                      <span class="loot-card-desc">已自动收入囊中，当前共持有 ${escapeHtml(state.player.gold)} 枚金币</span>
+                    </span>
+                    <span class="loot-claim-cta claimed">✓ 已拿走</span>
+                  </div>`
+                : ''
+            }
+          </div>`
+        : '';
 
     const upgradedShowcaseHtml =
       upgradedCards.length > 0
@@ -132,6 +183,7 @@ export function renderEventScreen({ state, ui }) {
       <div class="summary-stats">
         <p style="margin:0;">${escapeHtml(evState.outcomeText)}</p>
       </div>
+      ${relicLootHtml}
       ${upgradedShowcaseHtml}
       ${addedShowcaseHtml}
       <button type="button" id="btn-continue-event" class="btn-brass" data-action="continue-event">继续前进 →</button>

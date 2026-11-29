@@ -639,6 +639,7 @@ export const OUTPOST_ACTIONS = {
       if (!ctx.maybeShowRelicUpgradeReveal(prevSeq)) {
         const nextCurseCount = (state?.player?.deck || []).filter((c) => getCardStats(c)?.type === 'curse').length;
         const nextUpgradedCount = (state?.player?.deck || []).filter((c) => c.upgraded).length;
+        const didGainRelic = (state?._relicPickupSeq || 0) > prevSeq;
         const didEventUpgrade =
           (Array.isArray(state?.eventState?.upgradedCardIds) && state.eventState.upgradedCardIds.length > 0) ||
           nextUpgradedCount > prevUpgradedCount;
@@ -647,6 +648,8 @@ export const OUTPOST_ACTIONS = {
           soundEngine.play(role === 'boss' || role === 'elite' ? 'boss_intro' : 'card_draw');
         } else if (didEventUpgrade) {
           soundEngine.play('smith');
+        } else if (didGainRelic) {
+          soundEngine.play('upgrade');
         } else if (nextCurseCount > prevCurseCount) {
           soundEngine.play('curse');
         } else if ((state?.player?.hp ?? 0) > prevHp) {

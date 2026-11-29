@@ -71,7 +71,15 @@ export function upgradeRandomCardsInEvent(state, count) {
 
 export function chooseEventOption(state, choiceId) {
   const prevSeq = state?._relicPickupSeq || 0;
+  const relicsBefore = new Set(state?.player?.relics || []);
+  const goldBefore = state?.player?.gold ?? 0;
   const res = chooseEventOptionCore(state, choiceId);
+  if (res?.ok && state?.eventState) {
+    const gainedRelicIds = (state.player?.relics || []).filter((rid) => !relicsBefore.has(rid));
+    state.eventState.gainedRelicIds = gainedRelicIds;
+    const goldDelta = (state.player?.gold ?? 0) - goldBefore;
+    state.eventState.gainedGold = gainedRelicIds.length > 0 && goldDelta > 0 ? goldDelta : 0;
+  }
   if (
     res?.ok &&
     (state._relicPickupSeq || 0) > prevSeq &&

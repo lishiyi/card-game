@@ -2224,7 +2224,41 @@ test('E2E: Event & Relic card-upgrade smith audio parity + Combat Buff/Debuff SV
       document.querySelector('[data-action="confirm-event-card-action"]')?.click();
       const interactiveEventCue = app.getLastAudioCue();
 
-      return { campfireCue, warPaintCue, whetstoneCue, directEventCue, interactiveEventCue };
+      // 1f. Relic-granting Events (Colosseum Trial + Forgotten Altar replacement) render Treasure-style relic plaques + pickup cue!
+      st.player.hp = st.player.maxHp;
+      st.screen = 'event';
+      st.eventState = { eventId: 'colosseum_trial', resolved: false, outcomeText: '' };
+      app.render();
+      app.clearRecentAudioCues();
+      document.querySelector('[data-action="choose-event"][data-choice-id="accept_trial"]')?.click();
+      const colosseumCue = app.getLastAudioCue();
+      // If War Paint / Whetstone rolled, dismiss upgrade reveal modal first
+      document.getElementById('btn-close-upgrade-reveal')?.click();
+      const colosseumRelicCard = document.querySelector('#event-relic-loot-list .loot-reward-card.loot-kind-relic.loot-claimed');
+      const colosseumGoldCard = document.querySelector('#event-relic-loot-list .loot-reward-card.loot-kind-gold.loot-claimed');
+      const colosseumHasSvg = Boolean(colosseumRelicCard?.querySelector('.loot-badge-relic svg'));
+      const colosseumHasDesc = Boolean((colosseumRelicCard?.querySelector('.loot-card-desc')?.textContent || '').trim().length >= 4);
+
+      st.player.relics.push('golden_idol_relic');
+      st.screen = 'event';
+      st.eventState = { eventId: 'forgotten_altar', resolved: false, outcomeText: '' };
+      app.render();
+      document.querySelector('[data-action="choose-event"][data-choice-id="offer_golden_idol"]')?.click();
+      const altarRelicId = document.querySelector('#event-relic-loot-list .loot-kind-relic.loot-claimed')?.dataset?.eventRelicId || '';
+
+      return {
+        campfireCue,
+        warPaintCue,
+        whetstoneCue,
+        directEventCue,
+        interactiveEventCue,
+        colosseumCue,
+        colosseumHasRelicPlaque: Boolean(colosseumRelicCard),
+        colosseumHasGoldPlaque: Boolean(colosseumGoldCard),
+        colosseumHasSvg,
+        colosseumHasDesc,
+        altarRelicId,
+      };
     })()`);
 
     assert.equal(audioAudit.campfireCue, 'smith', 'Campfire smith must play smith cue');
@@ -2232,6 +2266,12 @@ test('E2E: Event & Relic card-upgrade smith audio parity + Combat Buff/Debuff SV
     assert.equal(audioAudit.whetstoneCue, 'smith', 'Whetstone shop relic upgrade must play identical smith cue');
     assert.equal(audioAudit.directEventCue, 'smith', 'Direct Event card upgrade (Shining Light) must play identical smith cue');
     assert.equal(audioAudit.interactiveEventCue, 'smith', 'Interactive Event card upgrade (Living Wall) must play identical smith cue');
+    assert.ok(['upgrade', 'smith'].includes(audioAudit.colosseumCue), `Colosseum relic gain should play upgrade/smith cue, got ${audioAudit.colosseumCue}`);
+    assert.equal(audioAudit.colosseumHasRelicPlaque, true, 'Colosseum Trial must render Treasure-style relic loot plaque');
+    assert.equal(audioAudit.colosseumHasGoldPlaque, true, 'Colosseum Trial must render paired gold loot plaque');
+    assert.equal(audioAudit.colosseumHasSvg, true, 'Event relic loot plaque must display bespoke relic SVG');
+    assert.equal(audioAudit.colosseumHasDesc, true, 'Event relic loot plaque must display relic description');
+    assert.equal(audioAudit.altarRelicId, 'bloody_idol', 'Forgotten Altar relic replacement must render Bloody Idol loot plaque');
 
     // 2. Combat Buff/Debuff SVG Icon Chips (Desktop 1280px) + Glossary Visual Legend
     const desktopStatusAudit = await cdp.evaluate(`(() => {
