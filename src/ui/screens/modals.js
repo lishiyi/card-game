@@ -39,12 +39,13 @@ import {
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
+import { renderUnitArtMarkup } from '../art_manifest.js';
 import { getEnemySvg } from '../enemy_art.js';
 import { getGlossaryEntries, TUTORIAL_STEPS } from '../glossary.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import { getPotionIconSvg, getUiIconSvg, getUndiscoveredPotionSvg } from '../icons.js';
 import { getRelicSvg, getUndiscoveredRelicSvg } from '../relic_art.js';
-import { ANIM_SPEED_OPTIONS } from '../settings.js';
+import { ANIM_SPEED_OPTIONS, ART_STYLE_OPTIONS } from '../settings.js';
 import { getStatusSvg } from '../status_art.js';
 import { renderMapBoardHtml, renderMapTypeFilterBar } from './map.js';
 
@@ -630,6 +631,7 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
                 idPrefix: 'history-card',
                 disabled: true,
                 stackCount: item.count,
+                characterId: rec.characterId || null,
               }
             );
           })
@@ -812,6 +814,23 @@ function renderSettingsModal({ settings, ui, state }) {
     `;
   }).join('');
 
+  const curArtStyle = settings.artStyle === 'vector' ? 'vector' : 'illustrated';
+  const artStyleButtonsHtml = ART_STYLE_OPTIONS.map((opt) => {
+    const active = curArtStyle === opt.id;
+    return `
+      <button
+        type="button"
+        id="btn-art-style-${escapeHtml(opt.id)}"
+        class="btn-stone ${active ? 'btn-active-choice' : ''}"
+        data-action="set-art-style"
+        data-art-style="${escapeHtml(opt.id)}"
+        aria-pressed="${active ? 'true' : 'false'}"
+      >
+        ${escapeHtml(opt.label)}
+      </button>
+    `;
+  }).join('');
+
   const backupFeedback = ui?.backupFeedback || '';
   const backupTone = ui?.backupFeedbackTone === 'warn' ? 'warn' : 'ok';
   const backupText = ui?.backupJsonDraft || '';
@@ -944,6 +963,16 @@ function renderSettingsModal({ settings, ui, state }) {
               </div>
               <div class="segmented-group">
                 ${speedButtonsHtml}
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">画面风格</div>
+                <div class="settings-desc">「简化手绘」启用手绘 WebP 立绘、卡图、场景与战斗粒子（未覆写或离线未缓存时自动回退矢量）；「经典矢量」切换回纯 SVG 轻量化画面。</div>
+              </div>
+              <div class="segmented-group">
+                ${artStyleButtonsHtml}
               </div>
             </div>
 
@@ -1549,6 +1578,7 @@ function renderCompendiumModal({ meta, settings, ui }) {
           action: 'noop',
           playable: false,
           disabled: true,
+          characterId: CHARACTER_LIBRARY[charFilter] ? charFilter : (def.character && def.character !== 'shared' ? def.character : null),
         });
       })
       .join('');
@@ -1693,7 +1723,7 @@ function renderCompendiumModal({ meta, settings, ui }) {
         return `
           <article class="compendium-enemy-card ${seen ? '' : 'undiscovered'}" data-compendium-id="${escapeHtml(enemyId)}" data-discovered="${seen ? 'true' : 'false'}">
             <div class="compendium-enemy-portrait ${seen ? '' : 'silhouette'}" aria-hidden="true">
-              ${getEnemySvg(enemyId)}
+              ${renderUnitArtMarkup(enemyId, 'normal', getEnemySvg(enemyId), { alt: seen ? e.name : '' })}
             </div>
             <div class="compendium-enemy-info">
               <div class="compendium-entry-head">

@@ -58,6 +58,7 @@ import {
   parseSeedInput,
 } from '../engine/rng.js';
 import { dispatchUiAction } from './actions/index.js';
+import { markBitmapArtFailed, setActiveArtStyle } from './art_manifest.js';
 import { createSoundEngine } from './audio.js';
 import { createBgmEngine } from './bgm.js';
 import {
@@ -73,6 +74,7 @@ import {
 } from './combat_interact.js';
 import { createFxManager } from './fx.js';
 import { escapeHtml, formatCardDescHtml } from './helpers.js';
+import { getCharacterSvg } from './icons.js';
 import {
   renderCharacterSelectHeader,
   renderCharacterSelectScreen,
@@ -192,6 +194,30 @@ function clearChallengeQueryFromLocation() {
 export function mountSpireApp(rootEl) {
   let meta = loadSavedMeta();
   let settings = loadSettings();
+  setActiveArtStyle(settings.artStyle);
+
+  // Graceful zero-flicker offline fallback: if any WebP fails to load, remember it and reveal SVG
+  rootEl.addEventListener(
+    'error',
+    (event) => {
+      const img = event.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset?.artKind) return;
+      const url = img.dataset.artUrl || img.getAttribute('src') || '';
+      if (url) markBitmapArtFailed(url);
+      const kind = img.dataset.artKind;
+      if (kind === 'unit') {
+        const key = img.dataset.artKey || '';
+        const mode = img.dataset.artMode || 'normal';
+        if (key && img.parentNode) {
+          img.outerHTML = getCharacterSvg(key, mode);
+        }
+      } else {
+        // Card frames & arena backdrops keep their inline SVG mounted right underneath
+        img.remove();
+      }
+    },
+    true
+  );
 
   function buildNewRunOptions(overrides = {}) {
     const charId = normalizeCharacterId(overrides.characterId ?? meta.selectedCharacterId);
@@ -713,6 +739,7 @@ export function mountSpireApp(rootEl) {
   function render() {
     hideTooltip();
     sanitizeUiState();
+    setActiveArtStyle(settings.artStyle);
     fxManager.applyAnimSpeedAttr();
     const prevModal = lastRenderedModal;
     const activeModalKey = ui.modal
@@ -761,6 +788,7 @@ export function mountSpireApp(rootEl) {
       const screenChanged = Boolean(prevScreen && prevScreen !== menuScreenKey);
       lastRenderedScreen = menuScreenKey;
       fxManager.clearPendingFx();
+      fxManager.syncArenaParticles(null);
       fxLayerEl.innerHTML = '';
       const hasActiveRun = Boolean(state && state.screen !== 'game_over');
       const previewCharId = normalizeEnabledCharacterId(
@@ -918,6 +946,8 @@ export function mountSpireApp(rootEl) {
     if (state.screen === 'map' || ui.modal === 'map') {
       syncMapHighlights();
     }
+
+    fxManager.syncArenaParticles(state);
 
     if (state.screen === 'combat') {
       syncCombatTactics();
@@ -1598,6 +1628,13 @@ export function mountSpireApp(rootEl) {
 
     for (const speedBtn of settingsModal.querySelectorAll('[data-action="set-anim-speed"]')) {
       speedBtn.classList.toggle('btn-active-choice', speedBtn.dataset.speed === settings.animSpeed);
+    }
+
+    const curArtStyle = settings.artStyle === 'vector' ? 'vector' : 'illustrated';
+    for (const artBtn of settingsModal.querySelectorAll('[data-action="set-art-style"]')) {
+      const isActive = artBtn.dataset.artStyle === curArtStyle;
+      artBtn.classList.toggle('btn-active-choice', isActive);
+      artBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     }
 
     syncToggleBtn('btn-toggle-damage-numbers', Boolean(settings.showDamageNumbers), '飘字：显示', '飘字：隐藏');

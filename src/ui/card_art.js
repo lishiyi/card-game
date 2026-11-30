@@ -344,7 +344,11 @@ export function patchRenderedCardArtFrames(rootEl) {
     if (!svg) continue;
     const currentSvg = frame.querySelector('.card-art-svg');
     if (currentSvg && currentSvg.dataset.cardArt === cardId) continue;
-    frame.innerHTML = svg;
+    if (currentSvg) {
+      currentSvg.outerHTML = svg;
+    } else {
+      frame.insertAdjacentHTML('afterbegin', svg);
+    }
     patched += 1;
   }
   return patched;

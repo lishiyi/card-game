@@ -6,6 +6,7 @@
 import { normalizeEnabledCharacterId } from '../../data/characters.js';
 import { getLocalDateKey } from '../../engine/daily.js';
 import { exportSaveBackup } from '../../engine/meta.js';
+import { setActiveArtStyle } from '../art_manifest.js';
 import { CURRENT_SETTINGS_VERSION, saveSettings } from '../settings.js';
 
 export const MODAL_ACTIONS = {
@@ -117,6 +118,19 @@ export const MODAL_ACTIONS = {
       fxManager.applyAnimSpeedAttr();
       soundEngine.play('ui_click');
       if (!synced) ctx.render();
+    }
+  },
+
+  'set-art-style'(ctx, target) {
+    const { settings, fxManager, soundEngine } = ctx;
+    const style = target.dataset.artStyle;
+    if (style === 'illustrated' || style === 'vector') {
+      settings.artStyle = style;
+      setActiveArtStyle(style);
+      saveSettings(settings);
+      fxManager.applyAnimSpeedAttr();
+      soundEngine.play('ui_click');
+      ctx.render();
     }
   },
 

@@ -104,9 +104,60 @@ function sortJsUrls(moduleList) {
     .map((rel) => `./${rel}`);
 }
 
+const CORE_CARD_ART_BASENAMES = new Set([
+  'bash.webp',
+  'strike.webp',
+  'defend.webp',
+  'neutralize.webp',
+  'survivor.webp',
+  'eruption.webp',
+  'vigilance.webp',
+  'zap.webp',
+  'dualcast.webp',
+  'snapshot.webp',
+  'covet.webp',
+]);
+
+/**
+ * Recursively discovers all WebP art assets under `assets/art/` sorted deterministically.
+ */
+export function discoverBitmapArtUrls(repoRoot = REPO_ROOT) {
+  const artRoot = path.resolve(repoRoot, 'assets', 'art');
+  if (!fs.existsSync(artRoot)) return { core: [], lazy: [] };
+  const allRel = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && entry.name.endsWith('.webp')) {
+        const rel = normalizeRelPosix(path.relative(repoRoot, full));
+        allRel.push(`./${rel}`);
+      }
+    }
+  }
+  walk(artRoot);
+  allRel.sort((a, b) => a.localeCompare(b));
+  const core = [];
+  const lazy = [];
+  for (const url of allRel) {
+    const isCoreGroup =
+      url.startsWith('./assets/art/bg/') ||
+      url.startsWith('./assets/art/heroes/') ||
+      (url.startsWith('./assets/art/cards/') && CORE_CARD_ART_BASENAMES.has(path.posix.basename(url)));
+    if (isCoreGroup) {
+      core.push(url);
+    } else {
+      lazy.push(url);
+    }
+  }
+  return { core, lazy };
+}
+
 /**
  * Computes the critical core PWA precache URLs required for fast first-load install in `sw.js`:
- * static shell/icon assets, all CSS files linked in `index.html`, and all statically imported ES modules.
+ * static shell/icon assets, core illustrated art (backgrounds, heroes, starter cards),
+ * all CSS files linked in `index.html`, and all statically imported ES modules.
  */
 export function computeExpectedPrecacheUrls(repoRoot = REPO_ROOT) {
   const staticUrls = [
@@ -117,20 +168,22 @@ export function computeExpectedPrecacheUrls(repoRoot = REPO_ROOT) {
     './icons/icon-192.png',
     './icons/icon-512.png',
   ];
+  const { core: coreArtUrls } = discoverBitmapArtUrls(repoRoot);
   const cssUrls = discoverStylesheets(repoRoot).map((rel) => `./${rel}`);
   const staticModules = discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: false });
-  return [...staticUrls, ...cssUrls, ...sortJsUrls(staticModules)];
+  return [...staticUrls, ...coreArtUrls, ...cssUrls, ...sortJsUrls(staticModules)];
 }
 
 /**
- * Computes the deferred lazy-loaded module URLs (e.g. per-class card illustration chunks)
+ * Computes the deferred lazy-loaded URLs (per-class card art chunks + non-core bitmap art)
  * that `sw.js` warms in the background after activation without delaying initial install.
  */
 export function computeExpectedLazyPrecacheUrls(repoRoot = REPO_ROOT) {
   const staticSet = new Set(discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: false }));
   const allModules = discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: true });
   const lazyModules = allModules.filter((rel) => !staticSet.has(rel));
-  return sortJsUrls(lazyModules);
+  const { lazy: lazyArtUrls } = discoverBitmapArtUrls(repoRoot);
+  return [...sortJsUrls(lazyModules), ...lazyArtUrls];
 }
 
 /**
@@ -263,7 +316,7 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
   }
   html = html.replace(
     '<script type="module" src="./src/main.js"></script>',
-    () => `<script>\n${chunks.join('\n\n')}\n    </script>`
+    () => `<script>\nwindow.__SPIRE_STANDALONE__ = true;\n${chunks.join('\n\n')}\n    </script>`
   );
 
   return { html, modules, stylesheets };

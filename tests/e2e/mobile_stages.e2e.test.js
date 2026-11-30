@@ -655,7 +655,7 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
       const cards = [...document.querySelectorAll('.character-card')].map((el) => el.dataset.characterId);
       document.getElementById('char-card-watcher').click();
       const watcherSelected = document.getElementById('char-card-watcher').classList.contains('selected');
-      const hasWatcherSvg = Boolean(document.querySelector('#char-card-watcher .character-portrait-stage svg'));
+      const hasWatcherSvg = Boolean(document.querySelector('#char-card-watcher .character-portrait-stage .unit-svg'));
       const launchText = document.getElementById('btn-start-character-run')?.textContent?.trim() || '';
       const shellChar = document.querySelector('.spire-shell')?.dataset?.character;
       document.getElementById('btn-start-character-run').click();
@@ -850,7 +850,7 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
       const bannerEl = document.getElementById('combat-banner');
       const bannerVisible = bannerEl ? getComputedStyle(bannerEl).display !== 'none' : false;
       const bannerText = bannerVisible ? (bannerEl?.innerText?.trim() || '') : '';
-      const enemyGrad = Boolean(document.querySelector('.enemy-side .unit-svg linearGradient, .enemy-side .unit-svg radialGradient'));
+      const enemyGrad = Boolean(document.querySelector('.enemy-side .unit-svg linearGradient, .enemy-side .unit-svg radialGradient, .enemy-side img.unit-bitmap'));
 
       // Switch to Shop to verify #btn-reset-shop-bottom & #btn-leave-shop-bottom work cleanly on 390px mobile
       const app = window.__SPIRE_APP__;
@@ -1893,7 +1893,7 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
       st.player.energy = 3;
       st.player.block = 0;
       app.render();
-      const heroSvgOk = Boolean(document.querySelector('#player-unit .hero-svg #hm-aura, #player-unit .hero-svg [id^="hm-aura"]'));
+      const heroSvgOk = Boolean(document.querySelector('#player-unit .hero-svg #hm-aura, #player-unit .hero-svg [id^="hm-aura"], #player-unit img.hero-svg.unit-bitmap[data-art-key="hermit"]'));
       const snapArtOk = Boolean(document.querySelector('.card-art-svg[data-card-art="snapshot"]'));
       playCard(st, snap.instanceId, enemy.id);
       app.render();

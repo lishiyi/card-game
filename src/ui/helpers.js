@@ -9,6 +9,7 @@ import {
   getCardStats,
 } from '../data/cards.js';
 import { STATUS_METADATA } from '../data/relics.js';
+import { renderCardArtMarkup } from './art_manifest.js';
 import { getCardArtSvg } from './card_art.js';
 import { getCardTypeIconSvg } from './icons.js';
 import { getStatusSvg } from './status_art.js';
@@ -412,7 +413,7 @@ export function renderCardHtml(cardInstance, options = {}) {
           </span>
           <span class="rarity-badge rarity-${escapeHtml(stats.rarity)} ${isColorless ? 'badge-colorless' : ''}">${escapeHtml(rarityText)}</span>
         </div>
-        <div class="card-art-frame char-${escapeHtml(stats.character)} type-${escapeHtml(stats.type)}" data-card-art-id="${escapeHtml(cardInstance.cardId)}" aria-hidden="true">${getCardArtSvg(cardInstance.cardId, stats, combatCtx?.player?.artKey || options.characterId || null)}${deadOnBadgeHtml}</div>
+        <div class="card-art-frame char-${escapeHtml(stats.character)} type-${escapeHtml(stats.type)}" data-card-art-id="${escapeHtml(cardInstance.cardId)}" aria-hidden="true">${renderCardArtMarkup(cardInstance.cardId, getCardArtSvg(cardInstance.cardId, stats, combatCtx?.player?.artKey || options.characterId || null), { alt: stats.name, characterId: combatCtx?.player?.artKey || options.characterId || null })}${deadOnBadgeHtml}</div>
         <div class="card-desc ${descToneClass}">${formatCardDescHtml(desc.text)}</div>
       </div>
       ${upgradePreviewNote}

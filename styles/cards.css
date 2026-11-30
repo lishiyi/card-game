@@ -423,6 +423,18 @@
   height: 100%;
 }
 
+.card-art-bitmap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .mobile-char-tabs {
   display: none;
 }

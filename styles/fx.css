@@ -667,6 +667,33 @@
   filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.56));
 }
 
+/* Bitmap sprites use grounded ellipse shadows; avoid per-frame filter blur for locked 60 FPS on mobile */
+.unit-svg.unit-bitmap {
+  filter: none;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: center bottom;
+}
+
+.combat-arena .unit-figure > .unit-bitmap {
+  --unit-base-scale: 1;
+  will-change: transform;
+  animation: spireBitmapBreathe calc(3100ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.combat-arena .enemy-side .fighter-unit .unit-figure > .unit-bitmap {
+  animation-duration: calc(2750ms * var(--anim-scale, 1));
+  animation-name: spireBitmapBreatheEnemy;
+}
+
+.combat-arena .fighter-unit.is-boss .unit-figure > .unit-bitmap {
+  --unit-base-scale: 1.14;
+}
+
+.combat-arena .fighter-unit.is-elite .unit-figure > .unit-bitmap {
+  --unit-base-scale: 1.07;
+}
+
 .unit-svg .svg-breathe {
   transform-box: fill-box;
   transform-origin: center bottom;
@@ -687,6 +714,36 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: spireSvgSpin 22s linear infinite;
+}
+
+@keyframes spireBitmapBreathe {
+  0%,
+  100% {
+    transform: scale3d(var(--unit-base-scale, 1), var(--unit-base-scale, 1), 1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale3d(
+        calc(var(--unit-base-scale, 1) * 0.988),
+        calc(var(--unit-base-scale, 1) * 1.028),
+        1
+      )
+      translate3d(0, -2px, 0);
+  }
+}
+
+@keyframes spireBitmapBreatheEnemy {
+  0%,
+  100% {
+    transform: scale3d(var(--unit-base-scale, 1), var(--unit-base-scale, 1), 1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale3d(
+        calc(var(--unit-base-scale, 1) * 0.982),
+        calc(var(--unit-base-scale, 1) * 1.032),
+        1
+      )
+      translate3d(0, -2px, 0);
+  }
 }
 
 @keyframes spireSvgBreathe {
@@ -732,8 +789,11 @@
 [data-anim-speed='off'] .unit-svg .svg-float,
 [data-anim-speed='off'] .unit-svg .svg-pulse,
 [data-anim-speed='off'] .unit-svg .svg-spin-slow,
+[data-anim-speed='off'] .combat-arena .unit-figure > .unit-bitmap,
 .fighter-unit.dead .unit-svg *,
+.fighter-unit.dead .unit-bitmap,
 .fighter-unit.regrowing .unit-svg *,
+.fighter-unit.regrowing .unit-bitmap,
 .mobile-char-tab-portrait .unit-svg * {
   animation: none !important;
 }
@@ -743,6 +803,7 @@
   .unit-svg .svg-float,
   .unit-svg .svg-pulse,
   .unit-svg .svg-spin-slow,
+  .combat-arena .unit-figure > .unit-bitmap,
   .fighter-unit .unit-figure::before,
   .fighter-unit .unit-figure::after,
   .fx-impact-svg,

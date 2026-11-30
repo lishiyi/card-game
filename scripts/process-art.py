@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""
+Standard-tier Simple Classic WebP asset pipeline for Slay the Spire Lite.
+
+Specs (locked in Phase 0):
+- Battle/scene backgrounds (`bg`):   1280x720 RGB WebP (q=78, method=6), budget <= 60 KB
+- Hero & enemy sprites (`sprite`):   512px height RGBA WebP (q=75, method=6), budget <= 55 KB
+  with edge flood-fill pure-white removal, enclosed pure-white hole cleanup, and 2px white-matte decontamination.
+- Card illustrations (`card`):       400x300 RGB WebP (q=78, method=6), budget <= 25 KB
+
+Usage:
+  python3 scripts/process-art.py bg     input.jpg assets/art/bg/act1.webp
+  python3 scripts/process-art.py sprite input.jpg assets/art/heroes/ironclad.webp
+  python3 scripts/process-art.py card   input.jpg assets/art/cards/ironclad/bash.webp
+"""
+
+import argparse
+import os
+import sys
+from collections import deque
+from PIL import Image, ImageEnhance
+
+
+BUDGET_KB = {
+    "bg": 60.0,
+    "sprite": 55.0,
+    "card": 25.0,
+}
+
+
+def brighten_sprite_rgba(
+    im: Image.Image,
+    gamma: float = 0.78,
+    brightness: float = 1.06,
+    color: float = 1.12,
+    ink_protect_threshold: int = 34,
+) -> Image.Image:
+    """
+    Lifts mid-dark tones (armor, cloaks, leather) via a gamma curve while keeping
+    dark ink outlines crisp and avoiding highlight clipping. Preserves Alpha verbatim.
+    """
+    rgb = im.convert("RGB")
+    w, h = rgb.size
+    px = rgb.load()
+
+    # Precompute 0..255 gamma LUT
+    lut = [min(255, max(0, int(round(((i / 255.0) ** gamma) * 255.0)))) for i in range(256)]
+
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            if lum <= ink_protect_threshold:
+                continue
+            # Smoothly blend from 0% lift at ink threshold to 100% lift above lum=68
+            blend = min(1.0, (lum - ink_protect_threshold) / 34.0)
+            nr = int(round(r + (lut[r] - r) * blend))
+            ng = int(round(g + (lut[g] - g) * blend))
+            nb = int(round(b + (lut[b] - b) * blend))
+            px[x, y] = (nr, ng, nb)
+
+    rgb = ImageEnhance.Brightness(rgb).enhance(brightness)
+    rgb = ImageEnhance.Color(rgb).enhance(color)
+    out = rgb.convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def remove_white_bg(img_path: str, target_height: int = 512, remove_interior_holes: bool = True) -> Image.Image:
+    im = Image.open(img_path).convert("RGBA")
+    w, h = im.size
+    px = im.load()
+
+    def is_bg_pixel(r: int, g: int, b: int) -> bool:
+        mx = max(r, g, b)
+        mn = min(r, g, b)
+        return mn >= 228 and (mx - mn) <= 18
+
+    visited = [[False] * w for _ in range(h)]
+    bg = [[False] * w for _ in range(h)]
+    q = deque()
+
+    for x in range(w):
+        for y in (0, h - 1):
+            r, g, b, _ = px[x, y]
+            if is_bg_pixel(r, g, b):
+                visited[y][x] = True
+                bg[y][x] = True
+                q.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            if not visited[y][x]:
+                r, g, b, _ = px[x, y]
+                if is_bg_pixel(r, g, b):
+                    visited[y][x] = True
+                    bg[y][x] = True
+                    q.append((x, y))
+
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < w and 0 <= ny < h and not visited[ny][nx]:
+                r, g, b, _ = px[nx, ny]
+                if is_bg_pixel(r, g, b):
+                    visited[ny][nx] = True
+                    bg[ny][nx] = True
+                    q.append((nx, ny))
+
+    if remove_interior_holes:
+        hole_vis = [[False] * w for _ in range(h)]
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if bg[y][x] or hole_vis[y][x]:
+                    continue
+                r, g, b, _ = px[x, y]
+                if min(r, g, b) >= 242 and (max(r, g, b) - min(r, g, b)) <= 10:
+                    comp = []
+                    hq = deque([(x, y)])
+                    hole_vis[y][x] = True
+                    while hq:
+                        cx, cy = hq.popleft()
+                        comp.append((cx, cy))
+                        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                            if 0 <= nx < w and 0 <= ny < h and not bg[ny][nx] and not hole_vis[ny][nx]:
+                                rr, gg, bb, _ = px[nx, ny]
+                                if min(rr, gg, bb) >= 232 and (max(rr, gg, bb) - min(rr, gg, bb)) <= 16:
+                                    hole_vis[ny][nx] = True
+                                    hq.append((nx, ny))
+                    if len(comp) >= 15:
+                        for cx, cy in comp:
+                            bg[cy][cx] = True
+
+    alpha = [[0 if bg[y][x] else 255 for x in range(w)] for y in range(h)]
+
+    for step in range(2):
+        updates = []
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if alpha[y][x] == 255:
+                    touches_bg = (
+                        alpha[y - 1][x] < 128
+                        or alpha[y + 1][x] < 128
+                        or alpha[y][x - 1] < 128
+                        or alpha[y][x + 1] < 128
+                    )
+                    if touches_bg:
+                        r, g, b, _ = px[x, y]
+                        lum = 0.299 * r + 0.587 * g + 0.114 * b
+                        sat = max(r, g, b) - min(r, g, b)
+                        if lum > 175 and sat < 30:
+                            a = max(0, min(255, int((245 - lum) / (245 - 140) * 255)))
+                            updates.append((x, y, a))
+                        elif lum > 110 and sat < 35 and step == 0:
+                            a = max(120, min(255, int((255 - lum) / (255 - 80) * 255)))
+                            updates.append((x, y, a))
+        for x, y, a in updates:
+            alpha[y][x] = a
+
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    opx = out.load()
+    for y in range(h):
+        for x in range(w):
+            a = alpha[y][x]
+            if a == 0:
+                opx[x, y] = (0, 0, 0, 0)
+            elif a == 255:
+                r, g, b, _ = px[x, y]
+                opx[x, y] = (r, g, b, 255)
+            else:
+                r, g, b, _ = px[x, y]
+                af = a / 255.0
+                nr = int(max(0, min(255, (r - 255.0 * (1.0 - af)) / max(af, 0.15))))
+                ng = int(max(0, min(255, (g - 255.0 * (1.0 - af)) / max(af, 0.15))))
+                nb = int(max(0, min(255, (b - 255.0 * (1.0 - af)) / max(af, 0.15))))
+                opx[x, y] = (nr, ng, nb, a)
+
+    bbox = out.getbbox()
+    if bbox:
+        pad = 6
+        out = out.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), min(w, bbox[2] + pad), min(h, bbox[3] + pad)))
+
+    cw, ch = out.size
+    nw = max(1, int(round(cw * target_height / ch)))
+    return out.resize((nw, target_height), Image.Resampling.LANCZOS)
+
+
+def save_webp_within_budget(im: Image.Image, dst_path: str, initial_quality: int, budget_kb: float, min_quality: int = 58) -> int:
+    q = initial_quality
+    while True:
+        im.save(dst_path, "WEBP", quality=q, method=6)
+        size_kb = os.path.getsize(dst_path) / 1024.0
+        if size_kb <= budget_kb or q <= min_quality:
+            return q
+        q = max(min_quality, q - 3)
+
+
+def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(dst_path)), exist_ok=True)
+    budget = BUDGET_KB[kind]
+    if kind == "bg":
+        im = Image.open(src_path).convert("RGB").resize((1280, 720), Image.Resampling.LANCZOS)
+        if flip_x:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        used_q = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget)
+    elif kind == "sprite":
+        cut = remove_white_bg(src_path, target_height=512, remove_interior_holes=True)
+        if flip_x:
+            cut = cut.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        cut = brighten_sprite_rgba(cut)
+        used_q = save_webp_within_budget(cut, dst_path, initial_quality=75, budget_kb=budget)
+    elif kind == "card":
+        im = Image.open(src_path).convert("RGB").resize((400, 300), Image.Resampling.LANCZOS)
+        if flip_x:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        used_q = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget)
+    else:
+        raise ValueError(f"Unknown asset kind: {kind}")
+
+    size_kb = os.path.getsize(dst_path) / 1024.0
+    status = "OK" if size_kb <= budget else f"WARN (> {budget:.0f} KB budget)"
+    print(f"[{kind}] {dst_path}: {size_kb:.1f} KB (q={used_q}) — {status}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Process art into standard-tier Simple Classic WebP.")
+    parser.add_argument("kind", choices=["bg", "sprite", "card"])
+    parser.add_argument("src", help="Input raw image path")
+    parser.add_argument("dst", help="Output .webp path")
+    parser.add_argument("--flip-x", action="store_true", help="Mirror image horizontally")
+    args = parser.parse_args()
+    process_asset(args.kind, args.src, args.dst, flip_x=args.flip_x)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

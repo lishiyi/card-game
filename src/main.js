@@ -117,6 +117,10 @@ if (
             registration.update().catch(() => {});
           }
         });
+
+        if (navigator.storage && typeof navigator.storage.persist === 'function') {
+          navigator.storage.persist().catch(() => {});
+        }
       })
       .catch(() => {
         // Ignore SW registration failures on restricted contexts

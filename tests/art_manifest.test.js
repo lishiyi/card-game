@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+  BITMAP_ART_MANIFEST,
+  getActiveArtStyle,
+  getAllManifestBitmapUrls,
+  getBitmapArtUrl,
+  isBitmapArtEnabled,
+  markBitmapArtFailed,
+  renderBackdropArtMarkup,
+  renderCardArtMarkup,
+  renderUnitArtMarkup,
+  resetFailedBitmapArt,
+  setActiveArtStyle,
+} from '../src/ui/art_manifest.js';
+import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const SIZE_BUDGET_BYTES = {
+  bg: 60 * 1024,
+  heroes: 55 * 1024,
+  enemies: 55 * 1024,
+  cards: 25 * 1024,
+};
+
+test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
+  const allUrls = getAllManifestBitmapUrls();
+  assert.ok(allUrls.length >= 93, `Expected at least 93 Phase-2 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 5, 'Expected all 5 hero sprites');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 26, 'Expected all 26 Act 1 enemy sprites (incl. Guardian defensive)');
+  assert.ok(Object.keys(BITMAP_ART_MANIFEST.cards).length >= 58, 'Expected at least 58 Ironclad cards');
+
+  for (const [group, entries] of Object.entries(BITMAP_ART_MANIFEST)) {
+    const budget = SIZE_BUDGET_BYTES[group];
+    assert.ok(budget > 0, `Missing budget for group ${group}`);
+    for (const [key, relUrl] of Object.entries(entries)) {
+      assert.ok(relUrl.startsWith('./assets/art/') && relUrl.endsWith('.webp'), `Invalid WebP URL for ${group}.${key}: ${relUrl}`);
+      const fullPath = path.resolve(REPO_ROOT, relUrl.slice(2));
+      assert.ok(fs.existsSync(fullPath), `Missing bitmap asset on disk: ${relUrl}`);
+      const bytes = fs.readFileSync(fullPath);
+      // RIFF....WEBP header signature
+      assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF', `${relUrl} must start with RIFF header`);
+      assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP', `${relUrl} must contain WEBP signature`);
+      assert.ok(
+        bytes.length <= budget,
+        `${relUrl} exceeds standard-tier budget (${(bytes.length / 1024).toFixed(1)} KB > ${budget / 1024} KB)`
+      );
+    }
+  }
+});
+
+test('art_manifest switches cleanly between illustrated and vector modes and falls back on image error', () => {
+  resetFailedBitmapArt();
+  setActiveArtStyle('illustrated');
+  assert.equal(getActiveArtStyle(), 'illustrated');
+  assert.equal(isBitmapArtEnabled(), true);
+  assert.equal(getBitmapArtUrl('bg', 'act1'), './assets/art/bg/act1.webp');
+  assert.equal(getBitmapArtUrl('bg', 'act4'), './assets/art/bg/act4.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'ironclad'), './assets/art/heroes/ironclad.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'hermit'), './assets/art/heroes/hermit.webp');
+  assert.equal(getBitmapArtUrl('enemies', 'gremlin_nob'), './assets/art/enemies/gremlin_nob.webp');
+  assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'normal'), './assets/art/enemies/the_guardian.webp');
+  assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'defensive'), './assets/art/enemies/the_guardian__defensive.webp');
+  assert.equal(getBitmapArtUrl('cards', 'bash'), './assets/art/cards/ironclad/bash.webp');
+  assert.equal(getBitmapArtUrl('cards', 'strike', 'ironclad'), './assets/art/cards/ironclad/strike.webp');
+  assert.equal(getBitmapArtUrl('cards', 'defend', 'ironclad'), './assets/art/cards/ironclad/defend.webp');
+  assert.equal(getBitmapArtUrl('cards', 'strike', 'silent'), null, 'Ironclad Strike art must not override Silent Strike');
+  assert.equal(getBitmapArtUrl('cards', 'defend', 'watcher'), null, 'Ironclad Defend art must not override Watcher Defend');
+  assert.equal(getBitmapArtUrl('cards', 'nonexistent_card'), null);
+
+  const cardHtml = renderCardArtMarkup('bash', '<svg class="card-art-svg"></svg>', { alt: '痛击', characterId: 'ironclad' });
+  assert.ok(cardHtml.includes('class="card-art-svg"') && cardHtml.includes('class="card-art-bitmap"'));
+  const ironcladStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'ironclad' });
+  assert.ok(ironcladStrikeHtml.includes('./assets/art/cards/ironclad/strike.webp'));
+  const silentStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'silent' });
+  assert.equal(silentStrikeHtml, '<svg class="card-art-svg"></svg>');
+
+  const unitHtml = renderUnitArtMarkup('ironclad', 'normal', '<svg class="unit-svg"></svg>', { alt: '铁甲战士' });
+  assert.ok(unitHtml.includes('class="unit-svg hero-svg unit-bitmap"') && !unitHtml.includes('<svg'));
+
+  const bgHtml = renderBackdropArtMarkup(1, 'normal', '<svg class="arena-backdrop-svg"></svg>');
+  assert.ok(bgHtml.includes('arena-backdrop-svg') && bgHtml.includes('arena-backdrop-bitmap'));
+
+  // Failure fallback remembers failed URL without breaking other assets
+  markBitmapArtFailed('./assets/art/heroes/ironclad.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'ironclad'), null);
+  assert.equal(renderUnitArtMarkup('ironclad', 'normal', '<svg class="unit-svg"></svg>'), '<svg class="unit-svg"></svg>');
+  assert.equal(getBitmapArtUrl('enemies', 'gremlin_nob'), './assets/art/enemies/gremlin_nob.webp');
+
+  // Vector mode disables all bitmaps
+  resetFailedBitmapArt();
+  setActiveArtStyle('vector');
+  assert.equal(isBitmapArtEnabled(), false);
+  assert.equal(getBitmapArtUrl('bg', 'act1'), null);
+  assert.equal(renderCardArtMarkup('bash', '<svg class="card-art-svg"></svg>'), '<svg class="card-art-svg"></svg>');
+
+  // Standalone runtime forces vector mode
+  setActiveArtStyle('illustrated');
+  globalThis.__SPIRE_STANDALONE__ = true;
+  try {
+    assert.equal(isBitmapArtEnabled(), false);
+    assert.equal(getBitmapArtUrl('cards', 'bash'), null);
+  } finally {
+    delete globalThis.__SPIRE_STANDALONE__;
+  }
+  assert.equal(isBitmapArtEnabled(), true);
+});
+
+test('settings persists artStyle preference with safe normalization', () => {
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+
+  const defaults = createDefaultSettings();
+  assert.equal(defaults.artStyle, 'illustrated');
+
+  saveSettings({ ...defaults, artStyle: 'vector' }, mockStorage);
+  assert.equal(loadSettings(mockStorage).artStyle, 'vector');
+
+  saveSettings({ ...defaults, artStyle: 'invalid_mode' }, mockStorage);
+  assert.equal(loadSettings(mockStorage).artStyle, 'illustrated');
+});

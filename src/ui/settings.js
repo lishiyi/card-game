@@ -11,6 +11,11 @@ export const ANIM_SPEED_OPTIONS = Object.freeze([
   { id: 'off', label: '关闭动画', scale: 0 },
 ]);
 
+export const ART_STYLE_OPTIONS = Object.freeze([
+  { id: 'illustrated', label: '简化手绘' },
+  { id: 'vector', label: '经典矢量' },
+]);
+
 export function createDefaultSettings() {
   return {
     settingsVersion: CURRENT_SETTINGS_VERSION,
@@ -19,6 +24,7 @@ export function createDefaultSettings() {
     musicEnabled: true,
     musicVolume: 32,
     animSpeed: 'normal',
+    artStyle: 'illustrated',
     showDamageNumbers: true,
     tutorialDismissed: false,
     mobileTapConfirm: false,
@@ -40,6 +46,9 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
     const validSpeed = ANIM_SPEED_OPTIONS.some((o) => o.id === parsed.animSpeed)
       ? parsed.animSpeed
       : 'normal';
+    const validArtStyle = ART_STYLE_OPTIONS.some((o) => o.id === parsed.artStyle)
+      ? parsed.artStyle
+      : base.artStyle;
     const volume = Number.isFinite(parsed.volume)
       ? Math.max(0, Math.min(100, Math.round(parsed.volume)))
       : base.volume;
@@ -68,6 +77,7 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
         typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : base.musicEnabled,
       musicVolume,
       animSpeed: validSpeed,
+      artStyle: validArtStyle,
       showDamageNumbers:
         typeof parsed.showDamageNumbers === 'boolean'
           ? parsed.showDamageNumbers

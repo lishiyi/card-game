@@ -6,6 +6,8 @@
  * - Attacker lunge, hit-flash, heavy shake, KO dissolve & audio escalation
  */
 
+import { createArenaParticleController } from './arena_particles.js';
+import { isBitmapArtEnabled } from './art_manifest.js';
 import { escapeHtml, renderCardHtml } from './helpers.js';
 import { ANIM_SPEED_OPTIONS } from './settings.js';
 
@@ -160,6 +162,8 @@ const NEGATIVE_DEBUFF_KEYS = new Set([
 ]);
 
 export function createFxManager(rootEl, fxLayerEl, getSettings) {
+  const arenaParticles = createArenaParticleController();
+
   function getAnimScale() {
     const settings = getSettings ? getSettings() : null;
     const found = ANIM_SPEED_OPTIONS.find((o) => o.id === settings?.animSpeed);
@@ -171,7 +175,23 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     const speed = settings?.animSpeed || 'normal';
     const scale = getAnimScale();
     rootEl.dataset.animSpeed = speed;
+    rootEl.dataset.artStyle = isBitmapArtEnabled() ? 'illustrated' : 'vector';
     rootEl.style.setProperty('--anim-scale', String(scale));
+    if (scale <= 0 || !isBitmapArtEnabled()) {
+      arenaParticles.stop();
+    }
+  }
+
+  function syncArenaParticles(state) {
+    const canvas = rootEl.querySelector('#combat-particle-canvas');
+    const inCombat = Boolean(state && state.screen === 'combat' && state.combat);
+    const scale = getAnimScale();
+    const enabled = inCombat && isBitmapArtEnabled() && scale > 0;
+    arenaParticles.sync(canvas, {
+      act: state?.act ?? 1,
+      enabled,
+      animScale: scale,
+    });
   }
 
   function getRectPair(el) {
@@ -320,6 +340,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     const baseMs =
       effectType === 'heavy' || effectType === 'ko' || effectType.startsWith('stance_') ? 560 : 440;
     spawnElementWithCleanup(fxEl, baseMs);
+    arenaParticles.burstAtClientRect(rect, effectType);
   }
 
   function spawnCardFlyFx(cardEl, targetEl, cardStats) {
@@ -1245,6 +1266,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
 
   return {
     applyAnimSpeedAttr,
+    syncArenaParticles,
     clearPendingFx,
     captureCombatSnapshot,
     spawnCardFlyFx,

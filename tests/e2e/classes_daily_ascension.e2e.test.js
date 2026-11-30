@@ -503,7 +503,7 @@ test('Real Chromium E2E: Character Select screen (Desktop & Mobile), The Silent 
         screen: st.screen,
         handCount: document.querySelectorAll('#hand-tray .game-card').length,
         playerName: document.querySelector('#player-unit .unit-name-text')?.textContent?.trim() || '',
-        hasSilentPortraitSvg: Boolean(document.querySelector('#player-unit .unit-figure svg')),
+        hasSilentPortraitSvg: Boolean(document.querySelector('#player-unit .unit-figure .unit-svg')),
       };
     })()`);
     assert.equal(silentCombatStartAudit.screen, 'combat');
@@ -1839,7 +1839,7 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
       document.getElementById('char-card-defect')?.click();
       const defectSelected = document.getElementById('char-card-defect')?.classList.contains('selected');
       const defectAzure = document.getElementById('char-card-defect')?.classList.contains('theme-azure');
-      const defectSvg = Boolean(document.querySelector('#char-card-defect .character-portrait-stage svg'));
+      const defectSvg = Boolean(document.querySelector('#char-card-defect .character-portrait-stage .unit-svg'));
       const launchBtn = document.getElementById('btn-start-character-run');
       const launchText = launchBtn?.textContent?.trim() || '';
       const launchAzure = launchBtn?.classList.contains('theme-azure');

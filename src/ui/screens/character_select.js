@@ -27,6 +27,7 @@ import {
   getMaxAscensionForCharacter,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
+import { renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
@@ -104,7 +105,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
       const def = CHARACTER_LIBRARY[charId];
       return `
       <div class="main-menu-crest-avatar theme-${escapeHtml(def.accentTheme)}" aria-hidden="true">
-        ${getCharacterSvg(def.artKey, 'normal', 'tab')}
+        ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}
       </div>
     `;
     })
@@ -479,7 +480,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
       >
         <div class="character-card-head">
           <div class="character-portrait-stage theme-${escapeHtml(def.accentTheme)}">
-            ${getCharacterSvg(def.artKey)}
+            ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey), { alt: def.name })}
           </div>
           <div class="character-card-meta">
             <div class="character-name-row">
@@ -610,7 +611,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         data-action="select-character"
         data-character-id="${escapeHtml(def.id)}"
       >
-        <span class="mobile-char-tab-portrait">${getCharacterSvg(def.artKey, 'normal', 'tab')}</span>
+        <span class="mobile-char-tab-portrait">${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}</span>
         <span class="mobile-char-tab-name">${escapeHtml(def.name)}</span>
         <span class="mobile-char-tab-meta">A${escapeHtml(charMaxAsc)}</span>
       </button>
@@ -732,7 +733,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
       <div class="daily-challenge-banner daily-page-card" id="daily-challenge-banner" aria-label="今日每日挑战">
         <div class="daily-page-hero-row">
           <div class="character-portrait-stage daily-page-portrait theme-${escapeHtml(dailyHeroDef.accentTheme)}">
-            ${getCharacterSvg(dailyHeroDef.artKey)}
+            ${renderUnitArtMarkup(dailyHeroDef.artKey, 'normal', getCharacterSvg(dailyHeroDef.artKey), { alt: dailyHeroDef.name })}
           </div>
           <div class="daily-page-meta">
             <div class="daily-banner-top">

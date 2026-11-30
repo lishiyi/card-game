@@ -15,6 +15,18 @@ const PRECACHE_URLS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './assets/art/bg/act1.webp',
+  './assets/art/bg/act2.webp',
+  './assets/art/bg/act3.webp',
+  './assets/art/bg/act4.webp',
+  './assets/art/cards/ironclad/bash.webp',
+  './assets/art/cards/ironclad/defend.webp',
+  './assets/art/cards/ironclad/strike.webp',
+  './assets/art/heroes/defect.webp',
+  './assets/art/heroes/hermit.webp',
+  './assets/art/heroes/ironclad.webp',
+  './assets/art/heroes/silent.webp',
+  './assets/art/heroes/watcher.webp',
   './styles/tokens.css',
   './styles/hud.css',
   './styles/screens.css',
@@ -68,6 +80,8 @@ const PRECACHE_URLS = [
   './src/ui/actions/modals.js',
   './src/ui/actions/outpost.js',
   './src/ui/app.js',
+  './src/ui/arena_particles.js',
+  './src/ui/art_manifest.js',
   './src/ui/audio.js',
   './src/ui/bgm.js',
   './src/ui/card_art.js',
@@ -108,6 +122,87 @@ const LAZY_PRECACHE_URLS = [
   './src/ui/card_art/ironclad.js',
   './src/ui/card_art/silent.js',
   './src/ui/card_art/watcher.js',
+  './assets/art/cards/ironclad/anger.webp',
+  './assets/art/cards/ironclad/armaments.webp',
+  './assets/art/cards/ironclad/barricade.webp',
+  './assets/art/cards/ironclad/battle_trance.webp',
+  './assets/art/cards/ironclad/bloodletting.webp',
+  './assets/art/cards/ironclad/bludgeon.webp',
+  './assets/art/cards/ironclad/body_slam.webp',
+  './assets/art/cards/ironclad/carnage.webp',
+  './assets/art/cards/ironclad/clash.webp',
+  './assets/art/cards/ironclad/cleave.webp',
+  './assets/art/cards/ironclad/clothesline.webp',
+  './assets/art/cards/ironclad/corruption.webp',
+  './assets/art/cards/ironclad/dark_embrace.webp',
+  './assets/art/cards/ironclad/demon_form.webp',
+  './assets/art/cards/ironclad/disarm.webp',
+  './assets/art/cards/ironclad/dropkick.webp',
+  './assets/art/cards/ironclad/entrench.webp',
+  './assets/art/cards/ironclad/evolve.webp',
+  './assets/art/cards/ironclad/feed.webp',
+  './assets/art/cards/ironclad/feel_no_pain.webp',
+  './assets/art/cards/ironclad/fiend_fire.webp',
+  './assets/art/cards/ironclad/fire_breathing.webp',
+  './assets/art/cards/ironclad/flame_barrier.webp',
+  './assets/art/cards/ironclad/flex.webp',
+  './assets/art/cards/ironclad/ghostly_armor.webp',
+  './assets/art/cards/ironclad/headbutt.webp',
+  './assets/art/cards/ironclad/heavy_blade.webp',
+  './assets/art/cards/ironclad/hemokinesis.webp',
+  './assets/art/cards/ironclad/immolate.webp',
+  './assets/art/cards/ironclad/impervious.webp',
+  './assets/art/cards/ironclad/inflame.webp',
+  './assets/art/cards/ironclad/iron_wave.webp',
+  './assets/art/cards/ironclad/juggernaut.webp',
+  './assets/art/cards/ironclad/limit_break.webp',
+  './assets/art/cards/ironclad/metallicize.webp',
+  './assets/art/cards/ironclad/offering.webp',
+  './assets/art/cards/ironclad/perfected_strike.webp',
+  './assets/art/cards/ironclad/pommel_strike.webp',
+  './assets/art/cards/ironclad/power_through.webp',
+  './assets/art/cards/ironclad/pummel.webp',
+  './assets/art/cards/ironclad/reaper.webp',
+  './assets/art/cards/ironclad/rupture.webp',
+  './assets/art/cards/ironclad/second_wind.webp',
+  './assets/art/cards/ironclad/seeing_red.webp',
+  './assets/art/cards/ironclad/shockwave.webp',
+  './assets/art/cards/ironclad/shrug_it_off.webp',
+  './assets/art/cards/ironclad/spot_weakness.webp',
+  './assets/art/cards/ironclad/sword_boomerang.webp',
+  './assets/art/cards/ironclad/thunderclap.webp',
+  './assets/art/cards/ironclad/true_grit.webp',
+  './assets/art/cards/ironclad/twin_strike.webp',
+  './assets/art/cards/ironclad/uppercut.webp',
+  './assets/art/cards/ironclad/warcry.webp',
+  './assets/art/cards/ironclad/whirlwind.webp',
+  './assets/art/cards/ironclad/wild_strike.webp',
+  './assets/art/enemies/acid_slime_l.webp',
+  './assets/art/enemies/acid_slime_s.webp',
+  './assets/art/enemies/acid_slime.webp',
+  './assets/art/enemies/cultist.webp',
+  './assets/art/enemies/fat_gremlin.webp',
+  './assets/art/enemies/fungi_beast.webp',
+  './assets/art/enemies/green_louse.webp',
+  './assets/art/enemies/gremlin_nob.webp',
+  './assets/art/enemies/gremlin_wizard.webp',
+  './assets/art/enemies/hexaghost.webp',
+  './assets/art/enemies/jaw_worm.webp',
+  './assets/art/enemies/lagavulin.webp',
+  './assets/art/enemies/looter.webp',
+  './assets/art/enemies/mad_gremlin.webp',
+  './assets/art/enemies/red_louse.webp',
+  './assets/art/enemies/sentry.webp',
+  './assets/art/enemies/shield_gremlin.webp',
+  './assets/art/enemies/slaver_blue.webp',
+  './assets/art/enemies/slaver_red.webp',
+  './assets/art/enemies/slime_boss.webp',
+  './assets/art/enemies/sneaky_gremlin.webp',
+  './assets/art/enemies/spike_slime_l.webp',
+  './assets/art/enemies/spike_slime_s.webp',
+  './assets/art/enemies/spike_slime.webp',
+  './assets/art/enemies/the_guardian__defensive.webp',
+  './assets/art/enemies/the_guardian.webp',
 ];
 
 async function precacheFreshUrls(urls) {
@@ -178,11 +273,42 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const NETWORK_TIMEOUT_MS = 2500;
+
+function fetchWithTimeout(request, timeoutMs = NETWORK_TIMEOUT_MS) {
+  if (typeof AbortController === 'undefined') {
+    return fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Cache-first for static illustrated bitmap art (.webp) so battles paint instantly & offline
+  if (url.pathname.includes('/assets/art/') && url.pathname.endsWith('.webp')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
+        if (cached) return cached;
+        try {
+          const res = await fetch(req);
+          if (res && res.ok) {
+            cache.put(req, res.clone()).catch(() => {});
+          }
+          return res;
+        } catch {
+          return Response.error();
+        }
+      })
+    );
+    return;
+  }
 
   // For navigations (including ?seed= / ?daily= / ?debug=1), normalize offline cache key to ./index.html
   const isNav = req.mode === 'navigate';
@@ -193,7 +319,7 @@ self.addEventListener('fetch', (event) => {
       : new Request(req, { cache: 'no-cache' });
 
   event.respondWith(
-    fetch(networkReq)
+    fetchWithTimeout(networkReq)
       .then((res) => {
         if (res && res.ok) {
           const clone = res.clone();

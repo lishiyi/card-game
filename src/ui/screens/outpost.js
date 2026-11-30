@@ -239,6 +239,7 @@ export function renderTreasureScreen({ state }) {
                       renderCardHtml(c, {
                         idPrefix: 'treasure-upgraded-card',
                         action: 'noop',
+                        characterId: state?.characterId || null,
                       })
                     )
                     .join('')}
@@ -1018,7 +1019,7 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
   const dailyMods = daily ? getDailyModifierDefs(daily.modifierIds) : [];
 
   const deckHtml = state.player.deck
-    .map((c) => renderCardHtml(c, { idPrefix: 'final-card', disabled: true }))
+    .map((c) => renderCardHtml(c, { idPrefix: 'final-card', disabled: true, characterId: state?.characterId || null }))
     .join('');
 
   const actLabel = (state.act ?? 1) >= 2 ? `第 ${state.act} 幕 · ` : '';

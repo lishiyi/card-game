@@ -16,6 +16,7 @@ import {
 import { getDeadOnRepeatCount, getEnemyIntentPreview, isCardDeadOnInHand } from '../../engine/math.js';
 import { isCardBonusConditionMet } from '../../engine/tactics.js';
 import { detectActiveMechanicTip } from '../glossary.js';
+import { renderBackdropArtMarkup, renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml, renderStatusesHtml } from '../helpers.js';
 import { getCharacterSvg, getIntentIconSvg, getOrbSvg } from '../icons.js';
 
@@ -365,7 +366,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             <div class="target-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <div class="unit-ground-shadow" aria-hidden="true"></div>
             <div class="unit-figure">
-              ${getCharacterSvg(enemy.artKey, enemy.mode)}
+              ${renderUnitArtMarkup(enemy.artKey, enemy.mode, getCharacterSvg(enemy.artKey, enemy.mode), { alt: enemy.name })}
             </div>
             <div class="combat-preview-badges" data-preview-badges="${escapeHtml(enemy.id)}" hidden></div>
           </div>
@@ -1013,7 +1014,8 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     }
 
     <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" data-act="${arenaAct}" data-combat-role="${escapeHtml(arenaRole)}" aria-label="战斗舞台">
-      <div class="arena-backdrop" aria-hidden="true">${renderArenaBackdropSvg(arenaAct, arenaRole)}</div>
+      <div class="arena-backdrop" aria-hidden="true">${renderBackdropArtMarkup(arenaAct, arenaRole, renderArenaBackdropSvg(arenaAct, arenaRole))}</div>
+      <canvas class="arena-particle-canvas" id="combat-particle-canvas" aria-hidden="true"></canvas>
       ${incomingBadgeHtml}
       <div class="synergy-callout-bar" id="synergy-callout-bar" aria-live="polite" hidden></div>
       <div class="fighters-group player-side ${hasOrbRail ? 'has-defect-orbs' : ''}">
@@ -1037,7 +1039,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           </div>
           <div class="unit-figure-stage">
             <div class="unit-ground-shadow" aria-hidden="true"></div>
-            <div class="unit-figure">${getCharacterSvg(playerArtKey)}</div>
+            <div class="unit-figure">${renderUnitArtMarkup(playerArtKey, 'normal', getCharacterSvg(playerArtKey), { alt: state.player.name })}</div>
           </div>
           <div class="unit-name-row">
             <span class="unit-name-text">${escapeHtml(state.player.name)}</span>
