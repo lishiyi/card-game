@@ -102,7 +102,8 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
         { instanceId: 'art_fb', cardId: 'flame_barrier', upgraded: false },
         { instanceId: 'art_df', cardId: 'demon_form', upgraded: false },
         { instanceId: 'art_strike', cardId: 'strike', upgraded: false },
-        { instanceId: 'art_svg_only', cardId: 'madness', upgraded: false },
+        { instanceId: 'art_madness', cardId: 'madness', upgraded: false },
+        { instanceId: 'art_svg_only', cardId: 'zap', upgraded: false },
       ];
       st.player.energy = 8;
       app.render();
@@ -112,7 +113,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
       cdp,
       `(() => {
         const imgs = [...document.querySelectorAll('#combat-arena img, #hand-tray img')];
-        return imgs.length >= 7 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+        return imgs.length >= 8 && imgs.every((i) => i.complete && i.naturalWidth > 0);
       })()`
     );
 
@@ -148,8 +149,8 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
     assert.equal(combatAudit.nobH, 512, 'Gremlin Nob sprite WebP must decode at 512px height');
     assert.deepEqual(
       combatAudit.cardImgs.map((c) => c.key).sort(),
-      ['bash', 'demon_form', 'flame_barrier', 'strike'],
-      'Illustrated Ironclad cards including class-scoped Strike must render WebP art overlays'
+      ['bash', 'demon_form', 'flame_barrier', 'madness', 'strike'],
+      'Illustrated Ironclad + Common cards including class-scoped Strike must render WebP art overlays'
     );
     assert.ok(combatAudit.cardImgs.every((c) => c.w === 400 && c.h === 300), 'Card art must decode at 400x300');
     assert.equal(combatAudit.svgOnlyFallbackSvg, true, 'Cards without WebP art must seamlessly keep inline SVG');

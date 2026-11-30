@@ -19,6 +19,8 @@ import {
 } from '../src/ui/art_manifest.js';
 import { ENEMY_TEMPLATES } from '../src/data/enemies.js';
 import { IRONCLAD_CARDS } from '../src/data/cards/ironclad.js';
+import { SILENT_CARDS } from '../src/data/cards/silent.js';
+import { COLORLESS_NEUTRAL_CARDS } from '../src/data/cards/colorless_neutral.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,11 +34,11 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.ok(allUrls.length >= 193, `Expected at least 193 Phase-2+3+4A WebP assets in manifest, got ${allUrls.length}`);
+  assert.ok(allUrls.length >= 292, `Expected at least 292 Phase-2+3+4A WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 5, 'Expected all 5 hero sprites');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 65, 'Expected all 64 enemy templates + Guardian defensive');
-  assert.ok(Object.keys(BITMAP_ART_MANIFEST.cards).length >= 119, 'Expected 75 Ironclad + 44 Silent cards');
+  assert.ok(Object.keys(BITMAP_ART_MANIFEST.cards).length >= 218, 'Expected 75 Ironclad + 76 Silent + 59 Common + 8 Watcher cards');
 
   for (const [enemyId, tmpl] of Object.entries(ENEMY_TEMPLATES)) {
     const artKey = tmpl.artKey || enemyId;
@@ -48,6 +50,18 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     const hasScoped = Boolean(BITMAP_ART_MANIFEST.cards[`ironclad__${cardId}`]);
     const hasDirect = Boolean(BITMAP_ART_MANIFEST.cards[cardId]);
     assert.ok(hasScoped || hasDirect, `Missing Phase-2 WebP manifest entry for Ironclad card ${cardId}`);
+  }
+
+  assert.ok(BITMAP_ART_MANIFEST.cards.silent__strike, 'Missing Silent Strike WebP');
+  assert.ok(BITMAP_ART_MANIFEST.cards.silent__defend, 'Missing Silent Defend WebP');
+  for (const cardId of Object.keys(SILENT_CARDS)) {
+    const hasScoped = Boolean(BITMAP_ART_MANIFEST.cards[`silent__${cardId}`]);
+    const hasDirect = Boolean(BITMAP_ART_MANIFEST.cards[cardId]);
+    assert.ok(hasScoped || hasDirect, `Missing Phase-4A WebP manifest entry for Silent card ${cardId}`);
+  }
+
+  for (const cardId of Object.keys(COLORLESS_NEUTRAL_CARDS)) {
+    assert.ok(BITMAP_ART_MANIFEST.cards[cardId], `Missing Phase-4A WebP manifest entry for Common card ${cardId}`);
   }
 
   for (const [group, entries] of Object.entries(BITMAP_ART_MANIFEST)) {
@@ -87,8 +101,11 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('cards', 'strike', 'silent'), './assets/art/cards/silent/strike.webp');
   assert.equal(getBitmapArtUrl('cards', 'defend', 'silent'), './assets/art/cards/silent/defend.webp');
   assert.equal(getBitmapArtUrl('cards', 'neutralize', 'silent'), './assets/art/cards/silent/neutralize.webp');
-  assert.equal(getBitmapArtUrl('cards', 'strike', 'watcher'), null, 'Ironclad/Silent Strike art must not override Watcher Strike');
-  assert.equal(getBitmapArtUrl('cards', 'defend', 'watcher'), null, 'Ironclad/Silent Defend art must not override Watcher Defend');
+  assert.equal(getBitmapArtUrl('cards', 'apotheosis'), './assets/art/cards/common/apotheosis.webp');
+  assert.equal(getBitmapArtUrl('cards', 'strike', 'watcher'), './assets/art/cards/watcher/strike.webp');
+  assert.equal(getBitmapArtUrl('cards', 'defend', 'watcher'), './assets/art/cards/watcher/defend.webp');
+  assert.equal(getBitmapArtUrl('cards', 'strike', 'defect'), null, 'Ironclad/Silent/Watcher Strike art must not override Defect Strike yet');
+  assert.equal(getBitmapArtUrl('cards', 'defend', 'defect'), null, 'Ironclad/Silent/Watcher Defend art must not override Defect Defend yet');
   assert.equal(getBitmapArtUrl('cards', 'nonexistent_card'), null);
 
   const cardHtml = renderCardArtMarkup('bash', '<svg class="card-art-svg"></svg>', { alt: '痛击', characterId: 'ironclad' });
@@ -98,7 +115,9 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   const silentStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'silent' });
   assert.ok(silentStrikeHtml.includes('./assets/art/cards/silent/strike.webp'));
   const watcherStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'watcher' });
-  assert.equal(watcherStrikeHtml, '<svg class="card-art-svg"></svg>');
+  assert.ok(watcherStrikeHtml.includes('./assets/art/cards/watcher/strike.webp'));
+  const defectStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'defect' });
+  assert.equal(defectStrikeHtml, '<svg class="card-art-svg"></svg>');
 
   const unitHtml = renderUnitArtMarkup('ironclad', 'normal', '<svg class="unit-svg"></svg>', { alt: '铁甲战士' });
   assert.ok(unitHtml.includes('class="unit-svg hero-svg unit-bitmap"') && !unitHtml.includes('<svg'));
