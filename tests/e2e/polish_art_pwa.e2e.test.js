@@ -1347,9 +1347,12 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       const hasInlineDeckPreview = Boolean(document.querySelector('.character-deck-preview'));
       const dockEl = document.querySelector('.character-launch-dock');
       const cardToDockGap = Math.round(dockEl.getBoundingClientRect().top - liveCardEl.getBoundingClientRect().bottom);
+      const tabPortraitEl = document.querySelector('#mobile-char-tab-ironclad .mobile-char-tab-portrait');
+      const tabPortraitStyle = tabPortraitEl ? getComputedStyle(tabPortraitEl) : null;
+      const tabPortraitFrameless = Boolean(tabPortraitStyle && tabPortraitStyle.borderTopWidth === '0px');
       const tabBitmap = document.querySelector('#mobile-char-tab-ironclad .unit-bitmap');
       const tabBitmapStyle = tabBitmap ? getComputedStyle(tabBitmap) : null;
-      const tabBitmapTopAligned = !tabBitmapStyle || (tabBitmapStyle.objectPosition.endsWith('0%') && tabBitmapStyle.transform === 'none');
+      const tabBitmapFramelessContain = !tabBitmapStyle || (tabBitmapStyle.objectFit === 'contain' && tabBitmapStyle.transform === 'none');
 
       // Verify clicking「初始牌组」stat box opens the visual Starter Deck modal and closes cleanly
       document.getElementById('btn-char-starter-deck-ironclad').click();
@@ -1382,7 +1385,8 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         hasUnifiedPanel: Boolean(unifiedPanel),
         hasInlineDeckPreview,
         cardToDockGap,
-        tabBitmapTopAligned,
+        tabPortraitFrameless,
+        tabBitmapFramelessContain,
         starterModalOpen,
         starterModalCardCount,
         starterModalText,
@@ -1408,7 +1412,8 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(std390Audit.hasUnifiedPanel, true, 'Character card and launch dock must share #character-unified-panel');
     assert.equal(std390Audit.hasInlineDeckPreview, false, 'Inline starter deck preview row should be removed in favor of clickable stat modal');
     assert.equal(std390Audit.cardToDockGap, 0, 'Character card and launch dock should merge flush with 0px gap');
-    assert.equal(std390Audit.tabBitmapTopAligned, true, 'Roster thumbnail bitmaps should align to top edge without clipping transform');
+    assert.equal(std390Audit.tabPortraitFrameless, true, 'Character tab icons should not have redundant inner box borders');
+    assert.equal(std390Audit.tabBitmapFramelessContain, true, 'Roster thumbnail bitmaps should render full-body contain without clipping transform');
     assert.equal(std390Audit.starterModalOpen, true, 'Clicking 初始牌组 stat box must open #starter-deck-modal');
     assert.equal(std390Audit.starterModalCardCount, 3, 'Ironclad starter deck modal should render 3 unique grouped starter cards');
     assert.ok(std390Audit.starterModalText.includes('打击') && std390Audit.starterModalText.includes('防御') && std390Audit.starterModalText.includes('痛击'));

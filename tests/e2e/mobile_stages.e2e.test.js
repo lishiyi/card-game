@@ -1298,21 +1298,30 @@ test('P0 & P1 Real Chromium E2E: ?debug=1 unlock guard, PWA endpoints, 4-tab Com
       const defectCrest = document.querySelector('.main-menu-crest-avatar.theme-azure');
       const dailyBorder = dailyBtn ? parseRgb(getComputedStyle(dailyBtn).borderColor) : null;
       const dailyBg = dailyBtn ? parseRgb(getComputedStyle(dailyBtn).backgroundImage) : null;
-      const watcherBorder = watcherCrest ? parseRgb(getComputedStyle(watcherCrest).borderColor) : null;
-      const defectBorder = defectCrest ? parseRgb(getComputedStyle(defectCrest).borderColor) : null;
+      const watcherStyle = watcherCrest ? getComputedStyle(watcherCrest) : null;
+      const defectStyle = defectCrest ? getComputedStyle(defectCrest) : null;
+      const watcherAura = watcherStyle ? parseRgb(watcherStyle.backgroundImage) : null;
+      const defectAura = defectStyle ? parseRgb(defectStyle.backgroundImage) : null;
+      const crestFrameless = Boolean(
+        watcherStyle &&
+          defectStyle &&
+          watcherStyle.borderTopWidth === '0px' &&
+          defectStyle.borderTopWidth === '0px'
+      );
       document.getElementById('btn-menu-daily')?.click();
-      return { dailyBorder, dailyBg, watcherBorder, defectBorder };
+      return { dailyBorder, dailyBg, watcherAura, defectAura, crestFrameless };
     })()`);
-    assert.ok(menuThemeAudit.dailyBorder && menuThemeAudit.watcherBorder && menuThemeAudit.defectBorder, 'Main menu daily card, watcher crest, and defect crest must exist');
+    assert.ok(menuThemeAudit.dailyBorder && menuThemeAudit.watcherAura && menuThemeAudit.defectAura, 'Main menu daily card, watcher crest, and defect crest must exist');
+    assert.equal(menuThemeAudit.crestFrameless, true, 'Main menu hero crest avatars should stay frameless (no outer box border)');
     assert.ok(
-      menuThemeAudit.watcherBorder[0] > menuThemeAudit.watcherBorder[1] &&
-        menuThemeAudit.watcherBorder[2] > menuThemeAudit.watcherBorder[1],
-      `Watcher crest border should remain purple (R,B > G), got ${JSON.stringify(menuThemeAudit.watcherBorder)}`
+      menuThemeAudit.watcherAura[0] > menuThemeAudit.watcherAura[1] &&
+        menuThemeAudit.watcherAura[2] > menuThemeAudit.watcherAura[1],
+      `Watcher crest aura should remain purple (R,B > G), got ${JSON.stringify(menuThemeAudit.watcherAura)}`
     );
     assert.ok(
-      menuThemeAudit.defectBorder[2] > menuThemeAudit.defectBorder[0] &&
-        menuThemeAudit.defectBorder[1] > menuThemeAudit.defectBorder[0],
-      `Defect crest border should remain azure blue (B,G > R), got ${JSON.stringify(menuThemeAudit.defectBorder)}`
+      menuThemeAudit.defectAura[2] > menuThemeAudit.defectAura[0] &&
+        menuThemeAudit.defectAura[1] > menuThemeAudit.defectAura[0],
+      `Defect crest aura should remain azure blue (B,G > R), got ${JSON.stringify(menuThemeAudit.defectAura)}`
     );
     assert.ok(
       menuThemeAudit.dailyBorder[0] > menuThemeAudit.dailyBorder[2] &&
