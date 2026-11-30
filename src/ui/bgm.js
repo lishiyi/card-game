@@ -253,9 +253,21 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   }
 
   function ensureGraph() {
-    if (masterGain && ctx) return ctx;
     const audioCtx = typeof getAudioContext === 'function' ? getAudioContext() : null;
     if (!audioCtx || typeof audioCtx.createGain !== 'function') return null;
+    if (masterGain && ctx === audioCtx) return ctx;
+    if (ctx && ctx !== audioCtx) {
+      clearLoops();
+      sampledTrackNode = null;
+      droneNodes = null;
+      pinkBuffer = null;
+      bgmBufferCache.clear();
+      pendingBgmLoads.clear();
+      masterGain = null;
+      duckGain = null;
+      mainFilter = null;
+      reverbSend = null;
+    }
     ctx = audioCtx;
     try {
       masterGain = ctx.createGain();
@@ -732,8 +744,17 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   function activateMoodPlayback(mood) {
     const audioCtx = ensureGraph();
     if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') {
+    if (audioCtx.state !== 'running' && audioCtx.state !== 'closed' && typeof audioCtx.resume === 'function') {
       audioCtx.resume().catch(() => {});
+    }
+    if (duckGain && duckGain.gain && duckGain.gain.value < 0.99) {
+      try {
+        const now = audioCtx.currentTime;
+        duckGain.gain.cancelScheduledValues(now);
+        duckGain.gain.setValueAtTime(1, now);
+      } catch {
+        // Ignore duck reset error
+      }
     }
 
     const trackSpec = getBgmTrackForMood(mood);
@@ -879,17 +900,65 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   }
 
   function setPageHidden(hidden) {
-    pageHidden = Boolean(hidden);
-    if (pageHidden) {
+    const nextHidden = Boolean(hidden);
+    if (nextHidden) {
+      pageHidden = true;
       bgmLoadToken += 1;
-      applyGainNow(0.18);
       clearLoops();
-      stopDrone(0.25);
-      stopSampledTrack(0.25);
+      stopDrone(0.05);
+      stopSampledTrack(0.05, { curtainSweep: false });
+      if (ctx && masterGain) {
+        try {
+          const now = ctx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setValueAtTime(0.0001, now);
+        } catch {
+          // Ignore mute error
+        }
+      }
       active = false;
-    } else if (unlocked) {
+      return;
+    }
+    pageHidden = false;
+    if (unlocked) {
       syncSettings();
     }
+  }
+
+  function needsRecovery() {
+    if (!unlocked || pageHidden || getTargetMasterGain() <= 0.0002) return false;
+    if (!ctx || ctx.state !== 'running') return true;
+    if (!active) return true;
+    const trackSpec = getBgmTrackForMood(currentMood);
+    if (trackSpec && typeof fetch === 'function' && typeof ctx.decodeAudioData === 'function') {
+      if (!sampledTrackNode && pendingBgmLoads.size === 0) return true;
+    } else if (!droneNodes) {
+      return true;
+    }
+    if (masterGain && masterGain.gain.value < getTargetMasterGain() * 0.35) return true;
+    return false;
+  }
+
+  function recoverPlayback() {
+    if (!unlocked || pageHidden || getTargetMasterGain() <= 0.0002) return false;
+    const audioCtx = ensureGraph();
+    if (!audioCtx) return false;
+    if (audioCtx.state !== 'running' && audioCtx.state !== 'closed' && typeof audioCtx.resume === 'function') {
+      audioCtx
+        .resume()
+        .then(() => {
+          if (!pageHidden && unlocked && getTargetMasterGain() > 0.0002) {
+            active = true;
+            activateMoodPlayback(currentMood);
+          }
+        })
+        .catch(() => {});
+      return false;
+    }
+    if (audioCtx.state !== 'running') return false;
+    active = true;
+    activateMoodPlayback(currentMood);
+    return true;
   }
 
   function destroy() {
@@ -908,6 +977,8 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     syncSettings,
     duck,
     setPageHidden,
+    recoverPlayback,
+    needsRecovery,
     destroy,
     getCurrentMood: () => currentMood,
     getActiveTrackId: () => sampledTrackNode?.trackId || null,

@@ -316,6 +316,9 @@ export function mountSpireApp(rootEl) {
   rootEl.append(stageRoot, fxLayerEl, dragLayerEl, tooltipEl);
 
   let bgmEngine = null;
+  let audioGestureUnlocked = false;
+  let needsAudioGestureRecovery = false;
+
   const soundEngine = createSoundEngine(() => settings, {
     onDuck: (cue) => {
       if (cue === 'victory' || cue === 'defeat') {
@@ -326,6 +329,19 @@ export function mountSpireApp(rootEl) {
         bgmEngine?.duck(0.56, 0.38, 0.42);
       }
     },
+    onContextStateChange: (ctxState) => {
+      const isHidden = typeof document !== 'undefined' && Boolean(document.hidden);
+      if (ctxState === 'running' && !isHidden) {
+        needsAudioGestureRecovery = false;
+        bgmEngine?.setPageHidden(false);
+        bgmEngine?.recoverPlayback();
+      } else if (
+        audioGestureUnlocked &&
+        (ctxState === 'suspended' || ctxState === 'interrupted' || ctxState === 'closed')
+      ) {
+        needsAudioGestureRecovery = true;
+      }
+    },
   });
   bgmEngine = createBgmEngine(() => settings, {
     getAudioContext: () => soundEngine.getAudioContext(),
@@ -333,23 +349,86 @@ export function mountSpireApp(rootEl) {
   const fxManager = createFxManager(rootEl, fxLayerEl, () => settings);
   fxManager.applyAnimSpeedAttr();
 
-  let audioGestureUnlocked = false;
-  function unlockAudioOnGesture() {
-    if (audioGestureUnlocked) return;
-    audioGestureUnlocked = true;
-    bgmEngine.unlock();
+  function ensureAudioReadyOnGesture() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!audioGestureUnlocked) {
+      audioGestureUnlocked = true;
+      needsAudioGestureRecovery = false;
+      bgmEngine.unlock();
+      soundEngine.resume().then((running) => {
+        if (!running) {
+          needsAudioGestureRecovery = true;
+          return;
+        }
+        if (typeof document === 'undefined' || !document.hidden) {
+          bgmEngine.setPageHidden(false);
+          bgmEngine.recoverPlayback();
+        }
+      });
+      return;
+    }
+    if (!needsAudioGestureRecovery && !soundEngine.needsResume() && !bgmEngine.needsRecovery()) {
+      return;
+    }
+    needsAudioGestureRecovery = false;
+    soundEngine.resume().then((running) => {
+      if (!running) {
+        needsAudioGestureRecovery = true;
+        return;
+      }
+      if (typeof document === 'undefined' || !document.hidden) {
+        bgmEngine.setPageHidden(false);
+        bgmEngine.recoverPlayback();
+      }
+    });
+    if (!soundEngine.needsResume()) {
+      bgmEngine.setPageHidden(false);
+      bgmEngine.recoverPlayback();
+    }
   }
-  window.addEventListener('pointerdown', unlockAudioOnGesture, { capture: true, passive: true });
-  window.addEventListener('keydown', unlockAudioOnGesture, { capture: true, passive: true });
+
+  function handlePageBackgrounded() {
+    if (audioGestureUnlocked) {
+      needsAudioGestureRecovery = true;
+    }
+    bgmEngine.setPageHidden(true);
+    soundEngine.suspend();
+  }
+
+  function handlePageForegrounded() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!audioGestureUnlocked) return;
+    needsAudioGestureRecovery = true;
+    soundEngine.resume().then((running) => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (running) {
+        needsAudioGestureRecovery = false;
+        bgmEngine.setPageHidden(false);
+        bgmEngine.recoverPlayback();
+      }
+    });
+  }
+
+  window.addEventListener('pointerdown', ensureAudioReadyOnGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', ensureAudioReadyOnGesture, { capture: true, passive: true });
+  window.addEventListener('click', ensureAudioReadyOnGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', ensureAudioReadyOnGesture, { capture: true, passive: true });
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        bgmEngine.setPageHidden(true);
-        soundEngine.suspend();
+        handlePageBackgrounded();
       } else {
-        soundEngine.resume();
-        bgmEngine.setPageHidden(false);
+        handlePageForegrounded();
       }
+    });
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', handlePageBackgrounded);
+    window.addEventListener('pageshow', () => {
+      if (typeof document === 'undefined' || !document.hidden) handlePageForegrounded();
+    });
+    window.addEventListener('focus', () => {
+      if (typeof document === 'undefined' || !document.hidden) handlePageForegrounded();
     });
   }
 

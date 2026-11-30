@@ -17,7 +17,8 @@ import {
   resetFailedAudioAssets,
   setActiveAudioMode,
 } from '../src/ui/audio_manifest.js';
-import { BGM_MOODS } from '../src/ui/bgm.js';
+import { createSoundEngine } from '../src/ui/audio.js';
+import { BGM_MOODS, createBgmEngine } from '../src/ui/bgm.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 import { createDefaultMeta, exportSaveBackup, validateSaveBackup } from '../src/engine/meta.js';
 
@@ -137,4 +138,145 @@ test('Phase 5 audio_manifest mode toggling, offline failure fallback, standalone
   assert.equal(backupCheck.ok, true);
   assert.equal(backupCheck.backup.settings.audioMode, 'synth');
   assert.equal(backupCheck.backup.settings.artStyle, 'vector');
+});
+
+test('Mobile audio recovery: resumes iOS Safari interrupted AudioContext, recovers BGM on foreground, and rebuilds graph if OS closes AudioContext', async () => {
+  const prevWindow = globalThis.window;
+  const createdContexts = [];
+  class MockAudioContext {
+    constructor() {
+      this.state = 'suspended';
+      this.currentTime = 1.0;
+      this.sampleRate = 44100;
+      this.destination = { connect() {} };
+      this._listeners = new Map();
+      this.resumeCalls = 0;
+      this.suspendCalls = 0;
+      this.allowAutoResume = true;
+      createdContexts.push(this);
+    }
+    addEventListener(type, fn) {
+      if (!this._listeners.has(type)) this._listeners.set(type, new Set());
+      this._listeners.get(type).add(fn);
+    }
+    _emitState(nextState) {
+      this.state = nextState;
+      for (const fn of this._listeners.get('statechange') || []) fn();
+    }
+    createGain() {
+      return {
+        gain: {
+          value: 1,
+          setValueAtTime(v) { this.value = v; },
+          linearRampToValueAtTime(v) { this.value = v; },
+          exponentialRampToValueAtTime(v) { this.value = v; },
+        },
+        connect() {},
+      };
+    }
+    createBiquadFilter() {
+      return {
+        type: 'lowpass',
+        frequency: { value: 1000, setValueAtTime(v) { this.value = v; }, exponentialRampToValueAtTime(v) { this.value = v; }, cancelScheduledValues() {} },
+        Q: { value: 0.7 },
+        connect() {},
+      };
+    }
+    createOscillator() {
+      return {
+        type: 'sine',
+        frequency: { value: 220, setValueAtTime(v) { this.value = v; }, exponentialRampToValueAtTime(v) { this.value = v; } },
+        detune: { value: 0, setValueAtTime() {} },
+        connect() {},
+        start() {},
+        stop() {},
+      };
+    }
+    createBuffer(ch, len, sr) {
+      const data = new Float32Array(len);
+      return { getChannelData: () => data, length: len, sampleRate: sr, numberOfChannels: ch };
+    }
+    createBufferSource() {
+      return { buffer: null, loop: false, playbackRate: { value: 1, setValueAtTime() {} }, connect() {}, start() {}, stop() {} };
+    }
+    suspend() {
+      this.suspendCalls += 1;
+      this._emitState('suspended');
+      return Promise.resolve();
+    }
+    resume() {
+      this.resumeCalls += 1;
+      if (!this.allowAutoResume) {
+        return Promise.resolve();
+      }
+      this._emitState('running');
+      return Promise.resolve();
+    }
+  }
+
+  // Provide cancelScheduledValues on mock gain params too
+  const origCreateGain = MockAudioContext.prototype.createGain;
+  MockAudioContext.prototype.createGain = function () {
+    const node = origCreateGain.call(this);
+    node.gain.cancelScheduledValues = () => {};
+    return node;
+  };
+
+  setActiveAudioMode('synth');
+  globalThis.window = { AudioContext: MockAudioContext };
+  try {
+    const settings = { ...createDefaultSettings(), soundEnabled: true, musicEnabled: true, audioMode: 'synth' };
+    const stateEvents = [];
+    let bgm = null;
+    const sfx = createSoundEngine(() => settings, {
+      onContextStateChange: (st) => {
+        stateEvents.push(st);
+        if (st === 'running') bgm?.recoverPlayback();
+      },
+    });
+    bgm = createBgmEngine(() => settings, { getAudioContext: () => sfx.getAudioContext() });
+
+    // Initial unlock
+    bgm.unlock();
+    assert.equal(await sfx.resume(), true);
+    assert.equal(sfx.getContextState(), 'running');
+    assert.equal(bgm.isPlaying(), true);
+
+    // Simulate mobile backgrounding -> iOS Safari sets state to 'interrupted'
+    bgm.setPageHidden(true);
+    sfx.suspend();
+    const ctx1 = createdContexts[0];
+    ctx1._emitState('interrupted');
+    assert.equal(sfx.needsResume(), true);
+
+    // Browser blocks non-gesture resume on visibilitychange; needsRecovery stays true until user gesture
+    ctx1.allowAutoResume = false;
+    assert.equal(await sfx.resume(), false);
+    assert.equal(sfx.getContextState(), 'interrupted');
+
+    // User taps screen -> gesture resume succeeds and recovers both SFX & BGM
+    ctx1.allowAutoResume = true;
+    bgm.setPageHidden(false);
+    assert.equal(await sfx.resume(), true);
+    assert.equal(sfx.getContextState(), 'running');
+    assert.equal(sfx.needsResume(), false);
+    assert.equal(bgm.recoverPlayback(), true);
+    assert.equal(bgm.isPlaying(), true);
+    assert.equal(bgm.needsRecovery(), false);
+    assert.equal(sfx.play('ui_click'), true);
+
+    // Simulate OS killing/closing AudioContext after long backgrounding -> recreating fresh context heals both engines
+    ctx1._emitState('closed');
+    assert.equal(sfx.needsResume(), true);
+    assert.equal(await sfx.resume(), true);
+    assert.equal(createdContexts.length, 2, 'Closed AudioContext must be cleanly replaced with a fresh instance');
+    assert.equal(bgm.recoverPlayback(), true);
+    assert.equal(bgm.isPlaying(), true);
+    assert.ok(stateEvents.includes('interrupted') && stateEvents.includes('running'));
+
+    bgm.destroy();
+  } finally {
+    globalThis.window = prevWindow;
+    setActiveAudioMode('enhanced');
+  }
 });

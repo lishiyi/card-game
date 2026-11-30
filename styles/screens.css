@@ -564,11 +564,29 @@ button.loot-reward-card.loot-kind-potion:hover {
   color: var(--text-sand);
 }
 
+.shop-stage .card-showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 152px);
+  grid-auto-rows: 1fr;
+  justify-content: center;
+  align-items: stretch;
+}
+
 .shop-card-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  height: 100%;
+}
+
+.shop-card-wrap > .game-card {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.shop-card-wrap > .price-tag {
+  flex-shrink: 0;
 }
 
 .price-tag {

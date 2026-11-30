@@ -124,7 +124,7 @@ const DUCKING_CUES = new Set([
   'chest_open',
 ]);
 
-export function createSoundEngine(getSettings, { onDuck } = {}) {
+export function createSoundEngine(getSettings, { onDuck, onContextStateChange } = {}) {
   let ctx = null;
   let noiseBuffer = null;
   let pinkNoiseBuffer = null;
@@ -292,19 +292,48 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
 
   let fanfarePrewarmed = false;
 
+  function isContextInactive(audioCtx) {
+    return Boolean(audioCtx && audioCtx.state !== 'running' && audioCtx.state !== 'closed');
+  }
+
+  function resetDeadContext() {
+    ctx = null;
+    dryBus = null;
+    wetBus = null;
+    noiseBuffer = null;
+    pinkNoiseBuffer = null;
+    sfxBufferCache.clear();
+    pendingSfxLoads.clear();
+  }
+
   function ensureContext() {
     if (typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
+    if (ctx && ctx.state === 'closed') {
+      resetDeadContext();
+    }
     if (!ctx) {
       try {
         ctx = new AudioCtx();
         setupAudioGraph(ctx);
+        const boundCtx = ctx;
+        const handleStateChange = () => {
+          if (boundCtx !== ctx) return;
+          if (typeof onContextStateChange === 'function') {
+            onContextStateChange(boundCtx.state, boundCtx);
+          }
+        };
+        if (typeof boundCtx.addEventListener === 'function') {
+          boundCtx.addEventListener('statechange', handleStateChange);
+        } else if ('onstatechange' in boundCtx) {
+          boundCtx.onstatechange = handleStateChange;
+        }
       } catch {
         return null;
       }
     }
-    if (ctx.state === 'suspended') {
+    if (isContextInactive(ctx) && typeof ctx.resume === 'function') {
       ctx.resume().catch(() => {});
     }
     if (!fanfarePrewarmed && typeof setTimeout === 'function') {
@@ -1892,9 +1921,21 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
   }
 
   function resume() {
-    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-      ctx.resume().catch(() => {});
+    if (ctx && ctx.state === 'closed') {
+      ensureContext();
     }
+    if (!ctx) return Promise.resolve(false);
+    if (ctx.state === 'running') return Promise.resolve(true);
+    if (isContextInactive(ctx) && typeof ctx.resume === 'function') {
+      try {
+        return Promise.resolve(ctx.resume())
+          .then(() => Boolean(ctx && ctx.state === 'running'))
+          .catch(() => false);
+      } catch {
+        return Promise.resolve(false);
+      }
+    }
+    return Promise.resolve(false);
   }
 
   return {
@@ -1903,6 +1944,8 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
     getAudioContext: ensureContext,
     suspend,
     resume,
+    needsResume: () => Boolean(ctx && ctx.state !== 'running'),
+    getContextState: () => (ctx ? ctx.state : 'uninitialized'),
     getLoadedSampleCount: () => sfxBufferCache.size,
     getLastCue: () => lastCue,
     getRecentCues: () => [...recentCues],

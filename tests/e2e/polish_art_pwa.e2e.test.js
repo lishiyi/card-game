@@ -3862,18 +3862,39 @@ test('E2E: Gilded UI SVG Icons, Clean Unlocked Ascension Pills, Adaptive BGM & S
       st.shop = {
         cards: [
           {
-            card: { uid: 'shop_c1', cardId: 'inflame', upgraded: false },
+            card: { uid: 'shop_c1', cardId: 'strike', upgraded: false },
+            basePrice: 45,
+            price: 45,
+            sold: false,
+            onSale: false,
+          },
+          {
+            card: { uid: 'shop_c2', cardId: 'fiend_fire', upgraded: false },
+            basePrice: 150,
+            price: 150,
+            sold: false,
+            onSale: false,
+          },
+          {
+            card: { uid: 'shop_c3', cardId: 'inflame', upgraded: false },
             basePrice: 75,
             price: 75,
             sold: false,
             onSale: false,
           },
           {
-            card: { uid: 'shop_c2', cardId: 'shrug_it_off', upgraded: false },
-            basePrice: 55,
-            price: 36,
+            card: { uid: 'shop_c4', cardId: 'barricade', upgraded: false },
+            basePrice: 145,
+            price: 72,
             sold: false,
             onSale: true,
+          },
+          {
+            card: { uid: 'shop_c5', cardId: 'shrug_it_off', upgraded: false },
+            basePrice: 55,
+            price: 55,
+            sold: false,
+            onSale: false,
           },
         ],
         colorlessCards: [
@@ -3881,6 +3902,13 @@ test('E2E: Gilded UI SVG Icons, Clean Unlocked Ascension Pills, Adaptive BGM & S
             card: { uid: 'shop_cc1', cardId: 'flash_of_steel', upgraded: false },
             basePrice: 85,
             price: 85,
+            sold: false,
+            onSale: false,
+          },
+          {
+            card: { uid: 'shop_cc2', cardId: 'apotheosis', upgraded: false },
+            basePrice: 175,
+            price: 175,
             sold: false,
             onSale: false,
           },
@@ -3892,11 +3920,17 @@ test('E2E: Gilded UI SVG Icons, Clean Unlocked Ascension Pills, Adaptive BGM & S
         purgeUsed: false,
       };
       app.render();
+      const measureSpread = (sel) => {
+        const hs = [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect().height);
+        return hs.length ? Math.max(...hs) - Math.min(...hs) : 999;
+      };
       const shop = {
         actAttr: document.body.dataset.act,
         mood: app.getBgmMood(),
         hasSceneSvg: Boolean(document.querySelector('.shop-scene-banner svg.shop-scene-svg')),
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        mobileClassCardHeightSpread: measureSpread('.shop-stage .shop-section:not(.shop-colorless-section) .shop-card-wrap > .game-card'),
+        mobileColorlessCardHeightSpread: measureSpread('.shop-stage .shop-colorless-section .shop-card-wrap > .game-card'),
       };
 
       // Act 4 Corrupt Heart combat mood & Act 4 grading
@@ -3953,24 +3987,52 @@ test('E2E: Gilded UI SVG Icons, Clean Unlocked Ascension Pills, Adaptive BGM & S
     assert.equal(runAudit.shop.mood, 'shop');
     assert.equal(runAudit.shop.hasSceneSvg, true, 'Shop screen must render merchant tapestry SVG banner');
     assert.equal(runAudit.shop.overflowX, false, '390px Shop screen must not overflow horizontally');
+    assert.ok(
+      runAudit.shop.mobileClassCardHeightSpread <= 1,
+      `390px Shop class cards must share uniform height across all rows (spread=${runAudit.shop.mobileClassCardHeightSpread}px)`
+    );
+    assert.ok(
+      runAudit.shop.mobileColorlessCardHeightSpread <= 1,
+      `390px Shop colorless cards must share uniform height (spread=${runAudit.shop.mobileColorlessCardHeightSpread}px)`
+    );
     assert.equal(runAudit.heart.actAttr, '4');
     assert.equal(runAudit.heart.mood, 'act4_heart');
 
-    // 3. Desktop 1280x820 HUD specificity guard: #btn-hud-more and #btn-copy-seed remain hidden on desktop
+    // 3. Desktop 1280x820 HUD specificity guard + Desktop Shop uniform card height check
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1280,
       height: 820,
       deviceScaleFactor: 1,
       mobile: false,
     });
-    const desktopHud = await cdp.evaluate(`(() => ({
-      deckDisplay: getComputedStyle(document.getElementById('btn-open-deck')).display,
-      moreDisplay: getComputedStyle(document.getElementById('btn-hud-more')).display,
-      seedDisplay: getComputedStyle(document.getElementById('btn-copy-seed')).display,
-    }))()`);
+    const desktopHud = await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const st = app.getState();
+      st.screen = 'shop';
+      app.render();
+      const measureSpread = (sel) => {
+        const hs = [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect().height);
+        return hs.length ? Math.max(...hs) - Math.min(...hs) : 999;
+      };
+      return {
+        deckDisplay: getComputedStyle(document.getElementById('btn-open-deck')).display,
+        moreDisplay: getComputedStyle(document.getElementById('btn-hud-more')).display,
+        seedDisplay: getComputedStyle(document.getElementById('btn-copy-seed')).display,
+        desktopClassCardHeightSpread: measureSpread('.shop-stage .shop-section:not(.shop-colorless-section) .shop-card-wrap > .game-card'),
+        desktopColorlessCardHeightSpread: measureSpread('.shop-stage .shop-colorless-section .shop-card-wrap > .game-card'),
+      };
+    })()`);
     assert.equal(desktopHud.deckDisplay, 'flex');
     assert.equal(desktopHud.moreDisplay, 'none', 'Desktop HUD must hide mobile More button');
     assert.equal(desktopHud.seedDisplay, 'none', 'Desktop HUD must hide mobile-drawer Seed button');
+    assert.ok(
+      desktopHud.desktopClassCardHeightSpread <= 1,
+      `Desktop Shop class cards must share uniform height (spread=${desktopHud.desktopClassCardHeightSpread}px)`
+    );
+    assert.ok(
+      desktopHud.desktopColorlessCardHeightSpread <= 1,
+      `Desktop Shop colorless cards must share uniform height (spread=${desktopHud.desktopColorlessCardHeightSpread}px)`
+    );
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
     const consoleErrors = cdp.events.filter(
