@@ -478,19 +478,20 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         data-action="select-character"
         data-character-id="${escapeHtml(def.id)}"
       >
-        <div class="character-card-head">
-          <div class="character-portrait-stage theme-${escapeHtml(def.accentTheme)}">
-            ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey), { alt: def.name })}
+        <div class="character-portrait-stage theme-${escapeHtml(def.accentTheme)}">
+          <div class="hero-stage-aura" aria-hidden="true"></div>
+          <div class="hero-stage-pedestal" aria-hidden="true"></div>
+          ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey), { alt: def.name })}
+        </div>
+
+        <div class="character-card-meta">
+          <div class="character-name-row">
+            <h2 class="character-name">${escapeHtml(def.name)}</h2>
+            ${expansionBadgeHtml}
+            <span class="character-en-tag">${escapeHtml(def.englishName)}</span>
           </div>
-          <div class="character-card-meta">
-            <div class="character-name-row">
-              <h2 class="character-name">${escapeHtml(def.name)}</h2>
-              <span class="character-en-tag">${escapeHtml(def.englishName)}</span>
-              ${expansionBadgeHtml}
-            </div>
-            <p class="character-title-line">${escapeHtml(def.title)}</p>
-            <div class="char-archetype-row">${archetypeHtml}</div>
-          </div>
+          <p class="character-title-line">${escapeHtml(def.title)}</p>
+          <div class="char-archetype-row">${archetypeHtml}</div>
         </div>
 
         <p class="character-summary">${escapeHtml(def.summary)}</p>
@@ -612,8 +613,10 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         data-character-id="${escapeHtml(def.id)}"
       >
         <span class="mobile-char-tab-portrait">${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}</span>
-        <span class="mobile-char-tab-name">${escapeHtml(def.name)}</span>
-        <span class="mobile-char-tab-meta">A${escapeHtml(charMaxAsc)}</span>
+        <span class="mobile-char-tab-text">
+          <span class="mobile-char-tab-name">${escapeHtml(def.name)}</span>
+          <span class="mobile-char-tab-meta">A${escapeHtml(charMaxAsc)}${def.origin === 'expansion' ? '<span class="hero-tab-exp-tag"> · 拓展</span>' : ''}</span>
+        </span>
       </button>
     `;
     })
@@ -639,7 +642,12 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
       : '';
 
   return `
-    <section class="panel-stage character-select-stage" id="character-select-screen" aria-labelledby="char-select-heading">
+    <section
+      class="panel-stage character-select-stage"
+      id="character-select-screen"
+      data-selected-theme="${escapeHtml(selectedDef.accentTheme)}"
+      aria-labelledby="char-select-heading"
+    >
       <div class="stage-header character-select-header">
         <div>
           <h2 id="char-select-heading" class="stage-heading">选择你的尖塔攀登者</h2>
@@ -650,7 +658,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
 
       ${ui.notice ? `<div class="toast-banner ${ui.noticeTone === 'warn' ? 'warn' : ''}" style="margin-bottom:12px;">${escapeHtml(ui.notice)}</div>` : ''}
 
-      <div class="mobile-char-tabs" id="mobile-char-tabs" data-hero-count="${enabledCharIds.length}" role="tablist" aria-label="切换攀登角色">
+      <div class="mobile-char-tabs hero-roster-strip" id="mobile-char-tabs" data-hero-count="${enabledCharIds.length}" role="tablist" aria-label="切换攀登角色">
         ${mobileTabsHtml}
       </div>
 
@@ -733,6 +741,8 @@ function renderDailyChallengeScreen({ meta, ui }) {
       <div class="daily-challenge-banner daily-page-card" id="daily-challenge-banner" aria-label="今日每日挑战">
         <div class="daily-page-hero-row">
           <div class="character-portrait-stage daily-page-portrait theme-${escapeHtml(dailyHeroDef.accentTheme)}">
+            <div class="hero-stage-aura" aria-hidden="true"></div>
+            <div class="hero-stage-pedestal" aria-hidden="true"></div>
             ${renderUnitArtMarkup(dailyHeroDef.artKey, 'normal', getCharacterSvg(dailyHeroDef.artKey), { alt: dailyHeroDef.name })}
           </div>
           <div class="daily-page-meta">

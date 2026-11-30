@@ -1918,6 +1918,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       window.__SPIRE_APP__.render();
       document.getElementById('btn-menu-standard')?.click();
       const charRelicSvgs = ['ironclad', 'silent', 'watcher'].map((cid) => {
+        document.getElementById('mobile-char-tab-' + cid)?.click();
         const svg = document.querySelector('#char-card-' + cid + ' .relic-badge svg.relic-svg');
         const rect = svg ? svg.getBoundingClientRect() : null;
         return {
@@ -1927,6 +1928,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
           h: rect ? Math.round(rect.height) : 0,
         };
       });
+      document.getElementById('mobile-char-tab-ironclad')?.click();
       document.getElementById('btn-back-main-menu')?.click();
       document.getElementById('btn-menu-daily')?.click();
       const dailySvg = document.querySelector('#daily-challenge-screen svg.relic-svg');

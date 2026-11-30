@@ -435,10 +435,6 @@
   z-index: 1;
 }
 
-.mobile-char-tabs {
-  display: none;
-}
-
 .shop-header-actions {
   display: inline-flex;
   align-items: center;

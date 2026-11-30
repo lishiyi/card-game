@@ -1832,10 +1832,24 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
       const stdSubmenuHasTitle = Boolean(document.querySelector('.top-hud .game-title'));
       const cards = [...document.querySelectorAll('.character-card')];
       const ids = cards.map((el) => el.dataset.characterId);
-      const tops = cards.map((el) => Math.round(el.getBoundingClientRect().top));
-      const cardHeights = cards.map((el) => Math.round(el.getBoundingClientRect().height));
+      const rosterTabs = [...document.querySelectorAll('#mobile-char-tabs .mobile-char-tab')];
+      const tabTops = rosterTabs.map((el) => Math.round(el.getBoundingClientRect().top));
+      const cardHeights = [];
+      let minPortraitHeight = 999;
+      for (const cid of ids) {
+        document.getElementById('mobile-char-tab-' + cid)?.click();
+        const cardEl = document.getElementById('char-card-' + cid);
+        cardHeights.push(Math.round(cardEl?.getBoundingClientRect().height || 0));
+        const stageH = Math.round(cardEl?.querySelector('.character-portrait-stage')?.getBoundingClientRect().height || 0);
+        if (stageH < minPortraitHeight) minPortraitHeight = stageH;
+      }
+      // Verify ArrowRight cycles hero selection on desktop Character Select
+      document.getElementById('mobile-char-tab-ironclad')?.click();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const arrowSwitchedToSilent = Boolean(document.getElementById('char-card-silent')?.classList.contains('selected'));
       const ascLabels = [...document.querySelectorAll('.char-asc-pill')].map((el) => el.textContent.trim());
       const overflowX = document.documentElement.scrollWidth - window.innerWidth;
+      const fitsOneScreenDesktop = document.documentElement.scrollHeight <= window.innerHeight + 2;
       document.getElementById('char-card-defect')?.click();
       const defectSelected = document.getElementById('char-card-defect')?.classList.contains('selected');
       const defectAzure = document.getElementById('char-card-defect')?.classList.contains('theme-azure');
@@ -1862,8 +1876,11 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
         seedHiddenOnDesktopTopBar,
         settingsHasSeedBtn,
         ids,
-        row1Aligned: tops.length >= 3 && Math.max(...tops.slice(0, 3)) - Math.min(...tops.slice(0, 3)) <= 4,
-        row2Aligned: tops.length === 5 && Math.abs(tops[3] - tops[4]) <= 4 && tops[3] > tops[0],
+        rosterCount: rosterTabs.length,
+        rosterSingleRow: tabTops.length === 5 && Math.max(...tabTops) - Math.min(...tabTops) <= 4,
+        minPortraitHeight,
+        fitsOneScreenDesktop,
+        arrowSwitchedToSilent,
         cardHeightSpread: cardHeights.length ? Math.max(...cardHeights) - Math.min(...cardHeights) : 999,
         ascLabels,
         overflowX,
@@ -1888,9 +1905,12 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
     assert.equal(selectAudit.seedHiddenOnDesktopTopBar, true, 'Seed button must not clutter desktop top action bar');
     assert.equal(selectAudit.settingsHasSeedBtn, true, 'Settings modal must expose active run Seed & Copy Link button');
     assert.deepEqual(selectAudit.ids, ['ironclad', 'silent', 'watcher', 'defect', 'hermit']);
-    assert.equal(selectAudit.row1Aligned, true, 'First 3 hero cards must align on row 1 on 1280px desktop');
-    assert.equal(selectAudit.row2Aligned, true, 'Remaining 2 hero cards must align cleanly on row 2 on 1280px desktop');
-    assert.ok(selectAudit.cardHeightSpread <= 2, `All 5 hero cards must have uniform height (spread=${selectAudit.cardHeightSpread}px)`);
+    assert.equal(selectAudit.rosterCount, 5, 'Desktop Hero Roster Strip must render all 5 hero switcher tiles');
+    assert.equal(selectAudit.rosterSingleRow, true, 'All 5 desktop hero roster tiles must align on a single horizontal row');
+    assert.ok(selectAudit.minPortraitHeight >= 280, `Desktop Hero Spotlight portrait stage should be tall (>= 280px), got ${selectAudit.minPortraitHeight}px`);
+    assert.equal(selectAudit.fitsOneScreenDesktop, true, 'Desktop Character Select must fit cleanly on one screen with zero scrolling');
+    assert.equal(selectAudit.arrowSwitchedToSilent, true, 'ArrowRight key must cycle to next hero on Character Select');
+    assert.ok(selectAudit.cardHeightSpread <= 2, `All 5 hero spotlight cards must have uniform height (spread=${selectAudit.cardHeightSpread}px)`);
     assert.deepEqual(selectAudit.ascLabels, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     assert.ok(selectAudit.overflowX <= 1, `Desktop 5-hero select must not overflow horizontally: ${selectAudit.overflowX}`);
     assert.equal(selectAudit.defectSelected, true);

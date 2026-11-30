@@ -1,16 +1,38 @@
 /* === Consolidated Responsive Breakpoints === */
 
 @media (max-width: 1120px) {
-  .character-select-grid,
-  .character-select-grid[data-hero-count='5'],
-  .character-select-grid[data-hero-count='6'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .mobile-char-tab {
+    gap: 8px;
+    padding: 7px 9px;
+  }
+
+  .mobile-char-tab-portrait {
+    width: 40px;
+    height: 40px;
+  }
+
+  .mobile-char-tab-name {
+    font-size: 0.86rem;
+  }
+
+  .character-card {
+    grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);
+    column-gap: 18px;
+    padding: 16px 18px;
+  }
+
+  .character-portrait-stage {
+    min-height: 300px;
   }
 }
 
 @media (max-width: 980px) {
   .spire-shell {
     padding: 10px 12px 20px;
+  }
+
+  .hero-tab-exp-tag {
+    display: none;
   }
 
   .top-hud {
@@ -153,13 +175,14 @@
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg {
-    width: 26px;
-    height: 26px;
+    width: 100%;
+    height: 100%;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-name {
@@ -171,27 +194,40 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     padding: 6px 3px 5px;
     border-radius: var(--radius-md);
     border: 1.5px solid var(--border-stone);
     background: var(--bg-cavern);
     color: var(--text-sand);
+    text-align: center;
     cursor: pointer;
     transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
   }
 
+  .mobile-char-tab::after {
+    left: 6px;
+    right: 6px;
+    height: 2px;
+  }
+
   .mobile-char-tab-portrait {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
   .mobile-char-tab-portrait .unit-svg {
-    width: 30px;
-    height: 30px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .mobile-char-tab-text {
+    align-items: center;
+    gap: 1px;
   }
 
   .mobile-char-tab-name {
@@ -205,6 +241,10 @@
     font-size: 0.6rem;
     font-family: var(--font-mono);
     color: var(--text-ash);
+  }
+
+  .hero-tab-exp-tag {
+    display: none;
   }
 
   .mobile-char-tab.active.theme-crimson {
@@ -1326,6 +1366,44 @@
     gap: 10px;
   }
 
+  .character-card {
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto auto;
+    grid-template-areas:
+      'portrait meta'
+      'portrait vitals'
+      'summary  summary'
+      'career   career'
+      'gear     gear'
+      'deck     deck';
+    column-gap: 11px;
+    row-gap: 9px;
+    padding: 12px 12px;
+  }
+
+  .character-portrait-stage {
+    width: 112px;
+    height: 148px;
+    min-height: 0;
+    padding: 7px 6px 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .character-portrait-stage .unit-svg {
+    max-height: 132px;
+  }
+
+  .hero-stage-pedestal {
+    height: 14px;
+    bottom: 6px;
+  }
+
+  .character-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
   .character-select-stage .character-launch-dock {
     margin-top: auto;
   }
@@ -1382,18 +1460,19 @@
   }
 
   .daily-page-hero-row {
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
+    gap: 11px;
   }
 
   .daily-page-portrait {
-    width: 58px;
-    height: 58px;
+    width: 76px;
+    height: 94px;
+    min-height: 0;
+    padding: 5px 5px 8px;
   }
 
   .daily-page-portrait .unit-svg {
-    width: 50px;
-    height: 50px;
+    max-height: 82px;
   }
 
   .daily-page-meta {
@@ -2591,79 +2670,82 @@
   }
 
   .character-card {
-    padding: 14px 13px;
-    gap: 11px;
-  }
-
-  .character-card-head {
-    gap: 10px;
+    grid-template-columns: 110px minmax(0, 1fr);
+    padding: 12px 12px;
+    column-gap: 10px;
+    row-gap: 9px;
   }
 
   .character-portrait-stage {
-    width: 68px;
-    height: 68px;
+    width: 110px;
+    height: 146px;
   }
 
   .character-portrait-stage .unit-svg {
-    width: 58px;
-    height: 58px;
+    max-height: 132px;
   }
 
   .character-name-row {
-    gap: 3px 5px;
+    gap: 3px 6px;
+    align-items: center;
+    min-height: 22px;
   }
 
   .character-name {
-    font-size: 1.02rem;
+    font-size: 1.04rem;
+    line-height: 1.15;
     white-space: nowrap;
   }
 
   .character-en-tag {
-    font-size: 0.64rem;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
+    display: none;
   }
 
   .character-title-line {
     margin: 2px 0 5px;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
   }
 
   .char-archetype-row {
-    gap: 4.5px;
+    gap: 4px;
   }
 
   .char-archetype-chip {
-    padding: 2px 7px;
-    font-size: 0.69rem;
+    padding: 1.5px 6px;
+    font-size: 0.64rem;
   }
 
   .character-summary {
-    font-size: 0.81rem;
-    line-height: 1.46;
-    min-height: 4.4em;
+    font-size: 0.8rem;
+    line-height: 1.44;
+    min-height: 4.35em;
   }
 
   .character-vitals-grid {
-    gap: 7px;
+    gap: 5px;
+    align-self: end;
   }
 
   .char-stat-box {
-    padding: 8px 9px;
-    gap: 3px;
+    padding: 5px 5px;
+    gap: 1px;
+    text-align: center;
   }
 
   .char-stat-label {
-    font-size: 0.69rem;
+    font-size: 0.6rem;
+    white-space: nowrap;
   }
 
   .char-stat-val {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
   }
 
   .char-career-strip {
     padding: 6px 10px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
   }
 
   .character-gear-row {
@@ -2671,28 +2753,29 @@
   }
 
   .character-deck-preview {
-    padding-top: 9px;
+    padding-top: 8px;
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
-  }
-
-  .char-deck-label {
-    font-size: 0.72rem;
-  }
-
-  .char-deck-chips {
     gap: 5px;
   }
 
+  .char-deck-label {
+    font-size: 0.71rem;
+  }
+
+  .char-deck-chips {
+    gap: 4.5px;
+  }
+
   .char-deck-chip {
-    padding: 3.5px 8px;
-    font-size: 0.72rem;
+    padding: 3px 7px;
+    font-size: 0.7rem;
   }
 
   .char-expansion-badge {
-    font-size: 0.61rem;
-    padding: 1px 5px;
+    font-size: 0.6rem;
+    line-height: 1.15;
+    padding: 1.5px 5px;
   }
 
   .character-launch-dock {
@@ -3073,13 +3156,13 @@
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait {
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg {
-    width: 22px;
-    height: 22px;
+    width: 100%;
+    height: 100%;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-name {
@@ -3092,6 +3175,38 @@
   }
 
   .mobile-char-tab-name {
+    font-size: 0.67rem;
+  }
+
+  .character-card {
+    grid-template-columns: 98px minmax(0, 1fr);
+    column-gap: 9px;
+  }
+
+  .character-portrait-stage {
+    width: 98px;
+    height: 138px;
+  }
+
+  .character-portrait-stage .unit-svg {
+    max-height: 124px;
+  }
+
+  .character-name {
+    font-size: 0.96rem;
+  }
+
+  .character-en-tag {
+    display: none;
+  }
+
+  .char-archetype-chip {
+    padding: 1.5px 5px;
+    font-size: 0.61rem;
+  }
+
+  .char-deck-chip {
+    padding: 2.5px 6px;
     font-size: 0.67rem;
   }
 
@@ -3338,32 +3453,39 @@
   }
 
   .character-card {
+    grid-template-columns: 96px minmax(0, 1fr);
     padding: 9px 10px;
-    gap: 6.5px;
+    column-gap: 9px;
+    row-gap: 7px;
   }
 
   .character-portrait-stage {
-    width: 56px;
-    height: 56px;
+    width: 96px;
+    height: 126px;
+    padding: 5px 5px 8px;
   }
 
   .character-portrait-stage .unit-svg {
-    width: 48px;
-    height: 48px;
+    max-height: 114px;
+  }
+
+  .character-title-line {
+    font-size: 0.72rem;
+    margin: 1px 0 3px;
   }
 
   .character-summary {
-    font-size: 0.77rem;
-    line-height: 1.4;
-    min-height: 4.35em;
+    font-size: 0.76rem;
+    line-height: 1.38;
+    min-height: 4.2em;
   }
 
   .char-stat-box {
-    padding: 5px 7px;
+    padding: 4px 4px;
   }
 
   .char-stat-val {
-    font-size: 0.96rem;
+    font-size: 0.86rem;
   }
 
   .character-launch-dock {
@@ -3399,13 +3521,13 @@
   }
 
   .daily-page-portrait {
-    width: 50px;
-    height: 50px;
+    width: 66px;
+    height: 82px;
+    padding: 4px 4px 7px;
   }
 
   .daily-page-portrait .unit-svg {
-    width: 42px;
-    height: 42px;
+    max-height: 72px;
   }
 
   .daily-mod-detail-card {
@@ -3454,23 +3576,25 @@
   }
 
   .character-card {
-    padding: 6px 9px;
-    gap: 4px;
+    grid-template-columns: 84px minmax(0, 1fr);
+    padding: 7px 9px;
+    column-gap: 8px;
+    row-gap: 5px;
   }
 
   .character-portrait-stage {
-    width: 46px;
-    height: 46px;
+    width: 84px;
+    height: 112px;
+    padding: 4px 4px 7px;
   }
 
   .character-portrait-stage .unit-svg {
-    width: 38px;
-    height: 38px;
+    max-height: 100px;
   }
 
   .character-summary {
-    line-height: 1.34;
-    min-height: 4.1em;
+    line-height: 1.32;
+    min-height: 4.05em;
   }
 
   .character-launch-dock {

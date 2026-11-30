@@ -1752,12 +1752,14 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
       const ids = [...cards].map((el) => el.dataset.characterId);
       const toggleText = document.getElementById('btn-char-select-toggle-expansion')?.textContent?.trim() || '';
       const desktopOverflow5 = document.documentElement.scrollWidth > window.innerWidth + 1;
+      document.getElementById('mobile-char-tab-hermit')?.click();
       const hermitCard = document.querySelector('.character-card[data-character-id="hermit"]');
       const hasAmberTheme = Boolean(hermitCard?.classList.contains('theme-amber'));
       const selectedBadgeCount = document.querySelectorAll('.character-selected-badge').length;
       const hNameRect = hermitCard?.querySelector('.character-name')?.getBoundingClientRect();
       const hExpRect = hermitCard?.querySelector('.char-expansion-badge')?.getBoundingClientRect();
-      const hermitHeaderSingleRow = Boolean(hNameRect && hExpRect && Math.abs(hNameRect.top - hExpRect.top) <= 8);
+      const hermitHeaderSingleRow = Boolean(hNameRect && hExpRect && hNameRect.width > 0 && Math.abs(hNameRect.top - hExpRect.top) <= 8);
+      document.getElementById('mobile-char-tab-ironclad')?.click();
       document.getElementById('btn-open-compendium')?.click();
       const cardTabText = document.getElementById('btn-comp-tab-cards')?.textContent?.trim() || '';
       const relicTabText = document.getElementById('btn-comp-tab-relics')?.textContent?.trim() || '';
@@ -1800,12 +1802,13 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
       document.getElementById('btn-char-select-toggle-expansion')?.click();
       const cards = document.querySelectorAll('.character-card');
       const ids = [...cards].map((el) => el.dataset.characterId);
+      document.getElementById('mobile-char-tab-hermit')?.click();
       const hermitCard = document.querySelector('.character-card[data-character-id="hermit"]');
       const hasAmberTheme = Boolean(hermitCard?.classList.contains('theme-amber'));
       const selectedBadgeCount = document.querySelectorAll('.character-selected-badge').length;
       const hNameRect = hermitCard?.querySelector('.character-name')?.getBoundingClientRect();
       const hExpRect = hermitCard?.querySelector('.char-expansion-badge')?.getBoundingClientRect();
-      const hermitHeaderSingleRow = Boolean(hNameRect && hExpRect && Math.abs(hNameRect.top - hExpRect.top) <= 8);
+      const hermitHeaderSingleRow = Boolean(hNameRect && hExpRect && hNameRect.width > 0 && Math.abs(hNameRect.top - hExpRect.top) <= 8);
       const overflow1280 = document.documentElement.scrollWidth > window.innerWidth + 1;
       return {
         vanillaIds,

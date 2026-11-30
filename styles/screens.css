@@ -1305,7 +1305,39 @@ button.loot-reward-card.loot-kind-potion:hover {
 .character-select-stage {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 11px;
+  padding: 15px 20px;
+  transition: background 0.25s ease;
+}
+
+.character-select-stage[data-selected-theme='crimson'] {
+  background:
+    radial-gradient(ellipse 64% 46% at 24% 48%, hsla(10, 74%, 38%, 0.14), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+}
+
+.character-select-stage[data-selected-theme='emerald'] {
+  background:
+    radial-gradient(ellipse 64% 46% at 24% 48%, hsla(152, 72%, 34%, 0.14), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+}
+
+.character-select-stage[data-selected-theme='amethyst'] {
+  background:
+    radial-gradient(ellipse 64% 46% at 24% 48%, hsla(282, 72%, 44%, 0.15), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+}
+
+.character-select-stage[data-selected-theme='azure'] {
+  background:
+    radial-gradient(ellipse 64% 46% at 24% 48%, hsla(202, 82%, 44%, 0.15), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+}
+
+.character-select-stage[data-selected-theme='amber'] {
+  background:
+    radial-gradient(ellipse 64% 46% at 24% 48%, hsla(34, 82%, 42%, 0.15), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
 }
 
 .character-select-header {
@@ -1357,23 +1389,231 @@ button.loot-reward-card.loot-kind-potion:hover {
   white-space: nowrap;
 }
 
-.character-select-grid {
+/* Unified Hero Roster Switcher (Desktop horizontal strip -> Mobile compact tabs) */
+
+.mobile-char-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
-.character-select-grid[data-hero-count='5'],
-.character-select-grid[data-hero-count='6'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.mobile-char-tabs[data-hero-count='5'] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.mobile-char-tabs[data-hero-count='6'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mobile-char-tab {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-stone);
+  background: linear-gradient(160deg, hsla(26, 18%, 16%, 0.95), hsla(22, 16%, 10%, 0.98));
+  color: var(--text-sand);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 12px hsla(0, 0%, 0%, 0.34), inset 0 1px 0 hsla(42, 48%, 80%, 0.06);
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+
+.mobile-char-tab:not(.active):hover {
+  border-color: hsla(40, 56%, 56%, 0.52);
+  color: var(--text-ivory);
+  background: linear-gradient(160deg, hsla(28, 20%, 20%, 0.96), hsla(22, 16%, 12%, 0.98));
+}
+
+.mobile-char-tab::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  opacity: 0;
+  background: currentColor;
+  transition: opacity 150ms ease;
+}
+
+.mobile-char-tab.active::after {
+  opacity: 0.92;
+}
+
+.mobile-char-tab-portrait {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid hsla(38, 22%, 44%, 0.36);
+  background: radial-gradient(circle at 50% 42%, hsla(32, 22%, 22%, 0.72), hsla(22, 18%, 9%, 0.96));
+}
+
+.mobile-char-tab-portrait .unit-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mobile-char-tab-portrait .unit-bitmap {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 6%;
+  transform: scale(1.14);
+  transform-origin: 50% 10%;
+}
+
+.mobile-char-tab-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mobile-char-tab-name {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.mobile-char-tab-meta {
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  color: var(--text-ash);
+  white-space: nowrap;
+}
+
+.mobile-char-tab.active .mobile-char-tab-meta {
+  color: hsla(42, 72%, 82%, 0.88);
+}
+
+.mobile-char-tab.active.theme-crimson {
+  border-color: hsl(14, 80%, 55%);
+  background: linear-gradient(160deg, hsla(12, 46%, 22%, 0.96), hsla(16, 32%, 11%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(10, 78%, 22%, 0.42), inset 0 1px 0 hsla(24, 88%, 76%, 0.16);
+}
+
+.mobile-char-tab.active.theme-crimson::after {
+  background: hsl(14, 88%, 60%);
+}
+
+.mobile-char-tab.theme-crimson .mobile-char-tab-portrait {
+  border-color: hsla(14, 62%, 50%, 0.5);
+  background: radial-gradient(circle at 50% 42%, hsla(10, 62%, 34%, 0.6), hsla(20, 20%, 10%, 0.96));
+}
+
+.mobile-char-tab.active.theme-emerald {
+  border-color: hsl(150, 72%, 50%);
+  background: linear-gradient(160deg, hsla(156, 44%, 19%, 0.96), hsla(166, 30%, 10%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(152, 76%, 18%, 0.42), inset 0 1px 0 hsla(148, 86%, 76%, 0.16);
+}
+
+.mobile-char-tab.active.theme-emerald::after {
+  background: hsl(150, 82%, 56%);
+}
+
+.mobile-char-tab.theme-emerald .mobile-char-tab-portrait {
+  border-color: hsla(148, 60%, 46%, 0.5);
+  background: radial-gradient(circle at 50% 42%, hsla(152, 62%, 30%, 0.6), hsla(166, 22%, 9%, 0.96));
+}
+
+.mobile-char-tab.active.theme-amethyst {
+  border-color: hsl(284, 76%, 62%);
+  background: linear-gradient(160deg, hsla(278, 44%, 22%, 0.96), hsla(268, 32%, 11%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(282, 74%, 24%, 0.44), inset 0 1px 0 hsla(288, 88%, 82%, 0.16);
+}
+
+.mobile-char-tab.active.theme-amethyst::after {
+  background: hsl(286, 86%, 68%);
+}
+
+.mobile-char-tab.theme-amethyst .mobile-char-tab-portrait {
+  border-color: hsla(284, 66%, 58%, 0.54);
+  background: radial-gradient(circle at 50% 42%, hsla(280, 62%, 36%, 0.6), hsla(268, 24%, 10%, 0.96));
+}
+
+.mobile-char-tab.active.theme-azure {
+  border-color: hsl(200, 86%, 58%);
+  background: linear-gradient(160deg, hsla(208, 48%, 21%, 0.96), hsla(218, 36%, 11%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(204, 84%, 22%, 0.46), inset 0 1px 0 hsla(196, 94%, 82%, 0.18);
+}
+
+.mobile-char-tab.active.theme-azure::after {
+  background: hsl(198, 92%, 64%);
+}
+
+.mobile-char-tab.theme-azure .mobile-char-tab-portrait {
+  border-color: hsla(200, 76%, 56%, 0.54);
+  background: radial-gradient(circle at 50% 42%, hsla(204, 70%, 36%, 0.62), hsla(216, 32%, 10%, 0.96));
+}
+
+.mobile-char-tab.active.theme-amber {
+  border-color: hsl(36, 90%, 56%);
+  background: linear-gradient(160deg, hsla(30, 50%, 21%, 0.96), hsla(22, 34%, 10%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(32, 86%, 20%, 0.46), inset 0 1px 0 hsla(44, 96%, 82%, 0.18);
+}
+
+.mobile-char-tab.active.theme-amber::after {
+  background: hsl(38, 96%, 62%);
+}
+
+.mobile-char-tab.theme-amber .mobile-char-tab-portrait {
+  border-color: hsla(38, 82%, 56%, 0.56);
+  background: radial-gradient(circle at 50% 42%, hsla(32, 74%, 34%, 0.62), hsla(22, 32%, 10%, 0.96));
+}
+
+/* Centerpiece Heroic Spotlight Showcase Card */
+
+.character-select-grid {
+  display: block;
+}
+
+.character-select-grid .character-card:not(.selected) {
+  display: none;
 }
 
 .character-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  padding: 14px 14px;
+  display: grid;
+  grid-template-columns: minmax(300px, 38%) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto auto;
+  grid-template-areas:
+    'portrait meta'
+    'portrait summary'
+    'portrait vitals'
+    'portrait career'
+    'portrait gear'
+    'portrait deck';
+  column-gap: 24px;
+  row-gap: 10px;
+  align-items: start;
+  padding: 15px 20px;
   border-radius: var(--radius-lg);
   background: linear-gradient(160deg, hsla(26, 18%, 17%, 0.96), hsla(22, 16%, 11%, 0.98));
   border: 2px solid var(--border-stone);
@@ -1383,27 +1623,26 @@ button.loot-reward-card.loot-kind-potion:hover {
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
-.character-card:not(.selected):hover {
-  border-color: hsla(40, 62%, 56%, 0.56);
-  box-shadow: 0 12px 26px hsla(0, 0%, 0%, 0.54), var(--bevel-highlight);
-}
-
 .character-card.selected {
   cursor: default;
 }
 
 .character-card.theme-crimson.selected {
   border-color: hsl(14, 82%, 56%);
-  background: linear-gradient(160deg, hsla(12, 34%, 20%, 0.96), hsla(20, 22%, 12%, 0.98));
+  background:
+    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(10, 74%, 38%, 0.2), transparent 72%),
+    linear-gradient(160deg, hsla(12, 34%, 19%, 0.96), hsla(20, 22%, 11%, 0.98));
   box-shadow:
     0 16px 34px hsla(0, 0%, 0%, 0.65),
     0 0 0 1px hsla(38, 82%, 58%, 0.42),
-    0 0 28px hsla(10, 78%, 46%, 0.25);
+    0 0 28px hsla(10, 78%, 46%, 0.24);
 }
 
 .character-card.theme-emerald.selected {
   border-color: hsl(148, 72%, 52%);
-  background: linear-gradient(160deg, hsla(158, 34%, 17%, 0.96), hsla(166, 22%, 10%, 0.98));
+  background:
+    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(152, 74%, 34%, 0.2), transparent 72%),
+    linear-gradient(160deg, hsla(158, 34%, 16%, 0.96), hsla(166, 22%, 10%, 0.98));
   box-shadow:
     0 16px 34px hsla(0, 0%, 0%, 0.65),
     0 0 0 1px hsla(148, 82%, 58%, 0.44),
@@ -1412,7 +1651,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 
 .character-card.theme-amethyst.selected {
   border-color: hsl(284, 78%, 62%);
-  background: linear-gradient(160deg, hsla(278, 36%, 20%, 0.96), hsla(268, 24%, 11%, 0.98));
+  background:
+    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(282, 74%, 44%, 0.22), transparent 72%),
+    linear-gradient(160deg, hsla(278, 36%, 19%, 0.96), hsla(268, 24%, 11%, 0.98));
   box-shadow:
     0 16px 34px hsla(0, 0%, 0%, 0.65),
     0 0 0 1px hsla(44, 86%, 62%, 0.45),
@@ -1421,7 +1662,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 
 .character-card.theme-azure.selected {
   border-color: hsl(202, 86%, 58%);
-  background: linear-gradient(160deg, hsla(208, 42%, 19%, 0.96), hsla(218, 32%, 10%, 0.98));
+  background:
+    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(202, 84%, 44%, 0.22), transparent 72%),
+    linear-gradient(160deg, hsla(208, 42%, 18%, 0.96), hsla(218, 32%, 10%, 0.98));
   box-shadow:
     0 16px 34px hsla(0, 0%, 0%, 0.65),
     0 0 0 1px hsla(196, 94%, 66%, 0.46),
@@ -1430,63 +1673,135 @@ button.loot-reward-card.loot-kind-potion:hover {
 
 .character-card.theme-amber.selected {
   border-color: hsl(36, 90%, 56%);
-  background: linear-gradient(160deg, hsla(30, 44%, 19%, 0.96), hsla(22, 30%, 10%, 0.98));
+  background:
+    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(34, 84%, 42%, 0.22), transparent 72%),
+    linear-gradient(160deg, hsla(30, 44%, 18%, 0.96), hsla(22, 30%, 10%, 0.98));
   box-shadow:
     0 16px 34px hsla(0, 0%, 0%, 0.65),
     0 0 0 1px hsla(42, 96%, 64%, 0.46),
     0 0 28px hsla(34, 88%, 46%, 0.32);
 }
 
-.character-card-head {
-  display: flex;
-  align-items: center;
-  gap: 11px;
+@keyframes heroSpotlightEnter {
+  0% {
+    opacity: 0.35;
+    transform: translateY(7px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .character-portrait-stage {
-  width: 78px;
-  height: 78px;
+  grid-area: portrait;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 316px;
+  align-self: stretch;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 5px;
-  border: 1px solid var(--border-stone);
+  padding: 12px 14px 16px;
+  border: 1.5px solid var(--border-stone);
+  box-shadow: inset 0 1px 0 hsla(44, 68%, 88%, 0.12), inset 0 -24px 36px hsla(0, 0%, 0%, 0.48);
+}
+
+.hero-stage-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 76% 62% at 50% 42%, var(--hero-aura-color, hsla(38, 70%, 50%, 0.34)), transparent 72%),
+    linear-gradient(180deg, hsla(44, 80%, 84%, 0.06) 0%, transparent 44%, hsla(0, 0%, 0%, 0.42) 100%);
+}
+
+.hero-stage-pedestal {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 10px;
+  height: 22px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, hsla(0, 0%, 0%, 0.74) 0%, hsla(0, 0%, 0%, 0.34) 58%, transparent 100%);
+  box-shadow: 0 0 18px var(--hero-pedestal-glow, hsla(38, 72%, 52%, 0.24));
 }
 
 .character-portrait-stage.theme-crimson {
-  background: radial-gradient(circle at 50% 62%, hsla(10, 62%, 34%, 0.55), hsla(22, 18%, 10%, 0.94));
-  border-color: hsla(16, 62%, 48%, 0.55);
+  --hero-aura-color: hsla(10, 78%, 48%, 0.38);
+  --hero-pedestal-glow: hsla(14, 86%, 50%, 0.3);
+  background: radial-gradient(circle at 50% 44%, hsla(10, 56%, 24%, 0.72), hsla(22, 20%, 8%, 0.98));
+  border-color: hsla(16, 68%, 50%, 0.56);
 }
 
 .character-portrait-stage.theme-emerald {
-  background: radial-gradient(circle at 50% 62%, hsla(152, 66%, 30%, 0.55), hsla(166, 20%, 9%, 0.94));
-  border-color: hsla(148, 62%, 46%, 0.55);
+  --hero-aura-color: hsla(150, 76%, 42%, 0.38);
+  --hero-pedestal-glow: hsla(148, 82%, 44%, 0.3);
+  background: radial-gradient(circle at 50% 44%, hsla(154, 56%, 20%, 0.72), hsla(168, 22%, 7%, 0.98));
+  border-color: hsla(148, 66%, 48%, 0.56);
 }
 
 .character-portrait-stage.theme-amethyst {
-  background: radial-gradient(circle at 50% 62%, hsla(280, 62%, 36%, 0.58), hsla(268, 24%, 10%, 0.94));
-  border-color: hsla(284, 68%, 58%, 0.6);
+  --hero-aura-color: hsla(284, 78%, 54%, 0.4);
+  --hero-pedestal-glow: hsla(288, 84%, 56%, 0.34);
+  background: radial-gradient(circle at 50% 44%, hsla(278, 56%, 24%, 0.74), hsla(268, 26%, 8%, 0.98));
+  border-color: hsla(284, 70%, 60%, 0.6);
 }
 
 .character-portrait-stage.theme-azure {
-  background: radial-gradient(circle at 50% 62%, hsla(204, 72%, 36%, 0.6), hsla(216, 34%, 10%, 0.95));
-  border-color: hsla(200, 78%, 56%, 0.62);
+  --hero-aura-color: hsla(200, 88%, 54%, 0.42);
+  --hero-pedestal-glow: hsla(198, 92%, 56%, 0.36);
+  background: radial-gradient(circle at 50% 44%, hsla(206, 64%, 24%, 0.76), hsla(218, 34%, 8%, 0.98));
+  border-color: hsla(200, 80%, 58%, 0.62);
 }
 
 .character-portrait-stage.theme-amber {
-  background: radial-gradient(circle at 50% 62%, hsla(32, 76%, 34%, 0.6), hsla(22, 34%, 10%, 0.95));
+  --hero-aura-color: hsla(34, 88%, 50%, 0.42);
+  --hero-pedestal-glow: hsla(38, 92%, 52%, 0.36);
+  background: radial-gradient(circle at 50% 44%, hsla(30, 64%, 23%, 0.76), hsla(22, 34%, 8%, 0.98));
   border-color: hsla(38, 86%, 56%, 0.65);
 }
 
 .character-portrait-stage .unit-svg {
-  width: 68px;
-  height: 68px;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  max-height: 312px;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.62));
+  animation: heroSpotlightEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.character-portrait-stage .unit-bitmap {
+  --unit-base-scale: 1;
+  animation:
+    heroSpotlightEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both,
+    spireBitmapBreathe calc(3400ms * var(--anim-scale, 1)) ease-in-out 0.24s infinite;
+}
+
+[data-anim-speed='off'] .character-portrait-stage .unit-svg,
+[data-anim-speed='off'] .character-portrait-stage .unit-bitmap {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character-portrait-stage .unit-svg,
+  .character-portrait-stage .unit-bitmap {
+    animation: none !important;
+  }
 }
 
 .character-card-meta {
-  flex: 1;
+  grid-area: meta;
   min-width: 0;
 }
 
@@ -1494,27 +1809,28 @@ button.loot-reward-card.loot-kind-potion:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .character-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.48rem;
   font-weight: 800;
   color: var(--text-ivory);
+  line-height: 1.15;
 }
 
 .character-en-tag {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--text-ash);
   letter-spacing: 0.04em;
 }
 
 .character-title-line {
-  margin: 4px 0 8px;
-  font-size: 0.84rem;
+  margin: 4px 0 9px;
+  font-size: 0.9rem;
   color: var(--text-sand);
 }
 
@@ -1525,9 +1841,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .char-archetype-chip {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
 }
 
@@ -1562,20 +1878,23 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .character-summary {
+  grid-area: summary;
   margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.52;
+  font-size: 0.87rem;
+  line-height: 1.54;
+  min-height: 3.1em;
   color: var(--text-sand);
 }
 
 .character-vitals-grid {
+  grid-area: vitals;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .char-stat-box {
-  padding: 8px 10px;
+  padding: 8px 11px;
   border-radius: var(--radius-sm);
   background: hsla(22, 16%, 9%, 0.72);
   border: 1px solid var(--border-muted);
@@ -1585,27 +1904,28 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .char-stat-label {
-  font-size: 0.71rem;
+  font-size: 0.72rem;
   color: var(--text-ash);
 }
 
 .char-stat-val {
-  font-size: 0.96rem;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--text-ivory);
 }
 
 .char-career-strip {
+  grid-area: career;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 7px 11px;
+  padding: 7px 12px;
   border-radius: var(--radius-sm);
   background: hsla(26, 20%, 10%, 0.72);
   border: 1px dashed hsla(38, 34%, 44%, 0.36);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: var(--text-sand);
 }
 
@@ -1657,6 +1977,7 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .character-gear-row {
+  grid-area: gear;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1669,7 +1990,7 @@ button.loot-reward-card.loot-kind-potion:hover {
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-weight: 700;
   background: hsla(194, 42%, 18%, 0.85);
   border: 1px solid hsla(194, 64%, 52%, 0.55);
@@ -1677,17 +1998,21 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .character-deck-preview {
-  padding-top: 10px;
+  grid-area: deck;
+  padding-top: 9px;
   border-top: 1px solid var(--border-muted);
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .char-deck-label {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-ash);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .char-deck-chips {
@@ -1697,9 +2022,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .char-deck-chip {
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 6px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   background: hsla(26, 14%, 14%, 0.9);
   border: 1px solid var(--border-muted);
@@ -2986,7 +3311,8 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 .main-menu-crest-avatar {
   width: 54px;
   height: 54px;
-  padding: 5px;
+  padding: 4px;
+  overflow: hidden;
   border-radius: 14px;
   display: flex;
   align-items: center;
@@ -2994,6 +3320,16 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   background: linear-gradient(160deg, hsla(26, 20%, 19%, 0.96), hsla(22, 18%, 10%, 0.98));
   border: 1.5px solid var(--border-stone);
   box-shadow: 0 8px 18px hsla(0, 0%, 0%, 0.45), inset 0 1px 0 hsla(44, 62%, 82%, 0.14);
+}
+
+.main-menu-crest-avatar .unit-bitmap {
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  object-fit: cover;
+  object-position: 50% 6%;
+  transform: scale(1.14);
+  transform-origin: 50% 10%;
 }
 
 .main-menu-crest-avatar.theme-crimson {
@@ -3543,9 +3879,16 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 }
 
 .daily-page-portrait {
-  width: 82px;
-  height: 82px;
+  grid-area: auto;
+  width: 112px;
+  height: 136px;
+  min-height: 0;
+  padding: 8px 8px 12px;
   flex-shrink: 0;
+}
+
+.daily-page-portrait .unit-svg {
+  max-height: 120px;
 }
 
 .daily-page-meta {

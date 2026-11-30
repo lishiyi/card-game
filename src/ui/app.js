@@ -6,6 +6,7 @@
 import { formatCardDescription, getCardStats } from '../data/cards.js';
 import {
   getCharacterDef,
+  getEnabledCharacterIds,
   isExpansionCharacter,
   normalizeCharacterId,
   normalizeEnabledCharacterId,
@@ -201,7 +202,7 @@ export function mountSpireApp(rootEl) {
     'error',
     (event) => {
       const img = event.target;
-      if (!(img instanceof HTMLImageElement) || !img.dataset?.artKind) return;
+      if (!(img instanceof HTMLImageElement) || !img.dataset?.artKind || !img.isConnected) return;
       const url = img.dataset.artUrl || img.getAttribute('src') || '';
       if (url) markBitmapArtFailed(url);
       const kind = img.dataset.artKind;
@@ -2205,6 +2206,34 @@ export function mountSpireApp(rootEl) {
     }
 
     if (ui.modal) return;
+
+    if (
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+      (ui.showCharacterSelect || !state) &&
+      ui.menuView === 'standard'
+    ) {
+      const enabledIds = getEnabledCharacterIds(settings);
+      if (enabledIds.length > 1) {
+        event.preventDefault();
+        const currentId = normalizeEnabledCharacterId(
+          ui.selectedCharacterId || meta.selectedCharacterId,
+          settings
+        );
+        const idx = Math.max(0, enabledIds.indexOf(currentId));
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        const nextId = enabledIds[(idx + delta + enabledIds.length) % enabledIds.length];
+        ui.selectedCharacterId = nextId;
+        meta.selectedCharacterId = nextId;
+        const maxForChar = getMaxAscensionForCharacter(meta, nextId);
+        if ((meta.selectedAscension ?? 0) > maxForChar) {
+          meta.selectedAscension = maxForChar;
+        }
+        saveMeta(meta);
+        soundEngine.play('ui_click');
+        render();
+      }
+      return;
+    }
 
     if (event.key === 'd' || event.key === 'D') {
       if (state && !ui.showCharacterSelect) {
