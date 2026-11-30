@@ -317,7 +317,15 @@ export function mountSpireApp(rootEl) {
 
   let bgmEngine = null;
   const soundEngine = createSoundEngine(() => settings, {
-    onDuck: () => bgmEngine?.duck(),
+    onDuck: (cue) => {
+      if (cue === 'victory' || cue === 'defeat') {
+        bgmEngine?.duck(0.36, 1.75, 0.95);
+      } else if (cue === 'boss_intro') {
+        bgmEngine?.duck(0.42, 1.25, 0.7);
+      } else {
+        bgmEngine?.duck(0.56, 0.38, 0.42);
+      }
+    },
   });
   bgmEngine = createBgmEngine(() => settings, {
     getAudioContext: () => soundEngine.getAudioContext(),

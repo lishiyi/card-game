@@ -289,6 +289,8 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
     }
   }
 
+  let fanfarePrewarmed = false;
+
   function ensureContext() {
     if (typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -303,6 +305,14 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
     }
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
+    }
+    if (!fanfarePrewarmed && typeof setTimeout === 'function') {
+      fanfarePrewarmed = true;
+      setTimeout(() => {
+        if (!ctx) return;
+        const vUrl = getSfxAssetUrl('victory');
+        if (vUrl) loadSfxBuffer(ctx, vUrl);
+      }, 1500);
     }
     return ctx;
   }
@@ -1387,21 +1397,36 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
             playTone(audioCtx, {
               type: 'triangle',
               freq,
-              start: idx * 0.095,
-              attack: 0.008,
-              duration: idx === 3 ? 0.44 : 0.18,
-              gain: baseGain * (0.72 + idx * 0.05),
-              reverb: 0.38,
+              start: idx * 0.11,
+              attack: 0.012,
+              duration: idx === 3 ? 1.25 : 0.34,
+              gain: baseGain * (0.68 + idx * 0.04),
+              filterFreq: idx === 3 ? 2800 : 3400,
+              reverb: 0.45,
+            });
+          });
+          // Warm resolving G-major chord bed with long natural decay
+          [196.0, 293.66, 392.0, 493.88].forEach((freq) => {
+            playTone(audioCtx, {
+              type: 'sine',
+              freq,
+              start: 0.33,
+              attack: 0.05,
+              duration: 1.55,
+              gain: baseGain * 0.24,
+              filterFreq: 1800,
+              reverb: 0.52,
             });
           });
           playFmTone(audioCtx, {
             carrierFreq: 1567.98,
             modFreq: 3135.96,
-            modDepth: 160,
-            start: 0.29,
-            duration: 0.42,
-            gain: baseGain * 0.48,
-            reverb: 0.44,
+            modDepth: 140,
+            start: 0.34,
+            attack: 0.015,
+            duration: 1.05,
+            gain: baseGain * 0.36,
+            reverb: 0.5,
           });
           break;
         }
@@ -1410,22 +1435,32 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
             type: 'sawtooth',
             freq: 246.94,
             endFreq: 196.0,
-            duration: 0.28,
-            attack: 0.015,
+            duration: 0.42,
+            attack: 0.02,
             filterFreq: 880,
-            gain: baseGain * 0.65,
-            reverb: 0.34,
+            gain: baseGain * 0.58,
+            reverb: 0.4,
           });
           playTone(audioCtx, {
             type: 'sawtooth',
             freq: 185.0,
             endFreq: 110.0,
-            start: 0.22,
-            attack: 0.018,
-            duration: 0.48,
-            filterFreq: 680,
-            gain: baseGain * 0.72,
-            reverb: 0.4,
+            start: 0.26,
+            attack: 0.025,
+            duration: 1.15,
+            filterFreq: 640,
+            gain: baseGain * 0.62,
+            reverb: 0.48,
+          });
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 98.0,
+            start: 0.34,
+            attack: 0.06,
+            duration: 1.35,
+            gain: baseGain * 0.38,
+            filterFreq: 420,
+            reverb: 0.52,
           });
           break;
         }

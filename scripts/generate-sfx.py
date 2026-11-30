@@ -153,13 +153,15 @@ def mix_at(dst, src, start_sec, gain=1.0):
         dst[i0:i1] += src[:i1 - i0] * gain
 
 
-def save_sfx_mp3(name, mono, bitrate='64k', peak_target=0.88):
+def save_sfx_mp3(name, mono, bitrate='64k', peak_target=0.88, tail_fade_sec=0.025):
     os.makedirs(OUT_DIR, exist_ok=True)
-    # Clean DC, smooth fade out last 14ms, normalize peak
+    # Clean DC, smooth raised-cosine fade out at tail, normalize peak
     mono = hp(mono, 26.0)
-    fade_n = min(int(0.014 * SR), len(mono) // 4)
+    fade_n = min(int(tail_fade_sec * SR), len(mono) // 2)
     if fade_n > 0:
-        mono[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
+        x = np.linspace(0.0, np.pi, fade_n, dtype=np.float32)
+        cosine_fade = 0.5 * (1.0 + np.cos(x))
+        mono[-fade_n:] *= cosine_fade
     peak = float(np.max(np.abs(mono))) + 1e-9
     mono = np.clip(mono * (peak_target / peak), -0.98, 0.98)
 
@@ -374,28 +376,27 @@ def build_all_sfx():
     roar = bp(noise_seed(len(t), 64), 320, 2800) * env_exp(t, 0.012, 0.22) * 0.68
     sfx['stance_wrath'] = add_room_tail(orch * 0.85 + roar, 0.26)
 
-    # 24. stance_divinity — Transcendent angelic choir & golden temple bell chord
-    t = make_time(1.1)
+    # 24. stance_divinity — Transcendent angelic choir & golden temple bell chord (with lush hall decay)
     sfx['stance_divinity'] = render_midi_one_shot([
-        (0, 52, 62, 0.0, 0.9, 98), (0, 52, 69, 0.0, 0.9, 98), (0, 52, 74, 0.04, 0.95, 104), (0, 52, 78, 0.08, 0.95, 100),
-        (1, 14, 74, 0.0, 1.0, 96), (2, 8, 86, 0.06, 0.85, 88),
-    ], 1.1)
+        (0, 52, 62, 0.0, 0.85, 98), (0, 52, 69, 0.0, 0.85, 98), (0, 52, 74, 0.04, 0.90, 104), (0, 52, 78, 0.08, 0.90, 100),
+        (1, 14, 74, 0.0, 0.95, 96), (2, 8, 86, 0.06, 0.78, 88),
+    ], 1.75)
 
     # 25. orb_channel — Futuristic crystalline celesta-synth hum & chime
-    t = make_time(0.48)
-    cel = render_midi_one_shot([(0, 8, 72, 0.0, 0.32, 88), (0, 8, 79, 0.07, 0.36, 96)], 0.48)
+    t = make_time(0.56)
+    cel = render_midi_one_shot([(0, 8, 72, 0.0, 0.28, 88), (0, 8, 79, 0.07, 0.30, 96)], 0.56)
     hum = sweep_sine(t, 360, 720) * env_exp(t, 0.02, 0.16) * 0.38
     sfx['orb_channel'] = cel * 0.85 + hum
 
     # 26. orb_evoke — Surging arcane discharge burst + electric crackle
-    t = make_time(0.56)
-    orch = render_midi_one_shot([(0, 8, 84, 0.0, 0.35, 96), (1, 47, 50, 0.02, 0.38, 98)], 0.56)
+    t = make_time(0.62)
+    orch = render_midi_one_shot([(0, 8, 84, 0.0, 0.32, 96), (1, 47, 50, 0.02, 0.34, 98)], 0.62)
     zap = sweep_sine(t, 1200, 240) * env_exp(t, 0.004, 0.16) * 0.55
     crackle = bp(noise_seed(len(t), 65), 2400, 8800) * env_exp(t, 0.005, 0.12) * 0.65
     sfx['orb_evoke'] = add_room_tail(orch * 0.75 + zap + crackle, 0.24)
 
     # 27. gunshot — Punchy Old-West Hermit revolver crack & cavern echo!
-    t = make_time(0.52)
+    t = make_time(0.56)
     crack = hp(noise_seed(len(t), 66), 900) * env_exp(t, 0.001, 0.026) * 1.1
     blast = lp(noise_seed(len(t), 67), 1800) * env_exp(t, 0.002, 0.095) * 0.92
     punch = sweep_sine(t, 260, 52) * env_exp(t, 0.001, 0.06) * 0.88
@@ -415,14 +416,13 @@ def build_all_sfx():
     sfx['reload'] = out
 
     # 29. heal — Gentle rising emerald harp glissando + warm flute glow
-    t = make_time(0.72)
     sfx['heal'] = render_midi_one_shot([
-        (0, 46, 62, 0.0, 0.45, 78), (0, 46, 66, 0.07, 0.45, 82), (0, 46, 69, 0.14, 0.48, 86),
-        (0, 46, 74, 0.21, 0.5, 92), (1, 73, 78, 0.18, 0.48, 72),
-    ], 0.72)
+        (0, 46, 62, 0.0, 0.42, 78), (0, 46, 66, 0.07, 0.42, 82), (0, 46, 69, 0.14, 0.45, 86),
+        (0, 46, 74, 0.21, 0.48, 92), (1, 73, 78, 0.18, 0.42, 72),
+    ], 1.15)
 
     # 30. potion — Cork pop + refreshing liquid gulp + magical sparkle
-    t = make_time(0.56)
+    t = make_time(0.68)
     out = np.zeros_like(t)
     ts_pop = make_time(0.08)
     pop = sweep_sine(ts_pop, 320, 860) * env_exp(ts_pop, 0.003, 0.022) * 0.9
@@ -431,77 +431,90 @@ def build_all_sfx():
         ts_g = make_time(0.1)
         gulp = sweep_sine(ts_g, 280 + k * 60, 560 + k * 80) * env_exp(ts_g, 0.012, 0.032) * 0.65
         mix_at(out, gulp, st, 1.0)
-    chime = render_midi_one_shot([(0, 8, 81, 0.28, 0.25, 76), (0, 8, 86, 0.34, 0.22, 82)], 0.56)
+    chime = render_midi_one_shot([(0, 8, 81, 0.28, 0.24, 76), (0, 8, 86, 0.34, 0.24, 82)], 0.68)
     sfx['potion'] = out + chime * 0.75
 
     # 31. gold — Bright metallic gold coin clinks!
-    t = make_time(0.42)
+    t = make_time(0.46)
     out = np.zeros_like(t)
     for k, (st, f) in enumerate([(0.0, 2680), (0.068, 3180), (0.14, 3560)]):
-        ts = make_time(0.24)
+        ts = make_time(0.26)
         coin = add_metallic_ring(ts, f, [1.0, 1.44, 2.08, 2.86], decay=0.09, gain=0.75)
         mix_at(out, coin, st, 0.9 + k * 0.06)
     sfx['gold'] = add_room_tail(out, 0.22)
 
     # 32. relic_proc — Crystalline mystical Spire relic bell chime
-    t = make_time(0.62)
-    cel = render_midi_one_shot([(0, 8, 74, 0.0, 0.42, 92), (0, 8, 81, 0.06, 0.46, 98), (1, 14, 86, 0.09, 0.5, 72)], 0.62)
-    sfx['relic_proc'] = cel
+    sfx['relic_proc'] = render_midi_one_shot([
+        (0, 8, 74, 0.0, 0.36, 92), (0, 8, 81, 0.06, 0.40, 98), (1, 14, 86, 0.09, 0.42, 72),
+    ], 0.95)
 
     # 33. upgrade — Triumphant bright forging sparkle chord
-    t = make_time(0.76)
     sfx['upgrade'] = render_midi_one_shot([
-        (0, 46, 62, 0.0, 0.5, 88), (0, 46, 69, 0.06, 0.52, 92), (0, 46, 74, 0.12, 0.55, 98),
-        (1, 8, 81, 0.16, 0.56, 92), (1, 8, 86, 0.22, 0.52, 96),
-    ], 0.76)
+        (0, 46, 62, 0.0, 0.45, 88), (0, 46, 69, 0.06, 0.48, 92), (0, 46, 74, 0.12, 0.50, 98),
+        (1, 8, 81, 0.16, 0.48, 92), (1, 8, 86, 0.22, 0.46, 96),
+    ], 1.2)
 
     # 34. smith — Heavy blacksmith hammer strike on resonant iron anvil!
-    t = make_time(0.84)
+    t = make_time(1.15)
     anvil1 = add_metallic_ring(t, 1040, [1.0, 1.47, 2.13, 2.91, 3.84], decay=0.32, gain=0.88)
     thud = sweep_sine(t, 240, 68) * env_exp(t, 0.002, 0.08) * 0.72
     spark = bp(noise_seed(len(t), 70), 3200, 9200) * env_exp(t, 0.002, 0.045) * 0.55
-    bell = render_midi_one_shot([(0, 14, 72, 0.0, 0.72, 82), (0, 47, 45, 0.0, 0.26, 86)], 0.84)
+    bell = render_midi_one_shot([(0, 14, 72, 0.0, 0.62, 82), (0, 47, 45, 0.0, 0.26, 86)], 1.15)
     sfx['smith'] = add_room_tail(anvil1 + thud + spark + bell * 0.48, 0.3)
 
-    # 35. chest_open — Heavy latch click + golden treasure harp fanfare!
-    t = make_time(0.95)
+    # 35. chest_open — Heavy latch click + golden treasure harp fanfare with natural shimmer decay!
+    t = make_time(1.55)
     out = np.zeros_like(t)
     ts_l = make_time(0.1)
     latch = add_metallic_ring(ts_l, 720, [1.0, 1.56, 2.3], decay=0.04, gain=0.75)
     mix_at(out, latch, 0.0, 1.0)
     fanfare = render_midi_one_shot([
-        (0, 46, 62, 0.09, 0.5, 86), (0, 46, 66, 0.15, 0.5, 90), (0, 46, 69, 0.21, 0.55, 94),
-        (0, 46, 74, 0.27, 0.62, 102), (1, 8, 81, 0.30, 0.6, 92), (1, 8, 86, 0.36, 0.56, 98),
-    ], 0.95)
+        (0, 46, 62, 0.09, 0.48, 86), (0, 46, 66, 0.15, 0.48, 90), (0, 46, 69, 0.21, 0.52, 94),
+        (0, 46, 74, 0.27, 0.58, 102), (1, 8, 81, 0.30, 0.56, 92), (1, 8, 86, 0.36, 0.56, 98),
+    ], 1.55)
     sfx['chest_open'] = out + fanfare
 
-    # 36. boss_intro — Thunderous Spire War Horn + Timpani doom impact!
-    t = make_time(1.55)
+    # 36. boss_intro — Thunderous Spire War Horn + Timpani doom impact with full hall decay!
+    t = make_time(2.35)
     orch = render_midi_one_shot([
-        (0, 60, 45, 0.04, 1.35, 114), (0, 60, 52, 0.08, 1.3, 108), (1, 61, 33, 0.06, 1.35, 112),
-        (2, 47, 33, 0.0, 0.8, 124), (3, 116, 42, 0.0, 0.7, 120), (4, 14, 57, 0.04, 1.4, 96),
-    ], 1.55)
+        (0, 60, 45, 0.04, 1.15, 114), (0, 60, 52, 0.08, 1.10, 108), (1, 61, 33, 0.06, 1.15, 112),
+        (2, 47, 33, 0.0, 0.72, 124), (3, 116, 42, 0.0, 0.65, 120), (4, 14, 57, 0.04, 1.25, 96),
+    ], 2.35)
     boom = sweep_sine(t, 110, 32) * env_exp(t, 0.004, 0.35) * 0.65
     sfx['boss_intro'] = orch + boom
 
-    # 37. victory — Radiant orchestral brass + harp + strings triumph fanfare!
-    t = make_time(1.75)
+    # 37. victory — Radiant orchestral brass + harp + strings triumph fanfare with 1.5s natural hall ring-out!
     sfx['victory'] = render_midi_one_shot([
-        (0, 60, 62, 0.0, 0.22, 98), (0, 60, 66, 0.22, 0.22, 102), (0, 60, 69, 0.44, 0.26, 108),
-        (0, 60, 74, 0.70, 0.98, 114),
-        (1, 48, 50, 0.68, 1.0, 96), (1, 48, 57, 0.68, 1.0, 96), (1, 48, 66, 0.68, 1.0, 96),
-        (2, 46, 74, 0.70, 0.9, 92), (2, 46, 78, 0.76, 0.85, 94), (2, 46, 81, 0.82, 0.8, 98), (2, 46, 86, 0.88, 0.8, 104),
-        (3, 47, 50, 0.68, 0.7, 106), (9, 0, 49, 0.70, 0.9, 86),
-    ], 1.75)
+        (0, 60, 62, 0.0, 0.20, 96), (0, 60, 66, 0.21, 0.20, 100), (0, 60, 69, 0.42, 0.24, 106),
+        (0, 60, 74, 0.66, 0.82, 112),
+        (1, 48, 50, 0.64, 0.92, 92), (1, 48, 57, 0.64, 0.92, 92), (1, 48, 66, 0.64, 0.92, 92),
+        (2, 46, 74, 0.66, 0.75, 90), (2, 46, 78, 0.73, 0.75, 92), (2, 46, 81, 0.80, 0.75, 96), (2, 46, 86, 0.87, 0.78, 102),
+        (3, 47, 50, 0.64, 0.55, 104), (9, 0, 49, 0.66, 0.75, 78),
+    ], 2.90)
 
-    # 38. defeat — Solemn cathedral bell toll + somber low minor cello fade
-    t = make_time(1.65)
+    # 38. defeat — Solemn cathedral bell toll + somber low minor cello natural fade
     sfx['defeat'] = render_midi_one_shot([
-        (0, 14, 50, 0.0, 1.5, 102), (1, 42, 50, 0.06, 0.65, 92), (1, 42, 48, 0.52, 0.55, 86),
-        (1, 42, 45, 0.92, 0.68, 84), (2, 48, 38, 0.06, 1.5, 76), (2, 48, 41, 0.06, 1.5, 72),
-    ], 1.65)
+        (0, 14, 50, 0.0, 1.35, 100), (1, 42, 50, 0.06, 0.55, 90), (1, 42, 48, 0.48, 0.48, 84),
+        (1, 42, 45, 0.86, 0.62, 82), (2, 48, 38, 0.06, 1.30, 74), (2, 48, 41, 0.06, 1.30, 70),
+    ], 2.65)
 
     return sfx
+
+
+STINGER_TAIL_FADES = {
+    'victory': 0.95,
+    'defeat': 0.85,
+    'boss_intro': 0.75,
+    'stance_divinity': 0.55,
+    'chest_open': 0.48,
+    'card_power': 0.32,
+    'upgrade': 0.35,
+    'heal': 0.32,
+    'relic_proc': 0.28,
+    'smith': 0.30,
+    'enemy_kill': 0.26,
+    'stance_calm': 0.22,
+}
 
 
 def main():
@@ -510,7 +523,8 @@ def main():
     all_sfx = build_all_sfx()
     total = 0
     for name, mono in sorted(all_sfx.items()):
-        _, sz = save_sfx_mp3(name, mono)
+        fade_sec = STINGER_TAIL_FADES.get(name, 0.03)
+        _, sz = save_sfx_mp3(name, mono, tail_fade_sec=fade_sec)
         total += sz
     print(f'Done! {len(all_sfx)} SFX files total = {total / 1024:.1f} KB')
 

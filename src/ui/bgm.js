@@ -619,7 +619,9 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     }
   }
 
-  function stopSampledTrack(fadeSec = 1.0) {
+  const BATTLE_MOODS = new Set(['combat_act1', 'combat_act2', 'combat_act3', 'elite', 'boss', 'act4_heart']);
+
+  function stopSampledTrack(fadeSec = 1.4, { curtainSweep = true } = {}) {
     if (!sampledTrackNode || !ctx) {
       sampledTrackNode = null;
       return;
@@ -627,11 +629,18 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     const old = sampledTrackNode;
     sampledTrackNode = null;
     const now = ctx.currentTime;
+    const safeFade = Math.max(0.12, fadeSec);
     try {
       old.bus.gain.cancelScheduledValues(now);
       old.bus.gain.setValueAtTime(Math.max(0.0001, old.bus.gain.value), now);
-      old.bus.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.08, fadeSec));
-      old.src.stop(now + Math.max(0.12, fadeSec + 0.08));
+      // Linear fade feels smooth and natural to human hearing (exponential drops -20dB in the first 25%!)
+      old.bus.gain.linearRampToValueAtTime(0.0001, now + safeFade);
+      if (curtainSweep && old.filter) {
+        old.filter.frequency.cancelScheduledValues(now);
+        old.filter.frequency.setValueAtTime(Math.max(400, old.filter.frequency.value), now);
+        old.filter.frequency.exponentialRampToValueAtTime(850, now + safeFade);
+      }
+      old.src.stop(now + safeFade + 0.08);
     } catch {
       // Ignore stop race
     }
@@ -665,12 +674,12 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     return p;
   }
 
-  function startDecodedSampledTrack(audioCtx, mood, trackSpec, buffer, fadeSec = 1.1) {
+  function startDecodedSampledTrack(audioCtx, mood, trackSpec, buffer, fadeOutSec = 1.4, fadeInSec = 1.4) {
     if (!audioCtx || !duckGain || !buffer) return false;
     try {
       clearLoops();
-      stopDrone(0.95);
-      stopSampledTrack(fadeSec);
+      stopDrone(Math.min(1.4, fadeOutSec));
+      stopSampledTrack(fadeOutSec);
 
       const now = audioCtx.currentTime;
       const src = audioCtx.createBufferSource();
@@ -690,7 +699,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
 
       const bus = audioCtx.createGain();
       bus.gain.setValueAtTime(0.0001, now);
-      bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + fadeSec);
+      bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + Math.max(0.15, fadeInSec));
       chain.connect(bus);
       bus.connect(duckGain);
 
@@ -711,7 +720,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   }
 
   function startProceduralMood(mood) {
-    stopSampledTrack(0.55);
+    stopSampledTrack(0.8);
     if (!droneNodes || droneNodes.mood !== mood) {
       startDroneForMood(mood);
     }
@@ -740,6 +749,10 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       return;
     }
 
+    const exitingBattle = Boolean(sampledTrackNode && BATTLE_MOODS.has(sampledTrackNode.mood) && !BATTLE_MOODS.has(mood));
+    const fadeOutSec = exitingBattle ? 2.2 : 1.4;
+    const fadeInSec = exitingBattle ? 2.0 : 1.3;
+
     // Same orchestral suite already playing -> smoothly morph EQ/gain with zero seam!
     if (sampledTrackNode && sampledTrackNode.trackId === trackSpec.trackId) {
       sampledTrackNode.mood = mood;
@@ -753,7 +766,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
           );
           sampledTrackNode.filter.frequency.exponentialRampToValueAtTime(
             Math.max(400, trackSpec.filterHz || 11500),
-            now + 0.9
+            now + 1.2
           );
         }
         sampledTrackNode.bus.gain.cancelScheduledValues(now);
@@ -761,7 +774,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
           Math.max(0.001, sampledTrackNode.bus.gain.value),
           now
         );
-        sampledTrackNode.bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + 0.9);
+        sampledTrackNode.bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + 1.2);
       } catch {
         // Ignore transition ramp error
       }
@@ -772,14 +785,16 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     const cachedBuf = bgmBufferCache.get(trackSpec.url);
     if (cachedBuf) {
       bgmLoadToken += 1;
-      if (!startDecodedSampledTrack(audioCtx, mood, trackSpec, cachedBuf, 1.1)) {
+      if (!startDecodedSampledTrack(audioCtx, mood, trackSpec, cachedBuf, fadeOutSec, fadeInSec)) {
         startProceduralMood(mood);
       }
       return;
     }
 
-    // Track not yet buffered: start instant procedural underscore while streaming MP3 cleanly after UI transition settles
-    if (!sampledTrackNode) {
+    // Track not yet buffered: gracefully fade out outgoing combat music if exiting battle while streaming
+    if (exitingBattle) {
+      stopSampledTrack(fadeOutSec);
+    } else if (!sampledTrackNode) {
       startProceduralMood(mood);
     }
     const token = ++bgmLoadToken;
@@ -806,7 +821,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
         }
         const freshSpec = getBgmTrackForMood(mood);
         if (!freshSpec || freshSpec.trackId !== trackSpec.trackId) return;
-        startDecodedSampledTrack(audioCtx, mood, freshSpec, decoded, 1.15);
+        startDecodedSampledTrack(audioCtx, mood, freshSpec, decoded, fadeOutSec, fadeInSec);
       });
     }, 350);
   }
@@ -818,7 +833,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       applyGainNow(0.25);
       clearLoops();
       stopDrone(0.35);
-      stopSampledTrack(0.35);
+      stopSampledTrack(0.35, { curtainSweep: false });
       active = false;
       return;
     }
@@ -847,14 +862,17 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     syncSettings();
   }
 
-  function duck(amount = 0.56, holdSec = 0.38) {
+  function duck(amount = 0.56, holdSec = 0.38, releaseSec = 0.42) {
     if (!ctx || !duckGain || !active || pageHidden) return;
     const now = ctx.currentTime;
+    const safeHold = Math.max(0.1, holdSec);
+    const safeRelease = Math.max(0.15, releaseSec);
     try {
       duckGain.gain.cancelScheduledValues(now);
       duckGain.gain.setValueAtTime(Math.max(0.1, duckGain.gain.value), now);
-      duckGain.gain.linearRampToValueAtTime(Math.max(0.25, amount), now + 0.04);
-      duckGain.gain.linearRampToValueAtTime(1, now + 0.04 + holdSec);
+      duckGain.gain.linearRampToValueAtTime(Math.max(0.22, amount), now + 0.06);
+      duckGain.gain.setValueAtTime(Math.max(0.22, amount), now + 0.06 + safeHold);
+      duckGain.gain.linearRampToValueAtTime(1, now + 0.06 + safeHold + safeRelease);
     } catch {
       // Ignore ducking ramp race
     }
