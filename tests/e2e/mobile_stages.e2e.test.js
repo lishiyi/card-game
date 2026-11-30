@@ -2268,10 +2268,19 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
             return nr.right > railRect.left + 1 && nr.bottom > railRect.top && nr.top < railRect.bottom;
           })
         : true;
+      const chipsWrap = document.querySelector('.map-stage .map-type-filter-chips');
+      const chipsWrapStyle = chipsWrap ? getComputedStyle(chipsWrap) : null;
+      const chipSize = chips[0] ? Math.round(chips[0].getBoundingClientRect().width) : 0;
+      const fabSize = fabCur ? Math.round(fabCur.getBoundingClientRect().width) : 0;
+      const railCenterRatio = railRect ? (railRect.top + railRect.bottom) / 2 / window.innerHeight : 0;
       return {
         barSticky: bar ? getComputedStyle(bar).position : '',
         railFixed: rail ? getComputedStyle(rail).position : '',
         railRightGap: railRect ? Math.round(window.innerWidth - railRect.right) : 999,
+        railCenterRatio: Number(railCenterRatio.toFixed(2)),
+        chipsWrapBorder: chipsWrapStyle ? chipsWrapStyle.borderTopStyle : '',
+        chipSize,
+        fabSize,
         chipCount: chips.length,
         chipColumns: chipLefts.size,
         anyCountVisible,
@@ -2297,6 +2306,13 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
     assert.equal(layout.barSticky, 'sticky', 'Map top bar must stay sticky on phones');
     assert.equal(layout.railFixed, 'fixed', 'Mobile right rail dock must be fixed on the right edge');
     assert.ok(layout.railRightGap <= 20, `Right rail must sit on right edge (gap=${layout.railRightGap})`);
+    assert.ok(
+      layout.railCenterRatio >= 0.4 && layout.railCenterRatio <= 0.62,
+      `Right rail must be centered near the middle thumb zone (centerRatio=${layout.railCenterRatio})`
+    );
+    assert.equal(layout.chipsWrapBorder, 'none', 'Right-rail filter buttons must have no outer container frame');
+    assert.equal(layout.chipSize, layout.fabSize, `Filter medallions (${layout.chipSize}px) must match FAB size (${layout.fabSize}px)`);
+    assert.ok(layout.chipSize >= 40, `Right-rail filter buttons must be >=40px (got ${layout.chipSize}px)`);
     assert.ok(layout.chipCount >= 5, `Right rail must show icon-only room filters (got ${layout.chipCount})`);
     assert.equal(layout.chipColumns, 1, 'Right-rail filter icons must stack in a single vertical column');
     assert.equal(layout.anyCountVisible, false, 'Mobile filter icons must hide count badges');
