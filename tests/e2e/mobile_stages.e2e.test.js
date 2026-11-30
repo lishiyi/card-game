@@ -2144,3 +2144,199 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
     await session?.close();
   }
 });
+
+test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky mini HUD, single-row filter chips, help bottom sheet, collapsed climbed floors, next-floor band, FABs & touch tap-to-preview + confirm', async (t) => {
+  if (!resolveBrowserBinary()) {
+    t.skip('Chromium/Chrome binary not available');
+    return;
+  }
+
+  let session = null;
+  try {
+    session = await suite.openIsolatedPage();
+    const { cdp, port } = session;
+    await cdp.send('Runtime.enable');
+    await cdp.send('Page.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 400));
+    await launchHeroFromCharacterSelect(cdp, 'ironclad');
+    await new Promise((r) => setTimeout(r, 150));
+
+    const realTouchTap = async (selector) => {
+      const pt = await cdp.evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el) return null;
+        el.scrollIntoView({ block: 'center', behavior: 'auto' });
+        const r = el.getBoundingClientRect();
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      })()`);
+      assert.ok(pt, `Expected touch target to exist: ${selector}`);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await new Promise((r) => setTimeout(r, 160));
+    };
+
+    // 1. Neow blessing is docked to the bottom (collapsed) and expands into a sheet
+    const neowDock = await cdp.evaluate(`(() => {
+      const st = window.__SPIRE_APP__.getState();
+      const panel = document.querySelector('.neow-panel');
+      const cs = panel ? getComputedStyle(panel) : null;
+      const r = panel ? panel.getBoundingClientRect() : null;
+      return {
+        screen: st.screen,
+        hasPendingNeow: Boolean(st.neowState && !st.neowState.resolved),
+        exists: Boolean(panel),
+        position: cs?.position || '',
+        collapsed: Boolean(panel?.classList.contains('neow-sheet-collapsed')),
+        bottomGap: r ? Math.round(window.innerHeight - r.bottom) : 999,
+        height: r ? Math.round(r.height) : 0,
+      };
+    })()`);
+    assert.equal(neowDock.screen, 'map');
+    if (neowDock.hasPendingNeow) {
+      assert.equal(neowDock.exists, true, 'Neow panel must render while blessing is pending');
+      assert.equal(neowDock.position, 'fixed', 'Mobile Neow panel must be a fixed bottom dock');
+      assert.equal(neowDock.collapsed, true, 'Mobile Neow panel must start collapsed');
+      assert.ok(neowDock.bottomGap <= 24, `Neow dock must hug viewport bottom (gap=${neowDock.bottomGap})`);
+      assert.ok(neowDock.height <= 140, `Collapsed Neow dock must stay compact (h=${neowDock.height})`);
+
+      await realTouchTap('#btn-toggle-neow-sheet');
+      const neowOpen = await cdp.evaluate(`(() => ({
+        open: Boolean(document.querySelector('.neow-panel')?.classList.contains('neow-sheet-open')),
+        scrim: Boolean(document.querySelector('.neow-sheet-scrim')),
+        choices: document.querySelectorAll('#neow-choice-grid [data-action="choose-neow"]').length,
+      }))()`);
+      assert.equal(neowOpen.open, true, 'Tapping the Neow dock toggle must expand the sheet');
+      assert.equal(neowOpen.scrim, true, 'Expanded Neow sheet must render a scrim');
+      assert.ok(neowOpen.choices >= 2, 'Expanded Neow sheet must list blessing choices');
+      await realTouchTap('#btn-toggle-neow-sheet');
+    }
+
+    // 2. Normalize deterministically: resolve Neow and climb 3 floors along a real path
+    await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const st = app.getState();
+      if (st.neowState) st.neowState.resolved = true;
+      const byId = new Map();
+      st.map.forEach((row) => row.forEach((n) => byId.set(n.id, n)));
+      let node = st.map[0][0];
+      for (let i = 0; i < 3; i += 1) {
+        node.visited = true;
+        if (i < 2) node = byId.get(node.nextIds[0]);
+      }
+      st.currentNodeId = node.id;
+      st.player.hp = st.player.maxHp;
+      app.render();
+    })()`);
+    await new Promise((r) => setTimeout(r, 200));
+
+    const layout = await cdp.evaluate(`(() => {
+      const bar = document.querySelector('.map-type-filter-bar');
+      const chips = [...document.querySelectorAll('.map-type-filter-chips > *')].filter((el) => el.offsetParent);
+      const tops = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top)));
+      const hud = document.querySelector('.map-mini-hud');
+      const board = document.querySelector('.map-board');
+      const passed = [...document.querySelectorAll('.map-row-passed')];
+      const normal = document.querySelector('.map-row:not(.map-row-passed)');
+      const fabBoss = document.getElementById('btn-map-jump-boss');
+      const fabCur = document.getElementById('btn-map-jump-current');
+      const lastRow = document.querySelector('.map-row:last-child');
+      return {
+        barSticky: bar ? getComputedStyle(bar).position : '',
+        chipRows: tops.size,
+        hudVisible: Boolean(hud && hud.offsetParent && hud.getBoundingClientRect().width > 0),
+        hudText: hud?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+        compact: Boolean(board?.classList.contains('map-board-compact')),
+        passedCount: passed.length,
+        passedH: passed[0] ? Math.round(passed[0].getBoundingClientRect().height) : 0,
+        normalH: normal ? Math.round(normal.getBoundingClientRect().height) : 0,
+        nextRow: Boolean(document.querySelector('.map-row-next')),
+        bossName: document.querySelector('.map-boss-name')?.textContent?.trim() || '',
+        lastIsBoss: Boolean(lastRow?.classList.contains('map-row-boss')),
+        fabs: Boolean(fabBoss?.offsetParent) && Boolean(fabCur?.offsetParent),
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    })()`);
+    assert.equal(layout.barSticky, 'sticky', 'Map filter bar must stay sticky on phones');
+    assert.equal(layout.chipRows, 1, 'Mobile filter chips must render in a single horizontal row');
+    assert.equal(layout.hudVisible, true, 'Mini HUD (HP · gold · floor) must be visible in the sticky bar on phones');
+    assert.ok(/\d/.test(layout.hudText), `Mini HUD must show stats (got "${layout.hudText}")`);
+    assert.equal(layout.compact, true, 'Phone portrait map board must use compact geometry');
+    assert.ok(layout.passedCount >= 2, `Climbed floors must collapse into passed rows (got ${layout.passedCount})`);
+    assert.ok(layout.passedH < layout.normalH, `Passed rows (${layout.passedH}px) must be shorter than normal rows (${layout.normalH}px)`);
+    assert.equal(layout.nextRow, true, 'Next reachable floor must be highlighted');
+    assert.ok(layout.bossName.length > 0, 'Boss row must show the boss name label');
+    assert.equal(layout.lastIsBoss, true, 'Boss row must remain the last row in DOM order');
+    assert.equal(layout.fabs, true, 'Locate-current and view-boss FABs must be visible');
+    assert.equal(layout.overflow, false, 'Mobile map must have zero horizontal overflow');
+
+    // 3. Help opens as a bottom sheet
+    await realTouchTap('#btn-map-help');
+    const help = await cdp.evaluate(`(() => {
+      const pop = document.querySelector('.map-stage .map-help-popover');
+      const r = pop ? pop.getBoundingClientRect() : null;
+      return {
+        exists: Boolean(pop),
+        position: pop ? getComputedStyle(pop).position : '',
+        bottomGap: r ? Math.round(window.innerHeight - r.bottom) : 999,
+        scrim: Boolean(document.querySelector('.map-help-scrim')),
+      };
+    })()`);
+    assert.equal(help.exists, true, 'Map help popover must open');
+    assert.equal(help.position, 'fixed', 'Mobile map help must be a fixed bottom sheet');
+    assert.ok(help.bottomGap <= 4, `Help sheet must hug viewport bottom (gap=${help.bottomGap})`);
+    assert.equal(help.scrim, true, 'Help sheet must render a scrim');
+    await realTouchTap('.map-help-scrim');
+    const helpClosed = await cdp.evaluate(`!document.querySelector('.map-stage .map-help-popover')`);
+    assert.equal(helpClosed, true, 'Tapping help scrim must close the sheet');
+
+    // 4. Touch tap previews (no travel) + confirm bar + downstream route preview
+    await realTouchTap('.map-node-btn.available');
+    const preview = await cdp.evaluate(`(() => {
+      const st = window.__SPIRE_APP__.getState();
+      const bar = document.getElementById('map-confirm-bar');
+      const r = bar ? bar.getBoundingClientRect() : null;
+      return {
+        screen: st.screen,
+        bar: Boolean(bar),
+        barBottomGap: r ? Math.round(window.innerHeight - r.bottom) : 999,
+        barText: bar?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+        pending: document.querySelectorAll('.map-node-pending').length,
+        routeEdges: document.querySelectorAll('.edge-route-preview').length,
+        fabsHidden: !document.getElementById('btn-map-jump-boss')?.offsetParent,
+      };
+    })()`);
+    assert.equal(preview.screen, 'map', 'First touch tap on a node must only preview, not travel');
+    assert.equal(preview.bar, true, 'Touch preview must show the bottom confirm bar');
+    assert.ok(preview.barBottomGap <= 24, `Confirm bar must sit at the bottom (gap=${preview.barBottomGap})`);
+    assert.ok(/F\d+/.test(preview.barText), `Confirm bar must show the floor (got "${preview.barText}")`);
+    assert.equal(preview.pending, 1, 'Exactly one node must be marked pending');
+    assert.ok(preview.routeEdges > 0, 'Downstream route preview edges must be highlighted');
+    assert.equal(preview.fabsHidden, true, 'FABs must hide while the confirm bar is open');
+
+    await realTouchTap('#btn-cancel-map-node');
+    const cancelled = await cdp.evaluate(`(() => ({
+      screen: window.__SPIRE_APP__.getState().screen,
+      bar: Boolean(document.getElementById('map-confirm-bar')),
+    }))()`);
+    assert.equal(cancelled.screen, 'map');
+    assert.equal(cancelled.bar, false, 'Cancel must dismiss the confirm bar');
+
+    await realTouchTap('.map-node-btn.available');
+    await realTouchTap('#btn-confirm-map-node');
+    await new Promise((r) => setTimeout(r, 200));
+    const traveled = await cdp.evaluate(`window.__SPIRE_APP__.getState().screen`);
+    assert.notEqual(traveled, 'map', 'Confirm button must travel to the previewed node');
+
+    const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    assert.equal(exceptions.length, 0, `Uncaught exceptions: ${JSON.stringify(exceptions)}`);
+  } finally {
+    await session?.close();
+  }
+});

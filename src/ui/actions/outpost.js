@@ -59,6 +59,56 @@ function handleSettleVictory(ctx) {
   ctx.render();
 }
 
+function prefersReducedMotion() {
+  if (typeof document !== 'undefined' && document.documentElement?.dataset?.animSpeed === 'off') {
+    return true;
+  }
+  return Boolean(
+    typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function triggerHaptic(ms) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // Vibration is best-effort only (unsupported / blocked without user activation)
+  }
+}
+
+function commitMapNode(ctx, nodeId) {
+  const { state, soundEngine } = ctx;
+  ctx.clearMapInspectState({ clearTypeFilter: true });
+  const res = selectMapNode(state, nodeId);
+  let noticeText = res.ok ? '' : res.reason;
+  let noticeTone = res.ok ? 'normal' : 'warn';
+  if (res.ok) {
+    if (state.screen === 'combat') {
+      const role = state.combat?.role;
+      soundEngine.play(role === 'boss' || role === 'elite' ? 'boss_intro' : 'card_draw');
+    } else if (res.unknownOutcome === 'treasure' || res.unknownOutcome === 'shop') {
+      soundEngine.play('gold');
+    } else {
+      soundEngine.play('ui_click');
+    }
+    if (res.unknownOutcome === 'combat') {
+      noticeText = '未知房间揭晓：遭遇潜伏的尖塔怪物！';
+    } else if (res.unknownOutcome === 'shop') {
+      noticeText = '未知房间揭晓：偶遇神秘商店！';
+    } else if (res.unknownOutcome === 'treasure') {
+      noticeText = '未知房间揭晓：发现隐藏远古宝箱！';
+    }
+  } else {
+    soundEngine.play('error');
+  }
+  ctx.setNotice(noticeText, noticeTone);
+  ctx.render();
+}
+
 export const OUTPOST_ACTIONS = {
   // === Neow Floor 0 Blessing ===
   'choose-neow'(ctx, target) {
@@ -66,6 +116,7 @@ export const OUTPOST_ACTIONS = {
     const prevSeq = state?._relicPickupSeq || 0;
     const prevUpgradedCount = (state?.player?.deck || []).filter((c) => c.upgraded).length;
     const res = chooseNeowOption(state, target.dataset.optionId);
+    if (res.ok) ui.neowSheetOpen = false;
     if (!res.ok) {
       ctx.setNotice(res.reason, 'warn');
     } else if (res.pendingModal === 'neow_action') {
@@ -136,11 +187,21 @@ export const OUTPOST_ACTIONS = {
     ctx.render();
   },
 
+  'toggle-neow-sheet'(ctx) {
+    const { ui, soundEngine } = ctx;
+    ui.neowSheetOpen = !ui.neowSheetOpen;
+    soundEngine.play('ui_click');
+    ctx.hideTooltip();
+    ctx.render();
+  },
+
   // === Map Navigation & Inspection ===
   'select-node'(ctx, target) {
     const { ui, state, soundEngine } = ctx;
     const nodeId = target.dataset.nodeId;
     if (target.getAttribute('aria-disabled') === 'true') {
+      const hadPendingPreview = Boolean(ui.mapPendingNodeId);
+      ui.mapPendingNodeId = null;
       const isTogglingOff = ui.inspectedMapNodeId === nodeId;
       ui.inspectedMapNodeId = isTogglingOff ? null : nodeId;
       ctx.hoveredMapNodeId = null;
@@ -158,38 +219,69 @@ export const OUTPOST_ACTIONS = {
         hasPendingNeowBlessing(state) &&
         state.map[0]?.some((n) => n.id === nodeId)
       ) {
-        ctx.setNotice('请先在上方【第 0 层 · 涅奥的鲸鱼赐福】中 4 选 1，选定后立即解锁第 1 层起点！', 'warn');
+        if (ui.mapCompact) {
+          ui.neowSheetOpen = true;
+          ctx.hideTooltip();
+          ctx.setNotice('');
+        } else {
+          ctx.setNotice('请先在上方【第 0 层 · 涅奥的鲸鱼赐福】中 4 选 1，选定后立即解锁第 1 层起点！', 'warn');
+        }
+        ctx.render();
+      } else if (hadPendingPreview) {
         ctx.render();
       } else {
         ctx.syncMapHighlights();
       }
       return;
     }
-    ctx.clearMapInspectState({ clearTypeFilter: true });
-    const res = selectMapNode(state, nodeId);
-    let noticeText = res.ok ? '' : res.reason;
-    let noticeTone = res.ok ? 'normal' : 'warn';
-    if (res.ok) {
-      if (state.screen === 'combat') {
-        const role = state.combat?.role;
-        soundEngine.play(role === 'boss' || role === 'elite' ? 'boss_intro' : 'card_draw');
-      } else if (res.unknownOutcome === 'treasure' || res.unknownOutcome === 'shop') {
-        soundEngine.play('gold');
-      } else {
-        soundEngine.play('ui_click');
-      }
-      if (res.unknownOutcome === 'combat') {
-        noticeText = '未知房间揭晓：遭遇潜伏的尖塔怪物！';
-      } else if (res.unknownOutcome === 'shop') {
-        noticeText = '未知房间揭晓：偶遇神秘商店！';
-      } else if (res.unknownOutcome === 'treasure') {
-        noticeText = '未知房间揭晓：发现隐藏远古宝箱！';
-      }
-    } else {
-      soundEngine.play('error');
+    // Touch: first tap previews the room (route highlight + confirm bar), second tap travels.
+    // Only genuine finger taps (recent touch pointerdown) enter preview; mouse/keyboard clicks travel directly.
+    if (ctx.isRecentTouchInteraction() && ui.mapPendingNodeId !== nodeId) {
+      ui.mapPendingNodeId = nodeId;
+      ui.inspectedMapNodeId = null;
+      ctx.hoveredMapNodeId = null;
+      ctx.hideTooltip();
+      soundEngine.play('ui_click');
+      triggerHaptic(8);
+      ctx.render();
+      return;
     }
-    ctx.setNotice(noticeText, noticeTone);
+    commitMapNode(ctx, nodeId);
+  },
+
+  'confirm-map-node'(ctx, target) {
+    const { ui, state } = ctx;
+    const nodeId = target.dataset.nodeId || ui.mapPendingNodeId;
+    if (!nodeId) return;
+    if (!state?.map?.some((row) => row.some((n) => n.id === nodeId))) return;
+    triggerHaptic(14);
+    commitMapNode(ctx, nodeId);
+  },
+
+  'cancel-map-node'(ctx) {
+    const { ui, soundEngine } = ctx;
+    ui.mapPendingNodeId = null;
+    soundEngine.play('ui_click');
     ctx.render();
+  },
+
+  'map-jump'(ctx, target) {
+    const { ui, state, rootEl, soundEngine } = ctx;
+    const scopeEl = rootEl || document;
+    let focusEl = null;
+    if (target.dataset.mapJump === 'boss') {
+      focusEl = scopeEl.querySelector('.map-stage .map-row-boss .map-node-btn');
+    } else {
+      const pendingId = ui.mapPendingNodeId;
+      focusEl =
+        (pendingId && scopeEl.querySelector(`#map-node-${CSS.escape(pendingId)}`)) ||
+        (state?.currentNodeId && scopeEl.querySelector(`#map-node-${CSS.escape(state.currentNodeId)}`)) ||
+        scopeEl.querySelector('.map-stage .map-node-btn.available');
+    }
+    soundEngine.play('ui_click');
+    if (focusEl && typeof focusEl.scrollIntoView === 'function') {
+      focusEl.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
   },
 
   'inspect-map-node'(ctx, target) {

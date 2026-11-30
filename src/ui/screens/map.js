@@ -14,7 +14,7 @@ import {
   hasPendingNeowBlessing,
 } from '../../engine/game.js';
 import { escapeHtml } from '../helpers.js';
-import { getNodeIconSvg } from '../icons.js';
+import { getNodeIconSvg, getVitalIconSvg } from '../icons.js';
 
 function computeReachableGraph(state) {
   const reachableNodes = new Set();
@@ -130,10 +130,29 @@ function renderMapHelpPanel(state, { readonly = false } = {}) {
   `;
 }
 
+function renderMapMiniHud(state) {
+  const player = state?.player;
+  if (!player) return '';
+  const meta = getActMapMeta(state);
+  const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 1;
+  const hpTone = hpRatio <= 0.3 ? 'hp-critical' : hpRatio <= 0.55 ? 'hp-low' : '';
+  return `
+    <div
+      class="map-mini-hud"
+      id="map-mini-hud"
+      aria-label="${escapeHtml(`生命 ${player.hp}/${player.maxHp} · 金币 ${player.gold} · 第 ${meta.floorNum}/${meta.actTotalFloors} 层`)}"
+    >
+      <span class="map-mini-stat map-mini-hp ${hpTone}"><span class="map-mini-icon" aria-hidden="true">${getVitalIconSvg('hp')}</span>${escapeHtml(player.hp)}/${escapeHtml(player.maxHp)}</span>
+      <span class="map-mini-stat map-mini-gold"><span class="map-mini-icon" aria-hidden="true">${getVitalIconSvg('gold')}</span>${escapeHtml(player.gold)}</span>
+      <span class="map-mini-stat map-mini-floor">F${escapeHtml(meta.floorNum)}<small>/${escapeHtml(meta.actTotalFloors)}</small></span>
+    </div>
+  `;
+}
+
 export function renderMapTypeFilterBar(
   state,
   activeType = null,
-  { helpOpen = false, readonly = false } = {}
+  { helpOpen = false, readonly = false, showMiniHud = false } = {}
 ) {
   const counts = {};
   for (const row of state?.map || []) {
@@ -153,6 +172,7 @@ export function renderMapTypeFilterBar(
           data-action="toggle-map-type-filter"
           data-filter-node-type="${escapeHtml(item.type)}"
           aria-pressed="${isActive ? 'true' : 'false'}"
+          aria-label="${escapeHtml(`${item.label} ${counts[item.type]} 个`)}"
           title="${escapeHtml(`高亮显示全部【${metaInfo.label}】房间（再次点击取消）`)}"
         >
           <span class="map-type-filter-icon node-type-${escapeHtml(item.type)}" aria-hidden="true">${getNodeIconSvg(item.type)}</span>
@@ -164,26 +184,101 @@ export function renderMapTypeFilterBar(
     .join('');
 
   return `
-    <div class="map-type-filter-bar ${helpOpen ? 'help-open' : ''}" role="toolbar" aria-label="按房间类型高亮地图节点">
+    <div class="map-type-filter-bar ${helpOpen ? 'help-open' : ''} ${showMiniHud ? 'has-mini-hud' : ''}" role="toolbar" aria-label="按房间类型高亮地图节点">
+      ${showMiniHud ? renderMapMiniHud(state) : ''}
       <div class="map-type-filter-chips">
         ${chipsHtml}
-        <button
-          type="button"
-          id="btn-map-help"
-          class="map-help-btn ${helpOpen ? 'active' : ''}"
-          data-action="toggle-map-help"
-          aria-expanded="${helpOpen ? 'true' : 'false'}"
-          aria-controls="map-help-panel"
-          aria-label="地图详情与攀登说明"
-          title="查看本幕详情、首领、路线图例与攀登说明"
-        >?</button>
       </div>
-      ${helpOpen ? renderMapHelpPanel(state, { readonly }) : ''}
+      <button
+        type="button"
+        id="btn-map-help"
+        class="map-help-btn ${helpOpen ? 'active' : ''}"
+        data-action="toggle-map-help"
+        aria-expanded="${helpOpen ? 'true' : 'false'}"
+        aria-controls="map-help-panel"
+        aria-label="地图详情与攀登说明"
+        title="查看本幕详情、首领、路线图例与攀登说明"
+      >?</button>
+      ${helpOpen ? `<div class="map-help-scrim" aria-hidden="true"></div>${renderMapHelpPanel(state, { readonly })}` : ''}
     </div>
   `;
 }
 
-export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-node' } = {}) {
+const NODE_BRIEF_DEFAULTS = Object.freeze({
+  combat: { tag: '普通战斗', desc: '与一组普通怪物交战，胜利后获得金币与卡牌奖励。' },
+  elite: { tag: '高风险高回报', desc: '强力精英怪，战斗更凶险；击败后可获得遗物与更丰厚的战利品。' },
+  rest: { tag: '营地整备', desc: '在篝火旁休息回复生命，或锻造升级一张卡牌。' },
+  shop: { tag: '消费金币', desc: '使用金币购买卡牌、遗物与药水，或付费移除一张卡牌。' },
+  treasure: { tag: '免费战利品', desc: '打开远古宝箱获取遗物等战利品。' },
+});
+
+/**
+ * Room brief used by node tooltips (boss / burning elite / Act 4 elite / unknown rooms)
+ * and by the mobile tap-to-preview confirm bar (every room type).
+ */
+export function getMapNodeBrief(state, node) {
+  const curAct = state?.act ?? 1;
+  const metaInfo = NODE_TYPE_META[node.type] || { label: node.type };
+  const isBurningElite = Boolean(
+    node.type === 'elite' &&
+      node.isBurningElite &&
+      curAct <= 3 &&
+      !state?.keys?.emerald &&
+      !node.visited
+  );
+  if (node.type === 'boss') {
+    const bossName = getCurrentBossName(state);
+    const actTotalFloors = getActTotalFloors(state);
+    return {
+      showTooltip: true,
+      title: `本幕首领：${bossName}`,
+      tag: `第 ${actTotalFloors} 层终战`,
+      desc: `抵达第 ${actTotalFloors} 层后将迎战【${bossName}】，提前针对其机制构筑牌组！`,
+      tone: '',
+    };
+  }
+  if (isBurningElite) {
+    const buffMeta = BURNING_ELITE_BUFF_META[node.burningBuff] || BURNING_ELITE_BUFF_META.strength;
+    return {
+      showTooltip: true,
+      title: `🔥 燃烧精英 · ${buffMeta.label}`,
+      tag: '必掉绿宝石钥匙',
+      desc: `${buffMeta.describe(curAct)} 击败该燃烧精英后必定掉落【绿宝石钥匙】！`,
+      tone: 'buff',
+    };
+  }
+  if (curAct === 4 && node.type === 'elite') {
+    return {
+      showTooltip: true,
+      title: '第四幕精英：尖塔之盾与尖塔之矛',
+      tag: '夹击双卫战',
+      desc: '前后夹击你的双精英守护者（背侧攻击伤害 +50%），击败后掉落遗物与战利品！',
+      tone: 'debuff',
+    };
+  }
+  if (node.type === 'event') {
+    return {
+      showTooltip: true,
+      title: '未知房间 (?)',
+      tag: '随机遭遇',
+      desc: '以随机事件为主，也会随探索累计概率偶遇普通怪物、神秘商店或隐藏远古宝箱。',
+      tone: '',
+    };
+  }
+  const fallback = NODE_BRIEF_DEFAULTS[node.type] || { tag: metaInfo.label, desc: '' };
+  return {
+    showTooltip: false,
+    title: metaInfo.label,
+    tag: fallback.tag,
+    desc: fallback.desc,
+    tone: '',
+  };
+}
+
+export function renderMapBoardHtml(
+  state,
+  { interactive = true, idPrefix = 'map-node', compact = false } = {}
+) {
   const availableIds = new Set(getAvailableNodeIds(state));
   const totalRows = state.map.length;
   const bossName = getCurrentBossName(state);
@@ -201,16 +296,46 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
     }
   }
 
-  // Must match .map-row height (52px) and .map-board gap (24px) with padding: 0
-  const rowHeight = 52;
-  const rowGap = 24;
-  const nodeHalfH = 21;
-  const totalHeight = totalRows * rowHeight + (totalRows - 1) * rowGap;
+  // Row geometry is computed here and applied inline (rows are absolutely positioned),
+  // so the SVG edge layer and the node rows always share the exact same coordinates.
+  // Desktop: uniform 52px rows / 24px gaps. Compact (phone portrait): tighter 18px gaps and
+  // fully-climbed floors below the current room collapse to 34px rows.
+  const ROW_H = 52;
+  const PASSED_ROW_H = 34;
+  const baseGap = compact ? 18 : 24;
+  const passedGap = 12;
+  const NODE_HALF_H = 21;
+  const PASSED_NODE_HALF_H = 16;
+
+  let currentRowIdx = -1;
+  let nextRowIdx = -1;
+  state.map.forEach((row, rIdx) => {
+    for (const node of row) {
+      if (node.id === state.currentNodeId) currentRowIdx = rIdx;
+      if (availableIds.has(node.id) && nextRowIdx < 0) nextRowIdx = rIdx;
+    }
+  });
+
+  const isPassedRow = (rIdx) => compact && currentRowIdx > 0 && rIdx < currentRowIdx;
+  const rowHeights = state.map.map((_, rIdx) => (isPassedRow(rIdx) ? PASSED_ROW_H : ROW_H));
+  // gapAbove[r] = vertical gap between row r and row r + 1
+  const gapAbove = state.map.map((_, rIdx) =>
+    rIdx === totalRows - 1 ? 0 : isPassedRow(rIdx) ? passedGap : baseGap
+  );
+  const totalHeight =
+    rowHeights.reduce((sum, h) => sum + h, 0) + gapAbove.reduce((sum, g) => sum + g, 0);
+
+  const rowTops = [];
+  let offsetFromBottom = 0;
+  for (let rIdx = 0; rIdx < totalRows; rIdx += 1) {
+    rowTops[rIdx] = totalHeight - offsetFromBottom - rowHeights[rIdx];
+    offsetFromBottom += rowHeights[rIdx] + gapAbove[rIdx];
+  }
 
   const nodeCoords = new Map();
   state.map.forEach((row, rIdx) => {
-    const topIdx = totalRows - 1 - rIdx;
-    const centerY = topIdx * (rowHeight + rowGap) + rowHeight / 2;
+    const centerY = rowTops[rIdx] + rowHeights[rIdx] / 2;
+    const halfH = isPassedRow(rIdx) ? PASSED_NODE_HALF_H : NODE_HALF_H;
     row.forEach((node, cIdx) => {
       const slotCol =
         typeof node.slotCol === 'number'
@@ -218,9 +343,11 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
           : row.length === 1
             ? 1.5
             : (cIdx / Math.max(1, row.length - 1)) * 3;
-      const xPct = Number((15 + (slotCol / 3) * 73).toFixed(2));
+      const xPct = compact
+        ? Number((14 + (slotCol / 3) * 67).toFixed(2))
+        : Number((15 + (slotCol / 3) * 73).toFixed(2));
       const svgX = Number((xPct * 10).toFixed(1));
-      nodeCoords.set(node.id, { xPct, svgX, centerY });
+      nodeCoords.set(node.id, { xPct, svgX, centerY, halfH });
     });
   });
 
@@ -252,8 +379,8 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
           stateClass = 'edge-reachable';
         }
 
-        const y1 = Number((from.centerY - nodeHalfH).toFixed(1));
-        const y2 = Number((to.centerY + nodeHalfH).toFixed(1));
+        const y1 = Number((from.centerY - from.halfH).toFixed(1));
+        const y2 = Number((to.centerY + to.halfH).toFixed(1));
         const midY = Number(((y1 + y2) / 2).toFixed(1));
         const d = `M ${from.svgX} ${y1} C ${from.svgX} ${midY}, ${to.svgX} ${midY}, ${to.svgX} ${y2}`;
 
@@ -281,7 +408,6 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
     .join('');
 
   const pendingNeow = hasPendingNeowBlessing(state);
-  const actTotalFloors = getActTotalFloors(state);
   const curAct = state.act ?? 1;
   const hasEmeraldKey = Boolean(state.keys?.emerald);
   const rowsHtml = state.map
@@ -327,16 +453,9 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
 
           const ariaLabel = `第 ${node.floor} 层 · ${isBurningElite ? '燃烧精英' : metaInfo.label}（${statusNote}）`;
           let nodeTooltip = '';
-          if (node.type === 'boss') {
-            nodeTooltip = `data-tooltip-title="${escapeHtml(`本幕首领：${bossName}`)}" data-tooltip-tag="第 ${actTotalFloors} 层终战" data-tooltip-desc="${escapeHtml(`抵达第 ${actTotalFloors} 层后将迎战【${bossName}】，提前针对其机制构筑牌组！`)}"`;
-          } else if (isBurningElite) {
-            const buffMeta = BURNING_ELITE_BUFF_META[node.burningBuff] || BURNING_ELITE_BUFF_META.strength;
-            const buffDesc = buffMeta.describe(curAct);
-            nodeTooltip = `data-tooltip-title="${escapeHtml(`🔥 燃烧精英 · ${buffMeta.label}`)}" data-tooltip-tag="必掉绿宝石钥匙" data-tooltip-desc="${escapeHtml(`${buffDesc} 击败该燃烧精英后必定掉落【绿宝石钥匙】！`)}" data-tooltip-tone="buff"`;
-          } else if (curAct === 4 && node.type === 'elite') {
-            nodeTooltip = `data-tooltip-title="第四幕精英：尖塔之盾与尖塔之矛" data-tooltip-tag="夹击双卫战" data-tooltip-desc="前后夹击你的双精英守护者（背侧攻击伤害 +50%），击败后掉落遗物与战利品！" data-tooltip-tone="debuff"`;
-          } else if (node.type === 'event') {
-            nodeTooltip = `data-tooltip-title="未知房间 (?)" data-tooltip-tag="随机遭遇" data-tooltip-desc="以随机事件为主，也会随探索累计概率偶遇普通怪物、神秘商店或隐藏远古宝箱。"`;
+          const brief = getMapNodeBrief(state, node);
+          if (brief.showTooltip) {
+            nodeTooltip = `data-tooltip-title="${escapeHtml(brief.title)}" data-tooltip-tag="${escapeHtml(brief.tag)}" data-tooltip-desc="${escapeHtml(brief.desc)}"${brief.tone ? ` data-tooltip-tone="${escapeHtml(brief.tone)}"` : ''}`;
           }
 
           return `
@@ -362,17 +481,30 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
         })
         .join('');
 
+      const isBossRow = row.length === 1 && row[0].type === 'boss';
+      const rowCls = [
+        'map-row',
+        isPassedRow(rIdx) ? 'map-row-passed' : '',
+        rIdx === currentRowIdx ? 'map-row-current' : '',
+        rIdx === nextRowIdx ? 'map-row-next' : '',
+        isBossRow ? 'map-row-boss' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const bossXPct = isBossRow ? nodeCoords.get(row[0].id)?.xPct ?? 50 : 50;
+
       return `
-        <div class="map-row">
+        <div class="${rowCls}" style="top: ${rowTops[rIdx]}px; height: ${rowHeights[rIdx]}px;">
           <span class="map-floor-tag">F${rIdx + 1}</span>
           ${nodesHtml}
+          ${isBossRow ? `<span class="map-boss-name" style="left: calc(${bossXPct}% + 40px);">${escapeHtml(bossName)}</span>` : ''}
         </div>
       `;
     })
     .join('');
 
   return `
-    <div class="map-board ${interactive ? '' : 'map-readonly'} ${curAct === 4 ? 'map-board-act4' : ''}">
+    <div class="map-board ${interactive ? '' : 'map-readonly'} ${curAct === 4 ? 'map-board-act4' : ''} ${compact ? 'map-board-compact' : ''}" style="height: ${totalHeight}px;">
       <svg class="map-edges-svg" viewBox="0 0 1000 ${totalHeight}" preserveAspectRatio="none" aria-hidden="true">${edgePathsHtml}</svg>
       ${rowsHtml}
     </div>
@@ -411,8 +543,10 @@ export function renderMapScreen({ state, settings, ui }) {
       })
       .join('');
 
+    const sheetOpen = Boolean(ui?.neowSheetOpen);
     neowPanelHtml = `
-      <div class="neow-panel" id="neow-blessing-panel" aria-label="第 0 层鲸鱼赐福">
+      ${sheetOpen ? '<div class="neow-sheet-scrim" data-action="toggle-neow-sheet" aria-hidden="true"></div>' : ''}
+      <div class="neow-panel ${sheetOpen ? 'neow-sheet-open' : 'neow-sheet-collapsed'}" id="neow-blessing-panel" aria-label="第 0 层鲸鱼赐福">
         <div class="neow-panel-header">
           <div class="neow-crest" aria-hidden="true">
             <svg viewBox="0 0 36 36" width="28" height="28">
@@ -423,17 +557,26 @@ export function renderMapScreen({ state, settings, ui }) {
               <circle cx="18.2" cy="18.4" r="1.4" fill="hsl(42, 92%, 72%)"/>
             </svg>
           </div>
-          <div>
-            <h3 class="neow-panel-title">第 0 层 · 涅奥的鲸鱼赐福（4 选 1）</h3>
+          <div class="neow-panel-heading">
+            <h3 class="neow-panel-title"><span class="neow-title-full">第 0 层 · 涅奥的鲸鱼赐福（4 选 1）</span><span class="neow-title-short">开局赐福 · 4 选 1</span></h3>
             <p class="neow-panel-subtitle">你可以先向下浏览整张路线与第 ${escapeHtml(TOTAL_FLOORS)} 层首领【${escapeHtml(bossName)}】，选定一项开局赐福后立即解锁第 1 层起点！</p>
+            <p class="neow-panel-hint-short">可先浏览上方路线，选好后从 F1 出发</p>
           </div>
           ${
             pendingAct
               ? `<button type="button" id="btn-resume-neow-pick" class="btn-brass btn-compact" data-action="open-neow-pending">继续完成赐福选牌 →</button>`
               : ''
           }
+          <button
+            type="button"
+            id="btn-toggle-neow-sheet"
+            class="neow-sheet-toggle ${sheetOpen ? 'btn-stone' : 'btn-brass'} btn-compact"
+            data-action="toggle-neow-sheet"
+            aria-expanded="${sheetOpen ? 'true' : 'false'}"
+            aria-controls="neow-choice-grid"
+          >${sheetOpen ? '收起 ▾' : '选择赐福 ▴'}</button>
         </div>
-        <div class="neow-choice-grid">${choicesHtml}</div>
+        <div class="neow-choice-grid" id="neow-choice-grid">${choicesHtml}</div>
       </div>
     `;
   } else if (
@@ -479,8 +622,13 @@ export function renderMapScreen({ state, settings, ui }) {
         </div>`
       : '';
 
+  const pendingNode = findPendingMapNode(state, ui);
+  const confirmBarHtml = pendingNode ? renderMapConfirmBar(state, pendingNode) : '';
+  const dockCls = pendingNeow && state.neowState ? 'dock-neow' : pendingNode ? 'dock-confirm' : '';
+  const compact = Boolean(ui?.mapCompact);
+
   return `
-    <section class="panel-stage map-stage" aria-label="${escapeHtml(actMeta.actName)}">
+    <section class="panel-stage map-stage ${dockCls ? `has-bottom-dock ${dockCls}` : ''}" aria-label="${escapeHtml(actMeta.actName)}">
       ${dailyActiveBarHtml}
 
       ${
@@ -495,11 +643,16 @@ export function renderMapScreen({ state, settings, ui }) {
         showNewbieBanner
           ? `<div class="newbie-guide-banner" id="newbie-guide-banner">
               <div class="newbie-guide-text">
-                <strong>初入尖塔提示：</strong>${
+                <span class="newbie-guide-long"><strong>初入尖塔提示：</strong>${
                   pendingNeow
                     ? '先完成上方 <strong>第 0 层鲸鱼赐福</strong>，再从最底部 <strong>F1</strong> 任选发光节点出发！'
                     : '直接从最底部 <strong>F1</strong> 任选发光节点出发！'
-                }随时点击顶部【词典/引导】或地图右上角 <strong>?</strong> 查看路线说明。
+                }随时点击顶部【词典/引导】或地图右上角 <strong>?</strong> 查看路线说明。</span>
+                <span class="newbie-guide-short"><strong>初入尖塔：</strong>${
+                  pendingNeow
+                    ? '先在底部选 <strong>开局赐福</strong>，再从 <strong>F1</strong> 出发'
+                    : '从最底部 <strong>F1</strong> 发光节点出发'
+                }，点 <strong>?</strong> 看说明</span>
               </div>
               <div class="newbie-guide-actions">
                 <button type="button" id="btn-open-tutorial" class="btn-brass btn-compact" data-action="open-help-tab" data-help-tab="tutorial">三步新手引导</button>
@@ -513,11 +666,56 @@ export function renderMapScreen({ state, settings, ui }) {
       ${renderMapTypeFilterBar(state, ui?.mapTypeFilter || null, {
         helpOpen: Boolean(ui?.mapHelpOpen),
         readonly: false,
+        showMiniHud: true,
       })}
 
-      ${renderMapBoardHtml(state, { interactive: true, idPrefix: 'map-node' })}
+      ${renderMapBoardHtml(state, { interactive: true, idPrefix: 'map-node', compact })}
 
       ${neowOutcomeHtml}
+
+      <div class="map-fab-group" role="group" aria-label="地图快速定位">
+        <button type="button" id="btn-map-jump-boss" class="map-fab map-fab-boss" data-action="map-jump" data-map-jump="boss" aria-label="查看首领" title="查看首领">
+          <span class="map-fab-icon" aria-hidden="true">${getNodeIconSvg('boss')}</span>
+        </button>
+        <button type="button" id="btn-map-jump-current" class="map-fab map-fab-current" data-action="map-jump" data-map-jump="current" aria-label="回到当前位置" title="回到当前位置">
+          <svg class="map-fab-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      ${confirmBarHtml}
     </section>
+  `;
+}
+
+function findPendingMapNode(state, ui) {
+  const pendingId = ui?.mapPendingNodeId;
+  if (!pendingId || !Array.isArray(state?.map)) return null;
+  if (!getAvailableNodeIds(state).includes(pendingId)) return null;
+  for (const row of state.map) {
+    for (const node of row) {
+      if (node.id === pendingId) return node;
+    }
+  }
+  return null;
+}
+
+function renderMapConfirmBar(state, node) {
+  const brief = getMapNodeBrief(state, node);
+  const toneCls = brief.tone ? `tone-${brief.tone}` : '';
+  return `
+    <div class="map-confirm-bar node-kind-${escapeHtml(node.type)} ${toneCls}" id="map-confirm-bar" role="dialog" aria-label="${escapeHtml(`确认前往第 ${node.floor} 层 · ${brief.title}`)}">
+      <span class="map-confirm-icon node-icon-wrap node-type-${escapeHtml(node.type)}" aria-hidden="true">${getNodeIconSvg(node.type)}</span>
+      <div class="map-confirm-info">
+        <div class="map-confirm-head">
+          <strong class="map-confirm-title">F${escapeHtml(node.floor)} · ${escapeHtml(brief.title)}</strong>
+          ${brief.tag ? `<span class="map-confirm-tag">${escapeHtml(brief.tag)}</span>` : ''}
+        </div>
+        ${brief.desc ? `<p class="map-confirm-desc">${escapeHtml(brief.desc)}</p>` : ''}
+      </div>
+      <div class="map-confirm-actions">
+        <button type="button" id="btn-cancel-map-node" class="btn-stone btn-compact" data-action="cancel-map-node">取消</button>
+        <button type="button" id="btn-confirm-map-node" class="btn-brass map-confirm-go" data-action="confirm-map-node" data-node-id="${escapeHtml(node.id)}">前往 →</button>
+      </div>
+    </div>
   `;
 }

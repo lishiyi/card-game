@@ -3767,3 +3767,625 @@
     height: 42px;
   }
 }
+/* =====================================================================
+   Spire Map — JS-computed row geometry + phone-portrait UX
+   (tap-to-preview confirm bar, Neow bottom dock, sticky mini-HUD,
+   single-row filter chips, help bottom sheet, locate/boss FABs,
+   collapsed climbed floors, next-floor highlight band)
+   ===================================================================== */
+
+/* Rows are absolutely positioned with inline top/height from renderMapBoardHtml() */
+.map-board {
+  display: block;
+  gap: 0;
+}
+
+.map-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+/* Next selectable floor band + floor tag emphasis */
+.map-row-next::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -6px;
+  bottom: -6px;
+  z-index: -1;
+  border-radius: 14px;
+  border-left: 3px solid hsla(42, 92%, 62%, 0.78);
+  background: linear-gradient(90deg, hsla(42, 90%, 58%, 0.17), hsla(42, 90%, 58%, 0.05) 62%, transparent);
+  pointer-events: none;
+}
+
+.map-row-next .map-floor-tag {
+  color: hsl(42, 92%, 72%);
+  font-weight: 800;
+}
+
+.map-row-current .map-floor-tag {
+  color: hsl(152, 62%, 66%);
+  font-weight: 700;
+}
+
+/* Boss name label beside the boss node */
+.map-boss-name {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(48% - 46px);
+  padding: 2px 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: hsl(10, 86%, 76%);
+  background: hsla(10, 40%, 12%, 0.82);
+  border: 1px solid hsla(8, 62%, 52%, 0.45);
+  pointer-events: none;
+}
+
+/* Collapsed (already climbed) floors — only emitted in compact phone layout */
+.map-row-passed .map-node-btn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-width: 1px;
+}
+
+.map-row-passed .node-icon-wrap svg {
+  width: 17px;
+  height: 17px;
+}
+
+.map-row-passed .node-visited-check {
+  width: 13px;
+  height: 13px;
+  font-size: 0.55rem;
+  right: -4px;
+  bottom: -4px;
+}
+
+.map-row-passed .map-node-btn.unreachable {
+  opacity: 0.22;
+}
+
+.map-row-passed .map-floor-tag {
+  font-size: 0.58rem;
+  opacity: 0.75;
+}
+
+/* Tap-to-preview: pending room + its full downstream route */
+.map-board.has-route-preview .map-edge-path:not(.edge-route-preview):not(.edge-traveled) {
+  opacity: 0.2;
+}
+
+.map-edge-path.edge-route-preview {
+  stroke: hsl(46, 100%, 72%);
+  stroke-width: 2.6px;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.map-board.has-route-preview .map-node-btn:not(.map-node-pending):not(.map-node-route-reach):not(.visited):not(.current-pos) {
+  opacity: 0.28;
+  filter: saturate(0.4);
+}
+
+.map-board.has-route-preview .map-node-btn.available:not(.map-node-pending) {
+  opacity: 0.6;
+  filter: none;
+}
+
+.map-board.has-route-preview .map-node-btn.map-node-route-reach {
+  opacity: 1;
+  filter: none;
+}
+
+.map-board .map-node-btn.map-node-pending {
+  z-index: 5;
+  opacity: 1;
+  filter: none;
+  transform: translate(-50%, -50%) scale(1.18);
+  border-color: hsl(46, 100%, 72%);
+  border-width: 2px;
+  color: var(--text-ivory);
+  box-shadow: 0 0 0 3px hsla(46, 100%, 66%, 0.55), 0 0 22px hsla(42, 96%, 56%, 0.55);
+  animation: mapPendingPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mapPendingPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px hsla(46, 100%, 66%, 0.55), 0 0 18px hsla(42, 96%, 56%, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px hsla(46, 100%, 66%, 0.3), 0 0 28px hsla(42, 96%, 56%, 0.7);
+  }
+}
+
+/* Confirm bar (shown whenever a touch tap previews a room) */
+.map-confirm-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(520px, calc(100vw - 16px));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icon info'
+    'actions actions';
+  gap: 9px 11px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, hsla(28, 22%, 17%, 0.98), hsla(24, 18%, 10%, 0.99));
+  border: 1px solid hsla(42, 80%, 60%, 0.72);
+  box-shadow: 0 -6px 28px hsla(20, 40%, 2%, 0.72), 0 0 0 1px hsla(42, 90%, 60%, 0.12);
+  animation: mapConfirmIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mapConfirmIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.map-confirm-icon {
+  grid-area: icon;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, hsl(30, 26%, 24%), hsl(24, 18%, 12%));
+  border: 1.5px solid hsla(42, 80%, 60%, 0.7);
+}
+
+.map-confirm-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.map-confirm-info {
+  grid-area: info;
+  min-width: 0;
+  align-self: center;
+}
+
+.map-confirm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+}
+
+.map-confirm-title {
+  font-size: 0.94rem;
+  color: var(--text-ivory);
+}
+
+.map-confirm-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: hsl(42, 92%, 76%);
+  background: hsla(42, 50%, 22%, 0.92);
+}
+
+.map-confirm-bar.tone-buff .map-confirm-tag {
+  color: hsl(148, 70%, 74%);
+  background: hsla(148, 40%, 18%, 0.92);
+}
+
+.map-confirm-bar.tone-debuff .map-confirm-tag {
+  color: hsl(10, 90%, 76%);
+  background: hsla(10, 46%, 20%, 0.92);
+}
+
+.map-confirm-desc {
+  margin: 3px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: var(--text-sand);
+}
+
+.map-confirm-actions {
+  grid-area: actions;
+  display: flex;
+  gap: 8px;
+}
+
+.map-confirm-actions .btn-stone {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.map-confirm-go {
+  flex: 1 1 auto;
+  min-height: 44px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.map-stage.dock-confirm {
+  padding-bottom: calc(176px + env(safe-area-inset-bottom));
+}
+
+/* Hidden on desktop; enabled inside the phone media query below */
+.map-mini-hud,
+.map-fab-group,
+.map-help-scrim,
+.neow-sheet-toggle,
+.neow-sheet-scrim,
+.neow-title-short,
+.neow-panel-hint-short,
+.newbie-guide-short {
+  display: none;
+}
+
+.map-mini-hud {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding-right: 7px;
+  border-right: 1px solid hsla(34, 28%, 40%, 0.45);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-ivory);
+}
+
+.map-mini-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.map-mini-icon,
+.map-mini-icon svg {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+}
+
+.map-mini-hp {
+  color: hsl(0, 70%, 76%);
+}
+
+.map-mini-hp.hp-low {
+  color: hsl(28, 94%, 64%);
+}
+
+.map-mini-hp.hp-critical {
+  color: hsl(0, 92%, 64%);
+}
+
+.map-mini-gold {
+  color: hsl(45, 92%, 66%);
+}
+
+.map-mini-floor small {
+  font-size: 0.6rem;
+  color: var(--text-ash);
+}
+
+@media (max-width: 720px) {
+  /* --- Sticky bar: mini-HUD + single scrolling row of icon/count chips + pinned ? --- */
+  .map-type-filter-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 5px 6px;
+    backdrop-filter: none;
+    background: linear-gradient(180deg, hsla(26, 18%, 15%, 0.98), hsla(24, 16%, 10%, 0.98));
+  }
+
+  .map-type-filter-bar.help-open {
+    z-index: 80;
+  }
+
+  .map-mini-hud {
+    display: flex;
+  }
+
+  .map-type-filter-chips {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, #000 86%, transparent);
+    padding-right: 10px;
+  }
+
+  .map-type-filter-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .map-type-filter-label {
+    display: none;
+  }
+
+  .map-type-filter-btn {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 3px 6px 3px 5px;
+  }
+
+  .map-help-btn {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    margin-left: 0;
+  }
+
+  /* --- Help popover becomes a bottom sheet on the main map screen --- */
+  .map-stage .map-help-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: hsla(20, 30%, 3%, 0.58);
+  }
+
+  .map-stage .map-help-popover {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    z-index: 71;
+    max-height: 72vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px 18px 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    animation: mapSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* --- Board: floor tags readable, compact spacing --- */
+  .map-floor-tag {
+    color: hsla(36, 32%, 72%, 0.8);
+    font-size: 0.66rem;
+  }
+
+  .map-boss-name {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+  }
+
+  /* --- Floating locate / boss buttons (thumb zone) --- */
+  .map-fab-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: fixed;
+    right: 10px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 45;
+  }
+
+  .map-stage.dock-neow .map-fab-group {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+
+  /* Bottom clearance so the last rows / banners can scroll above the FAB stack */
+  .panel-stage.map-stage {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  .map-stage.dock-confirm .map-fab-group {
+    display: none;
+  }
+
+  .map-fab {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: hsl(40, 82%, 80%);
+    background: linear-gradient(180deg, hsla(30, 22%, 21%, 0.96), hsla(24, 18%, 12%, 0.97));
+    border: 1px solid hsla(38, 54%, 54%, 0.62);
+    box-shadow: 0 6px 16px hsla(20, 40%, 3%, 0.62);
+    cursor: pointer;
+  }
+
+  .map-fab:active {
+    transform: scale(0.94);
+  }
+
+  .map-fab-icon,
+  .map-fab-icon svg {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+  }
+
+  .map-fab-boss {
+    color: hsl(352, 88%, 70%);
+  }
+
+  /* --- Neow blessing: bottom dock (collapsed bar → bottom sheet) --- */
+  .panel-stage.map-stage.dock-neow {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+
+  .panel-stage.map-stage.dock-confirm {
+    padding-bottom: calc(176px + env(safe-area-inset-bottom));
+  }
+
+  .map-stage .neow-panel {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 50;
+    margin: 0;
+    max-height: min(80vh, 80dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 12px;
+    border-radius: 16px;
+    box-shadow: 0 -8px 30px hsla(20, 40%, 2%, 0.78), inset 0 1px 0 hsla(40, 62%, 78%, 0.12);
+  }
+
+  .map-stage .neow-panel.neow-sheet-collapsed {
+    border-color: hsla(42, 86%, 62%, 0.85);
+    animation: neowDockGlow 2.4s ease-in-out infinite;
+  }
+
+  .map-stage .neow-panel.neow-sheet-open {
+    animation: neowSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .map-stage .neow-panel .neow-panel-header {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 10px;
+  }
+
+  .map-stage .neow-panel.neow-sheet-collapsed .neow-panel-header {
+    margin-bottom: 0;
+  }
+
+  .map-stage .neow-panel .neow-crest {
+    width: 34px;
+    height: 34px;
+  }
+
+  .map-stage .neow-panel-heading {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .map-stage .neow-panel-title {
+    font-size: 0.95rem;
+  }
+
+  .map-stage .neow-title-full {
+    display: none;
+  }
+
+  .map-stage .neow-title-short {
+    display: inline;
+  }
+
+  .map-stage .neow-panel.neow-sheet-collapsed .neow-panel-subtitle,
+  .map-stage .neow-panel.neow-sheet-collapsed .neow-choice-grid {
+    display: none;
+  }
+
+  .map-stage .neow-panel.neow-sheet-collapsed .neow-panel-hint-short {
+    display: block;
+    margin: 1px 0 0;
+    font-size: 0.7rem;
+    color: var(--text-sand);
+  }
+
+  .map-stage .neow-panel.neow-sheet-open .neow-panel-subtitle {
+    font-size: 0.74rem;
+  }
+
+  .map-stage .neow-sheet-toggle {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+
+  .map-stage .neow-sheet-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: hsla(20, 30%, 3%, 0.58);
+  }
+
+  /* --- Newbie tip: one short line + compact actions --- */
+  .newbie-guide-banner {
+    padding: 8px 10px;
+    gap: 6px 8px;
+    margin-bottom: 8px;
+  }
+
+  .newbie-guide-text {
+    flex: 1 1 100%;
+    font-size: 0.76rem;
+  }
+
+  .newbie-guide-long {
+    display: none;
+  }
+
+  .newbie-guide-short {
+    display: inline;
+  }
+
+  .newbie-guide-actions {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .newbie-guide-actions .btn-compact {
+    flex: 1 1 auto;
+    padding: 5px 6px;
+    font-size: 0.72rem;
+  }
+}
+
+@keyframes mapSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes neowSheetUp {
+  from {
+    opacity: 0.6;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes neowDockGlow {
+  0%,
+  100% {
+    box-shadow: 0 -8px 30px hsla(20, 40%, 2%, 0.78), 0 0 0 0 hsla(42, 92%, 60%, 0);
+  }
+  50% {
+    box-shadow: 0 -8px 30px hsla(20, 40%, 2%, 0.78), 0 0 0 3px hsla(42, 92%, 60%, 0.32);
+  }
+}

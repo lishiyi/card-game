@@ -465,6 +465,24 @@ export function mountSpireApp(rootEl) {
     return typeof window !== 'undefined' && window.innerWidth <= 768;
   }
 
+  // Phone-portrait map layout (collapsed climbed floors, bottom docks, FABs) — matches the 720px CSS breakpoint
+  const MAP_COMPACT_QUERY = '(max-width: 720px)';
+  function isMapCompactViewport() {
+    if (typeof window === 'undefined') return false;
+    if (typeof window.matchMedia === 'function') {
+      return window.matchMedia(MAP_COMPACT_QUERY).matches;
+    }
+    return window.innerWidth <= 720;
+  }
+
+  function prefersReducedMapMotion() {
+    if (settings?.animSpeed === 'off') return true;
+    return Boolean(
+      typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
   function isMobileFanOverlapped(handCount) {
     return isCompactHudViewport() && settings.mobileHandLayout !== 'spread' && handCount >= 4;
   }
@@ -503,8 +521,11 @@ export function mountSpireApp(rootEl) {
     deckSort: 'order',
     deckStack: true,
     inspectedMapNodeId: null,
+    mapPendingNodeId: null,
     mapTypeFilter: null,
     mapHelpOpen: false,
+    mapCompact: isMapCompactViewport(),
+    neowSheetOpen: false,
     backupFeedback: '',
     backupFeedbackTone: 'ok',
     backupJsonDraft: '',
@@ -523,6 +544,7 @@ export function mountSpireApp(rootEl) {
   function clearMapInspectState({ clearTypeFilter = false } = {}) {
     hoveredMapNodeId = null;
     ui.inspectedMapNodeId = null;
+    ui.mapPendingNodeId = null;
     if (clearTypeFilter) {
       hoveredMapTypeFilter = null;
       ui.mapTypeFilter = null;
@@ -558,6 +580,26 @@ export function mountSpireApp(rootEl) {
       }
     }
 
+    // Touch tap-to-preview: highlight the pending room's full downstream route up to the boss
+    const pendingNodeId = ui.modal === 'map' ? null : ui.mapPendingNodeId || null;
+    const previewReach = new Set();
+    if (pendingNodeId && Array.isArray(state.map)) {
+      const byId = new Map();
+      for (const row of state.map) for (const node of row) byId.set(node.id, node);
+      const queue = [pendingNodeId];
+      previewReach.add(pendingNodeId);
+      while (queue.length > 0) {
+        const cur = byId.get(queue.shift());
+        for (const nextId of cur?.nextIds || []) {
+          if (!previewReach.has(nextId)) {
+            previewReach.add(nextId);
+            queue.push(nextId);
+          }
+        }
+      }
+    }
+    boardEl.classList.toggle('has-route-preview', Boolean(pendingNodeId));
+
     boardEl.classList.toggle('has-node-inspect', Boolean(activeNodeId));
 
     const edgePaths = boardEl.querySelectorAll('.map-edge-path');
@@ -566,6 +608,11 @@ export function mountSpireApp(rootEl) {
         Boolean(activeNodeId) &&
         (pathEl.dataset.fromNode === activeNodeId || pathEl.dataset.toNode === activeNodeId);
       pathEl.classList.toggle('edge-hover-highlight', match);
+      const isPreviewEdge =
+        Boolean(pendingNodeId) &&
+        (previewReach.has(pathEl.dataset.fromNode) ||
+          (pathEl.dataset.toNode === pendingNodeId && pathEl.dataset.fromNode === state.currentNodeId));
+      pathEl.classList.toggle('edge-route-preview', isPreviewEdge);
     });
 
     const effectiveType = hoveredMapTypeFilter || ui.mapTypeFilter || null;
@@ -582,6 +629,11 @@ export function mountSpireApp(rootEl) {
       btn.classList.toggle(
         'map-node-type-match',
         Boolean(effectiveType) && btn.dataset.nodeType === effectiveType
+      );
+      btn.classList.toggle('map-node-pending', Boolean(pendingNodeId) && nid === pendingNodeId);
+      btn.classList.toggle(
+        'map-node-route-reach',
+        Boolean(pendingNodeId) && nid !== pendingNodeId && previewReach.has(nid)
       );
     });
 
@@ -624,6 +676,9 @@ export function mountSpireApp(rootEl) {
   }
 
   function sanitizeUiState() {
+    if (ui.neowSheetOpen && (!state || ui.showCharacterSelect || !hasPendingNeowBlessing(state))) {
+      ui.neowSheetOpen = false;
+    }
     if (
       ui.modal === 'map' &&
       (!state || ui.showCharacterSelect || state.screen === 'map' || state.screen === 'game_over')
@@ -750,6 +805,7 @@ export function mountSpireApp(rootEl) {
   function render() {
     hideTooltip();
     sanitizeUiState();
+    ui.mapCompact = isMapCompactViewport();
     setActiveArtStyle(settings.artStyle);
     setActiveAudioMode(settings.audioMode);
     fxManager.applyAnimSpeedAttr();
@@ -976,7 +1032,34 @@ export function mountSpireApp(rootEl) {
         ui.lastMapAutoScrollKey = mapScrollKey;
         if (pendingNeow) {
           if (typeof window.scrollTo === 'function') {
-            window.scrollTo(0, 0);
+            // Phones: Neow lives in a bottom dock, so start at F1 (page bottom) instead of the top
+            window.scrollTo(0, ui.mapCompact ? document.documentElement.scrollHeight : 0);
+          }
+        } else if (ui.mapCompact && state.currentNodeId) {
+          const currentEl = rootEl.querySelector(`#map-node-${CSS.escape(state.currentNodeId)}`);
+          if (currentEl && typeof window.scrollTo === 'function') {
+            const rect = currentEl.getBoundingClientRect();
+            const maxScroll = Math.max(
+              0,
+              document.documentElement.scrollHeight - window.innerHeight
+            );
+            // Keep the current room in the lower thumb zone with the next floor right above it
+            const targetY = Math.max(
+              0,
+              Math.min(
+                maxScroll,
+                Math.round(window.scrollY + rect.top + rect.height / 2 - window.innerHeight * 0.62)
+              )
+            );
+            const climbOffset = 70;
+            if (screenChanged && !prefersReducedMapMotion() && targetY + climbOffset <= maxScroll) {
+              window.scrollTo(0, targetY + climbOffset);
+              requestAnimationFrame(() => {
+                window.scrollTo({ top: targetY, behavior: 'smooth' });
+              });
+            } else {
+              window.scrollTo(0, targetY);
+            }
           }
         } else {
           const outcomeEl = !state.currentNodeId
@@ -1740,6 +1823,7 @@ export function mountSpireApp(rootEl) {
       return activeTooltipAnchor === el && !tooltipEl.hidden && tooltipPinnedByTap;
     },
     isCoarseTouchDevice,
+    isRecentTouchInteraction,
     hideTooltip,
     showTooltip,
     isCompactHudViewport,
@@ -1845,6 +1929,15 @@ export function mountSpireApp(rootEl) {
         hideTooltip();
         if (ui.mapHelpOpen && !targetEl?.closest('#map-help-panel, #btn-map-help')) {
           ui.mapHelpOpen = false;
+          render();
+          return;
+        }
+        if (
+          ui.mapPendingNodeId &&
+          state?.screen === 'map' &&
+          !targetEl?.closest('#map-confirm-bar')
+        ) {
+          ui.mapPendingNodeId = null;
           render();
           return;
         }
@@ -2141,6 +2234,10 @@ export function mountSpireApp(rootEl) {
 
   window.addEventListener('resize', () => {
     hideTooltip();
+    if (!state || ui.showCharacterSelect) return;
+    if ((state.screen === 'map' || ui.modal === 'map') && ui.mapCompact !== isMapCompactViewport()) {
+      render();
+    }
   });
 
   rootEl.addEventListener('keydown', (event) => {
@@ -2204,6 +2301,13 @@ export function mountSpireApp(rootEl) {
       }
       if (ui.mapHelpOpen) {
         ui.mapHelpOpen = false;
+        soundEngine.play('ui_click');
+        render();
+        return;
+      }
+      if (!ui.modal && state?.screen === 'map' && (ui.neowSheetOpen || ui.mapPendingNodeId)) {
+        ui.neowSheetOpen = false;
+        ui.mapPendingNodeId = null;
         soundEngine.play('ui_click');
         render();
         return;

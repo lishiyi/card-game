@@ -1353,7 +1353,7 @@ function renderMapModal({ state, ui }) {
             helpOpen: Boolean(ui?.mapHelpOpen),
             readonly: true,
           })}
-          ${renderMapBoardHtml(state, { interactive: false, idPrefix: 'map-modal-node' })}
+          ${renderMapBoardHtml(state, { interactive: false, idPrefix: 'map-modal-node', compact: Boolean(ui?.mapCompact) })}
         </div>
       </div>
     </div>
