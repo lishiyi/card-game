@@ -63,9 +63,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 62%;
+  object-position: center 92%;
   display: block;
   pointer-events: none;
+}
+
+.combat-arena[data-act='4'] .arena-backdrop-bitmap {
+  object-position: center 84%;
 }
 
 .arena-backdrop-vignette {
@@ -551,7 +555,7 @@
 
 /* Illustrated mode: scale unit figures so sprite visual width matches HP bar (~176px on 1v1 desktop) */
 [data-art-style='illustrated'] .combat-arena {
-  padding: 24px 24px 14px;
+  padding: 28px 24px 10px;
 }
 
 [data-art-style='illustrated'] .unit-figure,
@@ -576,12 +580,30 @@
 }
 
 [data-art-style='illustrated'] .unit-ground-shadow {
-  width: 86%;
-  max-width: 164px;
+  bottom: -5px;
+  width: 84%;
+  max-width: 162px;
+  height: 20px;
+  background: radial-gradient(
+    ellipse at center,
+    hsla(0, 0%, 0%, 0.88) 0%,
+    hsla(0, 0%, 0%, 0.54) 48%,
+    hsla(0, 0%, 0%, 0.16) 74%,
+    transparent 88%
+  );
 }
 
 [data-art-style='illustrated'] .fighter-unit.is-boss .unit-ground-shadow {
+  bottom: -6px;
   max-width: 192px;
+  height: 23px;
+  background: radial-gradient(
+    ellipse at center,
+    hsla(0, 0%, 0%, 0.92) 0%,
+    hsla(8, 45%, 8%, 0.58) 50%,
+    hsla(0, 0%, 0%, 0.18) 76%,
+    transparent 90%
+  );
 }
 
 .unit-svg {

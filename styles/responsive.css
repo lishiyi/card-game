@@ -3140,7 +3140,7 @@
   .spire-shell[data-screen='combat'] .combat-arena {
     flex: 1 1 auto;
     min-height: 0;
-    align-content: center;
+    align-content: end;
   }
 
   .spire-shell[data-screen='combat'] .combat-dock {
@@ -3668,7 +3668,12 @@
 
 @media (max-width: 520px) {
   [data-art-style='illustrated'] .combat-arena {
-    padding: 20px 6px 8px;
+    padding: 20px 6px 6px;
+  }
+
+  [data-art-style='illustrated'] .unit-ground-shadow {
+    bottom: -3px;
+    height: 13px;
   }
 
   [data-art-style='illustrated'] .unit-figure,
