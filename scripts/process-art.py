@@ -240,7 +240,7 @@ def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False)
         im = Image.open(src_path).convert("RGB").resize((400, 300), Image.Resampling.LANCZOS)
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=58)
+        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=36, allow_downscale=True)
     else:
         raise ValueError(f"Unknown asset kind: {kind}")
 
