@@ -103,7 +103,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
         { instanceId: 'art_df', cardId: 'demon_form', upgraded: false },
         { instanceId: 'art_strike', cardId: 'strike', upgraded: false },
         { instanceId: 'art_madness', cardId: 'madness', upgraded: false },
-        { instanceId: 'art_svg_only', cardId: 'snapshot', upgraded: false },
+        { instanceId: 'art_svg_only', cardId: 'shadow_cloak', upgraded: false },
       ];
       st.player.energy = 8;
       app.render();
