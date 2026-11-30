@@ -1453,6 +1453,7 @@ button.loot-reward-card.loot-kind-potion:hover {
 .mobile-char-tab-portrait {
   width: 46px;
   height: 46px;
+  padding: 3px 2px 0;
   border-radius: 10px;
   flex-shrink: 0;
   overflow: hidden;
@@ -1473,9 +1474,8 @@ button.loot-reward-card.loot-kind-potion:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 6%;
-  transform: scale(1.14);
-  transform-origin: 50% 10%;
+  object-position: 50% 0%;
+  transform: none;
 }
 
 .mobile-char-tab-text {
@@ -1588,6 +1588,74 @@ button.loot-reward-card.loot-kind-potion:hover {
   background: radial-gradient(circle at 50% 42%, hsla(32, 74%, 34%, 0.62), hsla(22, 32%, 10%, 0.96));
 }
 
+/* Unified Hero Spotlight + Ascension Launch Container */
+
+.character-unified-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--border-stone);
+  background: linear-gradient(160deg, hsla(26, 18%, 17%, 0.96), hsla(22, 16%, 11%, 0.98));
+  box-shadow: var(--shadow-soft), var(--bevel-highlight);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.character-unified-panel.theme-crimson {
+  border-color: hsl(14, 82%, 56%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(10, 74%, 38%, 0.22), transparent 72%),
+    linear-gradient(160deg, hsla(12, 34%, 19%, 0.96), hsla(20, 22%, 11%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.66),
+    0 0 0 1px hsla(38, 82%, 58%, 0.42),
+    0 0 28px hsla(10, 78%, 46%, 0.24);
+}
+
+.character-unified-panel.theme-emerald {
+  border-color: hsl(148, 72%, 52%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(152, 74%, 34%, 0.22), transparent 72%),
+    linear-gradient(160deg, hsla(158, 34%, 16%, 0.96), hsla(166, 22%, 10%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.66),
+    0 0 0 1px hsla(148, 82%, 58%, 0.44),
+    0 0 28px hsla(148, 78%, 42%, 0.26);
+}
+
+.character-unified-panel.theme-amethyst {
+  border-color: hsl(284, 78%, 62%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(282, 74%, 44%, 0.24), transparent 72%),
+    linear-gradient(160deg, hsla(278, 36%, 19%, 0.96), hsla(268, 24%, 11%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.66),
+    0 0 0 1px hsla(44, 86%, 62%, 0.45),
+    0 0 28px hsla(284, 78%, 48%, 0.3);
+}
+
+.character-unified-panel.theme-azure {
+  border-color: hsl(202, 86%, 58%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(202, 84%, 44%, 0.24), transparent 72%),
+    linear-gradient(160deg, hsla(208, 42%, 18%, 0.96), hsla(218, 32%, 10%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.66),
+    0 0 0 1px hsla(196, 94%, 66%, 0.46),
+    0 0 28px hsla(202, 88%, 50%, 0.32);
+}
+
+.character-unified-panel.theme-amber {
+  border-color: hsl(36, 90%, 56%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(34, 84%, 42%, 0.24), transparent 72%),
+    linear-gradient(160deg, hsla(30, 44%, 18%, 0.96), hsla(22, 30%, 10%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.66),
+    0 0 0 1px hsla(42, 96%, 64%, 0.46),
+    0 0 28px hsla(34, 88%, 46%, 0.32);
+}
+
 /* Centerpiece Heroic Spotlight Showcase Card */
 
 .character-select-grid {
@@ -1601,85 +1669,28 @@ button.loot-reward-card.loot-kind-potion:hover {
 .character-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(300px, 38%) minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto auto auto;
+  grid-template-columns: minmax(348px, 41%) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto;
   grid-template-areas:
     'portrait meta'
     'portrait summary'
     'portrait vitals'
     'portrait career'
-    'portrait gear'
-    'portrait deck';
-  column-gap: 24px;
-  row-gap: 10px;
+    'portrait gear';
+  column-gap: 26px;
+  row-gap: 16px;
   align-items: start;
-  padding: 15px 20px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, hsla(26, 18%, 17%, 0.96), hsla(22, 16%, 11%, 0.98));
-  border: 2px solid var(--border-stone);
-  box-shadow: var(--shadow-soft), var(--bevel-highlight);
+  padding: 18px 24px 18px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .character-card.selected {
   cursor: default;
-}
-
-.character-card.theme-crimson.selected {
-  border-color: hsl(14, 82%, 56%);
-  background:
-    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(10, 74%, 38%, 0.2), transparent 72%),
-    linear-gradient(160deg, hsla(12, 34%, 19%, 0.96), hsla(20, 22%, 11%, 0.98));
-  box-shadow:
-    0 16px 34px hsla(0, 0%, 0%, 0.65),
-    0 0 0 1px hsla(38, 82%, 58%, 0.42),
-    0 0 28px hsla(10, 78%, 46%, 0.24);
-}
-
-.character-card.theme-emerald.selected {
-  border-color: hsl(148, 72%, 52%);
-  background:
-    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(152, 74%, 34%, 0.2), transparent 72%),
-    linear-gradient(160deg, hsla(158, 34%, 16%, 0.96), hsla(166, 22%, 10%, 0.98));
-  box-shadow:
-    0 16px 34px hsla(0, 0%, 0%, 0.65),
-    0 0 0 1px hsla(148, 82%, 58%, 0.44),
-    0 0 28px hsla(148, 78%, 42%, 0.26);
-}
-
-.character-card.theme-amethyst.selected {
-  border-color: hsl(284, 78%, 62%);
-  background:
-    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(282, 74%, 44%, 0.22), transparent 72%),
-    linear-gradient(160deg, hsla(278, 36%, 19%, 0.96), hsla(268, 24%, 11%, 0.98));
-  box-shadow:
-    0 16px 34px hsla(0, 0%, 0%, 0.65),
-    0 0 0 1px hsla(44, 86%, 62%, 0.45),
-    0 0 28px hsla(284, 78%, 48%, 0.3);
-}
-
-.character-card.theme-azure.selected {
-  border-color: hsl(202, 86%, 58%);
-  background:
-    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(202, 84%, 44%, 0.22), transparent 72%),
-    linear-gradient(160deg, hsla(208, 42%, 18%, 0.96), hsla(218, 32%, 10%, 0.98));
-  box-shadow:
-    0 16px 34px hsla(0, 0%, 0%, 0.65),
-    0 0 0 1px hsla(196, 94%, 66%, 0.46),
-    0 0 28px hsla(202, 88%, 50%, 0.32);
-}
-
-.character-card.theme-amber.selected {
-  border-color: hsl(36, 90%, 56%);
-  background:
-    radial-gradient(ellipse 52% 88% at 18% 54%, hsla(34, 84%, 42%, 0.22), transparent 72%),
-    linear-gradient(160deg, hsla(30, 44%, 18%, 0.96), hsla(22, 30%, 10%, 0.98));
-  box-shadow:
-    0 16px 34px hsla(0, 0%, 0%, 0.65),
-    0 0 0 1px hsla(42, 96%, 64%, 0.46),
-    0 0 28px hsla(34, 88%, 46%, 0.32);
 }
 
 @keyframes heroSpotlightEnter {
@@ -1699,7 +1710,7 @@ button.loot-reward-card.loot-kind-potion:hover {
   overflow: hidden;
   width: 100%;
   height: 100%;
-  min-height: 316px;
+  min-height: 360px;
   align-self: stretch;
   flex-shrink: 0;
   border-radius: var(--radius-lg);
@@ -1774,11 +1785,19 @@ button.loot-reward-card.loot-kind-potion:hover {
   z-index: 2;
   width: 100%;
   height: 100%;
-  max-height: 312px;
+  max-height: 344px;
   object-fit: contain;
   object-position: center bottom;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.62));
   animation: heroSpotlightEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.character-card .character-portrait-stage .unit-svg {
+  position: absolute;
+  inset: 12px 14px 16px;
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  max-height: none;
 }
 
 .character-portrait-stage .unit-bitmap {
@@ -1815,7 +1834,7 @@ button.loot-reward-card.loot-kind-potion:hover {
 .character-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.48rem;
+  font-size: 1.56rem;
   font-weight: 800;
   color: var(--text-ivory);
   line-height: 1.15;
@@ -1829,8 +1848,8 @@ button.loot-reward-card.loot-kind-potion:hover {
 }
 
 .character-title-line {
-  margin: 4px 0 9px;
-  font-size: 0.9rem;
+  margin: 4px 0 10px;
+  font-size: 0.92rem;
   color: var(--text-sand);
 }
 
@@ -1880,9 +1899,9 @@ button.loot-reward-card.loot-kind-potion:hover {
 .character-summary {
   grid-area: summary;
   margin: 0;
-  font-size: 0.87rem;
-  line-height: 1.54;
-  min-height: 3.1em;
+  font-size: 0.89rem;
+  line-height: 1.58;
+  min-height: 3.2em;
   color: var(--text-sand);
 }
 
@@ -1890,11 +1909,11 @@ button.loot-reward-card.loot-kind-potion:hover {
   grid-area: vitals;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
 }
 
 .char-stat-box {
-  padding: 8px 11px;
+  padding: 9px 12px;
   border-radius: var(--radius-sm);
   background: hsla(22, 16%, 9%, 0.72);
   border: 1px solid var(--border-muted);
@@ -1903,13 +1922,54 @@ button.loot-reward-card.loot-kind-potion:hover {
   gap: 2px;
 }
 
+.char-stat-box-btn {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(160deg, hsla(34, 28%, 15%, 0.86), hsla(24, 18%, 10%, 0.92));
+  border-color: hsla(40, 54%, 50%, 0.45);
+  box-shadow: inset 0 1px 0 hsla(44, 72%, 82%, 0.08);
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.char-stat-box-btn .char-stat-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 4px;
+}
+
+.char-stat-action-hint {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--accent-brass);
+  letter-spacing: 0.01em;
+  transition: color 0.14s ease;
+}
+
+.char-stat-box-btn:hover,
+.char-stat-box-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent-brass);
+  background: linear-gradient(160deg, hsla(36, 38%, 20%, 0.94), hsla(26, 24%, 12%, 0.96));
+  box-shadow: 0 0 0 1px hsla(40, 82%, 58%, 0.25), 0 4px 12px hsla(0, 0%, 0%, 0.32);
+}
+
+.char-stat-box-btn:hover .char-stat-action-hint,
+.char-stat-box-btn:focus-visible .char-stat-action-hint {
+  color: hsl(44, 96%, 80%);
+}
+
 .char-stat-label {
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   color: var(--text-ash);
 }
 
 .char-stat-val {
-  font-size: 1rem;
+  font-size: 1.04rem;
   font-weight: 800;
   color: var(--text-ivory);
 }
@@ -1921,11 +1981,11 @@ button.loot-reward-card.loot-kind-potion:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 7px 12px;
+  padding: 8px 13px;
   border-radius: var(--radius-sm);
   background: hsla(26, 20%, 10%, 0.72);
   border: 1px dashed hsla(38, 34%, 44%, 0.36);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-sand);
 }
 
@@ -1997,38 +2057,12 @@ button.loot-reward-card.loot-kind-potion:hover {
   color: hsl(194, 90%, 84%);
 }
 
-.character-deck-preview {
-  grid-area: deck;
-  padding-top: 9px;
-  border-top: 1px solid var(--border-muted);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
+.modal-starter-deck-sheet {
+  max-width: 860px;
 }
 
-.char-deck-label {
-  font-size: 0.75rem;
-  color: var(--text-ash);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.char-deck-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.char-deck-chip {
-  padding: 3px 9px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: hsla(26, 14%, 14%, 0.9);
-  border: 1px solid var(--border-muted);
-  color: var(--text-ivory);
+.starter-deck-stats-bar {
+  margin-bottom: 14px;
 }
 
 .character-launch-dock {
@@ -2037,46 +2071,47 @@ button.loot-reward-card.loot-kind-potion:hover {
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
-  padding: 14px 18px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, hsla(26, 18%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
-  border: 1.5px solid var(--border-stone);
-  box-shadow: 0 8px 24px hsla(20, 32%, 4%, 0.42), inset 0 1px 0 hsla(42, 48%, 76%, 0.08);
+  padding: 13px 22px 15px;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid hsla(38, 42%, 56%, 0.24);
+  background: linear-gradient(180deg, hsla(24, 18%, 12%, 0.86), hsla(22, 16%, 9%, 0.98));
+  box-shadow: inset 0 1px 0 hsla(42, 54%, 80%, 0.06);
 }
 
 .character-launch-dock.theme-crimson {
-  border-color: hsla(12, 68%, 50%, 0.62);
+  border-top-color: hsla(12, 68%, 50%, 0.34);
   background:
     radial-gradient(circle at 8% 12%, hsla(12, 74%, 44%, 0.14), transparent 52%),
-    linear-gradient(135deg, hsla(22, 22%, 15%, 0.96), hsla(20, 16%, 10%, 0.98));
+    linear-gradient(180deg, hsla(18, 22%, 12%, 0.88), hsla(20, 18%, 9%, 0.98));
 }
 
 .character-launch-dock.theme-emerald {
-  border-color: hsla(148, 62%, 44%, 0.62);
+  border-top-color: hsla(148, 62%, 46%, 0.34);
   background:
     radial-gradient(circle at 8% 12%, hsla(148, 70%, 38%, 0.14), transparent 52%),
-    linear-gradient(135deg, hsla(152, 20%, 14%, 0.96), hsla(22, 16%, 10%, 0.98));
+    linear-gradient(180deg, hsla(156, 20%, 11%, 0.88), hsla(164, 18%, 8%, 0.98));
 }
 
 .character-launch-dock.theme-amethyst {
-  border-color: hsla(284, 68%, 58%, 0.68);
+  border-top-color: hsla(284, 68%, 58%, 0.36);
   background:
     radial-gradient(circle at 8% 12%, hsla(282, 72%, 48%, 0.16), transparent 52%),
-    linear-gradient(135deg, hsla(278, 22%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
+    linear-gradient(180deg, hsla(276, 22%, 12%, 0.88), hsla(268, 20%, 9%, 0.98));
 }
 
 .character-launch-dock.theme-azure {
-  border-color: hsla(200, 82%, 58%, 0.7);
+  border-top-color: hsla(200, 82%, 58%, 0.38);
   background:
     radial-gradient(circle at 8% 12%, hsla(202, 82%, 46%, 0.16), transparent 52%),
-    linear-gradient(135deg, hsla(208, 24%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
+    linear-gradient(180deg, hsla(210, 26%, 12%, 0.88), hsla(218, 24%, 9%, 0.98));
 }
 
 .character-launch-dock.theme-amber {
-  border-color: hsla(36, 86%, 56%, 0.72);
+  border-top-color: hsla(36, 86%, 56%, 0.38);
   background:
     radial-gradient(circle at 8% 12%, hsla(36, 84%, 48%, 0.16), transparent 52%),
-    linear-gradient(135deg, hsla(32, 24%, 15%, 0.96), hsla(22, 16%, 10%, 0.98));
+    linear-gradient(180deg, hsla(30, 26%, 12%, 0.88), hsla(22, 22%, 9%, 0.98));
 }
 
 .launch-config-col {
@@ -3311,7 +3346,7 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 .main-menu-crest-avatar {
   width: 54px;
   height: 54px;
-  padding: 4px;
+  padding: 4px 3px 0;
   overflow: hidden;
   border-radius: 14px;
   display: flex;
@@ -3325,11 +3360,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 .main-menu-crest-avatar .unit-bitmap {
   width: 100%;
   height: 100%;
-  border-radius: 9px;
+  border-radius: 8px 8px 0 0;
   object-fit: cover;
-  object-position: 50% 6%;
-  transform: scale(1.14);
-  transform-origin: 50% 10%;
+  object-position: 50% 0%;
+  transform: none;
 }
 
 .main-menu-crest-avatar.theme-crimson {

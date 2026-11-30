@@ -1868,6 +1868,88 @@ function renderSeedChallengeModal({ meta, settings, ui }) {
   `;
 }
 
+function renderStarterDeckModal({ meta, settings, ui }) {
+  const charId = normalizeEnabledCharacterId(
+    ui.starterDeckCharId || ui.selectedCharacterId || meta?.selectedCharacterId,
+    settings
+  );
+  const def = getCharacterDef(charId);
+  const starterIds = Array.isArray(def?.starterDeck) ? def.starterDeck : [];
+  const grouped = [];
+  const bucketMap = new Map();
+  let atkCount = 0;
+  let sklCount = 0;
+  let pwrCount = 0;
+  let otherCount = 0;
+
+  for (const cardId of starterIds) {
+    const cardDef = CARD_LIBRARY[cardId];
+    if (!cardDef) continue;
+    const stats = getCardStats({ cardId, upgraded: false });
+    if (stats.type === 'attack') atkCount += 1;
+    else if (stats.type === 'skill') sklCount += 1;
+    else if (stats.type === 'power') pwrCount += 1;
+    else otherCount += 1;
+
+    const existing = bucketMap.get(cardId);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      const entry = { cardId, count: 1, stats };
+      bucketMap.set(cardId, entry);
+      grouped.push(entry);
+    }
+  }
+
+  const summaryText = grouped
+    .map((entry) => (entry.count > 1 ? `${entry.stats.name} ×${entry.count}` : entry.stats.name))
+    .join(' · ');
+
+  const cardsHtml = grouped
+    .map((entry, idx) =>
+      renderCardHtml(
+        {
+          instanceId: `starter_${def.id}_${idx}_${entry.cardId}`,
+          cardId: entry.cardId,
+          upgraded: false,
+        },
+        {
+          idPrefix: 'starter-deck-card',
+          action: 'noop',
+          playable: false,
+          disabled: false,
+          stackCount: entry.count,
+          characterId: def.id,
+        }
+      )
+    )
+    .join('');
+
+  return `
+    <div class="modal-backdrop" id="modal-backdrop" data-action="close-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-sheet modal-starter-deck-sheet theme-${escapeHtml(def.accentTheme)}" id="starter-deck-modal">
+        <div class="modal-header">
+          <div>
+            <h2 id="modal-title" class="stage-heading heading-with-icon">${getUiIconSvg('deck', { size: 20 })}<span>${escapeHtml(def.name)} · 初始牌组</span></h2>
+            <p class="stage-subtitle">共 ${escapeHtml(starterIds.length)} 张初始牌 · ${escapeHtml(summaryText)}</p>
+          </div>
+          <button type="button" id="btn-close-starter-deck" class="btn-stone" data-action="close-modal">关闭 (Esc)</button>
+        </div>
+        <div class="modal-body">
+          <div class="deck-stats-bar starter-deck-stats-bar">
+            <span class="deck-stat-chip stat-attack">攻击 <strong>${escapeHtml(atkCount)}</strong></span>
+            <span class="deck-stat-chip stat-skill">技能 <strong>${escapeHtml(sklCount)}</strong></span>
+            ${pwrCount > 0 ? `<span class="deck-stat-chip stat-power">能力 <strong>${escapeHtml(pwrCount)}</strong></span>` : ''}
+            ${otherCount > 0 ? `<span class="deck-stat-chip stat-curse">诅咒/状态 <strong>${escapeHtml(otherCount)}</strong></span>` : ''}
+            <span class="deck-stat-chip stat-cost">总计 <strong>${escapeHtml(starterIds.length)} 张</strong></span>
+          </div>
+          <div class="card-showcase starter-deck-card-grid" id="starter-deck-card-grid">${cardsHtml}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export function renderModal({ state, meta, settings, ui, animateEnter = true }) {
   const html = renderModalContent({ state, meta, settings, ui });
   if (!html || animateEnter) return html;
@@ -1920,6 +2002,10 @@ function renderModalContent({ state, meta, settings, ui }) {
 
   if (ui.modal === 'seed_challenge') {
     return renderSeedChallengeModal({ meta, settings, ui });
+  }
+
+  if (ui.modal === 'starter_deck') {
+    return renderStarterDeckModal({ meta, settings, ui });
   }
 
   if (ui.modal === 'confirm_challenge') {

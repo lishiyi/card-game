@@ -177,6 +177,7 @@
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait {
     width: 34px;
     height: 34px;
+    padding: 2px 1.5px 0;
     border-radius: 9px;
   }
 
@@ -214,6 +215,7 @@
   .mobile-char-tab-portrait {
     width: 38px;
     height: 38px;
+    padding: 2px 1.5px 0;
     border-radius: 9px;
     display: flex;
     align-items: center;
@@ -1362,39 +1364,57 @@
 
   .character-select-stage {
     flex: 1 1 auto;
-    padding: 10px 10px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .character-unified-panel {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .character-select-grid {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .character-select-grid .character-card.selected {
+    flex: 1 1 auto;
   }
 
   .character-card {
-    grid-template-columns: 112px minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(158px, 1fr) auto auto auto auto auto;
     grid-template-areas:
-      'portrait meta'
-      'portrait vitals'
-      'summary  summary'
-      'career   career'
-      'gear     gear'
-      'deck     deck';
-    column-gap: 11px;
-    row-gap: 9px;
-    padding: 12px 12px;
+      'portrait'
+      'meta'
+      'summary'
+      'vitals'
+      'career'
+      'gear';
+    column-gap: 0;
+    row-gap: 8px;
+    padding: 10px 12px 11px;
   }
 
   .character-portrait-stage {
-    width: 112px;
-    height: 148px;
-    min-height: 0;
-    padding: 7px 6px 10px;
+    width: 100%;
+    height: 100%;
+    min-height: 158px;
+    padding: 6px 12px 10px;
     border-radius: var(--radius-md);
   }
 
-  .character-portrait-stage .unit-svg {
-    max-height: 132px;
+  .character-card .character-portrait-stage .unit-svg {
+    inset: 6px 12px 10px;
+    width: calc(100% - 24px);
+    height: calc(100% - 16px);
   }
 
   .hero-stage-pedestal {
-    height: 14px;
+    height: 16px;
     bottom: 6px;
   }
 
@@ -1405,7 +1425,7 @@
   }
 
   .character-select-stage .character-launch-dock {
-    margin-top: auto;
+    margin-top: 0;
   }
 
   .character-select-header {
@@ -2670,19 +2690,12 @@
   }
 
   .character-card {
-    grid-template-columns: 110px minmax(0, 1fr);
-    padding: 12px 12px;
-    column-gap: 10px;
-    row-gap: 9px;
+    padding: 10px 11px 10px;
+    row-gap: 7px;
   }
 
   .character-portrait-stage {
-    width: 110px;
-    height: 146px;
-  }
-
-  .character-portrait-stage .unit-svg {
-    max-height: 132px;
+    min-height: 154px;
   }
 
   .character-name-row {
@@ -2692,7 +2705,7 @@
   }
 
   .character-name {
-    font-size: 1.04rem;
+    font-size: 1.12rem;
     line-height: 1.15;
     white-space: nowrap;
   }
@@ -2703,7 +2716,7 @@
 
   .character-title-line {
     margin: 2px 0 5px;
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     line-height: 1.3;
   }
 
@@ -2712,34 +2725,47 @@
   }
 
   .char-archetype-chip {
-    padding: 1.5px 6px;
-    font-size: 0.64rem;
+    padding: 1.5px 6.5px;
+    font-size: 0.65rem;
   }
 
   .character-summary {
-    font-size: 0.8rem;
+    font-size: 0.79rem;
     line-height: 1.44;
     min-height: 4.35em;
   }
 
   .character-vitals-grid {
-    gap: 5px;
-    align-self: end;
+    gap: 6px;
+    align-self: stretch;
   }
 
   .char-stat-box {
-    padding: 5px 5px;
-    gap: 1px;
+    padding: 5.5px 6px;
+    gap: 1.5px;
     text-align: center;
   }
 
+  .char-stat-box-btn {
+    text-align: center;
+  }
+
+  .char-stat-box-btn .char-stat-label {
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .char-stat-action-hint {
+    font-size: 0.59rem;
+  }
+
   .char-stat-label {
-    font-size: 0.6rem;
+    font-size: 0.61rem;
     white-space: nowrap;
   }
 
   .char-stat-val {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     white-space: nowrap;
   }
 
@@ -2752,26 +2778,6 @@
     gap: 7px;
   }
 
-  .character-deck-preview {
-    padding-top: 8px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 5px;
-  }
-
-  .char-deck-label {
-    font-size: 0.71rem;
-  }
-
-  .char-deck-chips {
-    gap: 4.5px;
-  }
-
-  .char-deck-chip {
-    padding: 3px 7px;
-    font-size: 0.7rem;
-  }
-
   .char-expansion-badge {
     font-size: 0.6rem;
     line-height: 1.15;
@@ -2779,8 +2785,8 @@
   }
 
   .character-launch-dock {
-    padding: 13px 12px;
-    gap: 11px;
+    padding: 10px 11px 11px;
+    gap: 9px;
   }
 
   .launch-config-col {
@@ -3158,6 +3164,7 @@
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait {
     width: 30px;
     height: 30px;
+    padding: 2px 1px 0;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg {
@@ -3178,22 +3185,12 @@
     font-size: 0.67rem;
   }
 
-  .character-card {
-    grid-template-columns: 98px minmax(0, 1fr);
-    column-gap: 9px;
-  }
-
   .character-portrait-stage {
-    width: 98px;
-    height: 138px;
-  }
-
-  .character-portrait-stage .unit-svg {
-    max-height: 124px;
+    min-height: 148px;
   }
 
   .character-name {
-    font-size: 0.96rem;
+    font-size: 1.06rem;
   }
 
   .character-en-tag {
@@ -3201,13 +3198,8 @@
   }
 
   .char-archetype-chip {
-    padding: 1.5px 5px;
-    font-size: 0.61rem;
-  }
-
-  .char-deck-chip {
-    padding: 2.5px 6px;
-    font-size: 0.67rem;
+    padding: 1.5px 5.5px;
+    font-size: 0.62rem;
   }
 
   .top-hud.run-hud {
@@ -3453,20 +3445,20 @@
   }
 
   .character-card {
-    grid-template-columns: 96px minmax(0, 1fr);
-    padding: 9px 10px;
-    column-gap: 9px;
-    row-gap: 7px;
+    grid-template-rows: minmax(126px, 1fr) auto auto auto auto auto;
+    padding: 8px 10px 9px;
+    row-gap: 6px;
   }
 
   .character-portrait-stage {
-    width: 96px;
-    height: 126px;
-    padding: 5px 5px 8px;
+    min-height: 126px;
+    padding: 5px 10px 8px;
   }
 
-  .character-portrait-stage .unit-svg {
-    max-height: 114px;
+  .character-card .character-portrait-stage .unit-svg {
+    inset: 5px 10px 8px;
+    width: calc(100% - 20px);
+    height: calc(100% - 13px);
   }
 
   .character-title-line {
@@ -3489,8 +3481,8 @@
   }
 
   .character-launch-dock {
-    padding: 9px 10px;
-    gap: 7px;
+    padding: 8px 10px 9px;
+    gap: 6px;
   }
 
   .launch-config-col {
@@ -3576,30 +3568,40 @@
   }
 
   .character-card {
-    grid-template-columns: 84px minmax(0, 1fr);
-    padding: 7px 9px;
-    column-gap: 8px;
-    row-gap: 5px;
+    grid-template-rows: minmax(86px, 1fr) auto auto auto auto auto;
+    padding: 5px 9px 6px;
+    row-gap: 4px;
   }
 
   .character-portrait-stage {
-    width: 84px;
-    height: 112px;
-    padding: 4px 4px 7px;
+    min-height: 86px;
+    padding: 4px 8px 6px;
   }
 
-  .character-portrait-stage .unit-svg {
-    max-height: 100px;
+  .character-card .character-portrait-stage .unit-svg {
+    inset: 4px 8px 6px;
+    width: calc(100% - 16px);
+    height: calc(100% - 10px);
+  }
+
+  .character-title-line {
+    margin: 1px 0 2px;
   }
 
   .character-summary {
-    line-height: 1.32;
-    min-height: 4.05em;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    min-height: 3.92em;
+  }
+
+  .char-career-strip {
+    padding: 4px 8px;
+    font-size: 0.7rem;
   }
 
   .character-launch-dock {
-    padding: 6px 9px;
-    gap: 4.5px;
+    padding: 6px 9px 6px;
+    gap: 4px;
   }
 
   .launch-asc-row .char-asc-pill {
@@ -3608,9 +3610,9 @@
   }
 
   .launch-asc-desc {
-    min-height: 2.74em;
-    font-size: 0.71rem;
-    line-height: 1.35;
+    min-height: 2.55em;
+    font-size: 0.7rem;
+    line-height: 1.3;
   }
 
   .btn-launch-hero {

@@ -1341,6 +1341,27 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
       meta.selectedAscension = prevAsc;
       app.render();
 
+      // Verify unified container merges card + launch dock seamlessly with 0px gap and removes inline deck preview
+      const unifiedPanel = document.getElementById('character-unified-panel');
+      const liveCardEl = document.getElementById('char-card-ironclad');
+      const hasInlineDeckPreview = Boolean(document.querySelector('.character-deck-preview'));
+      const dockEl = document.querySelector('.character-launch-dock');
+      const cardToDockGap = Math.round(dockEl.getBoundingClientRect().top - liveCardEl.getBoundingClientRect().bottom);
+      const tabBitmap = document.querySelector('#mobile-char-tab-ironclad .unit-bitmap');
+      const tabBitmapStyle = tabBitmap ? getComputedStyle(tabBitmap) : null;
+      const tabBitmapTopAligned = !tabBitmapStyle || (tabBitmapStyle.objectPosition.endsWith('0%') && tabBitmapStyle.transform === 'none');
+
+      // Verify clicking「初始牌组」stat box opens the visual Starter Deck modal and closes cleanly
+      document.getElementById('btn-char-starter-deck-ironclad').click();
+      const starterModal = document.getElementById('starter-deck-modal');
+      const starterModalOpen = Boolean(starterModal);
+      const starterModalCardCount = document.querySelectorAll('#starter-deck-card-grid .game-card').length;
+      const starterModalText = starterModal?.textContent || '';
+      const starterModalBadges = [...document.querySelectorAll('#starter-deck-card-grid .card-stack-badge')].map((el) => el.textContent.trim());
+      const starterModalOverflowX = document.documentElement.scrollWidth > window.innerWidth + 1;
+      document.getElementById('btn-close-starter-deck')?.click();
+      const starterModalClosed = !document.getElementById('starter-deck-modal');
+
       // Back to Main Menu Hall
       document.getElementById('btn-back-main-menu').click();
       const returnedHome = Boolean(document.getElementById('main-menu-screen'));
@@ -1358,6 +1379,16 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
         cardDriftBody: Math.abs(cardTopAfterCardClick - cardTopBefore),
         dockHeightDelta: Math.max(...dockHeights) - Math.min(...dockHeights),
         allAscFitOneScreen,
+        hasUnifiedPanel: Boolean(unifiedPanel),
+        hasInlineDeckPreview,
+        cardToDockGap,
+        tabBitmapTopAligned,
+        starterModalOpen,
+        starterModalCardCount,
+        starterModalText,
+        starterModalBadges,
+        starterModalOverflowX,
+        starterModalClosed,
         returnedHome,
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
       };
@@ -1374,6 +1405,16 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.equal(std390Audit.cardDriftBody, 0, 'Clicking selected .character-card must not shift it vertically');
     assert.equal(std390Audit.dockHeightDelta, 0, 'Character launch dock height must stay identical (0px delta) across A0-A10');
     assert.equal(std390Audit.allAscFitOneScreen, true, '390x844 Character Select must fit on 1 screen across all A0-A10 levels');
+    assert.equal(std390Audit.hasUnifiedPanel, true, 'Character card and launch dock must share #character-unified-panel');
+    assert.equal(std390Audit.hasInlineDeckPreview, false, 'Inline starter deck preview row should be removed in favor of clickable stat modal');
+    assert.equal(std390Audit.cardToDockGap, 0, 'Character card and launch dock should merge flush with 0px gap');
+    assert.equal(std390Audit.tabBitmapTopAligned, true, 'Roster thumbnail bitmaps should align to top edge without clipping transform');
+    assert.equal(std390Audit.starterModalOpen, true, 'Clicking 初始牌组 stat box must open #starter-deck-modal');
+    assert.equal(std390Audit.starterModalCardCount, 3, 'Ironclad starter deck modal should render 3 unique grouped starter cards');
+    assert.ok(std390Audit.starterModalText.includes('打击') && std390Audit.starterModalText.includes('防御') && std390Audit.starterModalText.includes('痛击'));
+    assert.deepEqual(std390Audit.starterModalBadges, ['×5', '×4']);
+    assert.equal(std390Audit.starterModalOverflowX, false, 'Starter deck modal must not overflow horizontally on 390px mobile');
+    assert.equal(std390Audit.starterModalClosed, true, 'Closing Starter Deck modal must dismiss #starter-deck-modal');
     assert.equal(std390Audit.returnedHome, true);
     assert.equal(std390Audit.overflowX, false);
 

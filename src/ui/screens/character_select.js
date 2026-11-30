@@ -8,7 +8,7 @@
  *   today's hero portrait, Ascension, modifiers, personal best, and one-tap launch.
  */
 
-import { CARD_LIBRARY, formatCardDescription } from '../../data/cards.js';
+import { CARD_LIBRARY } from '../../data/cards.js';
 import {
   CHARACTER_LIBRARY,
   EXPANSION_CHARACTER_IDS,
@@ -31,26 +31,6 @@ import { renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
-
-function summarizeStarterDeck(deckIds) {
-  const counts = new Map();
-  for (const id of deckIds) {
-    counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
-  return [...counts.entries()].map(([cardId, qty]) => {
-    const def = CARD_LIBRARY[cardId];
-    const desc = def
-      ? formatCardDescription({ instanceId: `preview_${cardId}`, cardId, upgraded: false })
-      : null;
-    return {
-      cardId,
-      name: def?.name || cardId,
-      qty,
-      cost: desc?.displayCost ?? '1',
-      desc: desc?.text || '',
-    };
-  });
-}
 
 export function renderCharacterSelectHeader({ menuView = 'home' } = {}) {
   if (menuView === 'home') {
@@ -443,24 +423,9 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
           : 0;
       const hpVal = selectedAsc >= 4 ? def.asc4MaxHp : def.maxHp;
       const startHp = selectedAsc >= 6 ? Math.max(1, hpVal - Math.floor(hpVal * 0.1)) : hpVal;
-      const deckSummary = summarizeStarterDeck(def.starterDeck);
 
       const archetypeHtml = def.archetypes
         .map((tag) => `<span class="char-archetype-chip theme-${escapeHtml(def.accentTheme)}">${escapeHtml(tag)}</span>`)
-        .join('');
-
-      const deckChipsHtml = deckSummary
-        .map(
-          (item) => `
-          <span
-            class="char-deck-chip"
-            tabindex="0"
-            data-tooltip-title="${escapeHtml(`${item.name} (${item.cost} 费)`)}"
-            data-tooltip-tag="初始牌组 ×${escapeHtml(item.qty)}"
-            data-tooltip-desc="${escapeHtml(item.desc)}"
-          >${escapeHtml(item.name)} ×${escapeHtml(item.qty)}</span>
-        `
-        )
         .join('');
 
       const expansionBadgeHtml =
@@ -505,10 +470,18 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
             <span class="char-stat-label">初始金币</span>
             <strong class="char-stat-val vital-gold">${escapeHtml(def.startingGold)}</strong>
           </div>
-          <div class="char-stat-box">
-            <span class="char-stat-label">初始牌组</span>
+          <button
+            type="button"
+            id="btn-char-starter-deck-${escapeHtml(def.id)}"
+            class="char-stat-box char-stat-box-btn theme-${escapeHtml(def.accentTheme)}"
+            data-action="open-modal"
+            data-modal="starter_deck"
+            data-character-id="${escapeHtml(def.id)}"
+            aria-label="${escapeHtml(`查看${def.name}初始牌组（共 ${def.starterDeck.length} 张）`)}"
+          >
+            <span class="char-stat-label">初始牌组 <span class="char-stat-action-hint">查看 ›</span></span>
             <strong class="char-stat-val">${escapeHtml(def.starterDeck.length)} 张</strong>
-          </div>
+          </button>
         </div>
 
         <div class="char-career-strip" id="char-career-${escapeHtml(def.id)}">
@@ -542,11 +515,6 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
                 ><span class="potion-inline-sm" aria-hidden="true">${getPotionIconSvg(starterPotion.id, 18, { scope: `char-pot-${def.id}` })}</span><span>药水 · ${escapeHtml(starterPotion.name)}</span></span>`
               : ''
           }
-        </div>
-
-        <div class="character-deck-preview">
-          <span class="char-deck-label">起手牌组：</span>
-          <div class="char-deck-chips">${deckChipsHtml}</div>
         </div>
       </article>
     `;
@@ -662,29 +630,31 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         ${mobileTabsHtml}
       </div>
 
-      <div class="character-select-grid" data-hero-count="${enabledCharIds.length}">
-        ${cardsHtml}
-      </div>
-
-      <div class="character-launch-dock theme-${escapeHtml(selectedDef.accentTheme)}">
-        <div class="launch-config-col">
-          <div class="launch-asc-row">
-            <span class="launch-label">进阶难度</span>
-            <div class="char-asc-group" role="group" aria-label="选择进阶难度">${ascPillsHtml}</div>
-            <span class="launch-asc-note">${escapeHtml(ascDef.name)}</span>
-          </div>
-          <p class="launch-asc-desc" id="launch-asc-desc">${escapeHtml(ascDef.description)}</p>
+      <div class="character-unified-panel theme-${escapeHtml(selectedDef.accentTheme)}" id="character-unified-panel">
+        <div class="character-select-grid" data-hero-count="${enabledCharIds.length}">
+          ${cardsHtml}
         </div>
 
-        <div class="launch-cta-col">
-          <button
-            type="button"
-            id="btn-start-character-run"
-            class="btn-brass btn-launch-hero theme-${escapeHtml(selectedDef.accentTheme)}"
-            data-action="start-character-run"
-          >
-            以【${escapeHtml(selectedDef.name)}】踏入尖塔 →
-          </button>
+        <div class="character-launch-dock theme-${escapeHtml(selectedDef.accentTheme)}">
+          <div class="launch-config-col">
+            <div class="launch-asc-row">
+              <span class="launch-label">进阶难度</span>
+              <div class="char-asc-group" role="group" aria-label="选择进阶难度">${ascPillsHtml}</div>
+              <span class="launch-asc-note">${escapeHtml(ascDef.name)}</span>
+            </div>
+            <p class="launch-asc-desc" id="launch-asc-desc">${escapeHtml(ascDef.description)}</p>
+          </div>
+
+          <div class="launch-cta-col">
+            <button
+              type="button"
+              id="btn-start-character-run"
+              class="btn-brass btn-launch-hero theme-${escapeHtml(selectedDef.accentTheme)}"
+              data-action="start-character-run"
+            >
+              以【${escapeHtml(selectedDef.name)}】踏入尖塔 →
+            </button>
+          </div>
         </div>
       </div>
     </section>

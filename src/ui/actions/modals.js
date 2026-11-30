@@ -313,13 +313,16 @@ export const MODAL_ACTIONS = {
   },
 
   'open-modal'(ctx, target) {
-    const { ui, rootEl, soundEngine } = ctx;
+    const { ui, meta, rootEl, soundEngine } = ctx;
     const nextModal = target.dataset.modal || null;
     if (nextModal === 'settings') {
       ui.backupFeedback = '';
     }
     if (nextModal === 'seed_challenge') {
       ctx.setNotice('');
+    }
+    if (nextModal === 'starter_deck') {
+      ui.starterDeckCharId = target.dataset.characterId || ui.selectedCharacterId || meta?.selectedCharacterId || 'ironclad';
     }
     ui.hudMenuOpen = false;
     ui.activePotionPopoverSlot = null;
