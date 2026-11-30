@@ -292,6 +292,44 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
     assert.ok(offlinePlayAudit.blockAfterOfflineDefend >= 5, `Offline Defend should grant Block, got ${JSON.stringify(offlinePlayAudit)}`);
     assert.equal(offlinePlayAudit.guardianStillRendered, true, 'Unit art must stay rendered under offline conditions');
 
+    // 8. Phase 5 Studio Audio E2E: verify Chromium Web Audio decodes SFX & orchestral BGM MP3s and Settings audioMode toggle persists
+    const phase5AudioAudit = await cdp.evaluate(`(async () => {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const sfxRes = await fetch('./assets/audio/sfx/hit.mp3');
+      const sfxBuf = await ctx.decodeAudioData(await sfxRes.arrayBuffer());
+      const bgmRes = await fetch('./assets/audio/bgm/boss_clash.mp3');
+      const bgmBuf = await ctx.decodeAudioData(await bgmRes.arrayBuffer());
+      await ctx.close().catch(() => {});
+
+      document.getElementById('btn-open-settings')?.click();
+      const synthBtn = document.getElementById('btn-audio-mode-synth');
+      const enhancedBtn = document.getElementById('btn-audio-mode-enhanced');
+      synthBtn?.click();
+      const savedAfterSynth = JSON.parse(localStorage.getItem('sts_lite_settings_v1') || '{}').audioMode;
+      enhancedBtn?.click();
+      const savedAfterEnhanced = JSON.parse(localStorage.getItem('sts_lite_settings_v1') || '{}').audioMode;
+      document.getElementById('btn-close-modal')?.click();
+      return {
+        sfxStatus: sfxRes.status,
+        sfxDuration: Number(sfxBuf.duration.toFixed(2)),
+        bgmStatus: bgmRes.status,
+        bgmDuration: Number(bgmBuf.duration.toFixed(1)),
+        bgmChannels: bgmBuf.numberOfChannels,
+        hasToggleButtons: Boolean(synthBtn && enhancedBtn),
+        savedAfterSynth,
+        savedAfterEnhanced,
+      };
+    })()`);
+    assert.equal(phase5AudioAudit.sfxStatus, 200);
+    assert.ok(phase5AudioAudit.sfxDuration >= 0.25 && phase5AudioAudit.sfxDuration <= 1.0, `Unexpected hit.mp3 duration: ${phase5AudioAudit.sfxDuration}`);
+    assert.equal(phase5AudioAudit.bgmStatus, 200);
+    assert.ok(phase5AudioAudit.bgmDuration >= 45 && phase5AudioAudit.bgmDuration <= 55, `Unexpected boss_clash.mp3 duration: ${phase5AudioAudit.bgmDuration}`);
+    assert.equal(phase5AudioAudit.bgmChannels, 2, 'Orchestral BGM MP3 must decode as stereo');
+    assert.equal(phase5AudioAudit.hasToggleButtons, true);
+    assert.equal(phase5AudioAudit.savedAfterSynth, 'synth');
+    assert.equal(phase5AudioAudit.savedAfterEnhanced, 'enhanced');
+
     const pageErrors = cdp.events.filter(
       (ev) => ev.method === 'Runtime.exceptionThrown' || (ev.method === 'Runtime.consoleAPICalled' && ev.params?.type === 'error')
     );

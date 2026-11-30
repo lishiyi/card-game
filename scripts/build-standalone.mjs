@@ -175,15 +175,40 @@ export function computeExpectedPrecacheUrls(repoRoot = REPO_ROOT) {
 }
 
 /**
- * Computes the deferred lazy-loaded URLs (per-class card art chunks + non-core bitmap art)
- * that `sw.js` warms in the background after activation without delaying initial install.
+ * Recursively discovers all compressed audio assets under `assets/audio/` (placed strictly
+ * into lazy precache so initial PWA install stays ultra-fast while supporting offline play).
+ */
+export function discoverAudioAssetUrls(repoRoot = REPO_ROOT) {
+  const audioRoot = path.resolve(repoRoot, 'assets', 'audio');
+  if (!fs.existsSync(audioRoot)) return [];
+  const urls = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && /\.(mp3|ogg|m4a|webm)$/i.test(entry.name)) {
+        const rel = normalizeRelPosix(path.relative(repoRoot, full));
+        urls.push(`./${rel}`);
+      }
+    }
+  }
+  walk(audioRoot);
+  urls.sort((a, b) => a.localeCompare(b));
+  return urls;
+}
+
+/**
+ * Computes the deferred lazy-loaded URLs (per-class card art chunks + non-core bitmap art
+ * + Phase 5 studio audio SFX/BGM) that `sw.js` warms in the background after activation.
  */
 export function computeExpectedLazyPrecacheUrls(repoRoot = REPO_ROOT) {
   const staticSet = new Set(discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: false }));
   const allModules = discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: true });
   const lazyModules = allModules.filter((rel) => !staticSet.has(rel));
   const { lazy: lazyArtUrls } = discoverBitmapArtUrls(repoRoot);
-  return [...sortJsUrls(lazyModules), ...lazyArtUrls];
+  const lazyAudioUrls = discoverAudioAssetUrls(repoRoot);
+  return [...sortJsUrls(lazyModules), ...lazyArtUrls, ...lazyAudioUrls];
 }
 
 /**

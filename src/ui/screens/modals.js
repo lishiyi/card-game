@@ -45,7 +45,7 @@ import { getGlossaryEntries, TUTORIAL_STEPS } from '../glossary.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import { getPotionIconSvg, getUiIconSvg, getUndiscoveredPotionSvg } from '../icons.js';
 import { getRelicSvg, getUndiscoveredRelicSvg } from '../relic_art.js';
-import { ANIM_SPEED_OPTIONS, ART_STYLE_OPTIONS } from '../settings.js';
+import { ANIM_SPEED_OPTIONS, ART_STYLE_OPTIONS, AUDIO_MODE_OPTIONS } from '../settings.js';
 import { getStatusSvg } from '../status_art.js';
 import { renderMapBoardHtml, renderMapTypeFilterBar } from './map.js';
 
@@ -831,6 +831,23 @@ function renderSettingsModal({ settings, ui, state }) {
     `;
   }).join('');
 
+  const curAudioMode = settings.audioMode === 'synth' ? 'synth' : 'enhanced';
+  const audioModeButtonsHtml = AUDIO_MODE_OPTIONS.map((opt) => {
+    const active = curAudioMode === opt.id;
+    return `
+      <button
+        type="button"
+        id="btn-audio-mode-${escapeHtml(opt.id)}"
+        class="btn-stone ${active ? 'btn-active-choice' : ''}"
+        data-action="set-audio-mode"
+        data-audio-mode="${escapeHtml(opt.id)}"
+        aria-pressed="${active ? 'true' : 'false'}"
+      >
+        ${escapeHtml(opt.label)}
+      </button>
+    `;
+  }).join('');
+
   const backupFeedback = ui?.backupFeedback || '';
   const backupTone = ui?.backupFeedbackTone === 'warn' ? 'warn' : 'ok';
   const backupText = ui?.backupJsonDraft || '';
@@ -953,6 +970,16 @@ function renderSettingsModal({ settings, ui, state }) {
                   aria-label="背景音乐音量百分比"
                   ${settings.musicEnabled === false ? 'disabled' : ''}
                 />
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">音效与配乐引擎</div>
+                <div class="settings-desc">「管弦实录」启用 6 首交响循环配乐与 38 条拟音采样（离线未缓存或加载瞬间自动无缝回退合成）；「经典合成」切换回纯 Web Audio 零素材合成音色。</div>
+              </div>
+              <div class="segmented-group">
+                ${audioModeButtonsHtml}
               </div>
             </div>
 

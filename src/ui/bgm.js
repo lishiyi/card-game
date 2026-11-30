@@ -1,9 +1,12 @@
 /**
- * Zero-dependency adaptive procedural Dark Fantasy BGM & ambient soundscape engine.
- * Synthesizes warm low-passed harmonic pads, sparse modal plucked harp/cello motifs,
- * adaptive boss war-drum pulses, and hearth crackle via Web Audio API with smooth
- * crossfades, SFX ducking, and automatic background-tab suspension.
+ * Dual-track adaptive Dark Fantasy BGM & ambient soundscape engine.
+ * Plays 6 seamless looping orchestral MP3 suites (FluidR3_GM + Loop-2 reverb wrap) with smooth
+ * crossfades, per-mood EQ/gain sculpting, SFX ducking, and background-tab auto-suspend, while
+ * seamlessly falling back to zero-dependency procedural Web Audio synthesis in Classic Synth
+ * mode, standalone builds, or while tracks are still buffering/offline.
  */
+
+import { getBgmTrackForMood, markAudioAssetFailed } from './audio_manifest.js';
 
 export const BGM_MOODS = Object.freeze([
   'menu',
@@ -231,6 +234,10 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   let active = false;
 
   let droneNodes = null;
+  let sampledTrackNode = null;
+  const bgmBufferCache = new Map();
+  const pendingBgmLoads = new Map();
+  let bgmLoadToken = 0;
   let stepTimer = null;
   let ambienceTimer = null;
   let beatIndex = 0;
@@ -242,7 +249,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     if (!settings || settings.musicEnabled === false) return 0;
     const vol = Math.max(0, Math.min(100, settings.musicVolume ?? 32));
     // Soft restrained gain curve so BGM stays comfortably underneath SFX
-    return Math.pow(vol / 100, 1.35) * 0.16;
+    return Math.pow(vol / 100, 1.35) * (sampledTrackNode ? 0.42 : 0.16);
   }
 
   function ensureGraph() {
@@ -612,28 +619,212 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     }
   }
 
-  function syncSettings() {
-    const target = getTargetMasterGain();
-    if (target <= 0.0002) {
-      applyGainNow(0.25);
-      clearLoops();
-      stopDrone(0.35);
-      active = false;
+  function stopSampledTrack(fadeSec = 1.0) {
+    if (!sampledTrackNode || !ctx) {
+      sampledTrackNode = null;
       return;
     }
-    if (!unlocked) return;
+    const old = sampledTrackNode;
+    sampledTrackNode = null;
+    const now = ctx.currentTime;
+    try {
+      old.bus.gain.cancelScheduledValues(now);
+      old.bus.gain.setValueAtTime(Math.max(0.0001, old.bus.gain.value), now);
+      old.bus.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.08, fadeSec));
+      old.src.stop(now + Math.max(0.12, fadeSec + 0.08));
+    } catch {
+      // Ignore stop race
+    }
+  }
+
+  function loadBgmBuffer(audioCtx, url) {
+    if (!url || !audioCtx) return Promise.resolve(null);
+    if (bgmBufferCache.has(url)) return Promise.resolve(bgmBufferCache.get(url));
+    if (pendingBgmLoads.has(url)) return pendingBgmLoads.get(url);
+    if (typeof fetch !== 'function' || typeof audioCtx.decodeAudioData !== 'function') {
+      return Promise.resolve(null);
+    }
+    const p = fetch(url)
+      .then((res) => {
+        if (!res || !res.ok) throw new Error(`HTTP ${res?.status || 0}`);
+        return res.arrayBuffer();
+      })
+      .then((ab) => audioCtx.decodeAudioData(ab.slice(0)))
+      .then((decoded) => {
+        if (decoded) bgmBufferCache.set(url, decoded);
+        return decoded;
+      })
+      .catch(() => {
+        markAudioAssetFailed(url);
+        return null;
+      })
+      .finally(() => {
+        pendingBgmLoads.delete(url);
+      });
+    pendingBgmLoads.set(url, p);
+    return p;
+  }
+
+  function startDecodedSampledTrack(audioCtx, mood, trackSpec, buffer, fadeSec = 1.1) {
+    if (!audioCtx || !duckGain || !buffer) return false;
+    try {
+      clearLoops();
+      stopDrone(0.95);
+      stopSampledTrack(fadeSec);
+
+      const now = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      let chain = src;
+      let filter = null;
+      if (typeof audioCtx.createBiquadFilter === 'function') {
+        filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(trackSpec.filterHz || 11500, now);
+        filter.Q.value = 0.55;
+        chain.connect(filter);
+        chain = filter;
+      }
+
+      const bus = audioCtx.createGain();
+      bus.gain.setValueAtTime(0.0001, now);
+      bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + fadeSec);
+      chain.connect(bus);
+      bus.connect(duckGain);
+
+      src.start(now);
+      sampledTrackNode = {
+        trackId: trackSpec.trackId,
+        mood,
+        url: trackSpec.url,
+        src,
+        filter,
+        bus,
+      };
+      applyGainNow(0.45);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function startProceduralMood(mood) {
+    stopSampledTrack(0.55);
+    if (!droneNodes || droneNodes.mood !== mood) {
+      startDroneForMood(mood);
+    }
+    scheduleNextStep();
+    scheduleAmbience();
+    applyGainNow(0.6);
+  }
+
+  function activateMoodPlayback(mood) {
     const audioCtx = ensureGraph();
     if (!audioCtx) return;
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
-    if (!active || !droneNodes || droneNodes.mood !== currentMood) {
-      active = true;
-      startDroneForMood(currentMood);
-      scheduleNextStep();
-      scheduleAmbience();
+
+    const trackSpec = getBgmTrackForMood(mood);
+    const canDecodeSamples =
+      Boolean(trackSpec) &&
+      typeof fetch === 'function' &&
+      typeof audioCtx.decodeAudioData === 'function' &&
+      typeof audioCtx.createBufferSource === 'function';
+
+    if (!canDecodeSamples) {
+      bgmLoadToken += 1;
+      startProceduralMood(mood);
+      return;
     }
-    applyGainNow(0.45);
+
+    // Same orchestral suite already playing -> smoothly morph EQ/gain with zero seam!
+    if (sampledTrackNode && sampledTrackNode.trackId === trackSpec.trackId) {
+      sampledTrackNode.mood = mood;
+      const now = audioCtx.currentTime;
+      try {
+        if (sampledTrackNode.filter) {
+          sampledTrackNode.filter.frequency.cancelScheduledValues(now);
+          sampledTrackNode.filter.frequency.setValueAtTime(
+            Math.max(400, sampledTrackNode.filter.frequency.value),
+            now
+          );
+          sampledTrackNode.filter.frequency.exponentialRampToValueAtTime(
+            Math.max(400, trackSpec.filterHz || 11500),
+            now + 0.9
+          );
+        }
+        sampledTrackNode.bus.gain.cancelScheduledValues(now);
+        sampledTrackNode.bus.gain.setValueAtTime(
+          Math.max(0.001, sampledTrackNode.bus.gain.value),
+          now
+        );
+        sampledTrackNode.bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + 0.9);
+      } catch {
+        // Ignore transition ramp error
+      }
+      applyGainNow(0.45);
+      return;
+    }
+
+    const cachedBuf = bgmBufferCache.get(trackSpec.url);
+    if (cachedBuf) {
+      bgmLoadToken += 1;
+      if (!startDecodedSampledTrack(audioCtx, mood, trackSpec, cachedBuf, 1.1)) {
+        startProceduralMood(mood);
+      }
+      return;
+    }
+
+    // Track not yet buffered: start instant procedural underscore while streaming MP3 cleanly after UI transition settles
+    if (!sampledTrackNode) {
+      startProceduralMood(mood);
+    }
+    const token = ++bgmLoadToken;
+    setTimeout(() => {
+      if (
+        token !== bgmLoadToken ||
+        !active ||
+        pageHidden ||
+        currentMood !== mood ||
+        getTargetMasterGain() <= 0.0002
+      ) {
+        return;
+      }
+      loadBgmBuffer(audioCtx, trackSpec.url).then((decoded) => {
+        if (
+          !decoded ||
+          token !== bgmLoadToken ||
+          !active ||
+          pageHidden ||
+          currentMood !== mood ||
+          getTargetMasterGain() <= 0.0002
+        ) {
+          return;
+        }
+        const freshSpec = getBgmTrackForMood(mood);
+        if (!freshSpec || freshSpec.trackId !== trackSpec.trackId) return;
+        startDecodedSampledTrack(audioCtx, mood, freshSpec, decoded, 1.15);
+      });
+    }, 350);
+  }
+
+  function syncSettings() {
+    const target = getTargetMasterGain();
+    if (target <= 0.0002) {
+      bgmLoadToken += 1;
+      applyGainNow(0.25);
+      clearLoops();
+      stopDrone(0.35);
+      stopSampledTrack(0.35);
+      active = false;
+      return;
+    }
+    if (!unlocked) return;
+    active = true;
+    activateMoodPlayback(currentMood);
   }
 
   function setMood(nextMood) {
@@ -643,10 +834,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     if (!changed && active) return;
     if (unlocked && getTargetMasterGain() > 0.0002) {
       active = true;
-      startDroneForMood(currentMood);
-      applyGainNow(0.8);
-      scheduleNextStep();
-      scheduleAmbience();
+      activateMoodPlayback(currentMood);
     }
   }
 
@@ -675,9 +863,11 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   function setPageHidden(hidden) {
     pageHidden = Boolean(hidden);
     if (pageHidden) {
+      bgmLoadToken += 1;
       applyGainNow(0.18);
       clearLoops();
       stopDrone(0.25);
+      stopSampledTrack(0.25);
       active = false;
     } else if (unlocked) {
       syncSettings();
@@ -685,8 +875,10 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   }
 
   function destroy() {
+    bgmLoadToken += 1;
     clearLoops();
     stopDrone(0.1);
+    stopSampledTrack(0.1);
     active = false;
   }
 
@@ -700,6 +892,8 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     setPageHidden,
     destroy,
     getCurrentMood: () => currentMood,
+    getActiveTrackId: () => sampledTrackNode?.trackId || null,
+    isUsingSampledTrack: () => Boolean(sampledTrackNode),
     isPlaying: () => Boolean(active && !pageHidden && getTargetMasterGain() > 0.0002),
     isUnlocked: () => unlocked,
   };

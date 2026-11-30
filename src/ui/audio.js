@@ -1,7 +1,10 @@
 /**
- * Zero-dependency procedural Web Audio sound synthesizer for card plays, hits, shields,
- * stances, poison, shivs, anvil smithing, relics, and Spire acoustic reverb.
+ * Dual-track sound engine: plays layered studio MP3 Foley/orchestral SFX when available
+ * with instant zero-latency Web Audio procedural synthesis fallback (also used in standalone
+ * single-file HTML builds and Classic Synth mode).
  */
+
+import { getSfxAssetUrl, markAudioAssetFailed } from './audio_manifest.js';
 
 export const AUDIO_CUES = Object.freeze([
   'ui_click',
@@ -135,6 +138,87 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
   let activePan = 0;
   let activePitchScale = 1;
   let activeNoiseType = 'white';
+  const sfxBufferCache = new Map();
+  const pendingSfxLoads = new Map();
+
+  const TUNED_MUSICAL_CUES = new Set([
+    'victory',
+    'defeat',
+    'boss_intro',
+    'stance_calm',
+    'stance_divinity',
+    'chest_open',
+    'upgrade',
+    'heal',
+    'buff',
+    'debuff',
+    'relic_proc',
+    'test',
+  ]);
+
+  function loadSfxBuffer(audioCtx, url) {
+    if (!url || !audioCtx) return null;
+    if (sfxBufferCache.has(url)) return sfxBufferCache.get(url);
+    if (
+      pendingSfxLoads.has(url) ||
+      pendingSfxLoads.size >= 2 ||
+      typeof fetch !== 'function' ||
+      typeof audioCtx.decodeAudioData !== 'function'
+    ) {
+      return null;
+    }
+    const p = fetch(url)
+      .then((res) => {
+        if (!res || !res.ok) throw new Error(`HTTP ${res?.status || 0}`);
+        return res.arrayBuffer();
+      })
+      .then((ab) => audioCtx.decodeAudioData(ab.slice(0)))
+      .then((decoded) => {
+        if (decoded) sfxBufferCache.set(url, decoded);
+        return decoded;
+      })
+      .catch(() => {
+        markAudioAssetFailed(url);
+        return null;
+      })
+      .finally(() => {
+        pendingSfxLoads.delete(url);
+      });
+    pendingSfxLoads.set(url, p);
+    return null;
+  }
+
+  function tryPlaySampledCue(audioCtx, cue, baseGain) {
+    const url = getSfxAssetUrl(cue);
+    if (!url || typeof audioCtx.createBufferSource !== 'function') return false;
+    const buffer = sfxBufferCache.get(url);
+    if (!buffer) {
+      // Kick off single on-demand background decode for subsequent triggers and play zero-latency synth now
+      loadSfxBuffer(audioCtx, url);
+      return false;
+    }
+    try {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      const rateJitter = TUNED_MUSICAL_CUES.has(cue) ? 1 : 0.965 + Math.random() * 0.07;
+      const clampedRate = Math.max(0.75, Math.min(1.45, activePitchScale * rateJitter));
+      if (src.playbackRate && typeof src.playbackRate.setValueAtTime === 'function') {
+        src.playbackRate.setValueAtTime(clampedRate, audioCtx.currentTime);
+      } else if (src.playbackRate) {
+        src.playbackRate.value = clampedRate;
+      }
+      const amp = audioCtx.createGain();
+      const gainScale = cue === 'ui_click' || cue === 'card_select' ? 1.55 : 2.15;
+      amp.gain.setValueAtTime(Math.min(0.95, baseGain * gainScale), audioCtx.currentTime);
+      src.connect(amp);
+      const revSend = cue === 'ui_click' || cue === 'card_select' || cue === 'card_draw' ? 0.04 : 0.14;
+      routeOutput(audioCtx, amp, revSend, activePan);
+      src.start(audioCtx.currentTime);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   function setupAudioGraph(audioCtx) {
     if (dryBus) return;
@@ -470,6 +554,9 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
     activeNoiseType = PINK_NOISE_CUES.has(cue) ? 'pink' : 'white';
 
     try {
+      if (tryPlaySampledCue(audioCtx, cue, baseGain)) {
+        return true;
+      }
       switch (cue) {
         case 'ui_click': {
           const f = jitter(540, 0.04);
@@ -1780,6 +1867,7 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
     getAudioContext: ensureContext,
     suspend,
     resume,
+    getLoadedSampleCount: () => sfxBufferCache.size,
     getLastCue: () => lastCue,
     getRecentCues: () => [...recentCues],
     clearRecentCues: () => {

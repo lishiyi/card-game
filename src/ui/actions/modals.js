@@ -7,6 +7,7 @@ import { normalizeEnabledCharacterId } from '../../data/characters.js';
 import { getLocalDateKey } from '../../engine/daily.js';
 import { exportSaveBackup } from '../../engine/meta.js';
 import { setActiveArtStyle } from '../art_manifest.js';
+import { setActiveAudioMode } from '../audio_manifest.js';
 import { CURRENT_SETTINGS_VERSION, saveSettings } from '../settings.js';
 
 export const MODAL_ACTIONS = {
@@ -131,6 +132,21 @@ export const MODAL_ACTIONS = {
       fxManager.applyAnimSpeedAttr();
       soundEngine.play('ui_click');
       ctx.render();
+    }
+  },
+
+  'set-audio-mode'(ctx, target) {
+    const { settings, soundEngine, bgmEngine } = ctx;
+    const mode = target.dataset.audioMode;
+    if (mode === 'enhanced' || mode === 'synth') {
+      settings.audioMode = mode;
+      setActiveAudioMode(mode);
+      saveSettings(settings);
+      if (bgmEngine) {
+        bgmEngine.syncSettings();
+      }
+      if (settings.soundEnabled) soundEngine.play('test');
+      if (!ctx.syncSettingsModalDom?.()) ctx.render();
     }
   },
 

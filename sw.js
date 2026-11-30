@@ -86,6 +86,7 @@ const PRECACHE_URLS = [
   './src/ui/app.js',
   './src/ui/arena_particles.js',
   './src/ui/art_manifest.js',
+  './src/ui/audio_manifest.js',
   './src/ui/audio.js',
   './src/ui/bgm.js',
   './src/ui/card_art.js',
@@ -303,6 +304,50 @@ const LAZY_PRECACHE_URLS = [
   './assets/art/enemies/torch_head.webp',
   './assets/art/enemies/transient.webp',
   './assets/art/enemies/writhing_mass.webp',
+  './assets/audio/bgm/boss_clash.mp3',
+  './assets/audio/bgm/campfire_rest.mp3',
+  './assets/audio/bgm/exordium_battle.mp3',
+  './assets/audio/bgm/heart_sanctum.mp3',
+  './assets/audio/bgm/merchant_shop.mp3',
+  './assets/audio/bgm/spire_explore.mp3',
+  './assets/audio/sfx/block_deflect.mp3',
+  './assets/audio/sfx/block.mp3',
+  './assets/audio/sfx/boss_intro.mp3',
+  './assets/audio/sfx/buff.mp3',
+  './assets/audio/sfx/card_attack.mp3',
+  './assets/audio/sfx/card_draw.mp3',
+  './assets/audio/sfx/card_power.mp3',
+  './assets/audio/sfx/card_select.mp3',
+  './assets/audio/sfx/card_shuffle.mp3',
+  './assets/audio/sfx/card_skill.mp3',
+  './assets/audio/sfx/chest_open.mp3',
+  './assets/audio/sfx/debuff.mp3',
+  './assets/audio/sfx/defeat.mp3',
+  './assets/audio/sfx/end_turn.mp3',
+  './assets/audio/sfx/enemy_kill.mp3',
+  './assets/audio/sfx/exhaust.mp3',
+  './assets/audio/sfx/gold.mp3',
+  './assets/audio/sfx/gunshot.mp3',
+  './assets/audio/sfx/heal.mp3',
+  './assets/audio/sfx/hit_heavy.mp3',
+  './assets/audio/sfx/hit_multi.mp3',
+  './assets/audio/sfx/hit.mp3',
+  './assets/audio/sfx/orb_channel.mp3',
+  './assets/audio/sfx/orb_evoke.mp3',
+  './assets/audio/sfx/player_hurt.mp3',
+  './assets/audio/sfx/poison.mp3',
+  './assets/audio/sfx/potion.mp3',
+  './assets/audio/sfx/relic_proc.mp3',
+  './assets/audio/sfx/reload.mp3',
+  './assets/audio/sfx/shield_break.mp3',
+  './assets/audio/sfx/shiv.mp3',
+  './assets/audio/sfx/smith.mp3',
+  './assets/audio/sfx/stance_calm.mp3',
+  './assets/audio/sfx/stance_divinity.mp3',
+  './assets/audio/sfx/stance_wrath.mp3',
+  './assets/audio/sfx/ui_click.mp3',
+  './assets/audio/sfx/upgrade.mp3',
+  './assets/audio/sfx/victory.mp3',
 ];
 
 async function precacheFreshUrls(urls) {
@@ -390,8 +435,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for static illustrated bitmap art (.webp) so battles paint instantly & offline
-  if (url.pathname.includes('/assets/art/') && url.pathname.endsWith('.webp')) {
+  // Cache-first for static illustrated bitmap art (.webp) & studio audio (.mp3) so battles play instantly & offline
+  const isStaticMedia =
+    (url.pathname.includes('/assets/art/') && url.pathname.endsWith('.webp')) ||
+    (url.pathname.includes('/assets/audio/') && /\.(mp3|ogg|m4a|webm)$/i.test(url.pathname));
+  if (isStaticMedia) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));

@@ -16,6 +16,11 @@ export const ART_STYLE_OPTIONS = Object.freeze([
   { id: 'vector', label: '经典矢量' },
 ]);
 
+export const AUDIO_MODE_OPTIONS = Object.freeze([
+  { id: 'enhanced', label: '管弦实录' },
+  { id: 'synth', label: '经典合成' },
+]);
+
 export function createDefaultSettings() {
   return {
     settingsVersion: CURRENT_SETTINGS_VERSION,
@@ -23,6 +28,7 @@ export function createDefaultSettings() {
     volume: 65,
     musicEnabled: true,
     musicVolume: 32,
+    audioMode: 'enhanced',
     animSpeed: 'normal',
     artStyle: 'illustrated',
     showDamageNumbers: true,
@@ -49,6 +55,9 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
     const validArtStyle = ART_STYLE_OPTIONS.some((o) => o.id === parsed.artStyle)
       ? parsed.artStyle
       : base.artStyle;
+    const validAudioMode = AUDIO_MODE_OPTIONS.some((o) => o.id === parsed.audioMode)
+      ? parsed.audioMode
+      : base.audioMode;
     const volume = Number.isFinite(parsed.volume)
       ? Math.max(0, Math.min(100, Math.round(parsed.volume)))
       : base.volume;
@@ -76,6 +85,7 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
       musicEnabled:
         typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : base.musicEnabled,
       musicVolume,
+      audioMode: validAudioMode,
       animSpeed: validSpeed,
       artStyle: validArtStyle,
       showDamageNumbers:

@@ -1358,6 +1358,8 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
       musicVolume: Number.isFinite(s.musicVolume)
         ? Math.max(0, Math.min(100, Math.round(s.musicVolume)))
         : 32,
+      audioMode: s.audioMode === 'synth' ? 'synth' : 'enhanced',
+      artStyle: s.artStyle === 'vector' ? 'vector' : 'illustrated',
       animSpeed:
         s.animSpeed === 'normal' || s.animSpeed === 'fast' || s.animSpeed === 'off'
           ? s.animSpeed

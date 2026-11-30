@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+  AUDIO_BGM_TRACKS,
+  AUDIO_SFX_MANIFEST,
+  BGM_MOOD_TO_TRACK,
+  getActiveAudioMode,
+  getAllManifestAudioUrls,
+  getBgmTrackForMood,
+  getSfxAssetUrl,
+  isSampledAudioEnabled,
+  markAudioAssetFailed,
+  resetFailedAudioAssets,
+  setActiveAudioMode,
+} from '../src/ui/audio_manifest.js';
+import { BGM_MOODS } from '../src/ui/bgm.js';
+import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
+import { createDefaultMeta, exportSaveBackup, validateSaveBackup } from '../src/engine/meta.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const SFX_BUDGET_BYTES = 25 * 1024;
+const BGM_BUDGET_BYTES = 520 * 1024;
+
+function hasValidMp3Header(bytes) {
+  if (!bytes || bytes.length < 128) return false;
+  // ID3v2 tag header ("ID3") OR raw MPEG frame sync (0xFF 0xE0+)
+  const isId3 = bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33;
+  const isMpegSync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0;
+  return isId3 || isMpegSync;
+}
+
+test('Phase 5 AUDIO manifest: all 38 SFX and 6 orchestral BGM loops exist on disk as valid MP3s within size budgets', () => {
+  const allUrls = getAllManifestAudioUrls();
+  assert.equal(allUrls.length, 44, `Expected 38 unique SFX + 6 BGM = 44 audio files, got ${allUrls.length}`);
+  assert.equal(Object.keys(AUDIO_BGM_TRACKS).length, 6, 'Expected 6 seamless orchestral BGM tracks');
+
+  for (const mood of BGM_MOODS) {
+    const map = BGM_MOOD_TO_TRACK[mood];
+    assert.ok(map && AUDIO_BGM_TRACKS[map.trackId], `BGM mood "${mood}" must map to a valid orchestral track`);
+  }
+
+  let sfxBytes = 0;
+  const checkedSfx = new Set();
+  for (const [cue, relUrl] of Object.entries(AUDIO_SFX_MANIFEST)) {
+    assert.ok(relUrl.startsWith('./assets/audio/sfx/') && relUrl.endsWith('.mp3'), `Invalid SFX URL for ${cue}: ${relUrl}`);
+    if (checkedSfx.has(relUrl)) continue;
+    checkedSfx.add(relUrl);
+    const full = path.resolve(REPO_ROOT, relUrl.slice(2));
+    assert.ok(fs.existsSync(full), `Missing SFX MP3 on disk: ${relUrl}`);
+    const bytes = fs.readFileSync(full);
+    assert.equal(hasValidMp3Header(bytes), true, `${relUrl} must contain a valid ID3/MPEG MP3 header`);
+    assert.ok(
+      bytes.length <= SFX_BUDGET_BYTES,
+      `${relUrl} exceeds SFX budget (${(bytes.length / 1024).toFixed(1)} KB > ${SFX_BUDGET_BYTES / 1024} KB)`
+    );
+    sfxBytes += bytes.length;
+  }
+  assert.ok(sfxBytes <= 400 * 1024, `Total SFX size ${(sfxBytes / 1024).toFixed(1)} KB exceeded 400 KB budget`);
+
+  let bgmBytes = 0;
+  for (const [trackId, relUrl] of Object.entries(AUDIO_BGM_TRACKS)) {
+    assert.ok(relUrl.startsWith('./assets/audio/bgm/') && relUrl.endsWith('.mp3'), `Invalid BGM URL for ${trackId}: ${relUrl}`);
+    const full = path.resolve(REPO_ROOT, relUrl.slice(2));
+    assert.ok(fs.existsSync(full), `Missing BGM MP3 on disk: ${relUrl}`);
+    const bytes = fs.readFileSync(full);
+    assert.equal(hasValidMp3Header(bytes), true, `${relUrl} must contain a valid ID3/MPEG MP3 header`);
+    assert.ok(
+      bytes.length <= BGM_BUDGET_BYTES,
+      `${relUrl} exceeds BGM budget (${(bytes.length / 1024).toFixed(1)} KB > ${BGM_BUDGET_BYTES / 1024} KB)`
+    );
+    bgmBytes += bytes.length;
+  }
+  assert.ok(bgmBytes <= 3.5 * 1024 * 1024, `Total BGM size ${(bgmBytes / 1024 / 1024).toFixed(2)} MB exceeded 3.5 MB budget`);
+});
+
+test('Phase 5 audio_manifest mode toggling, offline failure fallback, standalone guard, and settings persistence', () => {
+  resetFailedAudioAssets();
+  setActiveAudioMode('enhanced');
+  assert.equal(getActiveAudioMode(), 'enhanced');
+  assert.equal(isSampledAudioEnabled(), true);
+  assert.equal(getSfxAssetUrl('hit'), './assets/audio/sfx/hit.mp3');
+  assert.equal(getSfxAssetUrl('gunshot'), './assets/audio/sfx/gunshot.mp3');
+  assert.equal(getSfxAssetUrl('test'), './assets/audio/sfx/relic_proc.mp3');
+  assert.equal(getBgmTrackForMood('boss')?.trackId, 'boss_clash');
+  assert.equal(getBgmTrackForMood('act4_heart')?.trackId, 'heart_sanctum');
+  assert.equal(getBgmTrackForMood('campfire')?.trackId, 'campfire_rest');
+  assert.equal(getBgmTrackForMood('shop')?.trackId, 'merchant_shop');
+
+  // Offline/error failure fallback remembers failed URL without breaking other assets
+  markAudioAssetFailed('./assets/audio/sfx/hit.mp3');
+  assert.equal(getSfxAssetUrl('hit'), null);
+  assert.equal(getSfxAssetUrl('block'), './assets/audio/sfx/block.mp3');
+
+  // Classic Synth mode disables all external audio fetches
+  resetFailedAudioAssets();
+  setActiveAudioMode('synth');
+  assert.equal(isSampledAudioEnabled(), false);
+  assert.equal(getSfxAssetUrl('hit'), null);
+  assert.equal(getBgmTrackForMood('boss'), null);
+
+  // Standalone single-file HTML build forces zero-network synth mode
+  setActiveAudioMode('enhanced');
+  globalThis.__SPIRE_STANDALONE__ = true;
+  try {
+    assert.equal(isSampledAudioEnabled(), false);
+    assert.equal(getSfxAssetUrl('hit'), null);
+    assert.equal(getBgmTrackForMood('menu'), null);
+  } finally {
+    delete globalThis.__SPIRE_STANDALONE__;
+  }
+  assert.equal(isSampledAudioEnabled(), true);
+
+  // Settings & backup persistence
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  const defaults = createDefaultSettings();
+  assert.equal(defaults.audioMode, 'enhanced');
+  saveSettings({ ...defaults, audioMode: 'synth' }, mockStorage);
+  assert.equal(loadSettings(mockStorage).audioMode, 'synth');
+  saveSettings({ ...defaults, audioMode: 'invalid' }, mockStorage);
+  assert.equal(loadSettings(mockStorage).audioMode, 'enhanced');
+
+  const exported = exportSaveBackup({
+    meta: createDefaultMeta(),
+    settings: { ...defaults, audioMode: 'synth', artStyle: 'vector' },
+    activeRun: null,
+  });
+  const backupCheck = validateSaveBackup(exported);
+  assert.equal(backupCheck.ok, true);
+  assert.equal(backupCheck.backup.settings.audioMode, 'synth');
+  assert.equal(backupCheck.backup.settings.artStyle, 'vector');
+});

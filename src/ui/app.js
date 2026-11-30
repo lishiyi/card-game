@@ -60,6 +60,7 @@ import {
 } from '../engine/rng.js';
 import { dispatchUiAction } from './actions/index.js';
 import { markBitmapArtFailed, setActiveArtStyle } from './art_manifest.js';
+import { setActiveAudioMode } from './audio_manifest.js';
 import { createSoundEngine } from './audio.js';
 import { createBgmEngine } from './bgm.js';
 import {
@@ -196,6 +197,7 @@ export function mountSpireApp(rootEl) {
   let meta = loadSavedMeta();
   let settings = loadSettings();
   setActiveArtStyle(settings.artStyle);
+  setActiveAudioMode(settings.audioMode);
 
   // Graceful zero-flicker offline fallback: if any WebP fails to load, remember it and reveal SVG
   rootEl.addEventListener(
@@ -741,6 +743,7 @@ export function mountSpireApp(rootEl) {
     hideTooltip();
     sanitizeUiState();
     setActiveArtStyle(settings.artStyle);
+    setActiveAudioMode(settings.audioMode);
     fxManager.applyAnimSpeedAttr();
     const prevModal = lastRenderedModal;
     const activeModalKey = ui.modal
@@ -1636,6 +1639,13 @@ export function mountSpireApp(rootEl) {
       const isActive = artBtn.dataset.artStyle === curArtStyle;
       artBtn.classList.toggle('btn-active-choice', isActive);
       artBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    }
+
+    const curAudioMode = settings.audioMode === 'synth' ? 'synth' : 'enhanced';
+    for (const audioBtn of settingsModal.querySelectorAll('[data-action="set-audio-mode"]')) {
+      const isActive = audioBtn.dataset.audioMode === curAudioMode;
+      audioBtn.classList.toggle('btn-active-choice', isActive);
+      audioBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     }
 
     syncToggleBtn('btn-toggle-damage-numbers', Boolean(settings.showDamageNumbers), '飘字：显示', '飘字：隐藏');
