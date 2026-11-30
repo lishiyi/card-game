@@ -235,8 +235,8 @@ export const OUTPOST_ACTIONS = {
       return;
     }
     // Touch: first tap previews the room (route highlight + confirm bar), second tap travels.
-    // Only genuine finger taps (recent touch pointerdown) enter preview; mouse/keyboard clicks travel directly.
-    if (ctx.isRecentTouchInteraction() && ui.mapPendingNodeId !== nodeId) {
+    // Only genuine finger taps enter preview; mouse/keyboard/programmatic clicks travel directly.
+    if (ctx.isTouchClick() && ui.mapPendingNodeId !== nodeId) {
       ui.mapPendingNodeId = nodeId;
       ui.inspectedMapNodeId = null;
       ctx.hoveredMapNodeId = null;

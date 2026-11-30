@@ -356,6 +356,7 @@ export function mountSpireApp(rootEl) {
   let activeTooltipAnchor = null;
   let tooltipPinnedByTap = false;
   let lastTouchInteractionTs = 0;
+  let currentClickIsTouch = false;
 
   function markTouchInteraction() {
     lastTouchInteractionTs = Date.now();
@@ -1823,7 +1824,7 @@ export function mountSpireApp(rootEl) {
       return activeTooltipAnchor === el && !tooltipEl.hidden && tooltipPinnedByTap;
     },
     isCoarseTouchDevice,
-    isRecentTouchInteraction,
+    isTouchClick: () => currentClickIsTouch,
     hideTooltip,
     showTooltip,
     isCompactHudViewport,
@@ -1859,6 +1860,11 @@ export function mountSpireApp(rootEl) {
 
   rootEl.addEventListener('click', (event) => {
     if (dragController.shouldSuppressClick(event.target)) return;
+    // Real finger tap → pointerType 'touch'; programmatic/keyboard click → ''; older Safari lacks pointerType entirely
+    currentClickIsTouch =
+      typeof event.pointerType === 'string'
+        ? event.pointerType === 'touch' || (event.pointerType === '' && event.isTrusted && isRecentTouchInteraction())
+        : isRecentTouchInteraction();
     const targetEl = event.target instanceof Element ? event.target : null;
     const rawTarget = targetEl ? targetEl.closest('[data-action]') : null;
     const isBackdropInnerClick =

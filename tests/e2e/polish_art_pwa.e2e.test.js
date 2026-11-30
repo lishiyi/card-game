@@ -164,7 +164,14 @@ test('Real Chromium E2E: Concise card keyword tooltips (no card play), Map click
     }
 
     // === 2. Enter combat -> Verify concise card descriptions, interactive keyword tooltip (NO card play!), Official Chinese card names, and Read-Only Map Modal ===
-    await cdp.evaluate(`document.querySelector('.map-node-btn.available').click()`);
+    // Normalize deterministically: some random Neow option 0 variants (multi-pick remove/transform) keep F1 locked
+    await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const st = app.getState();
+      if (st.neowState) { st.neowState.resolved = true; st.neowState.pendingAction = null; }
+      app.openModal(null);
+      document.querySelector('.map-node-btn.available').click();
+    })()`);
     await new Promise((r) => setTimeout(r, 120));
 
     const cardKeywordAudit = await cdp.evaluate(`(() => {
