@@ -3295,17 +3295,24 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           ...topsSpeedBefore.map((t, i) => Math.abs((topsSpeedAfter[i] ?? t) - t))
         );
 
-        // Verify Settings category sub-menu tabs filter all 4 sections in-place
+        // Verify Settings category sub-menu tabs filter all 4 sections in-place without height/position jump
         const visibleSectionCount = () =>
           Array.from(document.querySelectorAll('#settings-modal .settings-section')).filter((s) => !s.hidden).length;
+        const baseSettingsRect = document.getElementById('settings-modal').getBoundingClientRect();
         const tabCounts = {};
         let tabSameNode = true;
         let tabNoAnimReplay = true;
+        let maxSheetHeightDrift = 0;
+        let maxSheetTopDrift = 0;
         for (const tabId of ['audio', 'display', 'gameplay', 'data', 'all']) {
           document.getElementById('btn-settings-tab-' + tabId)?.click();
           tabCounts[tabId] = visibleSectionCount();
-          if (document.getElementById('settings-modal') !== settingsModalInitialNode) tabSameNode = false;
-          if (getComputedStyle(document.getElementById('settings-modal')).animationName !== 'none') tabNoAnimReplay = false;
+          const curSheet = document.getElementById('settings-modal');
+          if (curSheet !== settingsModalInitialNode) tabSameNode = false;
+          if (getComputedStyle(curSheet).animationName !== 'none') tabNoAnimReplay = false;
+          const r = curSheet.getBoundingClientRect();
+          maxSheetHeightDrift = Math.max(maxSheetHeightDrift, Math.abs(r.height - baseSettingsRect.height));
+          maxSheetTopDrift = Math.max(maxSheetTopDrift, Math.abs(r.top - baseSettingsRect.top));
         }
         const settingsTabBarRect = document.getElementById('settings-category-tabs')?.getBoundingClientRect();
         const settingsTabsOverflow = document.documentElement.scrollWidth > window.innerWidth + 1 ||
@@ -3358,7 +3365,14 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           speedShift,
           settingsAnimAfterOffToFast,
           settingsSameNodeAfterSpeed,
-          settingsTabAudit: { tabCounts, tabSameNode, tabNoAnimReplay, settingsTabsOverflow },
+          settingsTabAudit: {
+            tabCounts,
+            tabSameNode,
+            tabNoAnimReplay,
+            settingsTabsOverflow,
+            maxSheetHeightDrift,
+            maxSheetTopDrift,
+          },
           compDelta: {
             w: Math.abs(compBtnAfter.width - compBtnBefore.width),
             h: Math.abs(compBtnAfter.height - compBtnBefore.height),
@@ -3436,6 +3450,10 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
       assert.equal(audit.settingsTabAudit.tabSameNode, true, `[${vp.label}] switching Settings tabs must update in-place`);
       assert.equal(audit.settingsTabAudit.tabNoAnimReplay, true, `[${vp.label}] switching Settings tabs must not replay modalSheetIn`);
       assert.equal(audit.settingsTabAudit.settingsTabsOverflow, false, `[${vp.label}] Settings category tab bar must not overflow`);
+      assert.ok(
+        audit.settingsTabAudit.maxSheetHeightDrift <= 1 && audit.settingsTabAudit.maxSheetTopDrift <= 1,
+        `[${vp.label}] switching Settings tabs must keep #settings-modal height & top locked (heightDrift=${audit.settingsTabAudit.maxSheetHeightDrift}px, topDrift=${audit.settingsTabAudit.maxSheetTopDrift}px)`
+      );
       if (audit.scrollBeforeToggle > 0) {
         assert.ok(
           Math.abs(audit.scrollAfterToggle - audit.scrollBeforeToggle) <= 1,

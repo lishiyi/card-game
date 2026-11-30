@@ -878,6 +878,11 @@
     max-height: 100%;
   }
 
+  #settings-modal {
+    height: min(88vh, 100%);
+    height: min(88dvh, 100%);
+  }
+
   .modal-header {
     padding: 13px 14px 10px;
     gap: 10px;
@@ -2657,6 +2662,11 @@
     max-height: calc(100vh - 18px);
     max-height: min(92dvh, 100%);
     border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-sm);
+  }
+
+  #settings-modal {
+    height: calc(100vh - 18px);
+    height: min(92dvh, 100%);
   }
 
   .modal-header {

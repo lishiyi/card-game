@@ -1101,6 +1101,11 @@ button.loot-reward-card.loot-kind-potion:hover {
   width: min(680px, 100%);
 }
 
+#settings-modal {
+  height: min(760px, 86vh);
+  height: min(760px, 86dvh, 100%);
+}
+
 .settings-tab-bar {
   flex: 0 0 auto;
   display: flex;
