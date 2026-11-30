@@ -168,8 +168,8 @@ export const MODAL_ACTIONS = {
 
   'set-settings-tab'(ctx, target) {
     const { ui, rootEl, soundEngine } = ctx;
-    const nextTab = target.dataset.settingsTab || 'all';
-    if (!['all', 'audio', 'display', 'gameplay', 'data'].includes(nextTab)) return;
+    const nextTab = target.dataset.settingsTab || 'audio';
+    if (!['audio', 'display', 'gameplay', 'data'].includes(nextTab)) return;
     ui.settingsTab = nextTab;
     soundEngine.play('ui_click');
     if (ctx.syncSettingsModalDom?.()) {
@@ -355,7 +355,7 @@ export const MODAL_ACTIONS = {
     const nextModal = target.dataset.modal || null;
     if (nextModal === 'settings') {
       ui.backupFeedback = '';
-      ui.settingsTab = 'all';
+      ui.settingsTab = 'audio';
     }
     if (nextModal === 'seed_challenge') {
       ctx.setNotice('');

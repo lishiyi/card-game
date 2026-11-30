@@ -196,11 +196,12 @@ def save_sfx_mp3(name, mono, bitrate='64k', peak_target=0.88, tail_fade_sec=0.02
 def build_all_sfx():
     sfx = {}
 
-    # 1. ui_click — Crisp carved stone / wood button click
-    t = make_time(0.14)
-    wood = render_midi_one_shot([(9, 0, 76, 0.0, 0.08, 92)], 0.14)
-    tick = bp(noise_seed(len(t), 11), 1600, 4800) * env_exp(t, 0.001, 0.018) * 0.45
-    sfx['ui_click'] = wood * 0.8 + tick + sweep_sine(t, 920, 420) * env_exp(t, 0.001, 0.025) * 0.35
+    # 1. ui_click — Soft, warm carved-stone / muted wood button tap (non-piercing)
+    t = make_time(0.11)
+    body = sweep_sine(t, 290, 155) * env_exp(t, 0.0035, 0.026) * 0.72
+    warmth = sweep_sine(t, 460, 245) * env_exp(t, 0.003, 0.015) * 0.24
+    brush = bp(noise_seed(len(t), 11), 240, 980) * env_exp(t, 0.0025, 0.013) * 0.22
+    sfx['ui_click'] = lp(body + warmth + brush, 1300)
 
     # 2. card_select — Crisp tactile parchment card lift snap
     t = make_time(0.18)
@@ -517,6 +518,11 @@ STINGER_TAIL_FADES = {
 }
 
 
+SFX_PEAK_TARGETS = {
+    'ui_click': 0.56,
+}
+
+
 def main():
     assert os.path.exists(SOUNDFONT), f'Missing SoundFont: {SOUNDFONT}'
     print('Synthesizing 38 studio layered Foley + FluidR3_GM SFX...')
@@ -524,7 +530,8 @@ def main():
     total = 0
     for name, mono in sorted(all_sfx.items()):
         fade_sec = STINGER_TAIL_FADES.get(name, 0.03)
-        _, sz = save_sfx_mp3(name, mono, tail_fade_sec=fade_sec)
+        peak_target = SFX_PEAK_TARGETS.get(name, 0.88)
+        _, sz = save_sfx_mp3(name, mono, peak_target=peak_target, tail_fade_sec=fade_sec)
         total += sz
     print(f'Done! {len(all_sfx)} SFX files total = {total / 1024:.1f} KB')
 

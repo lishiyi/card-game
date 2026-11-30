@@ -18,7 +18,7 @@ import { isCardBonusConditionMet } from '../../engine/tactics.js';
 import { detectActiveMechanicTip } from '../glossary.js';
 import { renderBackdropArtMarkup, renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml, renderStatusesHtml } from '../helpers.js';
-import { getCharacterSvg, getIntentIconSvg, getOrbSvg } from '../icons.js';
+import { getCharacterSvg, getIntentIconSvg, getOrbSvg, getUiIconSvg } from '../icons.js';
 
 function renderShieldCrestHtml(block, { id = '', tag = '', desc = '' } = {}) {
   const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
@@ -798,12 +798,15 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
       : unblockedIncoming >= state.player.hp
         ? 'lethal'
         : 'danger';
-  const incomingBadgeLabel =
+  const incomingIconName =
+    incomingState === 'safe' ? 'shield' : incomingState === 'lethal' ? 'skull' : 'swords';
+  const incomingTitleWord = incomingState === 'lethal' ? '致命' : '来袭';
+  const incomingNetHtml =
     incomingState === 'safe'
-      ? `🛡 来袭 ${totalEnemyAttackIncoming} · 全挡`
-      : incomingState === 'lethal'
-        ? `☠ 致命 ${totalEnemyAttackIncoming} · -${unblockedIncoming}`
-        : `⚔ 来袭 ${totalEnemyAttackIncoming} · -${unblockedIncoming}`;
+      ? `<span class="incoming-sep" aria-hidden="true"></span><span class="incoming-net">全挡</span>`
+      : playerBlock > 0
+        ? `<span class="incoming-sep" aria-hidden="true"></span><span class="incoming-net">-${escapeHtml(unblockedIncoming)}</span>`
+        : '';
   const incomingTooltipDesc =
     totalEnemyAttackIncoming > 0
       ? `${incomingBreakdownLines.join('\n')}\n────────────\n本回合敌方合计伤害：${totalEnemyAttackIncoming}\n你当前格挡：${playerBlock}\n预计穿透扣血：${unblockedIncoming}${
@@ -825,7 +828,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           data-tooltip-tag="${incomingState === 'safe' ? '已全额格挡' : incomingState === 'lethal' ? '致命预警' : `还差 ${unblockedIncoming} 格挡`}"
           data-tooltip-desc="${escapeHtml(incomingTooltipDesc)}"
           data-tooltip-tone="${incomingState === 'safe' ? 'buff' : 'debuff'}"
-        >${escapeHtml(incomingBadgeLabel)}</div>`
+        ><span class="incoming-icon" aria-hidden="true">${getUiIconSvg(incomingIconName, { size: 13 })}</span><span class="incoming-label">${incomingTitleWord}</span><span class="incoming-total">${escapeHtml(totalEnemyAttackIncoming)}</span>${incomingNetHtml}</div>`
       : '';
   const wrathUnblockedDanger =
     currentStance === 'wrath' &&

@@ -1681,9 +1681,9 @@ export function mountSpireApp(rootEl) {
     );
     syncToggleBtn('btn-toggle-mechanic-tips', settings.showMechanicTips !== false, '机制提示：已开启', '机制提示：已关闭');
 
-    const activeSettingsTab = ['all', 'audio', 'display', 'gameplay', 'data'].includes(ui.settingsTab)
+    const activeSettingsTab = ['audio', 'display', 'gameplay', 'data'].includes(ui.settingsTab)
       ? ui.settingsTab
-      : 'all';
+      : 'audio';
     for (const tabBtn of settingsModal.querySelectorAll('[data-action="set-settings-tab"]')) {
       const isActive = tabBtn.dataset.settingsTab === activeSettingsTab;
       tabBtn.classList.toggle('active', isActive);
@@ -1691,7 +1691,7 @@ export function mountSpireApp(rootEl) {
     }
     for (const sec of settingsModal.querySelectorAll('.settings-section[data-settings-section]')) {
       const secId = sec.dataset.settingsSection;
-      sec.hidden = activeSettingsTab !== 'all' && secId !== activeSettingsTab;
+      sec.hidden = secId !== activeSettingsTab;
     }
 
     const tray = rootEl.querySelector('#hand-tray');

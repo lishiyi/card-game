@@ -102,6 +102,7 @@ const COMBO_RAMP_CUES = new Set([
 ]);
 
 const PINK_NOISE_CUES = new Set([
+  'ui_click',
   'card_select',
   'card_draw',
   'card_shuffle',
@@ -208,7 +209,7 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
         src.playbackRate.value = clampedRate;
       }
       const amp = audioCtx.createGain();
-      const gainScale = cue === 'ui_click' || cue === 'card_select' ? 1.55 : 2.15;
+      const gainScale = cue === 'ui_click' ? 0.92 : cue === 'card_select' ? 1.45 : 2.15;
       amp.gain.setValueAtTime(Math.min(0.95, baseGain * gainScale), audioCtx.currentTime);
       src.connect(amp);
       const revSend = cue === 'ui_click' || cue === 'card_select' || cue === 'card_draw' ? 0.04 : 0.14;
@@ -569,24 +570,24 @@ export function createSoundEngine(getSettings, { onDuck } = {}) {
       }
       switch (cue) {
         case 'ui_click': {
-          const f = jitter(540, 0.04);
+          const f = jitter(305, 0.035);
           playTone(audioCtx, {
-            type: 'triangle',
+            type: 'sine',
             freq: f,
-            endFreq: f * 0.64,
-            duration: 0.048,
-            attack: 0.002,
-            gain: baseGain * 0.48,
-            filterFreq: 1800,
-            reverb: 0.05,
+            endFreq: f * 0.54,
+            duration: 0.052,
+            attack: 0.004,
+            gain: baseGain * 0.34,
+            filterFreq: 950,
+            reverb: 0.04,
           });
           playNoiseBurst(audioCtx, {
-            duration: 0.022,
-            filterFreq: 2400,
-            filterType: 'bandpass',
-            q: 2.2,
-            gain: baseGain * 0.22,
-            reverb: 0.04,
+            duration: 0.018,
+            filterFreq: 760,
+            filterType: 'lowpass',
+            q: 0.7,
+            gain: baseGain * 0.12,
+            reverb: 0.03,
           });
           break;
         }

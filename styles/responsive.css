@@ -1851,9 +1851,23 @@
   }
 
   .incoming-damage-badge {
-    top: 4px;
-    padding: 1.5px 8px;
-    font-size: 0.67rem;
+    top: 0;
+    gap: 4px;
+    padding: 3px 11px 4px;
+    border-radius: 0 0 9px 9px;
+    font-size: 0.68rem;
+  }
+
+  .incoming-damage-badge .incoming-label {
+    font-size: 0.63rem;
+  }
+
+  .incoming-damage-badge .incoming-total {
+    font-size: 0.74rem;
+  }
+
+  .incoming-damage-badge .incoming-net {
+    font-size: 0.68rem;
   }
 
   .fighters-group {
@@ -2688,8 +2702,8 @@
   .settings-tab-bar {
     padding: 8px 12px;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .settings-tab-btn {

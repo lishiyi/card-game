@@ -885,13 +885,12 @@ function renderSettingsModal({ settings, ui, state }) {
     `;
   }
 
-  const activeTab = ['all', 'audio', 'display', 'gameplay', 'data'].includes(ui?.settingsTab)
+  const activeTab = ['audio', 'display', 'gameplay', 'data'].includes(ui?.settingsTab)
     ? ui.settingsTab
-    : 'all';
-  const showSection = (id) => activeTab === 'all' || activeTab === id;
+    : 'audio';
+  const showSection = (id) => activeTab === id;
 
   const settingsTabs = [
-    { id: 'all', label: '全部' },
     { id: 'audio', label: '音频' },
     { id: 'display', label: '画面' },
     { id: 'gameplay', label: '玩法' },
@@ -919,10 +918,7 @@ function renderSettingsModal({ settings, ui, state }) {
     <div class="modal-backdrop" id="modal-backdrop" data-action="close-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-sheet modal-medium-sheet" id="settings-modal">
         <div class="modal-header">
-          <div>
-            <h2 id="modal-title" class="stage-heading heading-with-icon">${getUiIconSvg('gear', { size: 22 })}<span>游戏设置</span></h2>
-            <p class="stage-subtitle">按音频、画面、操作玩法与存档分类管理，可随时点击上方标签快速筛选。</p>
-          </div>
+          <h2 id="modal-title" class="stage-heading heading-with-icon">${getUiIconSvg('gear', { size: 22 })}<span>游戏设置</span></h2>
           <button type="button" id="btn-close-modal" class="btn-stone" data-action="close-modal">关闭 (Esc)</button>
         </div>
 

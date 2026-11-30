@@ -3198,23 +3198,24 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
         await waitForModalAnimations();
         const settingsSettledAttr = document.getElementById('modal-backdrop')?.dataset?.modalEnter || '';
 
-        const settingsToggleIds = [
-          'btn-toggle-sound',
-          'btn-toggle-damage-numbers',
-          'btn-toggle-turn-banner',
-          'btn-toggle-mobile-tap-confirm',
-          'btn-toggle-mobile-hand-layout',
-          'btn-toggle-expansion-characters',
-          'btn-toggle-mechanic-tips',
+        const settingsToggles = [
+          { id: 'btn-toggle-sound', tab: 'audio' },
+          { id: 'btn-toggle-damage-numbers', tab: 'display' },
+          { id: 'btn-toggle-turn-banner', tab: 'display' },
+          { id: 'btn-toggle-mobile-tap-confirm', tab: 'gameplay' },
+          { id: 'btn-toggle-mobile-hand-layout', tab: 'gameplay' },
+          { id: 'btn-toggle-expansion-characters', tab: 'gameplay' },
+          { id: 'btn-toggle-mechanic-tips', tab: 'gameplay' },
         ];
 
         const measureRowTops = () =>
-          Array.from(document.querySelectorAll('#settings-modal .settings-row')).map((row) =>
+          Array.from(document.querySelectorAll('#settings-modal .settings-section:not([hidden]) .settings-row')).map((row) =>
             Math.round(row.getBoundingClientRect().top * 10) / 10
           );
 
         const settingsResults = [];
-        for (const id of settingsToggleIds) {
+        for (const { id, tab } of settingsToggles) {
+          document.getElementById('btn-settings-tab-' + tab)?.click();
           const btnBefore = document.getElementById(id);
           const rectBefore = btnBefore.getBoundingClientRect();
           const topsBefore = measureRowTops();
@@ -3269,7 +3270,8 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           });
         }
 
-        // Scroll down inside Settings modal and toggle a lower switch: scrollTop must be preserved
+        // Scroll down inside Settings gameplay tab and toggle a lower switch: scrollTop must be preserved
+        document.getElementById('btn-settings-tab-gameplay')?.click();
         const settingsBody = document.querySelector('#settings-modal .modal-body');
         const maxScroll = Math.max(0, settingsBody.scrollHeight - settingsBody.clientHeight);
         const targetScroll = Math.min(180, maxScroll);
@@ -3280,6 +3282,7 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
         document.getElementById('btn-toggle-mechanic-tips')?.click();
 
         // Test animation speed buttons including off -> normal (must NOT replay modalSheetIn!)
+        document.getElementById('btn-settings-tab-display')?.click();
         const speedBefore = document.getElementById('btn-anim-speed-fast').getBoundingClientRect();
         const topsSpeedBefore = measureRowTops();
         document.getElementById('btn-anim-speed-off')?.click();
@@ -3295,7 +3298,9 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           ...topsSpeedBefore.map((t, i) => Math.abs((topsSpeedAfter[i] ?? t) - t))
         );
 
-        // Verify Settings category sub-menu tabs filter all 4 sections in-place without height/position jump
+        // Verify Settings category sub-menu has exactly 4 tabs (no '全部', no redundant header subtitle) and 0px height/top drift
+        const hasAllTab = Boolean(document.getElementById('btn-settings-tab-all'));
+        const hasHeaderSubtitle = Boolean(document.querySelector('#settings-modal .modal-header .stage-subtitle'));
         const visibleSectionCount = () =>
           Array.from(document.querySelectorAll('#settings-modal .settings-section')).filter((s) => !s.hidden).length;
         const baseSettingsRect = document.getElementById('settings-modal').getBoundingClientRect();
@@ -3304,7 +3309,7 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
         let tabNoAnimReplay = true;
         let maxSheetHeightDrift = 0;
         let maxSheetTopDrift = 0;
-        for (const tabId of ['audio', 'display', 'gameplay', 'data', 'all']) {
+        for (const tabId of ['audio', 'display', 'gameplay', 'data']) {
           document.getElementById('btn-settings-tab-' + tabId)?.click();
           tabCounts[tabId] = visibleSectionCount();
           const curSheet = document.getElementById('settings-modal');
@@ -3366,6 +3371,8 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           settingsAnimAfterOffToFast,
           settingsSameNodeAfterSpeed,
           settingsTabAudit: {
+            hasAllTab,
+            hasHeaderSubtitle,
             tabCounts,
             tabSameNode,
             tabNoAnimReplay,
@@ -3442,10 +3449,12 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
         'none',
         `[${vp.label}] switching animSpeed off -> fast must not replay modalSheetIn flash`
       );
+      assert.equal(audit.settingsTabAudit.hasAllTab, false, `[${vp.label}] redundant '全部' tab must be removed`);
+      assert.equal(audit.settingsTabAudit.hasHeaderSubtitle, false, `[${vp.label}] redundant Settings header subtitle must be removed`);
       assert.deepEqual(
         audit.settingsTabAudit.tabCounts,
-        { audio: 1, display: 1, gameplay: 1, data: 1, all: 4 },
-        `[${vp.label}] Settings category tabs must filter cleanly to 1 section per category and 4 on all`
+        { audio: 1, display: 1, gameplay: 1, data: 1 },
+        `[${vp.label}] Settings category tabs must show 1 section per category`
       );
       assert.equal(audit.settingsTabAudit.tabSameNode, true, `[${vp.label}] switching Settings tabs must update in-place`);
       assert.equal(audit.settingsTabAudit.tabNoAnimReplay, true, `[${vp.label}] switching Settings tabs must not replay modalSheetIn`);

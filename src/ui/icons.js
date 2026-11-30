@@ -818,6 +818,18 @@ export function getUiIconSvg(name, { size = 18 } = {}) {
         `<rect x="8.2" y="7.2" width="10.4" height="12.6" rx="2" fill="hsla(36, 36%, 24%, 0.48)" stroke="hsl(42, 84%, 74%)" stroke-width="1.55"/>
          <path d="M6.4 15.8H5.8C4.8 15.8 4.2 15.1 4.2 14.2V5.6C4.2 4.7 4.9 4 5.8 4H13.6C14.5 4 15.2 4.7 15.2 5.6V6.2" stroke="hsl(38, 62%, 62%)" stroke-width="1.5" stroke-linecap="round"/>`
       );
+    case 'shield':
+      return wrap(
+        `<path d="M12 3.4L19 6.2V11.6C19 15.8 15.9 19.2 12 20.6C8.1 19.2 5 15.8 5 11.6V6.2L12 3.4Z" fill="hsla(176, 56%, 36%, 0.34)" stroke="hsl(174, 82%, 72%)" stroke-width="1.65" stroke-linejoin="round"/>
+         <path d="M9.4 11.8L11.2 13.7L14.8 9.8" stroke="hsl(172, 94%, 84%)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'skull':
+      return wrap(
+        `<path d="M6.2 11.4C6.2 7.5 8.8 4.6 12 4.6C15.2 4.6 17.8 7.5 17.8 11.4C17.8 13.6 16.8 15.2 15.4 16.1V18.4C15.4 19 14.9 19.4 14.3 19.4H9.7C9.1 19.4 8.6 19 8.6 18.4V16.1C7.2 15.2 6.2 13.6 6.2 11.4Z" fill="hsla(8, 72%, 34%, 0.4)" stroke="hsl(32, 96%, 76%)" stroke-width="1.55" stroke-linejoin="round"/>
+         <circle cx="9.7" cy="11.6" r="1.35" fill="hsl(42, 100%, 84%)"/>
+         <circle cx="14.3" cy="11.6" r="1.35" fill="hsl(42, 100%, 84%)"/>
+         <path d="M10.8 19.2V17.1M13.2 19.2V17.1" stroke="hsl(36, 86%, 72%)" stroke-width="1.3" stroke-linecap="round"/>`
+      );
     default:
       return '';
   }
