@@ -167,17 +167,28 @@ export const OUTPOST_ACTIONS = {
     }
     ctx.clearMapInspectState({ clearTypeFilter: true });
     const res = selectMapNode(state, nodeId);
+    let noticeText = res.ok ? '' : res.reason;
+    let noticeTone = res.ok ? 'normal' : 'warn';
     if (res.ok) {
       if (state.screen === 'combat') {
         const role = state.combat?.role;
         soundEngine.play(role === 'boss' || role === 'elite' ? 'boss_intro' : 'card_draw');
+      } else if (res.unknownOutcome === 'treasure' || res.unknownOutcome === 'shop') {
+        soundEngine.play('gold');
       } else {
         soundEngine.play('ui_click');
+      }
+      if (res.unknownOutcome === 'combat') {
+        noticeText = '未知房间揭晓：遭遇潜伏的尖塔怪物！';
+      } else if (res.unknownOutcome === 'shop') {
+        noticeText = '未知房间揭晓：偶遇神秘商店！';
+      } else if (res.unknownOutcome === 'treasure') {
+        noticeText = '未知房间揭晓：发现隐藏远古宝箱！';
       }
     } else {
       soundEngine.play('error');
     }
-    ctx.setNotice(res.ok ? '' : res.reason, res.ok ? 'normal' : 'warn');
+    ctx.setNotice(noticeText, noticeTone);
     ctx.render();
   },
 

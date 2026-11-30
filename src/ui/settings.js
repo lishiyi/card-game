@@ -32,6 +32,7 @@ export function createDefaultSettings() {
     animSpeed: 'normal',
     artStyle: 'illustrated',
     showDamageNumbers: true,
+    showTurnBanner: true,
     tutorialDismissed: false,
     mobileTapConfirm: false,
     mobileHandLayout: 'fan',
@@ -92,6 +93,10 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
         typeof parsed.showDamageNumbers === 'boolean'
           ? parsed.showDamageNumbers
           : base.showDamageNumbers,
+      showTurnBanner:
+        typeof parsed.showTurnBanner === 'boolean'
+          ? parsed.showTurnBanner
+          : base.showTurnBanner,
       tutorialDismissed: Boolean(parsed.tutorialDismissed),
       mobileTapConfirm: Boolean(parsed.mobileTapConfirm),
       mobileHandLayout,

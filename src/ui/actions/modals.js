@@ -158,6 +158,28 @@ export const MODAL_ACTIONS = {
     if (!ctx.syncSettingsModalDom?.()) ctx.render();
   },
 
+  'toggle-turn-banner'(ctx) {
+    const { settings, soundEngine } = ctx;
+    settings.showTurnBanner = settings.showTurnBanner === false;
+    saveSettings(settings);
+    soundEngine.play('ui_click');
+    if (!ctx.syncSettingsModalDom?.()) ctx.render();
+  },
+
+  'set-settings-tab'(ctx, target) {
+    const { ui, rootEl, soundEngine } = ctx;
+    const nextTab = target.dataset.settingsTab || 'all';
+    if (!['all', 'audio', 'display', 'gameplay', 'data'].includes(nextTab)) return;
+    ui.settingsTab = nextTab;
+    soundEngine.play('ui_click');
+    if (ctx.syncSettingsModalDom?.()) {
+      const body = rootEl.querySelector('#settings-modal .modal-body');
+      if (body) body.scrollTop = 0;
+    } else {
+      ctx.render();
+    }
+  },
+
   'toggle-mobile-tap-confirm'(ctx) {
     const { settings, soundEngine } = ctx;
     settings.mobileTapConfirm = !settings.mobileTapConfirm;
@@ -333,6 +355,7 @@ export const MODAL_ACTIONS = {
     const nextModal = target.dataset.modal || null;
     if (nextModal === 'settings') {
       ui.backupFeedback = '';
+      ui.settingsTab = 'all';
     }
     if (nextModal === 'seed_challenge') {
       ctx.setNotice('');

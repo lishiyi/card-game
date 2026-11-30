@@ -37,6 +37,34 @@ import {
 
 export const STARTER_POTION_SLOTS = 3;
 
+export const UNKNOWN_ROOM_BASE_CHANCES = Object.freeze({
+  monster: 0.1,
+  shop: 0.03,
+  treasure: 0.02,
+});
+
+export function createDefaultUnknownRoomChances() {
+  return {
+    monster: UNKNOWN_ROOM_BASE_CHANCES.monster,
+    shop: UNKNOWN_ROOM_BASE_CHANCES.shop,
+    treasure: UNKNOWN_ROOM_BASE_CHANCES.treasure,
+  };
+}
+
+export function ensureUnknownRoomChances(state) {
+  const base = createDefaultUnknownRoomChances();
+  if (!state) return base;
+  if (!state.unknownRoomChances || typeof state.unknownRoomChances !== 'object') {
+    state.unknownRoomChances = base;
+    return state.unknownRoomChances;
+  }
+  const c = state.unknownRoomChances;
+  if (!Number.isFinite(c.monster) || c.monster < 0) c.monster = base.monster;
+  if (!Number.isFinite(c.shop) || c.shop < 0) c.shop = base.shop;
+  if (!Number.isFinite(c.treasure) || c.treasure < 0) c.treasure = base.treasure;
+  return c;
+}
+
 export function getStarterPotionSlotCount(ascension = 0) {
   return (ascension ?? 0) >= 6 ? 2 : STARTER_POTION_SLOTS;
 }

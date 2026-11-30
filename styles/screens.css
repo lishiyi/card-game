@@ -1101,10 +1101,76 @@ button.loot-reward-card.loot-kind-potion:hover {
   width: min(680px, 100%);
 }
 
+.settings-tab-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--border-muted);
+  background: linear-gradient(180deg, hsla(24, 18%, 12%, 0.96), hsla(22, 16%, 9%, 0.96));
+}
+
+.settings-tab-btn {
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .settings-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.settings-section[hidden] {
+  display: none;
+}
+
+.settings-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 5px;
+  border-bottom: 1px solid hsla(38, 44%, 52%, 0.22);
+}
+
+.settings-section-title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--accent-brass);
+}
+
+.settings-section-badge {
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-ash);
+  background: hsla(26, 16%, 14%, 0.9);
+  border: 1px solid var(--border-muted);
+}
+
+.settings-section-items {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
 .settings-row {

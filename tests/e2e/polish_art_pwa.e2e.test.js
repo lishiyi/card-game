@@ -2578,12 +2578,19 @@ test('E2E: Slay-the-Spire Turn Transition Banner & Discard/Reshuffle/Draw Card S
       const banner = document.querySelector('#spire-fx-layer .fx-turn-banner[data-fx-turn-banner="true"]');
       const drawGhosts = document.querySelectorAll('#spire-fx-layer .fx-pile-card-ghost[data-fx-sweep="from-draw"]').length;
       const cs = banner ? getComputedStyle(banner) : null;
+      const bRect = banner ? banner.getBoundingClientRect() : null;
+      const fighterRects = [...document.querySelectorAll('.fighter-unit .unit-figure, .fighter-unit .intent-badge, .fighter-unit .hp-bar-wrap')].map((el) => el.getBoundingClientRect());
+      const overlapsFighter = bRect
+        ? fighterRects.some((r) => !(bRect.right <= r.left || bRect.left >= r.right || bRect.bottom <= r.top || bRect.top >= r.bottom))
+        : false;
       return {
         hasBanner: Boolean(banner),
         turn: banner?.dataset?.turn || '',
         kind: banner?.dataset?.turnKind || '',
         text: banner?.textContent?.replace(/\\s+/g, ' ').trim() || '',
         pointerEvents: cs?.pointerEvents || '',
+        height: bRect ? Math.round(bRect.height) : 0,
+        overlapsFighter,
         drawGhosts,
       };
     })()`);
@@ -2592,6 +2599,8 @@ test('E2E: Slay-the-Spire Turn Transition Banner & Discard/Reshuffle/Draw Card S
     assert.equal(openingAudit.kind, 'opening');
     assert.ok(openingAudit.text.includes('第 1 回合') && openingAudit.text.includes('抽牌'), `Expected opening draw text, got: ${openingAudit.text}`);
     assert.equal(openingAudit.pointerEvents, 'none', 'Turn banner must remain 100% non-blocking');
+    assert.ok(openingAudit.height > 0 && openingAudit.height <= 40, `Slim turn whisper pill must stay compact (<=40px tall), got ${openingAudit.height}px`);
+    assert.equal(openingAudit.overlapsFighter, false, 'Turn whisper pill must not obstruct fighter sprites, intents, or HP bars');
     assert.ok(openingAudit.drawGhosts >= 1, `Opening turn must spawn from-draw card sweep ghosts, got ${openingAudit.drawGhosts}`);
 
     // 2. Click End Turn -> immediately verify Turn 2 banner with Discard + Draw chips & to-discard sweep,
@@ -2655,7 +2664,11 @@ test('E2E: Slay-the-Spire Turn Transition Banner & Discard/Reshuffle/Draw Card S
 
     const mobileShuffleAudit = await cdp.evaluate(`(() => {
       const banner = document.querySelector('#spire-fx-layer .fx-turn-banner[data-fx-turn-banner="true"]');
-      const rect = banner ? banner.getBoundingClientRect() : { left: -1, right: 999, width: 0 };
+      const rect = banner ? banner.getBoundingClientRect() : { left: -1, right: 999, width: 0, height: 0 };
+      const fighterRects = [...document.querySelectorAll('.fighter-unit .unit-figure, .fighter-unit .intent-badge, .fighter-unit .hp-bar-wrap')].map((el) => el.getBoundingClientRect());
+      const overlapsFighter = banner
+        ? fighterRects.some((r) => !(rect.right <= r.left || rect.left >= r.right || rect.bottom <= r.top || rect.top >= r.bottom))
+        : false;
       const hasShuffleChip = Boolean(banner?.querySelector('[data-turn-chip="shuffle"]'));
       const overflow = document.documentElement.scrollWidth - window.innerWidth;
       return {
@@ -2664,18 +2677,40 @@ test('E2E: Slay-the-Spire Turn Transition Banner & Discard/Reshuffle/Draw Card S
         left: Math.round(rect.left),
         right: Math.round(rect.right),
         width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        overlapsFighter,
         overflow,
       };
     })()`);
     assert.equal(mobileShuffleAudit.turn, '3');
     assert.equal(mobileShuffleAudit.hasShuffleChip, true, 'Reshuffling on turn draw must display ↻ 洗牌重抽 chip');
     assert.ok(mobileShuffleAudit.left >= 0 && mobileShuffleAudit.right <= 390 && mobileShuffleAudit.width > 80, `390px mobile turn banner must fit within viewport, got [${mobileShuffleAudit.left}, ${mobileShuffleAudit.right}]`);
+    assert.ok(mobileShuffleAudit.height > 0 && mobileShuffleAudit.height <= 36, `390px mobile turn pill must stay slim (<=36px), got ${mobileShuffleAudit.height}px`);
+    assert.equal(mobileShuffleAudit.overlapsFighter, false, '390px mobile turn pill must not overlap fighters, intents, or HP bars');
     assert.ok(mobileShuffleAudit.overflow <= 1, `390px mobile turn transition must cause zero horizontal overflow, got ${mobileShuffleAudit.overflow}px`);
 
-    // 4. animSpeed='off' suppresses overlay banner & card sweep ghosts cleanly
+    // 3b. Disabling showTurnBanner in Settings suppresses only the turn banner while card sweeps still play
     await cdp.evaluate(`(() => {
       document.getElementById('btn-hud-more')?.click();
       document.getElementById('btn-open-settings')?.click();
+      document.getElementById('btn-toggle-turn-banner')?.click();
+      document.querySelector('[data-action="close-modal"]')?.click();
+      document.getElementById('spire-fx-layer').innerHTML = '';
+      document.getElementById('btn-end-turn')?.click();
+    })()`);
+    await new Promise((r) => setTimeout(r, 40));
+    const hiddenBannerAudit = await cdp.evaluate(`(() => ({
+      banners: document.querySelectorAll('#spire-fx-layer .fx-turn-banner').length,
+      sweeps: document.querySelectorAll('#spire-fx-layer .fx-pile-card-ghost').length,
+    }))()`);
+    assert.equal(hiddenBannerAudit.banners, 0, 'Toggling Turn Banner off in Settings must hide .fx-turn-banner');
+    assert.ok(hiddenBannerAudit.sweeps >= 1, 'Hiding turn banner must keep card sweep animations active');
+
+    // Re-enable turn banner before animSpeed=off check
+    await cdp.evaluate(`(() => {
+      document.getElementById('btn-hud-more')?.click();
+      document.getElementById('btn-open-settings')?.click();
+      document.getElementById('btn-toggle-turn-banner')?.click();
       document.querySelector('[data-action="set-anim-speed"][data-speed="off"]')?.click();
       document.querySelector('[data-action="close-modal"]')?.click();
       document.getElementById('spire-fx-layer').innerHTML = '';
@@ -3166,6 +3201,7 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
         const settingsToggleIds = [
           'btn-toggle-sound',
           'btn-toggle-damage-numbers',
+          'btn-toggle-turn-banner',
           'btn-toggle-mobile-tap-confirm',
           'btn-toggle-mobile-hand-layout',
           'btn-toggle-expansion-characters',
@@ -3259,6 +3295,22 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           ...topsSpeedBefore.map((t, i) => Math.abs((topsSpeedAfter[i] ?? t) - t))
         );
 
+        // Verify Settings category sub-menu tabs filter all 4 sections in-place
+        const visibleSectionCount = () =>
+          Array.from(document.querySelectorAll('#settings-modal .settings-section')).filter((s) => !s.hidden).length;
+        const tabCounts = {};
+        let tabSameNode = true;
+        let tabNoAnimReplay = true;
+        for (const tabId of ['audio', 'display', 'gameplay', 'data', 'all']) {
+          document.getElementById('btn-settings-tab-' + tabId)?.click();
+          tabCounts[tabId] = visibleSectionCount();
+          if (document.getElementById('settings-modal') !== settingsModalInitialNode) tabSameNode = false;
+          if (getComputedStyle(document.getElementById('settings-modal')).animationName !== 'none') tabNoAnimReplay = false;
+        }
+        const settingsTabBarRect = document.getElementById('settings-category-tabs')?.getBoundingClientRect();
+        const settingsTabsOverflow = document.documentElement.scrollWidth > window.innerWidth + 1 ||
+          Boolean(settingsTabBarRect && settingsTabBarRect.right > window.innerWidth + 1);
+
         document.getElementById('btn-close-modal')?.click();
 
         // Compendium upgrade toggle stability + scroll preservation + zero modalSheetIn replay
@@ -3306,6 +3358,7 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
           speedShift,
           settingsAnimAfterOffToFast,
           settingsSameNodeAfterSpeed,
+          settingsTabAudit: { tabCounts, tabSameNode, tabNoAnimReplay, settingsTabsOverflow },
           compDelta: {
             w: Math.abs(compBtnAfter.width - compBtnBefore.width),
             h: Math.abs(compBtnAfter.height - compBtnBefore.height),
@@ -3375,6 +3428,14 @@ test('E2E toggle buttons keep identical dimensions and preserve modal scroll on 
         'none',
         `[${vp.label}] switching animSpeed off -> fast must not replay modalSheetIn flash`
       );
+      assert.deepEqual(
+        audit.settingsTabAudit.tabCounts,
+        { audio: 1, display: 1, gameplay: 1, data: 1, all: 4 },
+        `[${vp.label}] Settings category tabs must filter cleanly to 1 section per category and 4 on all`
+      );
+      assert.equal(audit.settingsTabAudit.tabSameNode, true, `[${vp.label}] switching Settings tabs must update in-place`);
+      assert.equal(audit.settingsTabAudit.tabNoAnimReplay, true, `[${vp.label}] switching Settings tabs must not replay modalSheetIn`);
+      assert.equal(audit.settingsTabAudit.settingsTabsOverflow, false, `[${vp.label}] Settings category tab bar must not overflow`);
       if (audit.scrollBeforeToggle > 0) {
         assert.ok(
           Math.abs(audit.scrollAfterToggle - audit.scrollBeforeToggle) <= 1,

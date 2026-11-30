@@ -916,6 +916,9 @@ export function mountSpireApp(rootEl) {
       }
     }
     if (state.screen === 'combat' && state.combat && state.combat.status === 'ongoing') {
+      if (screenChanged && !ui.modal && typeof window.scrollTo === 'function') {
+        window.scrollTo(0, 0);
+      }
       const combatTurnKey = `${state.runId}:${state.act}:${state.floor}:${state.combat.encounterId}:${state.combat.turn}:${state.stats?.combatRestarts ?? 0}`;
       if (screenChanged && state.combat.turn === 1 && ui.lastAnnouncedTurnKey !== combatTurnKey) {
         ui.lastAnnouncedTurnKey = combatTurnKey;
@@ -1657,6 +1660,12 @@ export function mountSpireApp(rootEl) {
     }
 
     syncToggleBtn('btn-toggle-damage-numbers', Boolean(settings.showDamageNumbers), '飘字：显示', '飘字：隐藏');
+    syncToggleBtn(
+      'btn-toggle-turn-banner',
+      settings.showTurnBanner !== false,
+      '回合提示：已开启',
+      '回合提示：已隐藏'
+    );
     syncToggleBtn('btn-toggle-mobile-tap-confirm', Boolean(settings.mobileTapConfirm), '二段确认：已开启', '二段确认：已关闭');
     syncToggleBtn(
       'btn-toggle-mobile-hand-layout',
@@ -1671,6 +1680,19 @@ export function mountSpireApp(rootEl) {
       '拓展角色：未开启'
     );
     syncToggleBtn('btn-toggle-mechanic-tips', settings.showMechanicTips !== false, '机制提示：已开启', '机制提示：已关闭');
+
+    const activeSettingsTab = ['all', 'audio', 'display', 'gameplay', 'data'].includes(ui.settingsTab)
+      ? ui.settingsTab
+      : 'all';
+    for (const tabBtn of settingsModal.querySelectorAll('[data-action="set-settings-tab"]')) {
+      const isActive = tabBtn.dataset.settingsTab === activeSettingsTab;
+      tabBtn.classList.toggle('active', isActive);
+      tabBtn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    }
+    for (const sec of settingsModal.querySelectorAll('.settings-section[data-settings-section]')) {
+      const secId = sec.dataset.settingsSection;
+      sec.hidden = activeSettingsTab !== 'all' && secId !== activeSettingsTab;
+    }
 
     const tray = rootEl.querySelector('#hand-tray');
     if (tray) {

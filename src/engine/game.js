@@ -9,6 +9,9 @@
 
 export {
   STARTER_POTION_SLOTS,
+  UNKNOWN_ROOM_BASE_CHANCES,
+  createDefaultUnknownRoomChances,
+  ensureUnknownRoomChances,
   getStarterPotionSlotCount,
   ensureRunKeys,
   getCollectedKeyCount,

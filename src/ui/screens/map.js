@@ -335,6 +335,8 @@ export function renderMapBoardHtml(state, { interactive = true, idPrefix = 'map-
             nodeTooltip = `data-tooltip-title="${escapeHtml(`🔥 燃烧精英 · ${buffMeta.label}`)}" data-tooltip-tag="必掉绿宝石钥匙" data-tooltip-desc="${escapeHtml(`${buffDesc} 击败该燃烧精英后必定掉落【绿宝石钥匙】！`)}" data-tooltip-tone="buff"`;
           } else if (curAct === 4 && node.type === 'elite') {
             nodeTooltip = `data-tooltip-title="第四幕精英：尖塔之盾与尖塔之矛" data-tooltip-tag="夹击双卫战" data-tooltip-desc="前后夹击你的双精英守护者（背侧攻击伤害 +50%），击败后掉落遗物与战利品！" data-tooltip-tone="debuff"`;
+          } else if (node.type === 'event') {
+            nodeTooltip = `data-tooltip-title="未知房间 (?)" data-tooltip-tag="随机遭遇" data-tooltip-desc="以随机事件为主，也会随探索累计概率偶遇普通怪物、神秘商店或隐藏远古宝箱。"`;
           }
 
           return `

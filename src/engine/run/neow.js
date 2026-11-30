@@ -26,6 +26,7 @@ import { MAX_ASCENSION } from '../meta.js';
 import { nextRandom, normalizeSeed, pickDistinct, pickRandom } from '../rng.js';
 import {
   getStarterPotionSlotCount,
+  createDefaultUnknownRoomChances,
   addPlayerGold,
   addCardToMasterDeck,
   applyCardRemovalSideEffects,
@@ -715,6 +716,8 @@ export function createNewRun(options = {}) {
     recentEncounterIds: [],
     recentEliteIds: [],
     visitedEventIds: [],
+    unknownRoomChances: createDefaultUnknownRoomChances(),
+    lastUnknownOutcome: null,
     neowState: null,
     relicCounters: { happy_flower: 0, incense_burner: 0, girya: 0 },
     eventCombatReward: null,

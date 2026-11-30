@@ -1365,6 +1365,7 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
           ? s.animSpeed
           : 'normal',
       showDamageNumbers: typeof s.showDamageNumbers === 'boolean' ? s.showDamageNumbers : true,
+      showTurnBanner: typeof s.showTurnBanner === 'boolean' ? s.showTurnBanner : true,
       tutorialDismissed: Boolean(s.tutorialDismissed),
       mobileTapConfirm: Boolean(s.mobileTapConfirm),
       mobileHandLayout: s.mobileHandLayout === 'spread' ? 'spread' : 'fan',

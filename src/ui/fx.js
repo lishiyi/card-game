@@ -881,75 +881,102 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     const drawnCount = Math.max(0, summary.drawnCount ?? 0);
     const pendingScryDraw = Boolean(summary.pendingScryDraw);
 
-    // 1. Slay-the-Spire Turn Transition Banner (non-blocking)
+    // 1. Slim Non-Obstructive Turn Whisper Pill (docked cleanly at empty bottom edge of #combat-arena)
     for (const stale of fxLayerEl.querySelectorAll('.fx-turn-banner')) {
       stale.remove();
     }
 
-    const bannerKind = isOpening ? 'opening' : wasExtraTurn ? 'extra' : 'turn';
-    const eyebrowText = isOpening
-      ? combat.role === 'boss'
-        ? '👑 首领战 · 战斗开始'
-        : combat.role === 'elite'
-          ? '🔥 强敌遭遇 · 战斗开始'
-          : '⚔️ 战斗开始'
-      : wasExtraTurn
-        ? '✨ 额外回合'
-        : '你的回合';
-    const titleText = isOpening ? `第 ${turn} 回合 · 你的回合` : `第 ${turn} 回合`;
+    const curSettings = getSettings ? getSettings() : null;
+    if (curSettings?.showTurnBanner !== false) {
+      const bannerKind = isOpening ? 'opening' : wasExtraTurn ? 'extra' : 'turn';
+      const roleIcon = isOpening
+        ? combat.role === 'boss'
+          ? '👑'
+          : combat.role === 'elite'
+            ? '🔥'
+            : '⚔️'
+        : wasExtraTurn
+          ? '✨'
+          : '';
+      const titleText = wasExtraTurn ? `额外回合 · 第 ${turn} 回合` : `第 ${turn} 回合`;
 
-    const flowChips = [];
-    if (!isOpening && discardedCount > 0) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-discard" data-turn-chip="discard">弃牌 ${discardedCount}</span>`
-      );
-    }
-    if (!isOpening && retainedCount > 0) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-retain" data-turn-chip="retain">保留 ${retainedCount}</span>`
-      );
-    }
-    if (!isOpening && etherealExhaustedCount > 0) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-exhaust" data-turn-chip="exhaust">虚无消耗 ${etherealExhaustedCount}</span>`
-      );
-    }
-    if (reshuffled) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-shuffle" data-turn-chip="shuffle">↻ 洗牌重抽</span>`
-      );
-    }
-    if (pendingScryDraw) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-draw" data-turn-chip="draw">预见后抽牌</span>`
-      );
-    } else if (drawnCount > 0) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-draw" data-turn-chip="draw">抽牌 +${drawnCount}</span>`
-      );
-    }
-    if (isOpening) {
-      flowChips.push(
-        `<span class="fx-turn-chip tone-energy" data-turn-chip="energy">⚡ 能量 ${escapeHtml(summary.energy ?? nextState.player?.energy ?? 0)}</span>`
-      );
-    }
-
-    const banner = document.createElement('div');
-    banner.className = `fx-turn-banner kind-${bannerKind}`;
-    banner.dataset.fxTurnBanner = 'true';
-    banner.dataset.turn = String(turn);
-    banner.dataset.turnKind = bannerKind;
-    banner.setAttribute('aria-hidden', 'true');
-    banner.innerHTML = `
-      <div class="fx-turn-eyebrow">${escapeHtml(eyebrowText)}</div>
-      <div class="fx-turn-title">${escapeHtml(titleText)}</div>
-      ${
-        flowChips.length > 0
-          ? `<div class="fx-turn-flow">${flowChips.join('<span class="fx-turn-sep" aria-hidden="true">›</span>')}</div>`
-          : ''
+      const flowChips = [];
+      if (!isOpening && discardedCount > 0) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-discard" data-turn-chip="discard">弃牌 ${discardedCount}</span>`
+        );
       }
-    `;
-    spawnElementWithCleanup(banner, 1360);
+      if (!isOpening && retainedCount > 0) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-retain" data-turn-chip="retain">保留 ${retainedCount}</span>`
+        );
+      }
+      if (!isOpening && etherealExhaustedCount > 0) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-exhaust" data-turn-chip="exhaust">虚无 ${etherealExhaustedCount}</span>`
+        );
+      }
+      if (reshuffled) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-shuffle" data-turn-chip="shuffle">↻ 洗牌重抽</span>`
+        );
+      }
+      if (pendingScryDraw) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-draw" data-turn-chip="draw">预见抽牌</span>`
+        );
+      } else if (drawnCount > 0) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-draw" data-turn-chip="draw">抽牌 +${drawnCount}</span>`
+        );
+      }
+      if (isOpening) {
+        flowChips.push(
+          `<span class="fx-turn-chip tone-energy" data-turn-chip="energy">⚡ ${escapeHtml(summary.energy ?? nextState.player?.energy ?? 0)}</span>`
+        );
+      }
+
+      const banner = document.createElement('div');
+      banner.className = `fx-turn-banner kind-${bannerKind}`;
+      banner.dataset.fxTurnBanner = 'true';
+      banner.dataset.turn = String(turn);
+      banner.dataset.turnKind = bannerKind;
+      banner.setAttribute('aria-hidden', 'true');
+
+      const arenaEl = rootEl.querySelector('#combat-arena');
+      const arenaRect = arenaEl ? arenaEl.getBoundingClientRect() : null;
+      if (arenaRect && arenaRect.height > 80) {
+        let dockedTop;
+        if (window.innerWidth <= 768) {
+          const incomingEl = arenaEl.querySelector('#incoming-damage-badge');
+          const incomingRect = incomingEl ? incomingEl.getBoundingClientRect() : null;
+          const topFloor =
+            incomingRect && incomingRect.height > 0
+              ? incomingRect.bottom + 8
+              : arenaRect.top + 14;
+          const fighters = [...arenaEl.querySelectorAll('.fighter-unit')];
+          const highestFighterTop = fighters.reduce((minTop, el) => {
+            const r = el.getBoundingClientRect();
+            return r.height > 0 ? Math.min(minTop, r.top) : minTop;
+          }, arenaRect.bottom);
+          const maxClearTop = Math.max(arenaRect.top + 8, highestFighterTop - 28);
+          dockedTop = Math.round(Math.min(topFloor, maxClearTop));
+        } else {
+          dockedTop = Math.round(arenaRect.bottom - 16);
+        }
+        banner.style.top = `${Math.max(56, Math.min(window.innerHeight - 34, dockedTop))}px`;
+      }
+
+      banner.innerHTML = `
+        <span class="fx-turn-title">${roleIcon ? `<span class="fx-turn-eyebrow">${roleIcon}</span>` : ''}${escapeHtml(titleText)}</span>
+        ${
+          flowChips.length > 0
+            ? `<span class="fx-turn-flow">${flowChips.join('<span class="fx-turn-sep" aria-hidden="true">›</span>')}</span>`
+            : ''
+        }
+      `;
+      spawnElementWithCleanup(banner, 940);
+    }
     triggerUnitClass('#combat-banner', 'fx-banner-turn-flash', 520);
 
     // 2. Phase A — End-of-turn discard sweep into #btn-discard-pile

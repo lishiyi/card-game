@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { canUpgradeCard, CARD_LIBRARY, createCardInstance, getCardStats } from '../src/data/cards.js';
+import { canRemoveCard, canUpgradeCard, CARD_LIBRARY, createCardInstance, getCardStats } from '../src/data/cards.js';
 import { CHARACTER_LIBRARY } from '../src/data/characters.js';
 import { ENCOUNTERS, ENEMY_TEMPLATES } from '../src/data/enemies.js';
 import { EVENT_LIBRARY, getEventChoicesForAscension, getEventTuning } from '../src/data/events.js';
@@ -277,6 +277,14 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
     const state = createNewRun({ seed, characterId, ascension, unlockAllOverride: true });
     assertRunInvariants(state, `init ${characterId} seed ${seed}`);
 
+    const pickRemovable = (preferCurse = true) => {
+      if (preferCurse) {
+        const curse = state.player.deck.find((c) => getCardStats(c).type === 'curse' && canRemoveCard(c));
+        if (curse) return curse;
+      }
+      return state.player.deck.find((c) => canRemoveCard(c)) || null;
+    };
+
     let safetySteps = 0;
     while (state.screen !== 'game_over' && safetySteps < 3500) {
       safetySteps += 1;
@@ -294,7 +302,8 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
               const up = getUpgradableDeckCards(state);
               assert.equal(completeNeowAction(state, up[0].instanceId).ok, true);
             } else {
-              assert.equal(completeNeowAction(state, state.player.deck[0].instanceId).ok, true);
+              const target = pickRemovable(false);
+              assert.equal(completeNeowAction(state, target.instanceId).ok, true);
             }
           }
           assertRunInvariants(state, `after Neow ${neowOpt.id} seed ${seed}`);
@@ -531,18 +540,24 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
       } else if (state.screen === 'rest') {
         const upgradable = getUpgradableDeckCards(state);
         const canRestHeal = !state.player.relics.includes('coffee_dripper');
+        const removable = pickRemovable(true);
+        let acted = false;
         if (canRestHeal && (state.player.hp < state.player.maxHp * 0.65 || upgradable.length === 0)) {
-          restHeal(state);
-        } else if (state.player.relics.includes('girya') && (state.relicCounters?.girya ?? 0) < 3) {
-          liftAtCampfire(state);
-        } else if (state.player.relics.includes('shovel')) {
-          digAtCampfire(state);
-        } else if (state.player.relics.includes('peace_pipe') && state.player.deck.length > 8) {
-          const curseCard = state.player.deck.find((c) => getCardStats(c).type === 'curse');
-          tokeAtCampfire(state, (curseCard || state.player.deck[0]).instanceId);
-        } else if (upgradable.length > 0) {
-          restUpgradeCard(state, upgradable[0].instanceId);
-        } else {
+          acted = restHeal(state).ok;
+        }
+        if (!acted && state.player.relics.includes('girya') && (state.relicCounters?.girya ?? 0) < 3) {
+          acted = liftAtCampfire(state).ok;
+        }
+        if (!acted && state.player.relics.includes('shovel')) {
+          acted = digAtCampfire(state).ok;
+        }
+        if (!acted && state.player.relics.includes('peace_pipe') && state.player.deck.length > 8 && removable) {
+          acted = tokeAtCampfire(state, removable.instanceId).ok;
+        }
+        if (!acted && upgradable.length > 0) {
+          acted = restUpgradeCard(state, upgradable[0].instanceId).ok;
+        }
+        if (!acted) {
           leaveRestSite(state);
         }
       } else if (state.screen === 'shop') {
@@ -550,9 +565,8 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
         buyShopPotion(state);
         buyShopCard(state, 0);
         if (state.player.deck.length > 6) {
-          const curseIdx = state.player.deck.findIndex((c) => getCardStats(c).type === 'curse');
-          const purgeTarget = curseIdx !== -1 ? state.player.deck[curseIdx] : state.player.deck[0];
-          buyShopPurge(state, purgeTarget.instanceId);
+          const purgeTarget = pickRemovable(true);
+          if (purgeTarget) buyShopPurge(state, purgeTarget.instanceId);
         }
         leaveShop(state);
       } else if (state.screen === 'event') {
@@ -566,10 +580,11 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
             state.player.hp > 20 && state.player.gold >= forgeCost ? 'overclock_forge' : 'temper_blade';
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'ancient_shrine') {
-          if (state.player.deck.length > 3) {
+          const removable = pickRemovable(true);
+          if (state.player.deck.length > 3 && removable) {
             assert.equal(chooseEventOption(state, 'pray_purge').ok, true);
             if (state.eventState.pendingPurge) {
-              assert.equal(completeEventPurge(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventPurge(state, removable.instanceId).ok, true);
             }
           } else {
             assert.equal(chooseEventOption(state, 'drink_spring').ok, true);
@@ -582,22 +597,25 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'living_wall') {
           const upgradable = getUpgradableDeckCards(state);
+          const removable = pickRemovable(false);
           const modeIdx = seed % 3;
-          if (modeIdx === 0 && state.player.deck.length > 3) {
+          if (modeIdx === 0 && state.player.deck.length > 3 && removable) {
             assert.equal(chooseEventOption(state, 'wall_forget').ok, true);
             if (state.eventState.pendingPurge) {
-              assert.equal(completeEventPurge(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventPurge(state, removable.instanceId).ok, true);
             }
-          } else if (modeIdx === 1 || upgradable.length === 0) {
+          } else if ((modeIdx === 1 || upgradable.length === 0) && removable) {
             assert.equal(chooseEventOption(state, 'wall_change').ok, true);
             if (state.eventState.pendingCardAction) {
-              assert.equal(completeEventCardAction(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventCardAction(state, removable.instanceId).ok, true);
             }
-          } else {
+          } else if (upgradable.length > 0) {
             assert.equal(chooseEventOption(state, 'wall_grow').ok, true);
             if (state.eventState.pendingCardAction) {
               assert.equal(completeEventCardAction(state, upgradable[0].instanceId).ok, true);
             }
+          } else {
+            assert.equal(chooseEventOption(state, 'wall_leave').ok, true);
           }
         } else if (eventId === 'cursed_tome') {
           const choice =
@@ -647,12 +665,13 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'wing_statue') {
           const prayCost = (state.ascension ?? 0) >= 8 ? 10 : 7;
+          const removable = pickRemovable(true);
           if (playerHasHeavyAttackCard(state)) {
             assert.equal(chooseEventOption(state, 'destroy_wing').ok, true);
-          } else if (state.player.hp > prayCost + 8 && state.player.deck.length > 3) {
+          } else if (state.player.hp > prayCost + 8 && state.player.deck.length > 3 && removable) {
             assert.equal(chooseEventOption(state, 'pray_wing').ok, true);
             if (state.eventState.pendingPurge) {
-              assert.equal(completeEventPurge(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventPurge(state, removable.instanceId).ok, true);
             }
           } else {
             assert.equal(chooseEventOption(state, 'leave_wing').ok, true);
@@ -673,10 +692,11 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'augmenter') {
           const serumCost = (state.ascension ?? 0) >= 8 ? 16 : 12;
-          if (seed % 2 === 0 && state.player.deck.length > 0) {
+          const removable = pickRemovable(false);
+          if (seed % 2 === 0 && removable) {
             assert.equal(chooseEventOption(state, 'augment_rare_transform').ok, true);
             if (state.eventState.pendingCardAction) {
-              assert.equal(completeEventCardAction(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventCardAction(state, removable.instanceId).ok, true);
             }
           } else if (state.player.hp > serumCost + 10) {
             assert.equal(chooseEventOption(state, 'augment_serum').ok, true);
@@ -714,10 +734,11 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
           const choice = state.player.hp < state.player.maxHp * 0.65 ? 'eat_banana' : seed % 3 === 0 ? 'open_fish_box' : 'eat_donut';
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'cleric') {
-          if (state.player.gold >= evTune.clericPurifyGold && state.player.deck.length > 3 && seed % 2 === 0) {
+          const removable = pickRemovable(true);
+          if (state.player.gold >= evTune.clericPurifyGold && state.player.deck.length > 3 && removable && seed % 2 === 0) {
             assert.equal(chooseEventOption(state, 'cleric_purify').ok, true);
             if (state.eventState.pendingPurge) {
-              assert.equal(completeEventPurge(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventPurge(state, removable.instanceId).ok, true);
             }
           } else if (state.player.gold >= evTune.clericHealGold) {
             assert.equal(chooseEventOption(state, 'cleric_heal').ok, true);
@@ -758,10 +779,11 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
               : 'smash_and_grab';
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'beggar_shrine') {
-          if (state.player.gold >= evTune.beggarPurifyGold && state.player.deck.length > 3) {
+          const removable = pickRemovable(true);
+          if (state.player.gold >= evTune.beggarPurifyGold && state.player.deck.length > 3 && removable) {
             assert.equal(chooseEventOption(state, 'give_beggar_gold').ok, true);
             if (state.eventState.pendingPurge) {
-              assert.equal(completeEventPurge(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventPurge(state, removable.instanceId).ok, true);
             }
           } else {
             assert.equal(chooseEventOption(state, 'leave_beggar').ok, true);
@@ -779,8 +801,8 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
               : 'leave_red_tomb';
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'falling_abyss') {
-          const hasSkill = state.player.deck.some((c) => getCardStats(c).type === 'skill');
-          const hasAtk = state.player.deck.some((c) => getCardStats(c).type === 'attack');
+          const hasSkill = state.player.deck.some((c) => canRemoveCard(c) && getCardStats(c).type === 'skill');
+          const hasAtk = state.player.deck.some((c) => canRemoveCard(c) && getCardStats(c).type === 'attack');
           const choice =
             state.player.deck.length > 2 && hasAtk && seed % 3 === 0
               ? 'land_sacrifice_attack'
@@ -804,13 +826,14 @@ function runFuzzCampaign({ startSeed, runCount, pickCharacterId }) {
           const choice = state.player.hp > evTune.portalSiphonHpLoss + 10 && seed % 2 === 0 ? 'siphon_portal' : 'study_portal';
           assert.equal(chooseEventOption(state, choice).ok, true);
         } else if (eventId === 'spire_forge_altar') {
+          const removable = pickRemovable(false);
           if (state.player.gold >= evTune.forgeAltarGold && seed % 2 === 0) {
             assert.equal(chooseEventOption(state, 'altar_buy_colorless').ok, true);
             assert.equal(pickEventLibraryCard(state, state.eventState.libraryChoices[0].instanceId).ok, true);
-          } else if (state.player.hp > evTune.forgeAltarHpLoss + 8 && state.player.deck.length > 0) {
+          } else if (state.player.hp > evTune.forgeAltarHpLoss + 8 && removable) {
             assert.equal(chooseEventOption(state, 'altar_transmute_rare').ok, true);
             if (state.eventState.pendingCardAction) {
-              assert.equal(completeEventCardAction(state, state.player.deck[0].instanceId).ok, true);
+              assert.equal(completeEventCardAction(state, removable.instanceId).ok, true);
             }
           } else {
             assert.equal(chooseEventOption(state, 'leave_forge_altar').ok, true);

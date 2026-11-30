@@ -144,6 +144,7 @@ import {
   skipNeowCardOffer,
   tokeAtCampfire,
   transitionCombatVictory,
+  UNKNOWN_ROOM_BASE_CHANCES,
 } from '../src/engine/game.js';
 import {
   ASCENSION_DEFS,
@@ -4273,4 +4274,90 @@ test('Audio Polish & Adaptive Procedural BGM: per-cue cooldown, ducking hook, 14
   }
   assert.ok(getCampfireSceneSvg().includes('campfire-scene-svg'));
   assert.ok(getShopSceneSvg().includes('shop-scene-svg'));
+});
+
+test('Unknown (?) map rooms roll authentic Slay the Spire cumulative Monster/Shop/Treasure/Event odds, reset per Act, and showTurnBanner persists across backups', () => {
+  // 1. Over 400 seeded ? room visits, all 4 room types (event, combat, shop, treasure) occur naturally
+  const counts = { event: 0, combat: 0, shop: 0, treasure: 0 };
+  for (let s = 1; s <= 40; s += 1) {
+    const run = createNewRun({ seed: 88000 + s, characterId: 'ironclad', skipNeow: true, unlockAllOverride: true });
+    assert.deepEqual(run.unknownRoomChances, {
+      monster: UNKNOWN_ROOM_BASE_CHANCES.monster,
+      shop: UNKNOWN_ROOM_BASE_CHANCES.shop,
+      treasure: UNKNOWN_ROOM_BASE_CHANCES.treasure,
+    });
+    for (let i = 0; i < 10; i += 1) {
+      const node = { id: `unk_${i}`, floor: i + 2, col: 0, type: 'event', nextIds: [] };
+      run.map[i] = [node];
+      run.floor = i;
+      run.currentNodeId = i === 0 ? null : `unk_${i - 1}`;
+      if (i > 0) run.map[i - 1][0].nextIds = [`unk_${i}`];
+      run.screen = 'map';
+      const beforeChances = { ...run.unknownRoomChances };
+      const res = selectMapNode(run, node.id);
+      assert.equal(res.ok, true);
+      assert.ok(['event', 'combat', 'shop', 'treasure'].includes(res.unknownOutcome));
+      assert.equal(run.screen, res.unknownOutcome);
+      assert.equal(node.resolvedType, res.unknownOutcome);
+      counts[res.unknownOutcome] += 1;
+
+      // Verify pity increments on miss and resets on hit
+      if (res.unknownOutcome === 'combat') {
+        assert.equal(run.unknownRoomChances.monster, UNKNOWN_ROOM_BASE_CHANCES.monster);
+      } else {
+        assert.ok(run.unknownRoomChances.monster >= beforeChances.monster);
+      }
+      if (res.unknownOutcome === 'shop') {
+        assert.equal(run.unknownRoomChances.shop, UNKNOWN_ROOM_BASE_CHANCES.shop);
+      } else {
+        assert.ok(run.unknownRoomChances.shop >= beforeChances.shop);
+      }
+      if (res.unknownOutcome === 'treasure') {
+        assert.equal(run.unknownRoomChances.treasure, UNKNOWN_ROOM_BASE_CHANCES.treasure);
+      } else {
+        assert.ok(run.unknownRoomChances.treasure >= beforeChances.treasure);
+      }
+    }
+  }
+  assert.ok(counts.event > 150, `Expected events to remain primary outcome, got ${JSON.stringify(counts)}`);
+  assert.ok(counts.combat >= 40, `Expected random monster encounters from ? rooms, got ${JSON.stringify(counts)}`);
+  assert.ok(counts.shop >= 10, `Expected random shops from ? rooms, got ${JSON.stringify(counts)}`);
+  assert.ok(counts.treasure >= 8, `Expected random treasure chests from ? rooms, got ${JSON.stringify(counts)}`);
+
+  // 2. Advancing to next Act resets unknownRoomChances back to base odds
+  const actRun = createNewRun({ seed: 88999, characterId: 'ironclad', skipNeow: true, unlockAllOverride: true });
+  actRun.unknownRoomChances = { monster: 0.4, shop: 0.12, treasure: 0.08 };
+  actRun.bossReward = {
+    gold: 100,
+    cardChoices: [],
+    cardClaimed: true,
+    relicChoices: [],
+    relicClaimed: true,
+    chosenRelicId: null,
+    act: 1,
+    nextAct: 2,
+  };
+  actRun.screen = 'boss_reward';
+  assert.equal(proceedToNextAct(actRun).ok, true);
+  assert.deepEqual(actRun.unknownRoomChances, {
+    monster: UNKNOWN_ROOM_BASE_CHANCES.monster,
+    shop: UNKNOWN_ROOM_BASE_CHANCES.shop,
+    treasure: UNKNOWN_ROOM_BASE_CHANCES.treasure,
+  });
+
+  // 3. showTurnBanner setting persists through storage & backup validation
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  const s = createDefaultSettings();
+  assert.equal(s.showTurnBanner, true);
+  s.showTurnBanner = false;
+  saveSettings(s, mockStorage);
+  assert.equal(loadSettings(mockStorage).showTurnBanner, false);
+  const bJson = exportSaveBackup({ meta: createDefaultMeta(), settings: s, activeRun: null });
+  const parsed = validateSaveBackup(bJson);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.backup.settings.showTurnBanner, false);
 });

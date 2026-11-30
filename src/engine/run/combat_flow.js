@@ -31,6 +31,8 @@ import {
 } from '../rng.js';
 import {
   ensureRunKeys,
+  ensureUnknownRoomChances,
+  UNKNOWN_ROOM_BASE_CHANCES,
   hasAllAct4Keys,
   addPlayerGold,
   getCurrentBossEncounter,
@@ -45,6 +47,128 @@ import {
   captureShopSnapshot,
   rollDistinctRareCards,
 } from './state_helpers.js';
+
+function rollUnknownRoomOutcome(state) {
+  const chances = ensureUnknownRoomChances(state);
+  const monsterCap = Math.min(0.9, Math.max(0, chances.monster));
+  const shopCap = Math.min(0.9, Math.max(0, chances.shop));
+  const treasureCap = Math.min(0.9, Math.max(0, chances.treasure));
+  const roll = nextRandom(state);
+
+  let outcome = 'event';
+  if (roll < monsterCap) {
+    outcome = 'combat';
+  } else if (roll < monsterCap + shopCap) {
+    outcome = 'shop';
+  } else if (roll < monsterCap + shopCap + treasureCap) {
+    outcome = 'treasure';
+  }
+
+  chances.monster =
+    outcome === 'combat'
+      ? UNKNOWN_ROOM_BASE_CHANCES.monster
+      : Number(Math.min(0.9, chances.monster + UNKNOWN_ROOM_BASE_CHANCES.monster).toFixed(4));
+  chances.shop =
+    outcome === 'shop'
+      ? UNKNOWN_ROOM_BASE_CHANCES.shop
+      : Number(Math.min(0.9, chances.shop + UNKNOWN_ROOM_BASE_CHANCES.shop).toFixed(4));
+  chances.treasure =
+    outcome === 'treasure'
+      ? UNKNOWN_ROOM_BASE_CHANCES.treasure
+      : Number(Math.min(0.9, chances.treasure + UNKNOWN_ROOM_BASE_CHANCES.treasure).toFixed(4));
+
+  return outcome;
+}
+
+function enterNormalCombatNode(state, node, act) {
+  const pool =
+    act >= 3
+      ? node.floor <= 5
+        ? ENCOUNTERS.act3Early
+        : ENCOUNTERS.act3Hard
+      : act >= 2
+        ? node.floor <= 5
+          ? ENCOUNTERS.act2Early
+          : ENCOUNTERS.act2Hard
+        : node.floor <= 2
+          ? ENCOUNTERS.floor1
+          : node.floor <= 6
+            ? ENCOUNTERS.normal
+            : ENCOUNTERS.hardNormal;
+  if (!Array.isArray(state.recentEncounterIds)) {
+    state.recentEncounterIds = state.lastEncounterId ? [state.lastEncounterId] : [];
+  }
+  const recent2 = state.recentEncounterIds.slice(-2);
+  let candidates = pool.filter((e) => !recent2.includes(e.id));
+  if (candidates.length === 0) {
+    candidates = pool.filter((e) => e.id !== state.lastEncounterId);
+  }
+  const encounter = pickRandom(state, candidates.length > 0 ? candidates : pool);
+  state.lastEncounterId = encounter.id;
+  state.recentEncounterIds.push(encounter.id);
+  if (state.recentEncounterIds.length > 4) {
+    state.recentEncounterIds = state.recentEncounterIds.slice(-4);
+  }
+  startCombat(state, encounter, 'normal', transitionCombatVictory);
+}
+
+function enterTreasureNode(state) {
+  const chestProfile = rollChestProfile(state);
+  state.treasureState = {
+    opened: false,
+    chestTier: chestProfile.tier,
+    chestLabel: chestProfile.label,
+    chestOdds: chestProfile.odds,
+    chestGoldRange: chestProfile.goldRange,
+    chestGoldChance: chestProfile.goldChance,
+    relicId: null,
+    gold: 0,
+    curseCardId: null,
+    outcomeText: '',
+  };
+  state.screen = 'treasure';
+}
+
+function enterShopNode(state) {
+  let mealTicketHealed = 0;
+  if (hasRelic(state, 'meal_ticket') && state.player.hp > 0) {
+    const before = state.player.hp;
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
+    mealTicketHealed = state.player.hp - before;
+  }
+  state.shop = buildShopState(state);
+  state.shop.mealTicketHealed = mealTicketHealed;
+  state.shopSnapshot = captureShopSnapshot(state);
+  state.screen = 'shop';
+}
+
+function enterEventNode(state, act) {
+  const eligibleEvents = getEventIdsForAct(act);
+  const unseen = eligibleEvents.filter((id) => !state.visitedEventIds.includes(id));
+  const unseenQualified = unseen.filter((id) => meetsEventSpawnPrereq(state, id));
+  const anyQualified = eligibleEvents.filter((id) => meetsEventSpawnPrereq(state, id));
+  const eventPool =
+    unseenQualified.length > 0
+      ? unseenQualified
+      : unseen.length > 0
+        ? unseen
+        : anyQualified.length > 0
+          ? anyQualified
+          : eligibleEvents;
+  const eventId = pickRandom(state, eventPool);
+  state.visitedEventIds.push(eventId);
+  state.eventState = {
+    eventId,
+    resolved: false,
+    pendingPurge: false,
+    pendingCardAction: null, // 'transform' | 'upgrade' | null
+    libraryChoices: null,
+    outcomeText: '',
+    upgradedCardIds: [],
+    addedCardIds: [],
+  };
+  state.screen = 'event';
+}
 
 export function transitionCombatVictory(state) {
   const role = state.combat?.role ?? 'normal';
@@ -255,40 +379,13 @@ export function selectMapNode(state, nodeId) {
   state.currentNodeId = node.id;
   state.floor = node.floor;
   state.stats.floorsCleared = (state.stats.floorsCleared ?? 0) + 1;
+  state.lastUnknownOutcome = null;
 
   const act = state.act ?? 1;
 
   switch (node.type) {
     case 'combat': {
-      const pool =
-        act >= 3
-          ? node.floor <= 5
-            ? ENCOUNTERS.act3Early
-            : ENCOUNTERS.act3Hard
-          : act >= 2
-            ? node.floor <= 5
-              ? ENCOUNTERS.act2Early
-              : ENCOUNTERS.act2Hard
-            : node.floor <= 2
-              ? ENCOUNTERS.floor1
-              : node.floor <= 6
-                ? ENCOUNTERS.normal
-                : ENCOUNTERS.hardNormal;
-      if (!Array.isArray(state.recentEncounterIds)) {
-        state.recentEncounterIds = state.lastEncounterId ? [state.lastEncounterId] : [];
-      }
-      const recent2 = state.recentEncounterIds.slice(-2);
-      let candidates = pool.filter((e) => !recent2.includes(e.id));
-      if (candidates.length === 0) {
-        candidates = pool.filter((e) => e.id !== state.lastEncounterId);
-      }
-      const encounter = pickRandom(state, candidates.length > 0 ? candidates : pool);
-      state.lastEncounterId = encounter.id;
-      state.recentEncounterIds.push(encounter.id);
-      if (state.recentEncounterIds.length > 4) {
-        state.recentEncounterIds = state.recentEncounterIds.slice(-4);
-      }
-      startCombat(state, encounter, 'normal', transitionCombatVictory);
+      enterNormalCombatNode(state, node, act);
       return { ok: true, screen: state.screen };
     }
     case 'elite': {
@@ -342,20 +439,7 @@ export function selectMapNode(state, nodeId) {
       return { ok: true, screen: state.screen };
     }
     case 'treasure': {
-      const chestProfile = rollChestProfile(state);
-      state.treasureState = {
-        opened: false,
-        chestTier: chestProfile.tier,
-        chestLabel: chestProfile.label,
-        chestOdds: chestProfile.odds,
-        chestGoldRange: chestProfile.goldRange,
-        chestGoldChance: chestProfile.goldChance,
-        relicId: null,
-        gold: 0,
-        curseCardId: null,
-        outcomeText: '',
-      };
-      state.screen = 'treasure';
+      enterTreasureNode(state);
       return { ok: true, screen: state.screen };
     }
     case 'rest': {
@@ -373,45 +457,23 @@ export function selectMapNode(state, nodeId) {
       return { ok: true, screen: state.screen };
     }
     case 'shop': {
-      let mealTicketHealed = 0;
-      if (hasRelic(state, 'meal_ticket') && state.player.hp > 0) {
-        const before = state.player.hp;
-        state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
-        mealTicketHealed = state.player.hp - before;
-      }
-      state.shop = buildShopState(state);
-      state.shop.mealTicketHealed = mealTicketHealed;
-      state.shopSnapshot = captureShopSnapshot(state);
-      state.screen = 'shop';
+      enterShopNode(state);
       return { ok: true, screen: state.screen };
     }
     case 'event': {
-      const eligibleEvents = getEventIdsForAct(act);
-      const unseen = eligibleEvents.filter((id) => !state.visitedEventIds.includes(id));
-      const unseenQualified = unseen.filter((id) => meetsEventSpawnPrereq(state, id));
-      const anyQualified = eligibleEvents.filter((id) => meetsEventSpawnPrereq(state, id));
-      const eventPool =
-        unseenQualified.length > 0
-          ? unseenQualified
-          : unseen.length > 0
-            ? unseen
-            : anyQualified.length > 0
-              ? anyQualified
-              : eligibleEvents;
-      const eventId = pickRandom(state, eventPool);
-      state.visitedEventIds.push(eventId);
-      state.eventState = {
-        eventId,
-        resolved: false,
-        pendingPurge: false,
-        pendingCardAction: null, // 'transform' | 'upgrade' | null
-        libraryChoices: null,
-        outcomeText: '',
-        upgradedCardIds: [],
-        addedCardIds: [],
-      };
-      state.screen = 'event';
-      return { ok: true, screen: state.screen };
+      const outcome = rollUnknownRoomOutcome(state);
+      node.resolvedType = outcome;
+      state.lastUnknownOutcome = outcome;
+      if (outcome === 'combat') {
+        enterNormalCombatNode(state, node, act);
+      } else if (outcome === 'shop') {
+        enterShopNode(state);
+      } else if (outcome === 'treasure') {
+        enterTreasureNode(state);
+      } else {
+        enterEventNode(state, act);
+      }
+      return { ok: true, screen: state.screen, unknownOutcome: outcome };
     }
     default:
       return { ok: false, reason: `未知节点类型: ${node.type}` };

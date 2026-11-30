@@ -20,6 +20,7 @@ import { hasDailyModifier } from '../daily.js';
 import { nextRandom, pickRandom, randomInt } from '../rng.js';
 import {
   ensureRunKeys,
+  createDefaultUnknownRoomChances,
   hasAllAct4Keys,
   addPlayerGold,
   addCardToMasterDeck,
@@ -278,6 +279,8 @@ export function proceedToNextAct(state) {
   state.lastEliteId = null;
   state.recentEncounterIds = [];
   state.recentEliteIds = [];
+  state.unknownRoomChances = createDefaultUnknownRoomChances();
+  state.lastUnknownOutcome = null;
   state.bossReward = null;
   state.combat = null;
   if (nextAct === 4) {
