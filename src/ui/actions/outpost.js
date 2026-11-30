@@ -317,6 +317,15 @@ export const OUTPOST_ACTIONS = {
     ctx.syncMapHighlights();
   },
 
+  'clear-map-type-filter'(ctx) {
+    const { ui, soundEngine } = ctx;
+    if (!ui.mapTypeFilter) return;
+    ui.mapTypeFilter = null;
+    ctx.hoveredMapTypeFilter = null;
+    soundEngine.play('ui_click');
+    ctx.syncMapHighlights();
+  },
+
   'toggle-map-help'(ctx) {
     const { ui, soundEngine } = ctx;
     ui.mapHelpOpen = !ui.mapHelpOpen;

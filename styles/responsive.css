@@ -4024,8 +4024,14 @@
   padding-bottom: calc(176px + env(safe-area-inset-bottom));
 }
 
+/* Transparent wrapper on desktop & in-combat map modal; becomes fixed right rail on phone main map */
+.map-rail-dock {
+  display: contents;
+}
+
 /* Hidden on desktop; enabled inside the phone media query below */
 .map-mini-hud,
+.map-bar-context,
 .map-fab-group,
 .map-help-scrim,
 .neow-sheet-toggle,
@@ -4039,11 +4045,9 @@
 .map-mini-hud {
   flex: 0 0 auto;
   align-items: center;
-  gap: 7px;
-  padding-right: 7px;
-  border-right: 1px solid hsla(34, 28%, 40%, 0.45);
+  gap: 8px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-ivory);
 }
@@ -4051,7 +4055,7 @@
 .map-mini-stat {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   white-space: nowrap;
 }
 
@@ -4084,11 +4088,11 @@
 }
 
 @media (max-width: 720px) {
-  /* --- Sticky bar: mini-HUD + single scrolling row of icon/count chips + pinned ? --- */
+  /* --- Icon-only filter chips everywhere on phones (no labels, no counts) --- */
   .map-type-filter-bar {
     flex-wrap: nowrap;
     gap: 6px;
-    padding: 5px 6px;
+    padding: 5px 8px;
     backdrop-filter: none;
     background: linear-gradient(180deg, hsla(26, 18%, 15%, 0.98), hsla(24, 16%, 10%, 0.98));
   }
@@ -4097,37 +4101,42 @@
     z-index: 80;
   }
 
-  .map-mini-hud {
-    display: flex;
+  .map-type-filter-label,
+  .map-type-filter-count {
+    display: none;
   }
 
+  /* In-combat map modal keeps a single centered row of pure icon buttons */
   .map-type-filter-chips {
     flex: 1 1 auto;
     min-width: 0;
     flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 4px;
+    justify-content: center;
+    gap: 5px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
-    mask-image: linear-gradient(90deg, #000 86%, transparent);
-    padding-right: 10px;
   }
 
   .map-type-filter-chips::-webkit-scrollbar {
     display: none;
   }
 
-  .map-type-filter-label {
-    display: none;
-  }
-
   .map-type-filter-btn {
     flex: 0 0 auto;
-    min-height: 30px;
-    padding: 3px 6px 3px 5px;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .map-type-filter-icon,
+  .map-type-filter-icon svg {
+    width: 17px;
+    height: 17px;
   }
 
   .map-help-btn {
@@ -4135,6 +4144,112 @@
     width: 30px;
     height: 30px;
     margin-left: 0;
+  }
+
+  /* --- Main map sticky top bar: mini-HUD + Boss/active-filter context + ? --- */
+  .map-stage .map-type-filter-bar {
+    justify-content: space-between;
+  }
+
+  .map-stage .map-mini-hud {
+    display: flex;
+  }
+
+  .map-stage .map-bar-context {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .map-bar-boss-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 118px;
+    padding: 2px 7px 2px 5px;
+    border-radius: 999px;
+    background: hsla(10, 38%, 14%, 0.84);
+    border: 1px solid hsla(8, 56%, 48%, 0.44);
+    color: hsl(12, 84%, 78%);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .map-bar-boss-icon,
+  .map-bar-boss-icon svg {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    color: hsl(352, 88%, 68%);
+  }
+
+  .map-bar-boss-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map-bar-context.has-active-filter .map-bar-boss-tag {
+    display: none;
+  }
+
+  .map-active-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 7px 0 6px;
+    border-radius: 999px;
+    border: 1px solid hsla(42, 86%, 62%, 0.72);
+    background: hsla(36, 40%, 18%, 0.94);
+    color: var(--text-ivory);
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .map-active-filter-pill[hidden] {
+    display: none;
+  }
+
+  .map-active-filter-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: hsl(42, 92%, 64%);
+  }
+
+  .map-active-filter-pill.filter-type-combat { border-color: hsl(156, 70%, 58%); background: hsla(156, 36%, 17%, 0.96); }
+  .map-active-filter-pill.filter-type-combat .map-active-filter-dot { background: hsl(156, 70%, 62%); }
+  .map-active-filter-pill.filter-type-elite { border-color: hsl(8, 86%, 62%); background: hsla(8, 42%, 18%, 0.96); }
+  .map-active-filter-pill.filter-type-elite .map-active-filter-dot { background: hsl(8, 88%, 66%); }
+  .map-active-filter-pill.filter-type-rest { border-color: hsl(26, 94%, 62%); background: hsla(26, 46%, 18%, 0.96); }
+  .map-active-filter-pill.filter-type-rest .map-active-filter-dot { background: hsl(26, 94%, 64%); }
+  .map-active-filter-pill.filter-type-shop { border-color: hsl(45, 96%, 62%); background: hsla(44, 44%, 18%, 0.96); }
+  .map-active-filter-pill.filter-type-shop .map-active-filter-dot { background: hsl(45, 96%, 64%); }
+  .map-active-filter-pill.filter-type-event { border-color: hsl(268, 82%, 72%); background: hsla(268, 38%, 20%, 0.96); }
+  .map-active-filter-pill.filter-type-event .map-active-filter-dot { background: hsl(268, 82%, 74%); }
+  .map-active-filter-pill.filter-type-treasure { border-color: hsl(38, 94%, 64%); background: hsla(38, 44%, 18%, 0.96); }
+  .map-active-filter-pill.filter-type-treasure .map-active-filter-dot { background: hsl(38, 94%, 66%); }
+
+  .map-active-filter-count {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--text-sand);
+  }
+
+  .map-active-filter-x {
+    margin-left: 1px;
+    font-size: 0.78rem;
+    line-height: 1;
+    color: var(--text-ash);
   }
 
   /* --- Help popover becomes a bottom sheet on the main map screen --- */
@@ -4173,19 +4288,65 @@
     padding: 2px 7px;
   }
 
-  /* --- Floating locate / boss buttons (thumb zone) --- */
-  .map-fab-group {
+  /* --- Unified right-edge vertical rail: icon-only room filters + quick-jump FABs --- */
+  .map-stage .map-rail-dock {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 10px;
     position: fixed;
-    right: 10px;
+    right: max(10px, env(safe-area-inset-right));
     bottom: calc(18px + env(safe-area-inset-bottom));
     z-index: 45;
   }
 
-  .map-stage.dock-neow .map-fab-group {
+  .map-stage.dock-neow .map-rail-dock {
     bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+
+  .map-stage.dock-confirm .map-rail-dock {
+    bottom: calc(172px + env(safe-area-inset-bottom));
+  }
+
+  .map-stage .map-type-filter-chips {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 42px;
+    padding: 5px 3px;
+    border-radius: 21px;
+    overflow: visible;
+    background: linear-gradient(180deg, hsla(28, 20%, 17%, 0.94), hsla(24, 18%, 11%, 0.96));
+    border: 1px solid hsla(36, 36%, 44%, 0.52);
+    box-shadow: 0 8px 20px hsla(20, 40%, 2%, 0.6);
+  }
+
+  .map-stage .map-type-filter-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    background: hsla(26, 16%, 12%, 0.56);
+    border-color: hsla(34, 22%, 36%, 0.36);
+  }
+
+  /* Omit boss filter in the right rail — the Boss quick-jump button sits right below it */
+  .map-stage .map-type-filter-btn.filter-type-boss {
+    display: none;
+  }
+
+  .map-stage .map-type-filter-icon,
+  .map-stage .map-type-filter-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .map-stage .map-fab-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
   }
 
   /* Bottom clearance so the last rows / banners can scroll above the FAB stack */
@@ -4198,6 +4359,7 @@
   }
 
   .map-fab {
+    position: relative;
     width: 42px;
     height: 42px;
     padding: 0;
@@ -4219,12 +4381,60 @@
   .map-fab-icon,
   .map-fab-icon svg {
     display: inline-flex;
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
   }
 
   .map-fab-boss {
     color: hsl(352, 88%, 70%);
+  }
+
+  .map-fab-dir {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1;
+    color: hsl(352, 96%, 84%);
+    background: hsl(352, 54%, 22%);
+    border: 1px solid hsla(352, 84%, 64%, 0.78);
+    pointer-events: none;
+  }
+
+  @media (max-height: 680px) {
+    .map-stage .map-rail-dock {
+      gap: 7px;
+    }
+
+    .map-stage .map-type-filter-chips {
+      width: 38px;
+      padding: 4px 3px;
+      gap: 3px;
+    }
+
+    .map-stage .map-type-filter-btn {
+      width: 30px;
+      height: 30px;
+      min-height: 30px;
+    }
+
+    .map-stage .map-type-filter-icon,
+    .map-stage .map-type-filter-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .map-fab {
+      width: 38px;
+      height: 38px;
+    }
   }
 
   /* --- Neow blessing: bottom dock (collapsed bar → bottom sheet) --- */

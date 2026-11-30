@@ -83,7 +83,7 @@ export function getActMapMeta(state) {
   const guideText =
     act >= 4
       ? `三把钥匙已开启终末之门！前方仅余 4 层直通心脏：F1 篝火整备 → F2 神秘商人 → F3 尖塔之盾与尖塔之矛 → F4 终极首领【${bossName}】。`
-      : `自下而上沿连线逐层攀登（点击或悬停任意房间可高亮直接相连房间；点选顶部图例可高亮全图同类房间）：第 1–5 层无精英稳步发育，第 9 层必遇远古宝箱，第 ${actTotalFloors} 层迎战首领【${bossName}】。`;
+      : `自下而上沿连线逐层攀登（点击或悬停任意房间可高亮直接相连房间；点选图例可高亮全图同类房间）：第 1–5 层无精英稳步发育，第 9 层必遇远古宝箱，第 ${actTotalFloors} 层迎战首领【${bossName}】。`;
   return { act, actName, actTotalFloors, floorNum, bossName, guideText };
 }
 
@@ -149,10 +149,24 @@ function renderMapMiniHud(state) {
   `;
 }
 
+function renderMapFabsHtml() {
+  return `
+    <div class="map-fab-group" role="group" aria-label="地图快速定位">
+      <button type="button" id="btn-map-jump-boss" class="map-fab map-fab-boss" data-action="map-jump" data-map-jump="boss" aria-label="查看首领" title="查看首领">
+        <span class="map-fab-icon" aria-hidden="true">${getNodeIconSvg('boss')}</span>
+        <span class="map-fab-dir" aria-hidden="true">↑</span>
+      </button>
+      <button type="button" id="btn-map-jump-current" class="map-fab map-fab-current" data-action="map-jump" data-map-jump="current" aria-label="回到当前位置" title="回到当前位置">
+        <svg class="map-fab-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  `;
+}
+
 export function renderMapTypeFilterBar(
   state,
   activeType = null,
-  { helpOpen = false, readonly = false, showMiniHud = false } = {}
+  { helpOpen = false, readonly = false, showMiniHud = false, showFabs = false } = {}
 ) {
   const counts = {};
   for (const row of state?.map || []) {
@@ -161,7 +175,13 @@ export function renderMapTypeFilterBar(
     }
   }
 
-  const chipsHtml = MAP_FILTER_TYPES.filter((item) => (counts[item.type] || 0) > 0)
+  const visibleFilterItems = MAP_FILTER_TYPES.filter((item) => (counts[item.type] || 0) > 0);
+  const activeItem = activeType
+    ? visibleFilterItems.find((item) => item.type === activeType) || null
+    : null;
+  const meta = showMiniHud ? getActMapMeta(state) : null;
+
+  const chipsHtml = visibleFilterItems
     .map((item) => {
       const isActive = activeType === item.type;
       const metaInfo = NODE_TYPE_META[item.type] || { label: item.label };
@@ -171,6 +191,8 @@ export function renderMapTypeFilterBar(
           class="map-type-filter-btn filter-type-${escapeHtml(item.type)} ${isActive ? 'active' : ''}"
           data-action="toggle-map-type-filter"
           data-filter-node-type="${escapeHtml(item.type)}"
+          data-filter-label="${escapeHtml(item.label)}"
+          data-filter-count="${counts[item.type]}"
           aria-pressed="${isActive ? 'true' : 'false'}"
           aria-label="${escapeHtml(`${item.label} ${counts[item.type]} 个`)}"
           title="${escapeHtml(`高亮显示全部【${metaInfo.label}】房间（再次点击取消）`)}"
@@ -183,11 +205,39 @@ export function renderMapTypeFilterBar(
     })
     .join('');
 
+  const barContextHtml = showMiniHud
+    ? `
+      <div class="map-bar-context ${activeItem ? 'has-active-filter' : ''}" id="map-bar-context">
+        <span class="map-bar-boss-tag" title="${escapeHtml(`本幕首领：${meta.bossName}`)}">
+          <span class="map-bar-boss-icon" aria-hidden="true">${getNodeIconSvg('boss')}</span>
+          <span class="map-bar-boss-text">${escapeHtml(meta.bossName)}</span>
+        </span>
+        <button
+          type="button"
+          id="btn-clear-map-filter"
+          class="map-active-filter-pill ${activeItem ? `filter-type-${escapeHtml(activeItem.type)}` : ''}"
+          data-action="clear-map-type-filter"
+          aria-label="${escapeHtml(activeItem ? `清除${activeItem.label}筛选` : '清除当前房间筛选')}"
+          ${activeItem ? '' : 'hidden'}
+        >
+          <span class="map-active-filter-dot" aria-hidden="true"></span>
+          <span class="map-active-filter-label">${escapeHtml(activeItem ? activeItem.label : '')}</span>
+          <span class="map-active-filter-count">${activeItem ? `×${counts[activeItem.type]}` : ''}</span>
+          <span class="map-active-filter-x" aria-hidden="true">×</span>
+        </button>
+      </div>
+    `
+    : '';
+
   return `
     <div class="map-type-filter-bar ${helpOpen ? 'help-open' : ''} ${showMiniHud ? 'has-mini-hud' : ''}" role="toolbar" aria-label="按房间类型高亮地图节点">
       ${showMiniHud ? renderMapMiniHud(state) : ''}
-      <div class="map-type-filter-chips">
-        ${chipsHtml}
+      ${barContextHtml}
+      <div class="map-rail-dock">
+        <div class="map-type-filter-chips">
+          ${chipsHtml}
+        </div>
+        ${showFabs ? renderMapFabsHtml() : ''}
       </div>
       <button
         type="button"
@@ -277,7 +327,7 @@ export function getMapNodeBrief(state, node) {
 
 export function renderMapBoardHtml(
   state,
-  { interactive = true, idPrefix = 'map-node', compact = false } = {}
+  { interactive = true, idPrefix = 'map-node', compact = false, reserveRightRail = interactive && compact } = {}
 ) {
   const availableIds = new Set(getAvailableNodeIds(state));
   const totalRows = state.map.length;
@@ -344,7 +394,9 @@ export function renderMapBoardHtml(
             ? 1.5
             : (cIdx / Math.max(1, row.length - 1)) * 3;
       const xPct = compact
-        ? Number((14 + (slotCol / 3) * 67).toFixed(2))
+        ? reserveRightRail
+          ? Number((14 + (slotCol / 3) * 67).toFixed(2))
+          : Number((14 + (slotCol / 3) * 72).toFixed(2))
         : Number((15 + (slotCol / 3) * 73).toFixed(2));
       const svgX = Number((xPct * 10).toFixed(1));
       nodeCoords.set(node.id, { xPct, svgX, centerY, halfH });
@@ -667,20 +719,12 @@ export function renderMapScreen({ state, settings, ui }) {
         helpOpen: Boolean(ui?.mapHelpOpen),
         readonly: false,
         showMiniHud: true,
+        showFabs: true,
       })}
 
       ${renderMapBoardHtml(state, { interactive: true, idPrefix: 'map-node', compact })}
 
       ${neowOutcomeHtml}
-
-      <div class="map-fab-group" role="group" aria-label="地图快速定位">
-        <button type="button" id="btn-map-jump-boss" class="map-fab map-fab-boss" data-action="map-jump" data-map-jump="boss" aria-label="查看首领" title="查看首领">
-          <span class="map-fab-icon" aria-hidden="true">${getNodeIconSvg('boss')}</span>
-        </button>
-        <button type="button" id="btn-map-jump-current" class="map-fab map-fab-current" data-action="map-jump" data-map-jump="current" aria-label="回到当前位置" title="回到当前位置">
-          <svg class="map-fab-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
-      </div>
 
       ${confirmBarHtml}
     </section>

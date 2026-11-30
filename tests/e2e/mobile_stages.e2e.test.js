@@ -2145,7 +2145,7 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
   }
 });
 
-test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky mini HUD, single-row filter chips, help bottom sheet, collapsed climbed floors, next-floor band, FABs & touch tap-to-preview + confirm', async (t) => {
+test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky mini HUD, right-rail icon-only filters & FABs, help bottom sheet, collapsed climbed floors, next-floor band & touch tap-to-preview + confirm', async (t) => {
   if (!resolveBrowserBinary()) {
     t.skip('Chromium/Chrome binary not available');
     return;
@@ -2172,7 +2172,9 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
       const pt = await cdp.evaluate(`(() => {
         const el = document.querySelector(${JSON.stringify(selector)});
         if (!el) return null;
-        el.scrollIntoView({ block: 'center', behavior: 'auto' });
+        if (getComputedStyle(el).position !== 'fixed' && !el.closest('.map-rail-dock, .map-type-filter-bar, .neow-panel, #map-confirm-bar')) {
+          el.scrollIntoView({ block: 'center', behavior: 'auto' });
+        }
         const r = el.getBoundingClientRect();
         return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
       })()`);
@@ -2238,20 +2240,49 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
 
     const layout = await cdp.evaluate(`(() => {
       const bar = document.querySelector('.map-type-filter-bar');
-      const chips = [...document.querySelectorAll('.map-type-filter-chips > *')].filter((el) => el.offsetParent);
-      const tops = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top)));
+      const rail = document.querySelector('.map-stage .map-rail-dock');
+      const railRect = rail ? rail.getBoundingClientRect() : null;
+      const chips = [...document.querySelectorAll('.map-type-filter-chips > .map-type-filter-btn')].filter(
+        (el) => el.offsetParent
+      );
+      const chipLefts = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().left)));
+      const anyCountVisible = chips.some((c) => {
+        const cnt = c.querySelector('.map-type-filter-count');
+        return cnt && getComputedStyle(cnt).display !== 'none';
+      });
+      const anyLabelVisible = chips.some((c) => {
+        const lbl = c.querySelector('.map-type-filter-label');
+        return lbl && getComputedStyle(lbl).display !== 'none';
+      });
       const hud = document.querySelector('.map-mini-hud');
+      const bossTag = document.querySelector('.map-bar-boss-tag');
       const board = document.querySelector('.map-board');
       const passed = [...document.querySelectorAll('.map-row-passed')];
       const normal = document.querySelector('.map-row:not(.map-row-passed)');
       const fabBoss = document.getElementById('btn-map-jump-boss');
       const fabCur = document.getElementById('btn-map-jump-current');
       const lastRow = document.querySelector('.map-row:last-child');
+      const nodeOverlapsRail = railRect
+        ? [...document.querySelectorAll('.map-node-btn')].some((n) => {
+            const nr = n.getBoundingClientRect();
+            return nr.right > railRect.left + 1 && nr.bottom > railRect.top && nr.top < railRect.bottom;
+          })
+        : true;
       return {
         barSticky: bar ? getComputedStyle(bar).position : '',
-        chipRows: tops.size,
+        railFixed: rail ? getComputedStyle(rail).position : '',
+        railRightGap: railRect ? Math.round(window.innerWidth - railRect.right) : 999,
+        chipCount: chips.length,
+        chipColumns: chipLefts.size,
+        anyCountVisible,
+        anyLabelVisible,
+        chipsAboveFabs: Boolean(
+          chips.length && fabBoss && chips[chips.length - 1].getBoundingClientRect().bottom <= fabBoss.getBoundingClientRect().top + 1
+        ),
+        nodeOverlapsRail,
         hudVisible: Boolean(hud && hud.offsetParent && hud.getBoundingClientRect().width > 0),
         hudText: hud?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+        bossTagText: bossTag?.textContent?.trim() || '',
         compact: Boolean(board?.classList.contains('map-board-compact')),
         passedCount: passed.length,
         passedH: passed[0] ? Math.round(passed[0].getBoundingClientRect().height) : 0,
@@ -2263,10 +2294,18 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       };
     })()`);
-    assert.equal(layout.barSticky, 'sticky', 'Map filter bar must stay sticky on phones');
-    assert.equal(layout.chipRows, 1, 'Mobile filter chips must render in a single horizontal row');
+    assert.equal(layout.barSticky, 'sticky', 'Map top bar must stay sticky on phones');
+    assert.equal(layout.railFixed, 'fixed', 'Mobile right rail dock must be fixed on the right edge');
+    assert.ok(layout.railRightGap <= 20, `Right rail must sit on right edge (gap=${layout.railRightGap})`);
+    assert.ok(layout.chipCount >= 5, `Right rail must show icon-only room filters (got ${layout.chipCount})`);
+    assert.equal(layout.chipColumns, 1, 'Right-rail filter icons must stack in a single vertical column');
+    assert.equal(layout.anyCountVisible, false, 'Mobile filter icons must hide count badges');
+    assert.equal(layout.anyLabelVisible, false, 'Mobile filter icons must hide text labels');
+    assert.equal(layout.chipsAboveFabs, true, 'Filter icons must sit cleanly above the quick-jump FABs');
+    assert.equal(layout.nodeOverlapsRail, false, 'Right rail must never overlap map nodes');
     assert.equal(layout.hudVisible, true, 'Mini HUD (HP · gold · floor) must be visible in the sticky bar on phones');
     assert.ok(/\d/.test(layout.hudText), `Mini HUD must show stats (got "${layout.hudText}")`);
+    assert.ok(layout.bossTagText.length > 0, 'Sticky top bar must show Act boss name when no filter is active');
     assert.equal(layout.compact, true, 'Phone portrait map board must use compact geometry');
     assert.ok(layout.passedCount >= 2, `Climbed floors must collapse into passed rows (got ${layout.passedCount})`);
     assert.ok(layout.passedH < layout.normalH, `Passed rows (${layout.passedH}px) must be shorter than normal rows (${layout.normalH}px)`);
@@ -2275,6 +2314,27 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
     assert.equal(layout.lastIsBoss, true, 'Boss row must remain the last row in DOM order');
     assert.equal(layout.fabs, true, 'Locate-current and view-boss FABs must be visible');
     assert.equal(layout.overflow, false, 'Mobile map must have zero horizontal overflow');
+
+    // 2b. Tapping a right-rail filter icon highlights rooms & shows clearable active-filter pill in top bar
+    await realTouchTap('.map-type-filter-btn[data-filter-node-type="rest"]');
+    const filterActive = await cdp.evaluate(`(() => {
+      const pill = document.getElementById('btn-clear-map-filter');
+      return {
+        pillVisible: Boolean(pill && !pill.hidden && pill.offsetParent),
+        pillText: pill?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+        matched: document.querySelectorAll('.map-node-btn.map-node-type-match[data-node-type="rest"]').length,
+      };
+    })()`);
+    assert.equal(filterActive.pillVisible, true, 'Tapping a right-rail filter must reveal the top-bar active filter pill');
+    assert.ok(filterActive.pillText.includes('篝火'), `Active filter pill must show room label (got "${filterActive.pillText}")`);
+    assert.ok(filterActive.matched > 0, 'Campfire rooms must highlight when tapped on the right rail');
+    await realTouchTap('#btn-clear-map-filter');
+    const filterCleared = await cdp.evaluate(`(() => ({
+      pillHidden: Boolean(document.getElementById('btn-clear-map-filter')?.hidden),
+      matched: document.querySelectorAll('.map-node-btn.map-node-type-match').length,
+    }))()`);
+    assert.equal(filterCleared.pillHidden, true, 'Tapping active filter pill must hide it');
+    assert.equal(filterCleared.matched, 0, 'Tapping active filter pill must clear room highlights');
 
     // 3. Help opens as a bottom sheet
     await realTouchTap('#btn-map-help');

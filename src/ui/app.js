@@ -649,6 +649,30 @@ export function mountSpireApp(rootEl) {
       );
       btn.setAttribute('aria-pressed', locked ? 'true' : 'false');
     });
+
+    const barContext = scopeEl.querySelector('#map-bar-context');
+    if (barContext) {
+      const clearBtn = barContext.querySelector('#btn-clear-map-filter');
+      const lockedType = ui.mapTypeFilter || '';
+      const activeChip = lockedType
+        ? scopeEl.querySelector(`.map-type-filter-btn[data-filter-node-type="${lockedType}"]`)
+        : null;
+      const hasActive = Boolean(activeChip);
+      barContext.classList.toggle('has-active-filter', hasActive);
+      if (clearBtn) {
+        clearBtn.hidden = !hasActive;
+        if (hasActive) {
+          const label = activeChip.dataset.filterLabel || lockedType;
+          const count = activeChip.dataset.filterCount || '';
+          clearBtn.className = `map-active-filter-pill filter-type-${lockedType}`;
+          clearBtn.setAttribute('aria-label', `清除${label}筛选`);
+          const labelEl = clearBtn.querySelector('.map-active-filter-label');
+          const countEl = clearBtn.querySelector('.map-active-filter-count');
+          if (labelEl) labelEl.textContent = label;
+          if (countEl) countEl.textContent = count ? `×${count}` : '';
+        }
+      }
+    }
   }
 
   function clearCombatSelection() {
