@@ -180,18 +180,44 @@ def remove_white_bg(img_path: str, target_height: int = 512, remove_interior_hol
         out = out.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), min(w, bbox[2] + pad), min(h, bbox[3] + pad)))
 
     cw, ch = out.size
-    nw = max(1, int(round(cw * target_height / ch)))
-    return out.resize((nw, target_height), Image.Resampling.LANCZOS)
+    scale = target_height / float(max(cw, ch))
+    nw = max(1, int(round(cw * scale)))
+    nh = max(1, int(round(ch * scale)))
+    return out.resize((nw, nh), Image.Resampling.LANCZOS)
 
 
-def save_webp_within_budget(im: Image.Image, dst_path: str, initial_quality: int, budget_kb: float, min_quality: int = 58) -> int:
-    q = initial_quality
-    while True:
-        im.save(dst_path, "WEBP", quality=q, method=6)
-        size_kb = os.path.getsize(dst_path) / 1024.0
-        if size_kb <= budget_kb or q <= min_quality:
-            return q
-        q = max(min_quality, q - 3)
+def save_webp_within_budget(
+    im: Image.Image,
+    dst_path: str,
+    initial_quality: int,
+    budget_kb: float,
+    min_quality: int = 62,
+    allow_downscale: bool = False,
+) -> tuple[int, tuple[int, int]]:
+    scales = (1.0, 0.90, 0.82, 0.74, 0.66) if allow_downscale else (1.0,)
+    best_q = initial_quality
+    best_size = im.size
+    for scale in scales:
+        work = (
+            im
+            if scale == 1.0
+            else im.resize(
+                (max(1, int(round(im.width * scale))), max(1, int(round(im.height * scale)))),
+                Image.Resampling.LANCZOS,
+            )
+        )
+        q = initial_quality if scale == 1.0 else min(initial_quality, 72)
+        while True:
+            work.save(dst_path, "WEBP", quality=q, method=6)
+            size_kb = os.path.getsize(dst_path) / 1024.0
+            best_q = q
+            best_size = work.size
+            if size_kb <= budget_kb:
+                return best_q, best_size
+            if q <= min_quality:
+                break
+            q = max(min_quality, q - 3)
+    return best_q, best_size
 
 
 def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False) -> None:
@@ -201,24 +227,26 @@ def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False)
         im = Image.open(src_path).convert("RGB").resize((1280, 720), Image.Resampling.LANCZOS)
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        used_q = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget)
+        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=58)
     elif kind == "sprite":
         cut = remove_white_bg(src_path, target_height=512, remove_interior_holes=True)
         if flip_x:
             cut = cut.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         cut = brighten_sprite_rgba(cut)
-        used_q = save_webp_within_budget(cut, dst_path, initial_quality=75, budget_kb=budget)
+        used_q, used_dim = save_webp_within_budget(
+            cut, dst_path, initial_quality=75, budget_kb=budget, min_quality=64, allow_downscale=True
+        )
     elif kind == "card":
         im = Image.open(src_path).convert("RGB").resize((400, 300), Image.Resampling.LANCZOS)
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        used_q = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget)
+        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=58)
     else:
         raise ValueError(f"Unknown asset kind: {kind}")
 
     size_kb = os.path.getsize(dst_path) / 1024.0
     status = "OK" if size_kb <= budget else f"WARN (> {budget:.0f} KB budget)"
-    print(f"[{kind}] {dst_path}: {size_kb:.1f} KB (q={used_q}) — {status}")
+    print(f"[{kind}] {dst_path}: {size_kb:.1f} KB ({used_dim[0]}x{used_dim[1]}, q={used_q}) — {status}")
 
 
 def main() -> int:

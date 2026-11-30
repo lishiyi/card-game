@@ -550,7 +550,7 @@ test('Stage 1 Real Chromium E2E: per-character Ascension isolation, interactive 
       }
       st.combat.enemies = [byrd, spheric, snake];
       app.render();
-      const svgCount3 = document.querySelectorAll('.enemy-side .unit-figure svg').length;
+      const svgCount3 = document.querySelectorAll('.enemy-side .unit-figure .unit-svg').length;
       const statusBadges = [...document.querySelectorAll('.enemy-side .status-chip')].map((el) => ({
         key: el.dataset.statusKey || '',
         svgKey: el.querySelector('svg.status-svg')?.dataset?.statusSvg || '',
@@ -560,7 +560,7 @@ test('Stage 1 Real Chromium E2E: per-character Ascension isolation, interactive 
 
       st.combat.enemies = [leader];
       app.render();
-      const leaderSvg = Boolean(document.querySelector('.enemy-side .unit-figure svg'));
+      const leaderSvg = Boolean(document.querySelector('.enemy-side .unit-figure .unit-svg'));
       const leaderNextHint = document.querySelector('.enemy-side .next-intent-hint')?.textContent?.trim() || '';
 
       return { svgCount3, statusBadges, nextHintCount3, leaderSvg, leaderNextHint };

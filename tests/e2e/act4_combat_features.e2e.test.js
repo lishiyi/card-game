@@ -253,7 +253,11 @@ test('E2E: Distinct Bespoke Potion SVGs (HUD/Reward/Shop/Compendium/CharSelect) 
       app.render();
 
       const orbMinionTags = document.querySelectorAll('.enemy-side .minion-tag').length;
-      const orbSvgPresent = Boolean(document.querySelector('#enemy-unit-' + orbs[0].id + ' svg #ea-bo-eye'));
+      const orbSvgPresent = Boolean(
+        document.querySelector(
+          '#enemy-unit-' + orbs[0].id + ' img.unit-bitmap[data-art-key="bronze_orb"], #enemy-unit-' + orbs[0].id + ' svg #ea-bo-eye'
+        )
+      );
       const stasisChip = document.querySelector('#enemy-unit-' + orbs[0].id + ' .status-chip[data-status-key="stasis"]');
       const stasisTooltip = stasisChip?.dataset?.tooltipDesc || '';
 
@@ -279,7 +283,7 @@ test('E2E: Distinct Bespoke Potion SVGs (HUD/Reward/Shop/Compendium/CharSelect) 
         sklEl?.classList.contains('playable') && !sklEl?.classList.contains('unplayable-dim')
       );
 
-      // 5c. Bandits Trio (Event encounter) & 4-Gremlin Pack bespoke SVGs render cleanly
+      // 5c. Bandits Trio (Event encounter) & 4-Gremlin Pack bespoke art render cleanly
       startCombat(
         st,
         {
@@ -296,9 +300,9 @@ test('E2E: Distinct Bespoke Potion SVGs (HUD/Reward/Shop/Compendium/CharSelect) 
       app.render();
       const banditDomCount = document.querySelectorAll('.enemy-side .fighter-unit').length;
       const banditSvgsOk = Boolean(
-        document.querySelector('.enemy-side svg #ea-bp-cloak') &&
-          document.querySelector('.enemy-side svg #ea-br-cape') &&
-          document.querySelector('.enemy-side svg #ea-bb-body')
+        document.querySelector('.enemy-side img.unit-bitmap[data-art-key="bandit_pointy"], .enemy-side svg #ea-bp-cloak') &&
+          document.querySelector('.enemy-side img.unit-bitmap[data-art-key="bandit_romeo"], .enemy-side svg #ea-br-cape') &&
+          document.querySelector('.enemy-side img.unit-bitmap[data-art-key="bandit_bear"], .enemy-side svg #ea-bb-body')
       );
 
       startCombat(st, ENCOUNTERS.hardNormal.find((e) => e.id === 'gremlin_pack'), 'normal');
@@ -510,8 +514,12 @@ test('E2E Act 4 & Three Keys: HUD 3-key pill (desktop & 390px mobile zero overfl
       // Inspect Spire Shield & Spear combat DOM
       startCombat(st, ENCOUNTERS.act4Elite[0], 'elite', transitionCombatVictory);
       app.render();
-      const hasShieldSvg = Boolean(document.querySelector('.enemy-side svg #ea-spsh-plate'));
-      const hasSpearSvg = Boolean(document.querySelector('.enemy-side svg #ea-spsp-blade'));
+      const hasShieldSvg = Boolean(
+        document.querySelector('.enemy-side img.unit-bitmap[data-art-key="spire_shield"], .enemy-side svg #ea-spsh-plate')
+      );
+      const hasSpearSvg = Boolean(
+        document.querySelector('.enemy-side img.unit-bitmap[data-art-key="spire_spear"], .enemy-side svg #ea-spsp-blade')
+      );
       const hasSurroundedChip = Boolean(
         document.querySelector('#player-unit .status-chip[data-status-key="surrounded"]')
       );
@@ -520,7 +528,9 @@ test('E2E Act 4 & Three Keys: HUD 3-key pill (desktop & 390px mobile zero overfl
       // Inspect Corrupt Heart combat DOM & True Victory screen
       startCombat(st, ENCOUNTERS.act4Boss[0], 'boss', transitionCombatVictory);
       app.render();
-      const hasHeartSvg = Boolean(document.querySelector('.enemy-side svg #ea-chrt-flesh'));
+      const hasHeartSvg = Boolean(
+        document.querySelector('.enemy-side img.unit-bitmap[data-art-key="corrupt_heart"], .enemy-side svg #ea-chrt-flesh')
+      );
       const invincibleVal =
         document.querySelector('.enemy-side .status-chip[data-status-key="invincible"] .status-val')?.textContent?.trim() || '';
       const hasBeatOfDeathChip = Boolean(

@@ -1517,7 +1517,7 @@ test('Real Chromium E2E: New-Run Confirmation, Tiered Chests, Dual Shop Relics +
       const hasHappyCounter = Boolean(document.querySelector('[data-relic-id="happy_flower"] .relic-counter-pill'));
       const hasShopTierClass = Boolean(document.querySelector('.relic-badge.tier-shop'));
       const hasEventTierClass = Boolean(document.querySelector('.relic-badge.tier-event'));
-      const hasBossSvg = Boolean(document.querySelector('.enemy-side .unit-figure svg'));
+      const hasBossSvg = Boolean(document.querySelector('.enemy-side .unit-figure .unit-svg'));
 
       // Check map modal ? help popover displays Act 3 cleanly while modal header stays minimal
       document.getElementById('btn-open-map').click();

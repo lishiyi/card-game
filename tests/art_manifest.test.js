@@ -17,6 +17,8 @@ import {
   resetFailedBitmapArt,
   setActiveArtStyle,
 } from '../src/ui/art_manifest.js';
+import { ENEMY_TEMPLATES } from '../src/data/enemies.js';
+import { IRONCLAD_CARDS } from '../src/data/cards/ironclad.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,11 +32,23 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.ok(allUrls.length >= 93, `Expected at least 93 Phase-2 WebP assets in manifest, got ${allUrls.length}`);
+  assert.ok(allUrls.length >= 149, `Expected at least 149 Phase-2+3 WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 5, 'Expected all 5 hero sprites');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 26, 'Expected all 26 Act 1 enemy sprites (incl. Guardian defensive)');
-  assert.ok(Object.keys(BITMAP_ART_MANIFEST.cards).length >= 58, 'Expected at least 58 Ironclad cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 65, 'Expected all 64 enemy templates + Guardian defensive');
+  assert.ok(Object.keys(BITMAP_ART_MANIFEST.cards).length >= 75, 'Expected all 75 Ironclad cards');
+
+  for (const [enemyId, tmpl] of Object.entries(ENEMY_TEMPLATES)) {
+    const artKey = tmpl.artKey || enemyId;
+    assert.ok(BITMAP_ART_MANIFEST.enemies[artKey], `Missing Phase-3 WebP manifest entry for enemy ${enemyId} (artKey=${artKey})`);
+  }
+  assert.ok(BITMAP_ART_MANIFEST.enemies.the_guardian__defensive, 'Missing Guardian defensive form WebP');
+
+  for (const cardId of Object.keys(IRONCLAD_CARDS)) {
+    const hasScoped = Boolean(BITMAP_ART_MANIFEST.cards[`ironclad__${cardId}`]);
+    const hasDirect = Boolean(BITMAP_ART_MANIFEST.cards[cardId]);
+    assert.ok(hasScoped || hasDirect, `Missing Phase-2 WebP manifest entry for Ironclad card ${cardId}`);
+  }
 
   for (const [group, entries] of Object.entries(BITMAP_ART_MANIFEST)) {
     const budget = SIZE_BUDGET_BYTES[group];
