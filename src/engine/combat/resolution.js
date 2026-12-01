@@ -55,6 +55,7 @@ import {
   handleHermitCurseExhausted,
   maybeTriggerRedScarfOnNewDebuff,
 } from './hermit_mechanics.js';
+import { transformHandCardInPlace } from './regent_mechanics.js';
 
 export function addPlayerBlock(state, amount) {
   const gain = Math.floor(amount);
@@ -1223,6 +1224,28 @@ export function requestHandCardChoice(
     return;
   }
 
+  if (mode === 'transform_hand_to') {
+    const targetCardId = options.targetCardId || 'minion_strike';
+    const upgraded = Boolean(options.upgraded);
+    if (combat.hand.length === 0) return;
+    if (combat.hand.length === 1) {
+      transformHandCardInPlace(state, combat.hand[0].instanceId, targetCardId, upgraded, sourceName);
+      return;
+    }
+    setPendingCardChoice(combat, {
+      mode: 'transform_hand_to',
+      sourceName,
+      count: 1,
+      remaining: 1,
+      optional: false,
+      targetCardId,
+      upgraded,
+      candidates: null,
+      selectedIds: [],
+    });
+    return;
+  }
+
   if (mode === 'hand_to_draw' || mode === 'hand_to_draw_bottom') {
     if (combat.hand.length === 0) return;
     const isBottom = mode === 'hand_to_draw_bottom';
@@ -2149,6 +2172,21 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
     return {
       ok: true,
       mode: 'lone_wolf',
+      outcome: state.combat?.status ?? combat.status,
+      remaining: 0,
+    };
+  }
+
+  if (pending.mode === 'transform_hand_to') {
+    const picked = combat.hand[idx];
+    const targetCardId = pending.targetCardId || 'minion_strike';
+    const upgraded = Boolean(pending.upgraded);
+    const sourceName = pending.sourceName || '下去！';
+    setPendingCardChoice(combat, null);
+    transformHandCardInPlace(state, picked.instanceId, targetCardId, upgraded, sourceName);
+    return {
+      ok: true,
+      mode: 'transform_hand_to',
       outcome: state.combat?.status ?? combat.status,
       remaining: 0,
     };

@@ -135,6 +135,7 @@
   .dock-controls #btn-restart-combat,
   .dock-controls #btn-draw-pile,
   .dock-controls #energy-orb,
+  .dock-controls #star-orb,
   .dock-controls .combat-inline-banner,
   .dock-controls #btn-end-turn,
   .dock-controls #btn-confirm-retain,
@@ -170,8 +171,18 @@
     gap: 4px;
   }
 
+  .mobile-char-tabs[data-hero-count='6'] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3px;
+  }
+
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab {
     padding: 5px 2px 4px;
+  }
+
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab {
+    padding: 4px 1px 3px;
+    gap: 2px;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait {
@@ -181,13 +192,30 @@
     border-radius: 0;
   }
 
-  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg {
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-portrait {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg,
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-portrait .unit-svg {
     width: 100%;
     height: 100%;
   }
 
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-name {
     font-size: 0.64rem;
+  }
+
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-name {
+    font-size: 0.59rem;
+    letter-spacing: -0.02em;
+  }
+
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-meta {
+    font-size: 0.54rem;
   }
 
   .mobile-char-tab {
@@ -282,6 +310,13 @@
     background: linear-gradient(180deg, hsla(32, 58%, 22%, 0.94), hsla(22, 46%, 12%, 0.97));
     color: var(--text-ivory);
     box-shadow: 0 0 12px hsla(34, 90%, 50%, 0.32);
+  }
+
+  .mobile-char-tab.active.theme-royal {
+    border-color: hsl(45, 92%, 62%);
+    background: linear-gradient(180deg, hsla(232, 58%, 24%, 0.94), hsla(244, 48%, 12%, 0.97));
+    color: var(--text-ivory);
+    box-shadow: 0 0 12px hsla(230, 88%, 54%, 0.36);
   }
 
   /* Adaptive Mobile Orbital Halo Arch: swap out turn badge inside .intent-stack for +0px vertical bloat */
@@ -2314,7 +2349,8 @@
     display: none;
   }
 
-  .dock-controls #energy-orb {
+  .dock-controls #energy-orb,
+  .dock-controls #star-orb {
     order: 1;
     flex-shrink: 0;
   }
@@ -2346,6 +2382,19 @@
 
   .energy-orb span {
     font-size: 0.56rem;
+  }
+
+  .star-orb {
+    width: 38px;
+    height: 38px;
+  }
+
+  .star-orb-val {
+    font-size: 0.76rem;
+  }
+
+  .star-orb-label {
+    font-size: 0.52rem;
   }
 
   .pile-group {
@@ -3201,11 +3250,13 @@
     gap: 4px;
   }
 
-  .mobile-char-tabs[data-hero-count='5'] {
-    gap: 3px;
+  .mobile-char-tabs[data-hero-count='5'],
+  .mobile-char-tabs[data-hero-count='6'] {
+    gap: 2.5px;
   }
 
-  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab {
+  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab,
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab {
     padding: 4px 1px 3px;
   }
 
@@ -3215,7 +3266,14 @@
     padding: 0;
   }
 
-  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg {
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-portrait {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+  }
+
+  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg,
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-portrait .unit-svg {
     width: 100%;
     height: 100%;
   }
@@ -3223,6 +3281,15 @@
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-name {
     font-size: 0.59rem;
     letter-spacing: -0.02em;
+  }
+
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-name {
+    font-size: 0.54rem;
+    letter-spacing: -0.03em;
+  }
+
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-meta {
+    display: none;
   }
 
   .mobile-char-tab {
@@ -3316,6 +3383,19 @@
     width: 38px;
     height: 38px;
     font-size: 0.78rem;
+  }
+
+  .star-orb {
+    width: 35px;
+    height: 35px;
+  }
+
+  .star-orb-val {
+    font-size: 0.72rem;
+  }
+
+  .star-orb-label {
+    font-size: 0.48rem;
   }
 
   .dock-controls .pile-btn {
@@ -3611,7 +3691,8 @@
     gap: 5px;
   }
 
-  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-meta {
+  .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-meta,
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-meta {
     display: none;
   }
 

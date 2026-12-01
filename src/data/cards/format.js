@@ -63,6 +63,17 @@ export function countCombatStrikeCards(combat) {
   return all.filter((c) => isStrikeCard(c.cardId)).length;
 }
 
+export function countCombatStarCostCards(combat) {
+  if (!combat) return 0;
+  const all = [...(combat.hand || []), ...(combat.drawPile || []), ...(combat.discardPile || [])];
+  return all.filter((c) => {
+    const def = CARD_LIBRARY[c?.cardId];
+    if (!def) return false;
+    const raw = c.upgraded && def.upgraded ? { ...def.base, ...def.upgraded } : def.base;
+    return (raw?.starCost ?? 0) > 0;
+  }).length;
+}
+
 export function getCardStats(cardInstance) {
   const def = CARD_LIBRARY[cardInstance?.cardId];
   if (!def) {
@@ -259,6 +270,16 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   }
   if (stats.cursedWeaponScale && player && typeof rawDamageBase === 'number') {
     rawDamageBase += Math.max(0, player.cursedWeaponBonus ?? 0);
+  }
+  if (stats.isSovereignBlade && combat && typeof rawDamageBase === 'number') {
+    rawDamageBase += Math.max(0, combat.sovereignBladeBonus ?? 0);
+  }
+  if (
+    typeof stats.bonusDamagePerStarCostCard === 'number' &&
+    combat &&
+    typeof rawDamageBase === 'number'
+  ) {
+    rawDamageBase += stats.bonusDamagePerStarCostCard * countCombatStarCostCards(combat);
   }
   const flatBonus = getCardAttackFlatBonus(stats, player, combat);
   let displayDamage = rawDamageBase;
@@ -797,6 +818,24 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   if (stats.bonusDamagePerStrike) {
     parts.push(`牌组中每有 1 张名字含“打击”的牌，本牌伤害额外 +${stats.bonusDamagePerStrike}。`);
   }
+  if (stats.bonusDamagePerStarCostCard) {
+    parts.push(`牌组中每有 1 张消耗【星辉】的牌，本牌伤害额外 +${stats.bonusDamagePerStarCostCard}。`);
+  }
+  if (stats.gainStars) {
+    parts.push(`获得 ${stats.gainStars} 点【星辉】。`);
+  }
+  if (stats.forge) {
+    parts.push(`【锻造】${stats.forge}。`);
+  }
+  if (stats.transformHandChooseTo) {
+    const targetDef = CARD_LIBRARY[stats.transformHandChooseTo];
+    const targetName = targetDef
+      ? stats.transformUpgraded
+        ? `${targetDef.name}+`
+        : targetDef.name
+      : stats.transformHandChooseTo;
+    parts.push(`选择 1 张手牌，将其转化为【${targetName}】。`);
+  }
   if (stats.damageDecayPerPlay) {
     parts.push(`本场战斗每次打出后基础伤害降低 ${stats.damageDecayPerPlay} 点。`);
   }
@@ -1219,6 +1258,12 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (stats.applySelfStatuses.energized) {
       parts.push(`下回合获得 ${stats.applySelfStatuses.energized} 点能量。`);
+    }
+    if (stats.applySelfStatuses.nextTurnBlock) {
+      parts.push(`下回合开始时获得 ${stats.applySelfStatuses.nextTurnBlock} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.starNextTurn) {
+      parts.push(`下回合开始时获得 ${stats.applySelfStatuses.starNextTurn} 点【星辉】。`);
     }
     if (stats.applySelfStatuses.drawCardNextTurn) {
       parts.push(`下回合额外抽 ${stats.applySelfStatuses.drawCardNextTurn} 张牌。`);

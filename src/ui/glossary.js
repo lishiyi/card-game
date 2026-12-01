@@ -69,6 +69,13 @@ export const MECHANIC_TIPS = Object.freeze([
     glossaryQuery: '精准',
   },
   {
+    id: 'regent_stars',
+    badge: '机制提示 · 储君星辉与锻造',
+    title: '【星辉】跨回合保留 · 【锻造】铸成成长圣剑',
+    body: '【星辉】是储君的专属第二资源，回合结束不会清零且无上限，可用来支付带 ★ 标志的强力星术！首次触发【锻造】会铸成保留攻击牌【君王之剑】，之后每次锻造都会持续强化其本场伤害。',
+    glossaryQuery: '星辉',
+  },
+  {
     id: 'status_curse',
     badge: '机制提示 · 状态牌与诅咒牌',
     title: '状态仅限本战 · 诅咒永久留存',
@@ -94,6 +101,9 @@ export function detectActiveMechanicTip(state, settings) {
   }
   if (charId === 'hermit' && !seen.has('hermit_deadon')) {
     return byId('hermit_deadon');
+  }
+  if (charId === 'regent' && !seen.has('regent_stars')) {
+    return byId('regent_stars');
   }
   if ((player.statuses?.mantra ?? 0) > 0 && !seen.has('watcher_mantra')) {
     return byId('watcher_mantra');
@@ -310,6 +320,13 @@ const CORE_MECHANIC_ENTRIES = [
     category: 'mechanics',
     tag: '拓展英雄 · 亡命之徒',
     description: '【瘀伤】使敌人本回合承受的每次攻击伤害固定增加对应点数（计入易伤前，敌方回合开始时清除，【恐惧】可锁定保留）；【坚固】令下次未格挡攻击伤害至多降至 2 点；亡命之徒亦可借由【纪念品】【渴求】【低调行事】等将诅咒转化为高额防御或战力。',
+  },
+  {
+    id: 'kw_regent_stars_forge',
+    name: '星辉（Stars）与锻造（Forge）（储君）',
+    category: 'mechanics',
+    tag: '拓展英雄 · 储君（杀戮尖塔 2）',
+    description: '【星辉】是储君的专属第二资源：通过【神授之权】【崇拜】【聚光】【隐秘藏品】等获得，回合结束不会清零且无上限，用于支付带 ★ 费用的强力星术（如【陨星】【星界脉冲】【群星斗篷】）。【锻造】首次触发时会铸成保留攻击牌【君王之剑】（2 费基础 10 伤），之后每次锻造都会持续强化其本场伤害！',
   },
   {
     id: 'kw_act3',

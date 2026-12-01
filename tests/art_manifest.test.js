@@ -107,9 +107,10 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(BITMAP_ART_MANIFEST.cards[cardId], `Missing Phase-4A WebP manifest entry for Common card ${cardId}`);
   }
 
-  // Enforce 100% coverage of the entire unified CARD_LIBRARY (zero un-illustrated cards remaining)
+  // Enforce 100% WebP coverage for all STS1 + Hermit cards (Regent uses compact celestial theme SVGs in R1/R2; WebP planned for R3)
   const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit'];
   for (const [cardId, card] of Object.entries(CARD_LIBRARY)) {
+    if (card.character === 'regent') continue;
     if (cardId === 'strike' || cardId === 'defend') {
       for (const heroId of HERO_IDS) {
         assert.ok(BITMAP_ART_MANIFEST.cards[`${heroId}__${cardId}`], `Missing class-scoped ${heroId}__${cardId} WebP`);

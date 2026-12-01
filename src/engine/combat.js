@@ -73,3 +73,12 @@ export {
   triggerStartOfTurnOrbs,
   triggerEndOfTurnOrbs,
 } from './combat/orbs.js';
+
+export {
+  gainPlayerStars,
+  spendPlayerStars,
+  recordCardCreatedInCombat,
+  hasSovereignBladeInCombat,
+  triggerForge,
+  transformHandCardInPlace,
+} from './combat/regent_mechanics.js';

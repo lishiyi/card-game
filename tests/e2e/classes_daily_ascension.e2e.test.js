@@ -1877,7 +1877,7 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
         settingsHasSeedBtn,
         ids,
         rosterCount: rosterTabs.length,
-        rosterSingleRow: tabTops.length === 5 && Math.max(...tabTops) - Math.min(...tabTops) <= 4,
+        rosterSingleRow: tabTops.length === 6 && Math.max(...tabTops) - Math.min(...tabTops) <= 4,
         minPortraitHeight,
         fitsOneScreenDesktop,
         arrowSwitchedToSilent,
@@ -1904,15 +1904,15 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
     assert.equal(selectAudit.seedInMoreMenu, true, 'Seed button must live inside More menu');
     assert.equal(selectAudit.seedHiddenOnDesktopTopBar, true, 'Seed button must not clutter desktop top action bar');
     assert.equal(selectAudit.settingsHasSeedBtn, true, 'Settings modal must expose active run Seed & Copy Link button');
-    assert.deepEqual(selectAudit.ids, ['ironclad', 'silent', 'watcher', 'defect', 'hermit']);
-    assert.equal(selectAudit.rosterCount, 5, 'Desktop Hero Roster Strip must render all 5 hero switcher tiles');
-    assert.equal(selectAudit.rosterSingleRow, true, 'All 5 desktop hero roster tiles must align on a single horizontal row');
+    assert.deepEqual(selectAudit.ids, ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent']);
+    assert.equal(selectAudit.rosterCount, 6, 'Desktop Hero Roster Strip must render all 6 hero switcher tiles');
+    assert.equal(selectAudit.rosterSingleRow, true, 'All 6 desktop hero roster tiles must align on a single horizontal row');
     assert.ok(selectAudit.minPortraitHeight >= 280, `Desktop Hero Spotlight portrait stage should be tall (>= 280px), got ${selectAudit.minPortraitHeight}px`);
     assert.equal(selectAudit.fitsOneScreenDesktop, true, 'Desktop Character Select must fit cleanly on one screen with zero scrolling');
     assert.equal(selectAudit.arrowSwitchedToSilent, true, 'ArrowRight key must cycle to next hero on Character Select');
-    assert.ok(selectAudit.cardHeightSpread <= 2, `All 5 hero spotlight cards must have uniform height (spread=${selectAudit.cardHeightSpread}px)`);
+    assert.ok(selectAudit.cardHeightSpread <= 2, `All 6 hero spotlight cards must have uniform height (spread=${selectAudit.cardHeightSpread}px)`);
     assert.deepEqual(selectAudit.ascLabels, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
-    assert.ok(selectAudit.overflowX <= 1, `Desktop 5-hero select must not overflow horizontally: ${selectAudit.overflowX}`);
+    assert.ok(selectAudit.overflowX <= 1, `Desktop 6-hero select must not overflow horizontally: ${selectAudit.overflowX}`);
     assert.equal(selectAudit.defectSelected, true);
     assert.equal(selectAudit.defectAzure, true);
     assert.equal(selectAudit.defectSvg, true);
@@ -2220,10 +2220,10 @@ test('The Defect Real Chromium E2E: 4-hero select, Adaptive Orb Rail (Desktop 12
         heightSpread: heightValues.length ? Math.max(...heightValues) - Math.min(...heightValues) : 999,
       };
     })()`);
-    assert.equal(mobile375Tabs.tabCount, 5);
-    assert.ok(mobile375Tabs.overflowX <= 1, `375px 5-tab Character Select must not overflow horizontally: ${mobile375Tabs.overflowX}`);
+    assert.equal(mobile375Tabs.tabCount, 6);
+    assert.ok(mobile375Tabs.overflowX <= 1, `375px 6-tab Character Select must not overflow horizontally: ${mobile375Tabs.overflowX}`);
     assert.ok(mobile375Tabs.defectNameHeight > 0 && mobile375Tabs.defectNameHeight <= 20, `故障机器人 tab name must stay single-line on 375px (height=${mobile375Tabs.defectNameHeight})`);
-    assert.ok(mobile375Tabs.heightSpread <= 2, `All 5 hero cards must share identical height on 375px mobile: ${JSON.stringify(mobile375Tabs.cardHeights)}`);
+    assert.ok(mobile375Tabs.heightSpread <= 2, `All 6 hero cards must share identical height on 375px mobile: ${JSON.stringify(mobile375Tabs.cardHeights)}`);
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
     const consoleErrors = cdp.events.filter(

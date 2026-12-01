@@ -566,34 +566,34 @@ test('Upgrade preview and getCardStats explicitly surface cost reductions (Seein
 });
 
 test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concrete non-empty descriptions', () => {
-  assert.equal(Object.keys(RELIC_LIBRARY).length, 127);
+  assert.equal(Object.keys(RELIC_LIBRARY).length, 130);
   assert.equal(
-    Object.values(RELIC_LIBRARY).filter((r) => r.character !== 'hermit').length,
+    Object.values(RELIC_LIBRARY).filter((r) => r.character !== 'hermit' && r.character !== 'regent').length,
     113,
     'Vanilla relic count must remain 113'
   );
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'starter').length, 5);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'common').length, 29);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'starter').length, 6);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'common').length, 30);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'uncommon').length, 28);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'rare').length, 28);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'shop').length, 11);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'event').length, 4);
   assert.equal(
     Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'boss').length,
-    22
+    23
   );
   for (const id of Object.keys(RELIC_LIBRARY)) {
     assert.ok(RELIC_ICONS[id] && getRelicIcon(id).length > 0, `Relic ${id} must have a dedicated icon`);
   }
-  assert.equal(Object.keys(POTION_LIBRARY).length, 35);
+  assert.equal(Object.keys(POTION_LIBRARY).length, 36);
   assert.equal(
-    Object.values(POTION_LIBRARY).filter((p) => p.character !== 'hermit').length,
+    Object.values(POTION_LIBRARY).filter((p) => p.character !== 'hermit' && p.character !== 'regent').length,
     32,
     'Vanilla potion count must remain 32'
   );
-  assert.equal(Object.keys(CARD_LIBRARY).length, 436);
+  assert.equal(Object.keys(CARD_LIBRARY).length, 461);
   assert.equal(
-    Object.values(CARD_LIBRARY).filter((c) => getCardCharacter(c) !== 'hermit').length,
+    Object.values(CARD_LIBRARY).filter((c) => getCardCharacter(c) !== 'hermit' && getCardCharacter(c) !== 'regent').length,
     361,
     'Vanilla card count must remain 361'
   );
@@ -616,6 +616,10 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
   assert.equal(
     Object.values(CARD_LIBRARY).filter((c) => getCardCharacter(c) === 'hermit').length,
     75
+  );
+  assert.equal(
+    Object.values(CARD_LIBRARY).filter((c) => getCardCharacter(c) === 'regent').length,
+    25
   );
   assert.equal(ENCOUNTERS.act2Boss.length, 3);
   assert.equal(ENCOUNTERS.act3Boss.length, 3);
@@ -6968,4 +6972,255 @@ test('Phase 3 Hermit Tactical Previews & Dead On Condition Highlights: Headshot 
   const hor = createCardInstance(run, 'horror', false);
   const synHor = computeCardSynergies(run, hor, enemy.id);
   assert.ok(synHor.relicHighlights.some((r) => r.relicId === 'red_scarf'), 'Horror triggers Red Scarf highlight');
+});
+
+test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Destiny, Star Potion, Fencing Manual, Forge/Sovereign Blade, Begone transform & all 20 Common cards', () => {
+  // 1. Divine Right (+3 Stars T1), cross-turn persistence, Star cost gating & deduction, and Venerate
+  const run = createNewRun({ seed: 'REGENT-C1', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  run.player.deck = [
+    createCardInstance(run, 'falling_star', false),
+    createCardInstance(run, 'venerate', false),
+    createCardInstance(run, 'astral_pulse', false),
+    createCardInstance(run, 'strike', false),
+    createCardInstance(run, 'defend', false),
+  ];
+  startCombat(run, ENCOUNTERS.floor1[0]);
+  const enemy = run.combat.enemies[0];
+  enemy.hp = 120;
+  enemy.maxHp = 120;
+
+  assert.equal(run.player.stars, 3, 'Divine Right grants +3 Stars on Turn 1');
+  assert.equal(run.combat.starsGainedThisTurn, 3);
+  assert.equal(run.combat.starsGainedThisCombat, 3);
+
+  // Falling Star costs 0 Energy + 2 Stars -> deals 8 dmg, applies 1 Weak & 1 Vulnerable, Stars 3 -> 1
+  const fallingStar = run.combat.hand.find((c) => c.cardId === 'falling_star');
+  const astralPulse = run.combat.hand.find((c) => c.cardId === 'astral_pulse');
+  const venerate = run.combat.hand.find((c) => c.cardId === 'venerate');
+  assert.equal(canPlayCard(run, fallingStar.instanceId).playable, true);
+  assert.equal(canPlayCard(run, astralPulse.instanceId).playable, true, 'Astral Pulse (3 Stars) playable with 3 Stars');
+
+  const fsRes = playCard(run, fallingStar.instanceId, enemy.id);
+  assert.equal(fsRes.ok, true);
+  assert.equal(run.player.energy, 3, 'Falling Star costs 0 Energy');
+  assert.equal(run.player.stars, 1, 'Falling Star spends 2 Stars (3 -> 1)');
+  assert.equal(enemy.hp, 112);
+  assert.equal(enemy.statuses.weak, 1);
+  assert.equal(enemy.statuses.vulnerable, 1);
+
+  // Now with 1 Star left, Astral Pulse (3 Stars) must be blocked with 星辉不足
+  const apCheck = canPlayCard(run, astralPulse.instanceId);
+  assert.equal(apCheck.playable, false);
+  assert.ok(apCheck.reason.includes('星辉不足'), `Expected 星辉不足 reason, got: ${apCheck.reason}`);
+
+  // Venerate (1E) grants +2 Stars (1 -> 3), re-enabling Astral Pulse!
+  assert.equal(playCard(run, venerate.instanceId).ok, true);
+  assert.equal(run.player.stars, 3);
+  assert.equal(canPlayCard(run, astralPulse.instanceId).playable, true);
+
+  // End Turn -> Stars MUST persist across turns (unlike Energy!)
+  endPlayerTurn(run);
+  assert.equal(run.player.stars, 3, 'Stars must persist across turns');
+  assert.equal(run.combat.starsGainedThisTurn, 0, 'Turn-scoped star counter resets on Turn 2');
+
+  // 2. Divine Destiny (+6 Stars T1), Fencing Manual (Forge 10 T1 -> Sovereign Blade 20 dmg w/ Retain), Star Potion (+5 / +10 Sacred Bark)
+  const run2 = createNewRun({ seed: 'REGENT-C2', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  run2.player.relics = ['divine_destiny', 'fencing_manual', 'sacred_bark'];
+  run2.player.potions = ['star_potion', null, null];
+  run2.player.deck = [
+    createCardInstance(run2, 'wrought_in_war', false),
+    createCardInstance(run2, 'spoils_of_battle', false),
+    createCardInstance(run2, 'refine_blade', false),
+    createCardInstance(run2, 'hidden_cache', false),
+    createCardInstance(run2, 'glitterstream', false),
+  ];
+  startCombat(run2, ENCOUNTERS.floor1[0]);
+  const e2 = run2.combat.enemies[0];
+  e2.hp = 200;
+  e2.maxHp = 200;
+
+  assert.equal(run2.player.stars, 6, 'Divine Destiny grants +6 Stars on Turn 1');
+  assert.equal(run2.combat.sovereignBladeBonus, 10, 'Fencing Manual Forges 10 on Turn 1');
+  const sbCards = run2.combat.hand.filter((c) => c.cardId === 'sovereign_blade');
+  assert.equal(sbCards.length, 1, 'First Forge creates exactly 1 Sovereign Blade in hand');
+  const sb = sbCards[0];
+  assert.equal(getCardStats(sb).retain, true, 'Sovereign Blade has Retain');
+  assert.equal(previewCardDamageOnEnemy(run2, sb, e2).totalDamage, 20, 'Sovereign Blade previews 10 base + 10 Forge = 20');
+  assert.ok(
+    formatCardDescription(sb, { player: run2.player, targetEnemy: e2, combat: run2.combat }).text.includes('20'),
+    'Live Sovereign Blade description must display Forged damage 20'
+  );
+
+  // Subsequent Forge (Wrought in War: 7 dmg + Forge 7) buffs existing Sovereign Blade to 27 dmg without duplicating it
+  const wiw = run2.combat.hand.find((c) => c.cardId === 'wrought_in_war');
+  assert.equal(playCard(run2, wiw.instanceId, e2.id).ok, true);
+  assert.equal(e2.hp, 193);
+  assert.equal(run2.combat.sovereignBladeBonus, 17);
+  assert.equal(
+    run2.combat.hand.filter((c) => c.cardId === 'sovereign_blade').length,
+    1,
+    'Subsequent Forge must NOT create a duplicate Sovereign Blade'
+  );
+  assert.equal(previewCardDamageOnEnemy(run2, sb, e2).totalDamage, 27);
+
+  // Star Potion with Sacred Bark grants +10 Stars (6 -> 16)
+  assert.equal(usePotion(run2, 0).ok, true);
+  assert.equal(run2.player.stars, 16, 'Star Potion grants +10 Stars with Sacred Bark');
+
+  // Hidden Cache (+1★ now, +3★ next turn), Glitterstream (11 Block, +5 Block next turn), Refine Blade (Forge 8 -> 25 bonus, +1 Energy next turn)
+  run2.player.energy = 10;
+  const hc = run2.combat.hand.find((c) => c.cardId === 'hidden_cache');
+  const gs = run2.combat.hand.find((c) => c.cardId === 'glitterstream');
+  const rb = run2.combat.hand.find((c) => c.cardId === 'refine_blade');
+  assert.equal(playCard(run2, hc.instanceId).ok, true);
+  assert.equal(run2.player.stars, 17);
+  assert.equal(run2.player.statuses.starNextTurn, 3);
+  assert.equal(playCard(run2, gs.instanceId).ok, true);
+  assert.equal(run2.player.block, 11);
+  assert.equal(run2.player.statuses.nextTurnBlock, 5);
+  assert.equal(playCard(run2, rb.instanceId).ok, true);
+  assert.equal(run2.combat.sovereignBladeBonus, 25);
+  assert.equal(run2.player.statuses.energized, 1);
+
+  // End Turn -> Sovereign Blade is Retained in hand, Turn 2 gains +3 Stars (17 -> 20), +5 Block, +1 Energy (4)
+  endPlayerTurn(run2);
+  assert.ok(run2.combat.hand.some((c) => c.instanceId === sb.instanceId), 'Sovereign Blade must be Retained across turns');
+  assert.equal(run2.player.stars, 20, 'starNextTurn grants +3 Stars at Turn 2 start');
+  assert.equal(run2.player.statuses.starNextTurn ?? 0, 0, 'starNextTurn clears after triggering');
+  assert.equal(run2.player.block, 5, 'nextTurnBlock grants +5 Block at Turn 2 start');
+  assert.equal(run2.player.energy, 4, 'energized grants +1 Energy at Turn 2 start');
+  assert.equal(playCard(run2, sb.instanceId, e2.id).ok, true);
+  assert.equal(e2.hp, 193 - 35, 'Sovereign Blade deals 10 + 25 = 35 damage');
+
+  // 3. Begone / Begone+ interactive transform_hand_to -> Minion Strike / Minion Strike+ (with Strike Dummy synergy!)
+  const run3 = createNewRun({ seed: 'REGENT-C3', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  run3.player.relics = ['divine_right', 'strike_dummy'];
+  run3.player.deck = [
+    createCardInstance(run3, 'begone', true),
+    createCardInstance(run3, 'defend', false),
+    createCardInstance(run3, 'strike', false),
+    createCardInstance(run3, 'solar_strike', false),
+    createCardInstance(run3, 'crescent_spear', false),
+  ];
+  startCombat(run3, ENCOUNTERS.floor1[0]);
+  const e3 = run3.combat.enemies[0];
+  e3.hp = 150;
+  e3.maxHp = 150;
+
+  const begonePlus = run3.combat.hand.find((c) => c.cardId === 'begone');
+  const defendToTransform = run3.combat.hand.find((c) => c.cardId === 'defend');
+  assert.equal(playCard(run3, begonePlus.instanceId).ok, true);
+  assert.equal(run3.combat.pendingCardChoice?.mode, 'transform_hand_to');
+  assert.equal(run3.combat.pendingCardChoice?.targetCardId, 'minion_strike');
+  assert.equal(run3.combat.pendingCardChoice?.upgraded, true);
+
+  // Resolve choice -> Defend transforms in place to Minion Strike+ (0E, 9 + 3 Strike Dummy = 12 dmg, draw 1, Exhaust)
+  const trRes = resolveCardChoice(run3, defendToTransform.instanceId);
+  assert.equal(trRes.ok, true);
+  assert.equal(run3.combat.pendingCardChoice, null);
+  const minionStrike = run3.combat.hand.find((c) => c.cardId === 'minion_strike');
+  assert.ok(minionStrike && minionStrike.upgraded === true, 'Begone+ transforms selected card into Minion Strike+');
+  assert.equal(playCard(run3, minionStrike.instanceId, e3.id).ok, true);
+  assert.equal(e3.hp, 150 - 12, 'Minion Strike+ deals 9 + 3 (Strike Dummy) = 12 damage');
+  assert.ok(run3.combat.exhaustPile.some((c) => c.instanceId === minionStrike.instanceId), 'Minion Strike exhausts on play');
+
+  // Solar Strike (9 + 3 Strike Dummy = 12 dmg, +1 Star)
+  const solarStrike = run3.combat.hand.find((c) => c.cardId === 'solar_strike');
+  assert.equal(playCard(run3, solarStrike.instanceId, e3.id).ok, true);
+  assert.equal(e3.hp, 138 - 12, 'Solar Strike benefits from Strike Dummy (+3)');
+  assert.equal(run3.player.stars, 4);
+
+  // Crescent Spear (1E 1★, 8 + 2 per Star-cost card across combat piles)
+  const csCard = run3.combat.hand.find((c) => c.cardId === 'crescent_spear');
+  run3.combat.drawPile.push(createCardInstance(run3, 'falling_star', false), createCardInstance(run3, 'astral_pulse', false));
+  // 3 Star-cost cards in combat: crescent_spear (hand) + falling_star & astral_pulse (draw) -> 8 + 3*2 = 14 dmg
+  assert.equal(previewCardDamageOnEnemy(run3, csCard, e3).totalDamage, 14);
+  assert.equal(playCard(run3, csCard.instanceId, e3.id).ok, true);
+  assert.equal(e3.hp, 126 - 14);
+  assert.equal(run3.player.stars, 3);
+
+  // 4. Remaining Regent Common cards: Collision Course (+Debris), Celestial Might, Cloak of Stars, Cosmic Indifference,
+  //    Crush Under, Gather Light, Glow, Guiding Star, Know Thy Place, Patter (Vigor), Photon Cut, Astral Pulse AOE, Spoils of Battle
+  const run4 = createNewRun({ seed: 'REGENT-C4', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  run4.player.relics = ['divine_right'];
+  run4.player.deck = [
+    createCardInstance(run4, 'collision_course', false),
+    createCardInstance(run4, 'patter', false),
+    createCardInstance(run4, 'celestial_might', false),
+    createCardInstance(run4, 'cloak_of_stars', false),
+    createCardInstance(run4, 'crush_under', false),
+    createCardInstance(run4, 'gather_light', false),
+    createCardInstance(run4, 'glow', false),
+    createCardInstance(run4, 'guiding_star', false),
+    createCardInstance(run4, 'know_thy_place', false),
+    createCardInstance(run4, 'photon_cut', false),
+    createCardInstance(run4, 'cosmic_indifference', false),
+    createCardInstance(run4, 'spoils_of_battle', false),
+  ];
+  startCombat(run4, ENCOUNTERS.floor1[0]);
+  const e4 = run4.combat.enemies[0];
+  e4.hp = 300;
+  e4.maxHp = 300;
+  run4.player.energy = 20;
+  run4.player.stars = 20;
+
+  // Test Collision Course -> adds playable 1E Exhaust Debris to hand
+  const cc = createCardInstance(run4, 'collision_course', false);
+  run4.combat.hand = [cc];
+  assert.equal(playCard(run4, cc.instanceId, e4.id).ok, true);
+  assert.equal(e4.hp, 290);
+  const debris = run4.combat.hand.find((c) => c.cardId === 'debris');
+  assert.ok(debris, 'Collision Course adds Debris status card to hand');
+  assert.equal(playCard(run4, debris.instanceId).ok, true, 'Debris is playable for 1E and Exhausts');
+  assert.ok(run4.combat.exhaustPile.some((c) => c.instanceId === debris.instanceId));
+
+  // Patter (+8 Block, +2 Vigor) -> Celestial Might (6×3 + 2 Vigor on first hit = 20 dmg)
+  const pat = createCardInstance(run4, 'patter', false);
+  const cm = createCardInstance(run4, 'celestial_might', false);
+  run4.combat.hand = [pat, cm];
+  assert.equal(playCard(run4, pat.instanceId).ok, true);
+  assert.equal(run4.player.block, 8);
+  assert.equal(run4.player.statuses.vigor, 2);
+  const hpBeforeCm = e4.hp;
+  assert.equal(playCard(run4, cm.instanceId, e4.id).ok, true);
+  assert.equal(hpBeforeCm - e4.hp, 24, 'Celestial Might deals (6+2)×3 = 24 with 2 Vigor');
+
+  // Cloak of Stars (0E 1★, 7 Block), Gather Light (1E, 8 Block +1★), Glow (1E, +1★, draw 1 +1 next turn), Guiding Star (1E 1★, 12 dmg, +2 draw next turn)
+  const cos = createCardInstance(run4, 'cloak_of_stars', false);
+  const gl = createCardInstance(run4, 'gather_light', false);
+  const ktp = createCardInstance(run4, 'know_thy_place', false);
+  const cu = createCardInstance(run4, 'crush_under', false);
+  const gstar = createCardInstance(run4, 'guiding_star', false);
+  run4.combat.hand = [cos, gl, ktp, cu, gstar];
+  const starsBefore = run4.player.stars;
+  assert.equal(playCard(run4, cos.instanceId).ok, true);
+  assert.equal(run4.player.stars, starsBefore - 1);
+  assert.equal(playCard(run4, gl.instanceId).ok, true);
+  assert.equal(run4.player.stars, starsBefore);
+  assert.equal(playCard(run4, ktp.instanceId, e4.id).ok, true);
+  assert.equal(e4.statuses.weak, 1);
+  assert.equal(e4.statuses.vulnerable, 1);
+  assert.equal(playCard(run4, cu.instanceId).ok, true);
+  assert.equal(e4.statuses.strength, -1);
+  assert.equal(e4.statuses.gainStrengthEndTurn, 1);
+  assert.equal(playCard(run4, gstar.instanceId, e4.id).ok, true);
+  assert.equal(run4.player.statuses.drawCardNextTurn, 2);
+
+  // Photon Cut (1E, 10 dmg, draw 1, put 1 card from hand on top of draw pile) & Cosmic Indifference (1E, 6 Block, put 1 card from discard on top of draw pile)
+  const pc = createCardInstance(run4, 'photon_cut', false);
+  const dummyCard = createCardInstance(run4, 'strike', false);
+  run4.combat.hand = [pc, dummyCard];
+  run4.combat.drawPile = [createCardInstance(run4, 'defend', false)];
+  assert.equal(playCard(run4, pc.instanceId, e4.id).ok, true);
+  assert.equal(run4.combat.pendingCardChoice?.mode, 'hand_to_draw');
+  assert.equal(resolveCardChoice(run4, dummyCard.instanceId).ok, true);
+  assert.equal(run4.combat.drawPile[0].instanceId, dummyCard.instanceId);
+
+  const ci = createCardInstance(run4, 'cosmic_indifference', false);
+  run4.combat.hand = [ci];
+  assert.equal(playCard(run4, ci.instanceId).ok, true);
+  assert.equal(run4.combat.pendingCardChoice?.mode, 'discard_to_draw');
+  const pickDiscId = run4.combat.pendingCardChoice.candidates[0].instanceId;
+  assert.equal(resolveCardChoice(run4, pickDiscId).ok, true);
+  assert.equal(run4.combat.drawPile[0].instanceId, pickDiscId);
 });

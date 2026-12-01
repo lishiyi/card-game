@@ -2,7 +2,7 @@
  * Combat arena, enemy current & next-turn intent prediction badges, hand tray, and log strip.
  */
 
-import { canUpgradeCard, getCardStats } from '../../data/cards.js';
+import { canUpgradeCard, CARD_LIBRARY, getCardStats } from '../../data/cards.js';
 import { predictNextTurnIntents } from '../../data/enemies.js';
 import { ORB_METADATA, POTION_LIBRARY, STANCE_METADATA } from '../../data/relics.js';
 import {
@@ -423,6 +423,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     pendingMode === 'dual_wield' ||
     pendingMode === 'nightmare' ||
     pendingMode === 'lone_wolf' ||
+    pendingMode === 'transform_hand_to' ||
     pendingMode === 'malice' ||
     pendingMode === 'magnum' ||
     pendingMode === 'retain';
@@ -525,6 +526,23 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             },
           });
         }
+        if (pendingMode === 'transform_hand_to') {
+          return renderCardHtml(card, {
+            ...fanProps,
+            idPrefix: 'hand-card',
+            action: 'resolve-card-choice',
+            playable: true,
+            selected: false,
+            dimmed: false,
+            transformSelectable: true,
+            hotkey: idx < 9 ? idx + 1 : undefined,
+            combatContext: {
+              player: state.player,
+              targetEnemy: previewTarget,
+              combat,
+            },
+          });
+        }
         if (pendingMode === 'hand_to_draw' || pendingMode === 'hand_to_draw_bottom') {
           return renderCardHtml(card, {
             ...fanProps,
@@ -608,9 +626,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         ? ''
         : check.reason.includes('能量')
           ? 'energy'
-          : check.reason.includes('天鹅绒项圈') || check.reason.includes('天鹅绒颈圈') || check.reason.includes('凡庸')
-            ? 'choker'
-            : 'unplayable';
+          : check.reason.includes('星辉')
+            ? 'stars'
+            : check.reason.includes('天鹅绒项圈') || check.reason.includes('天鹅绒颈圈') || check.reason.includes('凡庸')
+              ? 'choker'
+              : 'unplayable';
       const cStats = getCardStats(card);
       const deadOnActive = Boolean(cStats.deadOn && isCardDeadOnInHand(combat, state.player, card));
       const deadOnRepeat = deadOnActive ? getDeadOnRepeatCount(state.player) : 1;
@@ -690,6 +710,12 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     bannerClass = 'exhaust-prompt';
   } else if (pendingMode === 'lone_wolf') {
     bannerText = `【${pendingChoice.sourceName}】请选择 1 张手牌保留并变为本回合 0 费（其余手牌将全部弃置）`;
+    bannerDesktopHint = '（点击手牌或按数字键 1–9）';
+    bannerClass = 'upgrade-prompt';
+  } else if (pendingMode === 'transform_hand_to') {
+    const targetName = CARD_LIBRARY[pendingChoice.targetCardId]?.name || '仆从打击';
+    const upSuffix = pendingChoice.upgraded ? '+' : '';
+    bannerText = `【${pendingChoice.sourceName}】请选择 1 张手牌转化为【${targetName}${upSuffix}】`;
     bannerDesktopHint = '（点击手牌或按数字键 1–9）';
     bannerClass = 'upgrade-prompt';
   } else if (pendingMode === 'upgrade') {
@@ -941,7 +967,9 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                 ? '点击下方手牌消耗'
                 : pendingMode === 'lone_wolf'
                   ? '点击保留并变为 0 费的牌'
-                  : pendingMode === 'upgrade'
+                  : pendingMode === 'transform_hand_to'
+                    ? '点击下方手牌进行转化'
+                    : pendingMode === 'upgrade'
                     ? '点击下方手牌升级'
                     : pendingMode === 'hand_to_draw'
                       ? '点击下方手牌置于抽牌堆顶'
@@ -980,7 +1008,10 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         ? 'discard-selecting'
         : pendingMode === 'exhaust' || pendingMode === 'exhaust_multi' || pendingMode === 'malice'
           ? 'exhaust-selecting'
-          : pendingMode === 'upgrade' || pendingMode === 'dual_wield' || pendingMode === 'lone_wolf'
+          : pendingMode === 'upgrade' ||
+              pendingMode === 'dual_wield' ||
+              pendingMode === 'lone_wolf' ||
+              pendingMode === 'transform_hand_to'
             ? 'upgrade-selecting'
             : pendingMode === 'hand_to_draw' ||
                 pendingMode === 'hand_to_draw_bottom' ||
@@ -1131,6 +1162,30 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             ${escapeHtml(state.player.energy)}/${escapeHtml(state.player.maxEnergy)}
             <span>能量</span>
           </div>
+          ${
+            state.characterId === 'regent' || (state.player.stars ?? 0) > 0
+              ? (() => {
+                  const starsNow = Math.max(0, state.player.stars ?? 0);
+                  const bladeBonus = Math.max(0, combat.sovereignBladeBonus ?? 0);
+                  const bladeNote =
+                    bladeBonus > 0
+                      ? `\n本场已【锻造】+${bladeBonus}（【君王之剑】当前基础伤害 ${10 + bladeBonus}）。`
+                      : '';
+                  return `<div
+                    class="star-orb${starsNow > 0 ? ' has-stars' : ''}"
+                    id="star-orb"
+                    tabindex="0"
+                    role="status"
+                    aria-label="${escapeHtml(`当前星辉 ${starsNow}`)}"
+                    data-stars="${escapeHtml(starsNow)}"
+                    data-tooltip-title="星辉 (Stars)"
+                    data-tooltip-tag="储君第二资源"
+                    data-tooltip-desc="${escapeHtml(`当前拥有 ${starsNow} 点【星辉】。回合结束不会清零且无上限，用于支付带 ★ 标志的星术卡牌。${bladeNote}`)}"
+                    data-tooltip-tone="buff"
+                  ><span class="star-orb-val">★${escapeHtml(starsNow)}</span><span class="star-orb-label">星辉</span></div>`;
+                })()
+              : ''
+          }
           <div
             class="toast-banner combat-inline-banner ${bannerClass}"
             id="combat-banner"

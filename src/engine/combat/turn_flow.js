@@ -83,6 +83,10 @@ import {
   handleHermitTurnStartHooks,
   maybeTriggerRedScarfOnNewDebuff,
 } from './hermit_mechanics.js';
+import {
+  handleRegentTurn1StartHooks,
+  handleRegentTurnStartHooks,
+} from './regent_mechanics.js';
 
 export function confirmPendingCardChoice(state, explicitIds = null, onVictoryCallback = null) {
   const result = confirmPendingCardChoiceInner(state, explicitIds, onVictoryCallback);
@@ -786,6 +790,7 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
     triggerSadisticNatureFn: triggerSadisticNature,
     addPlayerBlockFn: addPlayerBlock,
   });
+  handleRegentTurnStartHooks(state);
   if (hermitTurnBonus.bonusEnergy !== 0) {
     state.player.energy = Math.max(0, state.player.energy + hermitTurnBonus.bonusEnergy);
   }
@@ -876,6 +881,7 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
       );
     }
     handleHermitTurn1StartHooks(state, { addCardsToHandFn: addCardsToHand });
+    handleRegentTurn1StartHooks(state, { addCardsToHandFn: addCardsToHand });
   }
 
   if (combat.turn === 1 && hasRelic(state, 'enchiridion') && getAliveEnemies(combat).length > 0) {
@@ -1038,6 +1044,7 @@ export function startCombat(state, encounter, encounterRole = 'normal', onVictor
   state.player.statuses = {};
   state.player.skipStatusTick = {};
   state.player.stance = 'neutral';
+  state.player.stars = 0;
   state.player.orbs = [];
   state.player.maxOrbSlots = state.characterId === 'defect' ? 3 : 0;
 
@@ -1069,6 +1076,12 @@ export function startCombat(state, encounter, encounterRole = 'normal', onVictor
     status: 'ongoing',
     stance: 'neutral',
     mantraGainedThisCombat: 0,
+    sovereignBladeBonus: 0,
+    starsGainedThisTurn: 0,
+    starsGainedThisCombat: 0,
+    starsSpentThisTurn: 0,
+    starsSpentThisCombat: 0,
+    cardsCreatedThisCombat: 0,
     orbsChanneledThisCombat: 0,
     orbsChanneledByType: { lightning: 0, frost: 0, dark: 0, plasma: 0 },
     orbFxEvents: [],

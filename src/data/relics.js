@@ -1024,6 +1024,37 @@ export const RELIC_LIBRARY = deepFreeze({
     price: 350,
     description: '当你的生命值不高于最大生命的 50% 时，每回合开始额外获得 1 点能量并抽 1 张牌。',
   },
+
+  // === Slay the Spire 2: The Regent Relics (R1: Starter, Boss Starter Upgrade, Common) ===
+  divine_right: {
+    id: 'divine_right',
+    name: '神授之权',
+    tier: 'starter',
+    character: 'regent',
+    origin: 'expansion',
+    price: 150,
+    description: '每场战斗开始时，获得 3 点【星辉】。',
+  },
+  divine_destiny: {
+    id: 'divine_destiny',
+    name: '神圣天命',
+    tier: 'boss',
+    character: 'regent',
+    origin: 'expansion',
+    price: 320,
+    requiresRelic: 'divine_right',
+    replacesRelic: 'divine_right',
+    description: '替换【神授之权】：每场战斗开始时，获得 6 点【星辉】。',
+  },
+  fencing_manual: {
+    id: 'fencing_manual',
+    name: '剑术手册',
+    tier: 'common',
+    character: 'regent',
+    origin: 'expansion',
+    price: 150,
+    description: '每场战斗开始时，【锻造】10。',
+  },
 });
 
 export const CAMPFIRE_RELIC_IDS = deepFreeze(['girya', 'shovel', 'peace_pipe']);
@@ -1036,6 +1067,8 @@ export const RELIC_ICONS = deepFreeze({
   cracked_core: '⚡',
   memento: '🪙',
   clasped_locket: '📿',
+  divine_right: '👑',
+  divine_destiny: '🌟',
   // Hermit Expansion Relics
   black_powder: '💣',
   brass_tacks: '📌',
@@ -1049,6 +1082,8 @@ export const RELIC_ICONS = deepFreeze({
   pet_ghost: '👻',
   bartender_glass: '🥃',
   dented_plate: '🛡️',
+  // Regent Expansion Relics
+  fencing_manual: '📖',
   // Common
   vajra: '⚡',
   oddly_smooth_stone: '🪨',
@@ -1577,6 +1612,18 @@ export const POTION_LIBRARY = deepFreeze({
     price: 100,
     retrieveExhaustZeroCost: 1,
     description: '从【消耗堆】选择 1 张牌加入手牌，其本回合耗能变为 0。',
+  },
+  // === Slay the Spire 2: The Regent Class Potions ===
+  star_potion: {
+    id: 'star_potion',
+    name: '星辉药水',
+    rarity: 'common',
+    character: 'regent',
+    origin: 'expansion',
+    target: 'self',
+    price: 50,
+    gainStars: 5,
+    description: '获得 5 点【星辉】。',
   },
 });
 
@@ -2538,6 +2585,12 @@ export const STATUS_METADATA = deepFreeze({
     name: '力尽',
     polarity: 'debuff',
     describe: (v) => `下回合开始时少获得 ${v} 点能量。`,
+  },
+  starNextTurn: {
+    id: 'starNextTurn',
+    name: '蓄星',
+    polarity: 'buff',
+    describe: (v) => `下回合开始时额外获得 ${v} 点【星辉】。`,
   },
 });
 

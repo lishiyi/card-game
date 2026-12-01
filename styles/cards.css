@@ -156,6 +156,13 @@
   background: hsla(8, 44%, 13%, 0.96);
 }
 
+#hand-tray .game-card.unplayable-dim[data-unplayable-reason='stars'] .card-star-cost {
+  color: hsl(8, 96%, 76%);
+  border-color: hsla(8, 86%, 56%, 0.92);
+  background: hsla(8, 46%, 14%, 0.96);
+  box-shadow: 0 0 8px hsla(8, 88%, 48%, 0.42);
+}
+
 #hand-tray .game-card.unplayable-dim .card-hotkey {
   opacity: 0.4;
 }
@@ -227,6 +234,33 @@
   color: hsl(12, 90%, 72%);
   border-color: hsla(10, 74%, 56%, 0.8);
   background: hsla(10, 42%, 14%, 0.95);
+}
+
+.card-star-cost {
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, hsla(232, 62%, 22%, 0.96), hsla(244, 58%, 12%, 0.98));
+  border: 1px solid hsla(45, 92%, 62%, 0.78);
+  box-shadow: 0 0 8px hsla(230, 86%, 54%, 0.36);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  color: hsl(46, 100%, 76%);
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+  cursor: help;
+}
+
+.card-star-cost.is-short {
+  color: hsl(8, 94%, 74%);
+  border-color: hsla(8, 84%, 56%, 0.88);
+  background: hsla(8, 44%, 13%, 0.96);
+  box-shadow: none;
 }
 
 .card-name {

@@ -6,6 +6,7 @@
 
 import {
   canUpgradeCard,
+  countCombatStarCostCards,
   countCombatStrikeCards,
   getCardAttackFlatBonus,
   getCardStats,
@@ -285,7 +286,14 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       const cursedWeaponBonus = stats.cursedWeaponScale
         ? Math.max(0, state.player?.cursedWeaponBonus ?? 0)
         : 0;
-      basePerHit = stats.damage + strikeBonus + curseBonus + cursedWeaponBonus;
+      const sovereignBladeExtra = stats.isSovereignBlade
+        ? Math.max(0, combat?.sovereignBladeBonus ?? 0)
+        : 0;
+      const starCostBonus = stats.bonusDamagePerStarCostCard
+        ? stats.bonusDamagePerStarCostCard * countCombatStarCostCards(combat)
+        : 0;
+      basePerHit =
+        stats.damage + strikeBonus + curseBonus + cursedWeaponBonus + sovereignBladeExtra + starCostBonus;
       if (stats.isXCost) {
         hits = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));
       } else {

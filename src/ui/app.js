@@ -1253,7 +1253,11 @@ export function mountSpireApp(rootEl) {
         card?.cardId === 'maintenance' ||
         card?.cardId === 'roulette' ||
         card?.cardId === 'quickdraw';
-      if (card?.cardId === 'apotheosis' || (card?.cardId === 'armaments' && card?.upgraded)) {
+      if (
+        card?.cardId === 'apotheosis' ||
+        (card?.cardId === 'armaments' && card?.upgraded) ||
+        (stats?.forge ?? 0) > 0
+      ) {
         soundEngine.play('smith');
       } else if (card?.cardId === 'shiv' || (stats?.addShivs ?? 0) > 0) soundEngine.play('shiv');
       else if (gainedGoldNow && stats?.character === 'hermit') soundEngine.play('bounty_coin');
@@ -1297,7 +1301,7 @@ export function mountSpireApp(rootEl) {
     render();
     if (res.ok) {
       const cue =
-        pending?.mode === 'upgrade'
+        pending?.mode === 'upgrade' || pending?.mode === 'transform_hand_to'
           ? 'smith'
           : pending?.mode === 'exhaust'
             ? 'exhaust'

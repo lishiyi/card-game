@@ -1329,6 +1329,36 @@ export const RELIC_SVG_ART = Object.freeze({
      <path d="M15.5 15.5 L21.5 21.5 M21.5 15.5 L15.5 21.5" stroke="hsl(44, 100%, 78%)" stroke-width="1.2" stroke-linecap="round"/>
      <circle cx="12.5" cy="13" r="1" fill="hsl(46, 92%, 74%)"/><circle cx="23.5" cy="13" r="1" fill="hsl(46, 92%, 74%)"/>`
   ),
+  // === Slay the Spire 2: The Regent Relics ===
+  divine_right: wrapRelicSvg(
+    'divine_right',
+    'hsl(224, 66%, 22%)',
+    'hsl(240, 62%, 10%)',
+    'hsl(46, 98%, 70%)',
+    `<path d="M8.5 23.5 L10.5 12 L14.5 16.5 L18 9.5 L21.5 16.5 L25.5 12 L27.5 23.5 Z" fill="hsl(42, 92%, 58%)" stroke="hsl(50, 100%, 88%)" stroke-width="1.3" stroke-linejoin="round"/>
+     <rect x="9.5" y="22.5" width="17" height="3.6" rx="1.4" fill="hsl(224, 76%, 32%)" stroke="hsl(46, 98%, 76%)" stroke-width="1"/>
+     <circle cx="18" cy="24.3" r="1.4" fill="hsl(204, 100%, 82%)"/>
+     <circle cx="13" cy="11.5" r="1.2" fill="hsl(204, 100%, 84%)"/><circle cx="23" cy="11.5" r="1.2" fill="hsl(204, 100%, 84%)"/>`
+  ),
+  divine_destiny: wrapRelicSvg(
+    'divine_destiny',
+    'hsl(216, 76%, 24%)',
+    'hsl(238, 68%, 10%)',
+    'hsl(204, 100%, 78%)',
+    `<circle cx="18" cy="18" r="10.5" fill="none" stroke="hsl(46, 98%, 74%)" stroke-width="1.2" stroke-dasharray="3 2"/>
+     <polygon points="18,6.5 20.6,15.2 29.5,18 20.6,20.8 18,29.5 15.4,20.8 6.5,18 15.4,15.2" fill="hsl(46, 100%, 72%)" stroke="hsl(54, 100%, 94%)" stroke-width="1.2" stroke-linejoin="round"/>
+     <circle cx="18" cy="18" r="3" fill="hsl(204, 100%, 82%)" stroke="hsl(54, 100%, 96%)" stroke-width="0.9"/>`
+  ),
+  fencing_manual: wrapRelicSvg(
+    'fencing_manual',
+    'hsl(226, 56%, 20%)',
+    'hsl(240, 56%, 10%)',
+    'hsl(44, 94%, 68%)',
+    `<rect x="10" y="9" width="16" height="18" rx="2" fill="hsl(226, 62%, 28%)" stroke="hsl(46, 94%, 72%)" stroke-width="1.4"/>
+     <line x1="13" y1="9.5" x2="13" y2="26.5" stroke="hsl(44, 92%, 62%)" stroke-width="1.2"/>
+     <path d="M16.5 22 L23.5 13.5" stroke="hsl(204, 100%, 84%)" stroke-width="1.8" stroke-linecap="round"/>
+     <path d="M16 19.5 L19.5 22.5" stroke="hsl(46, 100%, 78%)" stroke-width="1.4" stroke-linecap="round"/>`
+  ),
 });
 
 const FALLBACK_RELIC_SVG = wrapRelicSvg(

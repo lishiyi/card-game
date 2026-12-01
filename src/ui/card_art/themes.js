@@ -608,4 +608,83 @@ export const CARD_THEME_ART = Object.freeze({
     'hsla(46, 98%, 64%, 0.28)',
     `<radialGradient id="ca-defect_power-glow" cx="50%" cy="50%" r="54%"><stop offset="0%" stop-color="hsla(48, 100%, 72%, 0.3)"/><stop offset="100%" stop-color="hsla(224, 70%, 14%, 0)"/></radialGradient><linearGradient id="ca-defect_power-core" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="hsla(192, 100%, 72%, 0.62)"/><stop offset="100%" stop-color="hsla(222, 82%, 34%, 0.56)"/></linearGradient>`
   ),
+  regent_star: wrapArtSvg(
+    'regent_star',
+    'hsl(226, 62%, 18%)',
+    'hsl(244, 58%, 7%)',
+    `<ellipse cx="64" cy="36" rx="54" ry="27" fill="url(#ca-regent_star-nebula)"/>
+     <circle cx="64" cy="36" r="24" fill="none" stroke="hsla(44, 96%, 72%, 0.45)" stroke-width="1.2" stroke-dasharray="4 3"/>
+     <circle cx="64" cy="36" r="16" fill="none" stroke="hsla(212, 98%, 76%, 0.55)" stroke-width="1"/>
+     <polygon points="64,6 70,28 94,36 70,44 64,66 58,44 34,36 58,28" fill="url(#ca-regent_star-core)" stroke="hsl(48, 100%, 88%)" stroke-width="1.4" stroke-linejoin="round"/>
+     <polygon points="64,16 68,32 82,36 68,40 64,56 60,40 46,36 60,32" fill="hsl(52, 100%, 92%)" opacity="0.72"/>
+     <path d="M16 54 Q42 36 64 36 Q86 36 112 18" fill="none" stroke="hsl(206, 98%, 78%)" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+     <path d="M18 20 Q46 32 64 36 Q82 40 110 52" fill="none" stroke="hsl(44, 96%, 72%)" stroke-width="1.2" stroke-linecap="round" opacity="0.52"/>
+     <circle cx="24" cy="18" r="2.2" fill="hsl(48, 100%, 86%)"/><circle cx="104" cy="18" r="2.6" fill="hsl(204, 100%, 82%)"/>
+     <circle cx="22" cy="54" r="2.5" fill="hsl(204, 100%, 82%)"/><circle cx="106" cy="54" r="2.2" fill="hsl(48, 100%, 86%)"/>
+     <circle cx="38" cy="14" r="1.4" fill="hsl(48, 100%, 92%)"/><circle cx="90" cy="58" r="1.4" fill="hsl(48, 100%, 92%)"/>
+     <circle cx="36" cy="58" r="1.3" fill="hsl(206, 100%, 86%)"/><circle cx="92" cy="14" r="1.3" fill="hsl(206, 100%, 86%)"/>
+     <line x1="12" y1="36" x2="28" y2="36" stroke="hsla(46, 96%, 76%, 0.45)" stroke-width="1.2"/>
+     <line x1="100" y1="36" x2="116" y2="36" stroke="hsla(46, 96%, 76%, 0.45)" stroke-width="1.2"/>`,
+    'hsla(44, 98%, 68%, 0.30)',
+    `<radialGradient id="ca-regent_star-nebula" cx="50%" cy="50%" r="54%"><stop offset="0%" stop-color="hsla(214, 96%, 64%, 0.42)"/><stop offset="58%" stop-color="hsla(238, 72%, 30%, 0.24)"/><stop offset="100%" stop-color="hsla(244, 62%, 10%, 0)"/></radialGradient><radialGradient id="ca-regent_star-core" cx="50%" cy="50%" r="52%"><stop offset="0%" stop-color="hsl(52, 100%, 96%)"/><stop offset="48%" stop-color="hsl(44, 98%, 66%)"/><stop offset="100%" stop-color="hsl(214, 92%, 58%)"/></radialGradient>`
+  ),
+  regent_blade: wrapArtSvg(
+    'regent_blade',
+    'hsl(224, 58%, 17%)',
+    'hsl(240, 56%, 7%)',
+    `<ellipse cx="64" cy="36" rx="52" ry="26" fill="url(#ca-regent_blade-glow)"/>
+     <path d="M18 58 L98 12" stroke="hsla(46, 100%, 80%, 0.36)" stroke-width="10" stroke-linecap="round"/>
+     <polygon points="98,10 105,15 50,52 40,48" fill="url(#ca-regent_blade-steel)" stroke="hsl(48, 100%, 86%)" stroke-width="1.4" stroke-linejoin="round"/>
+     <line x1="46" y1="49" x2="98" y2="14" stroke="hsl(54, 100%, 96%)" stroke-width="1.4" opacity="0.86"/>
+     <polygon points="34,40 54,56 49,60 29,44" fill="hsl(42, 92%, 58%)" stroke="hsl(48, 100%, 84%)" stroke-width="1.2"/>
+     <line x1="39" y1="51" x2="26" y2="62" stroke="hsl(222, 68%, 42%)" stroke-width="4.2" stroke-linecap="round"/>
+     <circle cx="24" cy="63" r="3.4" fill="hsl(46, 98%, 68%)" stroke="hsl(52, 100%, 90%)" stroke-width="1"/>
+     <circle cx="44" cy="48" r="2.6" fill="hsl(206, 100%, 74%)" stroke="hsl(48, 100%, 90%)" stroke-width="0.9"/>
+     <polygon points="88,42 91,48 97,50 91,52 88,58 85,52 79,50 85,48" fill="hsl(46, 100%, 78%)"/>
+     <polygon points="28,16 30,20 34,22 30,24 28,28 26,24 22,22 26,20" fill="hsl(206, 100%, 80%)"/>
+     <circle cx="72" cy="18" r="2" fill="hsl(48, 100%, 86%)"/><circle cx="106" cy="34" r="2.2" fill="hsl(44, 100%, 76%)"/>
+     <circle cx="58" cy="58" r="1.8" fill="hsl(206, 100%, 80%)"/><circle cx="18" cy="36" r="1.6" fill="hsl(46, 100%, 82%)"/>
+     <path d="M56 20 Q72 24 82 14" fill="none" stroke="hsla(206, 100%, 82%, 0.55)" stroke-width="1.2" stroke-linecap="round"/>
+     <path d="M70 56 Q86 48 102 54" fill="none" stroke="hsla(44, 98%, 74%, 0.45)" stroke-width="1.2" stroke-linecap="round"/>`,
+    'hsla(46, 98%, 66%, 0.32)',
+    `<radialGradient id="ca-regent_blade-glow" cx="56%" cy="44%" r="54%"><stop offset="0%" stop-color="hsla(46, 100%, 68%, 0.34)"/><stop offset="60%" stop-color="hsla(216, 88%, 48%, 0.2)"/><stop offset="100%" stop-color="hsla(238, 60%, 10%, 0)"/></radialGradient><linearGradient id="ca-regent_blade-steel" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="hsl(214, 92%, 62%)"/><stop offset="50%" stop-color="hsl(48, 100%, 84%)"/><stop offset="100%" stop-color="hsl(52, 100%, 96%)"/></linearGradient>`
+  ),
+  regent_shield: wrapArtSvg(
+    'regent_shield',
+    'hsl(224, 60%, 18%)',
+    'hsl(240, 56%, 7%)',
+    `<ellipse cx="64" cy="36" rx="52" ry="26" fill="url(#ca-regent_shield-glow)"/>
+     <circle cx="64" cy="36" r="26" fill="none" stroke="hsla(206, 98%, 74%, 0.46)" stroke-width="1.4" stroke-dasharray="5 3"/>
+     <path d="M64 10 L90 20 V38 C90 52 78 60 64 64 C50 60 38 52 38 38 V20 Z" fill="url(#ca-regent_shield-body)" stroke="hsl(46, 98%, 72%)" stroke-width="1.8" stroke-linejoin="round"/>
+     <path d="M64 16 L83 24 V37 C83 47 74 54 64 57 C54 54 45 47 45 37 V24 Z" fill="hsla(214, 94%, 64%, 0.2)" stroke="hsla(204, 100%, 84%, 0.65)" stroke-width="1.1"/>
+     <polygon points="64,23 68,33 78,36 68,39 64,49 60,39 50,36 60,33" fill="hsl(48, 100%, 82%)" stroke="hsl(54, 100%, 96%)" stroke-width="1"/>
+     <circle cx="64" cy="36" r="3" fill="hsl(206, 100%, 84%)"/>
+     <path d="M16 36 H34 M94 36 H112" stroke="hsla(46, 96%, 74%, 0.5)" stroke-width="1.4" stroke-linecap="round"/>
+     <circle cx="24" cy="20" r="2.2" fill="hsl(48, 100%, 84%)"/><circle cx="104" cy="20" r="2.2" fill="hsl(48, 100%, 84%)"/>
+     <circle cx="24" cy="52" r="2.2" fill="hsl(206, 100%, 82%)"/><circle cx="104" cy="52" r="2.2" fill="hsl(206, 100%, 82%)"/>
+     <circle cx="34" cy="14" r="1.4" fill="hsl(206, 100%, 86%)"/><circle cx="94" cy="14" r="1.4" fill="hsl(206, 100%, 86%)"/>
+     <line x1="64" y1="4" x2="64" y2="10" stroke="hsl(48, 100%, 82%)" stroke-width="1.4"/>
+     <line x1="64" y1="64" x2="64" y2="69" stroke="hsl(48, 100%, 82%)" stroke-width="1.4"/>`,
+    'hsla(208, 96%, 68%, 0.30)',
+    `<radialGradient id="ca-regent_shield-glow" cx="50%" cy="50%" r="54%"><stop offset="0%" stop-color="hsla(210, 98%, 68%, 0.36)"/><stop offset="100%" stop-color="hsla(238, 60%, 10%, 0)"/></radialGradient><linearGradient id="ca-regent_shield-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="hsl(224, 72%, 34%)"/><stop offset="100%" stop-color="hsl(236, 66%, 16%)"/></linearGradient>`
+  ),
+  regent_crown: wrapArtSvg(
+    'regent_crown',
+    'hsl(230, 56%, 18%)',
+    'hsl(246, 56%, 7%)',
+    `<ellipse cx="64" cy="38" rx="52" ry="26" fill="url(#ca-regent_crown-glow)"/>
+     <path d="M24 52 L32 22 L48 36 L64 14 L80 36 L96 22 L104 52 Z" fill="url(#ca-regent_crown-gold)" stroke="hsl(50, 100%, 86%)" stroke-width="1.6" stroke-linejoin="round"/>
+     <rect x="26" y="48" width="76" height="8" rx="3" fill="hsl(224, 72%, 28%)" stroke="hsl(46, 98%, 74%)" stroke-width="1.4"/>
+     <circle cx="64" cy="52" r="2.8" fill="hsl(204, 100%, 76%)" stroke="hsl(52, 100%, 94%)" stroke-width="0.9"/>
+     <circle cx="44" cy="52" r="2.2" fill="hsl(46, 100%, 76%)"/><circle cx="84" cy="52" r="2.2" fill="hsl(46, 100%, 76%)"/>
+     <circle cx="64" cy="13" r="3" fill="hsl(52, 100%, 92%)" stroke="hsl(44, 100%, 64%)" stroke-width="1"/>
+     <circle cx="32" cy="21" r="2.4" fill="hsl(204, 100%, 80%)"/><circle cx="96" cy="21" r="2.4" fill="hsl(204, 100%, 80%)"/>
+     <polygon points="64,28 67,35 74,38 67,41 64,46 61,41 54,38 61,35" fill="hsl(206, 100%, 82%)" opacity="0.88"/>
+     <circle cx="18" cy="26" r="2" fill="hsl(48, 100%, 86%)"/><circle cx="110" cy="26" r="2" fill="hsl(48, 100%, 86%)"/>
+     <circle cx="20" cy="44" r="1.6" fill="hsl(206, 100%, 82%)"/><circle cx="108" cy="44" r="1.6" fill="hsl(206, 100%, 82%)"/>
+     <line x1="14" y1="62" x2="114" y2="62" stroke="hsla(46, 96%, 72%, 0.42)" stroke-width="1.2"/>
+     <path d="M40 12 Q64 4 88 12" fill="none" stroke="hsla(204, 100%, 84%, 0.48)" stroke-width="1.2" stroke-linecap="round"/>`,
+    'hsla(44, 98%, 68%, 0.30)',
+    `<radialGradient id="ca-regent_crown-glow" cx="50%" cy="46%" r="54%"><stop offset="0%" stop-color="hsla(46, 100%, 72%, 0.32)"/><stop offset="56%" stop-color="hsla(216, 90%, 54%, 0.22)"/><stop offset="100%" stop-color="hsla(244, 62%, 10%, 0)"/></radialGradient><linearGradient id="ca-regent_crown-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="hsl(48, 100%, 80%)"/><stop offset="55%" stop-color="hsl(40, 92%, 56%)"/><stop offset="100%" stop-color="hsl(32, 82%, 38%)"/></linearGradient>`
+  ),
 });

@@ -589,6 +589,8 @@ export function getPendingChoiceBlockReason(combat) {
       return '请先从抽牌堆顶选择 1 张牌免费打出';
     case 'lone_wolf':
       return '请先选择 1 张要保留并变为 0 费的手牌';
+    case 'transform_hand_to':
+      return '请先选择 1 张要转化的手牌';
     case 'malice':
       return '请先选择 1 张要消耗的手牌以发动【歹念】';
     case 'magnum':

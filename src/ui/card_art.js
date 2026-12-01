@@ -183,7 +183,9 @@ export function getCardArtKey(cardId, stats = {}, activeCharId = null) {
         ? 'watcher_calm'
         : char === 'defect'
           ? 'defect_defend'
-          : 'iron_shield';
+          : char === 'regent'
+            ? 'regent_shield'
+            : 'iron_shield';
   }
   if (cardId === 'strike') {
     return char === 'silent'
@@ -192,7 +194,17 @@ export function getCardArtKey(cardId, stats = {}, activeCharId = null) {
         ? 'watcher_martial'
         : char === 'defect'
           ? 'defect_strike'
-          : 'iron_slash';
+          : char === 'regent'
+            ? 'regent_blade'
+            : 'iron_slash';
+  }
+
+  if (char === 'regent') {
+    if (stats.forge || stats.isSovereignBlade) return 'regent_blade';
+    if (type === 'skill' && (stats.block ?? 0) > 0) return 'regent_shield';
+    if (stats.starCost || stats.gainStars || stats.applySelfStatuses?.starNextTurn) return 'regent_star';
+    if (type === 'attack') return 'regent_blade';
+    return 'regent_crown';
   }
 
   if (char === 'hermit') {

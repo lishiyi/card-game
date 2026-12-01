@@ -460,6 +460,68 @@ function renderCharacterSvgRaw(artKey, mode = 'normal') {
         </svg>
       `;
 
+    case 'regent':
+      return `
+        <svg viewBox="0 0 120 120" class="unit-svg hero-svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="rg-aura" cx="50%" cy="52%" r="48%">
+              <stop offset="0%" stop-color="hsla(214, 96%, 64%, 0.34)" />
+              <stop offset="56%" stop-color="hsla(44, 96%, 60%, 0.14)" />
+              <stop offset="100%" stop-color="hsla(236, 70%, 14%, 0)" />
+            </radialGradient>
+            <linearGradient id="rg-mantle" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="hsl(228, 66%, 34%)" />
+              <stop offset="100%" stop-color="hsl(240, 62%, 14%)" />
+            </linearGradient>
+            <linearGradient id="rg-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="hsl(50, 100%, 84%)" />
+              <stop offset="55%" stop-color="hsl(42, 94%, 58%)" />
+              <stop offset="100%" stop-color="hsl(32, 82%, 38%)" />
+            </linearGradient>
+            <linearGradient id="rg-blade" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="hsl(210, 98%, 68%)" />
+              <stop offset="55%" stop-color="hsl(48, 100%, 86%)" />
+              <stop offset="100%" stop-color="hsl(54, 100%, 96%)" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="60" cy="64" rx="46" ry="44" fill="url(#rg-aura)" />
+          <ellipse cx="60" cy="107" rx="34" ry="7.5" fill="rgba(0,0,0,0.44)" />
+          <!-- Starlight royal cloak flowing behind -->
+          <path d="M24 103 L35 50 Q60 40 85 50 L96 103 Q60 112 24 103 Z" fill="url(#rg-mantle)" stroke="url(#rg-gold)" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M38 56 Q60 66 82 56 L77 101 Q60 106 43 101 Z" fill="hsl(232, 58%, 22%)" stroke="hsla(46, 94%, 72%, 0.55)" stroke-width="1.2" />
+          <!-- Star speckles on cloak -->
+          <circle cx="34" cy="86" r="1.4" fill="hsl(48, 100%, 84%)" opacity="0.85" />
+          <circle cx="86" cy="84" r="1.5" fill="hsl(206, 100%, 84%)" opacity="0.85" />
+          <circle cx="44" cy="94" r="1.2" fill="hsl(206, 100%, 84%)" opacity="0.72" />
+          <circle cx="76" cy="92" r="1.3" fill="hsl(48, 100%, 84%)" opacity="0.78" />
+          <!-- Royal pauldrons & star medallion -->
+          <path d="M29 52 Q42 44 52 54 L46 65 Q34 62 29 52 Z" fill="url(#rg-gold)" stroke="hsl(32, 74%, 30%)" stroke-width="1.2" />
+          <path d="M91 52 Q78 44 68 54 L74 65 Q86 62 91 52 Z" fill="url(#rg-gold)" stroke="hsl(32, 74%, 30%)" stroke-width="1.2" />
+          <polygon points="60,55 63.5,63 72,66 63.5,69 60,77 56.5,69 48,66 56.5,63" fill="url(#rg-gold)" stroke="hsl(54, 100%, 94%)" stroke-width="1" />
+          <circle cx="60" cy="66" r="2.4" fill="hsl(206, 100%, 82%)" />
+          <!-- Regal crowned head -->
+          <g class="svg-breathe">
+            <ellipse cx="60" cy="38" rx="13" ry="14" fill="hsl(236, 48%, 16%)" stroke="url(#rg-gold)" stroke-width="1.5" />
+            <path d="M51 36 L58 37.8 L52 39.4 Z" fill="hsl(204, 100%, 80%)" class="svg-pulse" />
+            <path d="M69 36 L62 37.8 L68 39.4 Z" fill="hsl(204, 100%, 80%)" class="svg-pulse" />
+            <!-- Celestial crown -->
+            <path d="M44 29 L47 15 L54 23 L60 11 L66 23 L73 15 L76 29 Z" fill="url(#rg-gold)" stroke="hsl(52, 100%, 90%)" stroke-width="1.3" stroke-linejoin="round" />
+            <circle cx="60" cy="11" r="2.4" fill="hsl(204, 100%, 84%)" class="svg-pulse" />
+          </g>
+          <!-- Floating Sovereign Blade on right -->
+          <g class="svg-float">
+            <polygon points="103,18 107,23 88,68 82,64" fill="url(#rg-blade)" stroke="hsl(50, 100%, 90%)" stroke-width="1.3" stroke-linejoin="round" />
+            <line x1="85" y1="65" x2="104" y2="21" stroke="hsl(54, 100%, 98%)" stroke-width="1.1" opacity="0.88" />
+            <path d="M77 62 L92 70 L89 74 L74 66 Z" fill="url(#rg-gold)" stroke="hsl(32, 74%, 30%)" stroke-width="1" />
+            <line x1="82" y1="70" x2="77" y2="80" stroke="hsl(226, 68%, 42%)" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="76" cy="81" r="2.6" fill="url(#rg-gold)" />
+          </g>
+          <!-- Orbiting celestial star on left -->
+          <polygon points="21,34 23.6,41 30.5,43.5 23.6,46 21,53 18.4,46 11.5,43.5 18.4,41" fill="hsl(206, 100%, 80%)" stroke="hsl(52, 100%, 92%)" stroke-width="0.9" class="svg-pulse" />
+          <circle cx="105" cy="54" r="2.1" fill="hsl(48, 100%, 84%)" opacity="0.85" class="svg-float" />
+        </svg>
+      `;
+
     default: {
       const enemySvg = getEnemySvg(artKey, mode);
       if (enemySvg) return enemySvg;

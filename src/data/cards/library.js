@@ -3,6 +3,7 @@ import { SILENT_CARDS } from './silent.js';
 import { WATCHER_CARDS } from './watcher.js';
 import { DEFECT_CARDS } from './defect.js';
 import { HERMIT_CARDS } from './hermit.js';
+import { REGENT_CARDS } from './regent.js';
 import { COLORLESS_NEUTRAL_CARDS } from './colorless_neutral.js';
 
 function deepFreeze(obj) {
@@ -21,6 +22,7 @@ export const CARD_LIBRARY = deepFreeze({
   ...WATCHER_CARDS,
   ...DEFECT_CARDS,
   ...HERMIT_CARDS,
+  ...REGENT_CARDS,
   ...COLORLESS_NEUTRAL_CARDS,
 });
 

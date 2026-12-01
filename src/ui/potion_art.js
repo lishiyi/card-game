@@ -40,6 +40,7 @@ export const POTION_ACCENT_COLORS = Object.freeze({
   tonic: 'hsl(38, 92%, 60%)',
   black_bile: 'hsl(312, 82%, 56%)',
   liquid_void: 'hsl(272, 86%, 62%)',
+  star_potion: 'hsl(208, 98%, 70%)',
 });
 
 function wrapPotionSvg(id, defs, body) {
@@ -425,6 +426,16 @@ export const POTION_SVG_ART = Object.freeze({
      <path d="M12.2 4.8 H15.8 V8 L20.8 11.8 L19.4 23.6 L14 25.2 L8.6 23.6 L7.2 11.8 L12.2 8 Z" fill="${DARK_GLASS}" stroke="${GLASS}" stroke-width="1.3" stroke-linejoin="round"/>
      <polygon points="9,13.4 19,13.4 18,22.4 14,23.8 10,22.4" fill="url(#pt-liquid_void-g)"/>
      <path d="M15.8 15 A3.2 3.2 0 1 0 15.8 20.6 A2.4 2.4 0 1 1 15.8 15 Z" fill="hsl(48, 100%, 88%)"/>`
+  ),
+
+  // 36. Star Potion — Celestial sapphire-gold starlight flask for The Regent
+  star_potion: wrapPotionSvg(
+    'star_potion',
+    `<radialGradient id="pt-star_potion-g" cx="50%" cy="46%" r="60%"><stop offset="0%" stop-color="hsl(52, 100%, 92%)"/><stop offset="46%" stop-color="hsl(208, 98%, 62%)"/><stop offset="100%" stop-color="hsl(232, 74%, 22%)"/></radialGradient>`,
+    `<rect x="11.2" y="2.2" width="5.6" height="2.8" rx="1" fill="hsl(44, 92%, 58%)" stroke="hsl(50, 100%, 86%)" stroke-width="0.8"/>
+     <path d="M12 5 H16 V8.6 L21.4 15.6 A6.4 6.4 0 0 1 16.4 25 H11.6 A6.4 6.4 0 0 1 6.6 15.6 L12 8.6 Z" fill="${DARK_GLASS}" stroke="${GLASS}" stroke-width="1.3" stroke-linejoin="round"/>
+     <path d="M8.4 16.2 H19.6 A5.2 5.2 0 0 1 15.8 23.8 H12.2 A5.2 5.2 0 0 1 8.4 16.2 Z" fill="url(#pt-star_potion-g)"/>
+     <polygon points="14,13.6 15.2,17.2 18.8,18.4 15.2,19.6 14,23.2 12.8,19.6 9.2,18.4 12.8,17.2" fill="hsl(50, 100%, 90%)"/>`
   ),
 });
 

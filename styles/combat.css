@@ -1050,7 +1050,8 @@
   flex-shrink: 0;
 }
 
-.dock-controls #energy-orb {
+.dock-controls #energy-orb,
+.dock-controls #star-orb {
   order: 3;
   flex-shrink: 0;
 }
@@ -1127,6 +1128,47 @@
   font-size: 0.66rem;
   font-weight: 600;
   opacity: 0.88;
+}
+
+.star-orb {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, hsl(234, 54%, 36%), hsl(244, 58%, 17%) 74%, hsl(248, 62%, 10%));
+  border: 2px solid hsla(44, 62%, 52%, 0.68);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 hsla(224, 92%, 82%, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: hsl(46, 86%, 82%);
+  cursor: help;
+  user-select: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+
+.star-orb.has-stars {
+  background: radial-gradient(circle at 34% 30%, hsl(230, 74%, 48%), hsl(242, 66%, 22%) 72%, hsl(248, 68%, 12%));
+  border-color: hsl(45, 96%, 66%);
+  color: hsl(48, 100%, 88%);
+  box-shadow:
+    0 0 18px hsla(230, 88%, 54%, 0.48),
+    0 0 10px hsla(45, 96%, 60%, 0.34),
+    inset 0 1px 0 hsla(48, 100%, 88%, 0.42);
+}
+
+.star-orb-val {
+  font-size: 0.98rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.star-orb-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  opacity: 0.86;
 }
 
 .hand-tray {
@@ -1426,6 +1468,12 @@ body.spire-dragging {
   color: hsl(40, 96%, 85%);
 }
 
+.character-hud-pill.char-regent {
+  background: hsla(232, 56%, 22%, 0.94);
+  border: 1px solid hsla(45, 92%, 62%, 0.82);
+  color: hsl(46, 100%, 88%);
+}
+
 .spire-shell[data-character='silent'] .energy-orb {
   background: radial-gradient(circle at 34% 30%, hsl(146, 72%, 44%), hsl(160, 58%, 19%));
   border-color: hsl(146, 78%, 58%);
@@ -1448,6 +1496,12 @@ body.spire-dragging {
   background: radial-gradient(circle at 34% 30%, hsl(34, 86%, 50%), hsl(22, 64%, 20%));
   border-color: hsl(42, 92%, 64%);
   box-shadow: 0 0 22px hsla(34, 88%, 48%, 0.48), inset 0 1px 0 hsla(46, 100%, 86%, 0.44);
+}
+
+.spire-shell[data-character='regent'] .energy-orb {
+  background: radial-gradient(circle at 34% 30%, hsl(228, 78%, 52%), hsl(244, 68%, 22%));
+  border-color: hsl(45, 96%, 66%);
+  box-shadow: 0 0 22px hsla(228, 86%, 54%, 0.52), inset 0 1px 0 hsla(48, 100%, 88%, 0.46);
 }
 
 /* === Defect Adaptive Orbital Arc (Desktop Side Crescent + Mobile Halo Arch) === */

@@ -18,6 +18,7 @@ import {
 } from '../src/data/cards.js';
 import {
   CHARACTER_IDS,
+  CHARACTER_LIBRARY,
   EXPANSION_CHARACTER_IDS,
   getEnabledCharacterIds,
   isExpansionCharacter,
@@ -966,7 +967,7 @@ test('P2: Automatic dependency-graph standalone bundler discovers all src/**/*.j
 });
 
 test('Floor 0 Neow Blessing: deterministic 4-choice panel, F1 lock/unlock, cancelable deck picker, remove-2 all-gold, Boss Swap (no Black Blood), and Coffee Dripper rest restriction', () => {
-  assert.equal(BOSS_RELIC_IDS.length, 22);
+  assert.equal(BOSS_RELIC_IDS.length, 23);
 
   // 1. Deterministic Neow options & Floor 1 lock until resolved
   const runA = createNewRun({ seed: 'S-777', ascension: 1, unlockAllOverride: true });
@@ -2215,12 +2216,12 @@ test('Stage 1.1 & Stage 2: The Watcher run setup (72/68 HP, 10 cards, Pure/Holy 
   assert.equal(mbRun.combat.encounterName.includes('首领：首领：'), false, 'Mind Bloom must not double-prefix 首领：');
 });
 
-test('Art Integrity: all 5 heroes, orbs & 64 enemies have unique hero-tier gradients & all 436 cards resolve valid, richly de-duplicated vector art', async () => {
+test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradients & all 461 cards resolve valid, richly de-duplicated vector art', async () => {
   const fallbackSvg = getCharacterSvg('__nonexistent_enemy_key__');
   const seenUnitGradIds = new Set();
 
-  // Verify 5 playable hero portraits (4 vanilla + 1 expansion Hermit)
-  for (const heroId of ['ironclad', 'silent', 'watcher', 'defect', 'hermit']) {
+  // Verify 6 playable hero portraits (4 vanilla + 2 expansion: Hermit, Regent)
+  for (const heroId of ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent']) {
     const svg = getCharacterSvg(heroId);
     assert.notEqual(svg, fallbackSvg, `Hero ${heroId} must not fall back to generic SVG`);
     assert.ok(svg.includes('class="unit-svg hero-svg"'), `Hero ${heroId} must use hero-tier SVG class`);
@@ -2273,11 +2274,11 @@ test('Art Integrity: all 5 heroes, orbs & 64 enemies have unique hero-tier gradi
 
   await ensureAllCardArtLoaded();
   const cardEntries = Object.entries(CARD_LIBRARY);
-  assert.equal(cardEntries.length, 436);
+  assert.equal(cardEntries.length, 461);
   const sigKeys = Object.keys(SIGNATURE_CARD_ART);
-  assert.equal(sigKeys.length, 434, `Expected 100% bespoke signature art for all 434 non-shared cards, got ${sigKeys.length}`);
+  assert.equal(sigKeys.length, 434, `Expected 100% bespoke signature art for all 434 STS1+Hermit non-shared cards, got ${sigKeys.length}`);
   const themeKeys = Object.keys(CARD_THEME_ART);
-  assert.equal(themeKeys.length, 33, `Expected 33 class/status/curse theme artworks, got ${themeKeys.length}`);
+  assert.equal(themeKeys.length, 37, `Expected 37 class/status/curse theme artworks (incl. 4 Regent celestial themes), got ${themeKeys.length}`);
   const seenCardGradIds = new Set();
   for (const [artKey, svgMarkup] of [...Object.entries(SIGNATURE_CARD_ART), ...Object.entries(CARD_THEME_ART)]) {
     if (SIGNATURE_CARD_ART[artKey]) {
@@ -2299,12 +2300,20 @@ test('Art Integrity: all 5 heroes, orbs & 64 enemies have unique hero-tier gradi
   }
   const artBucketCounts = {};
   for (const [cid, cardDef] of cardEntries) {
-    if (cid !== 'strike' && cid !== 'defend') {
+    const isRegentCard = cardDef.character === 'regent';
+    if (cid !== 'strike' && cid !== 'defend' && !isRegentCard) {
       assert.ok(SIGNATURE_CARD_ART[cid], `Card ${cid} (${cardDef.rarity}/${cardDef.type}) must have bespoke signature art`);
     }
     const stats = getCardStats({ instanceId: `art_${cid}`, cardId: cid, upgraded: false });
     const key = getCardArtKey(cid, stats, cardDef.character);
-    artBucketCounts[key] = (artBucketCounts[key] || 0) + 1;
+    if (isRegentCard) {
+      assert.ok(
+        ['regent_star', 'regent_blade', 'regent_shield', 'regent_crown', 'status_daze'].includes(key),
+        `Regent card ${cid} must map to a valid Regent/Status theme key, got ${key}`
+      );
+    } else {
+      artBucketCounts[key] = (artBucketCounts[key] || 0) + 1;
+    }
     const svg = getCardArtSvg(cid, stats);
     assert.ok(
       svg.includes('class="card-art-svg"') && svg.includes('viewBox="0 0 128 72"') && svg.includes('</svg>'),
@@ -2312,7 +2321,7 @@ test('Art Integrity: all 5 heroes, orbs & 64 enemies have unique hero-tier gradi
     );
   }
   const maxSharedCount = Math.max(...Object.values(artBucketCounts));
-  assert.equal(maxSharedCount, 1, `Every card must map to a unique bespoke illustration (got maxShared=${maxSharedCount})`);
+  assert.equal(maxSharedCount, 1, `Every STS1+Hermit card must map to a unique bespoke illustration (got maxShared=${maxSharedCount})`);
 
   // Shared Strike/Defend tint dynamically by active hero
   const strikeStats = getCardStats({ instanceId: 's', cardId: 'strike', upgraded: false });
@@ -2321,8 +2330,10 @@ test('Art Integrity: all 5 heroes, orbs & 64 enemies have unique hero-tier gradi
   assert.equal(getCardArtKey('strike', strikeStats, 'silent'), 'silent_shiv');
   assert.equal(getCardArtKey('strike', strikeStats, 'watcher'), 'watcher_martial');
   assert.equal(getCardArtKey('strike', strikeStats, 'defect'), 'defect_strike');
+  assert.equal(getCardArtKey('strike', strikeStats, 'regent'), 'regent_blade');
   assert.equal(getCardArtKey('defend', defendStats, 'ironclad'), 'iron_shield');
   assert.equal(getCardArtKey('defend', defendStats, 'silent'), 'silent_cloak');
+  assert.equal(getCardArtKey('defend', defendStats, 'regent'), 'regent_shield');
   assert.equal(getCardArtKey('defend', defendStats, 'watcher'), 'watcher_calm');
   assert.equal(getCardArtKey('defend', defendStats, 'defect'), 'defect_defend');
 
@@ -2634,12 +2645,12 @@ test('v2 Mechanics: Last-2 encounter dedup, Campfire Relics (Girya/Shovel/Peace 
   );
 });
 
-test('Official Simplified Chinese card names (436 unique: 361 vanilla + 75 Hermit) & concise card keyword descriptions/extraction', () => {
+test('Official Simplified Chinese card names (461 unique: 361 vanilla + 75 Hermit + 25 Regent R1) & concise card keyword descriptions/extraction', () => {
   const allCards = Object.values(CARD_LIBRARY);
-  assert.equal(allCards.length, 436);
-  assert.equal(allCards.filter((c) => c.character !== 'hermit').length, 361);
+  assert.equal(allCards.length, 461);
+  assert.equal(allCards.filter((c) => c.character !== 'hermit' && c.character !== 'regent').length, 361);
 
-  // Zero duplicate Chinese names across all 436 cards
+  // Zero duplicate Chinese names across all 461 cards
   const seenNames = new Map();
   for (const c of allCards) {
     assert.equal(
@@ -2917,12 +2928,12 @@ test('Official Simplified Chinese card names (436 unique: 361 vanilla + 75 Hermi
   }
 });
 
-test('Official Simplified Chinese relic names (127 unique: 113 vanilla + 14 Hermit) & War Paint / Whetstone upgrade tracking', () => {
+test('Official Simplified Chinese relic names (130 unique: 113 vanilla + 14 Hermit + 3 Regent R1) & War Paint / Whetstone upgrade tracking', () => {
   const allRelics = Object.values(RELIC_LIBRARY);
-  assert.equal(allRelics.length, 127);
-  assert.equal(allRelics.filter((r) => r.character !== 'hermit').length, 113);
+  assert.equal(allRelics.length, 130);
+  assert.equal(allRelics.filter((r) => r.character !== 'hermit' && r.character !== 'regent').length, 113);
   const nameSet = new Set(allRelics.map((r) => r.name));
-  assert.equal(nameSet.size, 127, 'All 127 relics must have unique Simplified Chinese names');
+  assert.equal(nameSet.size, 130, 'All 130 relics must have unique Simplified Chinese names');
 
   const expectedOfficialRelicNames = {
     pure_water: '至纯之水',
@@ -3154,10 +3165,10 @@ test('Audio Engine: Web Audio dynamics compressor, stone-hall reverb send, and a
   }
 });
 
-test('Relic Art Integrity: all 127 relics have bespoke hand-crafted inline SVGs with unique gradient IDs & safe scoping', () => {
+test('Relic Art Integrity: all 130 relics have bespoke hand-crafted inline SVGs with unique gradient IDs & safe scoping', () => {
   const libIds = Object.keys(RELIC_LIBRARY);
   const artIds = Object.keys(RELIC_SVG_ART);
-  assert.equal(libIds.length, 127, `Expected 127 relics in RELIC_LIBRARY, got ${libIds.length}`);
+  assert.equal(libIds.length, 130, `Expected 130 relics in RELIC_LIBRARY, got ${libIds.length}`);
   assert.equal(artIds.length, libIds.length, 'RELIC_SVG_ART must match RELIC_LIBRARY count 1:1');
 
   const seenGradientIds = new Map();
@@ -3203,10 +3214,10 @@ test('Relic Art Integrity: all 127 relics have bespoke hand-crafted inline SVGs 
   assert.ok(swText.includes("'./src/ui/relic_art.js'"), 'sw.js PRECACHE_URLS must include ./src/ui/relic_art.js');
 });
 
-test('Status Art Integrity: all 146 combat buffs/debuffs have bespoke inline SVGs + negative Strength/Dexterity/Focus variants & safe scoping', () => {
+test('Status Art Integrity: all 147 combat buffs/debuffs have bespoke inline SVGs + negative Strength/Dexterity/Focus variants & safe scoping', () => {
   const metaKeys = Object.keys(STATUS_METADATA);
   const artKeys = Object.keys(STATUS_SVG_ART);
-  assert.equal(metaKeys.length, 146, `Expected 146 statuses in STATUS_METADATA, got ${metaKeys.length}`);
+  assert.equal(metaKeys.length, 147, `Expected 147 statuses in STATUS_METADATA, got ${metaKeys.length}`);
   assert.equal(artKeys.length, metaKeys.length, 'STATUS_SVG_ART must match STATUS_METADATA count 1:1');
 
   const seenIds = new Map();
@@ -3256,10 +3267,10 @@ test('Status Art Integrity: all 146 combat buffs/debuffs have bespoke inline SVG
   assert.ok(swText.includes("'./src/ui/status_art.js'"), 'sw.js PRECACHE_URLS must include ./src/ui/status_art.js');
 });
 
-test('Potion Art Integrity: all 35 potions have distinct hand-crafted bottle SVGs, unique gradient IDs, safe scoping & sw.js precache', () => {
+test('Potion Art Integrity: all 36 potions have distinct hand-crafted bottle SVGs, unique gradient IDs, safe scoping & sw.js precache', () => {
   const libIds = Object.keys(POTION_LIBRARY);
   const artIds = Object.keys(POTION_SVG_ART);
-  assert.equal(libIds.length, 35, `Expected 35 potions in POTION_LIBRARY, got ${libIds.length}`);
+  assert.equal(libIds.length, 36, `Expected 36 potions in POTION_LIBRARY, got ${libIds.length}`);
   assert.equal(artIds.length, libIds.length, 'POTION_SVG_ART must match POTION_LIBRARY count 1:1');
 
   const seenGradientIds = new Map();
@@ -4035,13 +4046,20 @@ test('Phase 0 expansion character decoupling: default-on expansion roster, opt-o
     VANILLA_CHARACTER_IDS.length + EXPANSION_CHARACTER_IDS.length,
     CHARACTER_IDS.length
   );
-  assert.deepEqual([...EXPANSION_CHARACTER_IDS], ['hermit']);
+  assert.deepEqual([...EXPANSION_CHARACTER_IDS], ['hermit', 'regent']);
   assert.equal(isExpansionCharacter('hermit'), true);
+  assert.equal(isExpansionCharacter('regent'), true);
   assert.equal(normalizeEnabledCharacterId('hermit', vanillaOnly), 'ironclad', 'Hermit blocked when expansion toggle off');
+  assert.equal(normalizeEnabledCharacterId('regent', vanillaOnly), 'ironclad', 'Regent blocked when expansion toggle off');
   assert.equal(
     normalizeEnabledCharacterId('hermit', defaults),
     'hermit',
     'Hermit allowed by default when expansion toggle on'
+  );
+  assert.equal(
+    normalizeEnabledCharacterId('regent', defaults),
+    'regent',
+    'Regent allowed by default when expansion toggle on'
   );
 });
 
@@ -4378,4 +4396,80 @@ test('Unknown (?) map rooms roll authentic Slay the Spire cumulative Monster/Sho
   const parsed = validateSaveBackup(bJson);
   assert.equal(parsed.ok, true);
   assert.equal(parsed.backup.settings.showTurnBanner, false);
+});
+
+test('Regent R1 run setup (75/71 HP, 10 cards, Divine Right/Destiny, Star Potion, 25 cards), Boss Swap, ?char=regent URL & vanilla isolation', () => {
+  // 1. Starter setup A0 & A4
+  const r0 = createNewRun({ seed: 'REGENT-R1-A0', characterId: 'regent', ascension: 0, skipNeow: true });
+  assert.equal(r0.player.maxHp, 75);
+  assert.equal(r0.player.hp, 75);
+  assert.deepEqual(r0.player.relics, ['divine_right']);
+  assert.equal(r0.player.deck.length, 10);
+  assert.equal(r0.player.deck.filter((c) => c.cardId === 'strike').length, 4);
+  assert.equal(r0.player.deck.filter((c) => c.cardId === 'defend').length, 4);
+  assert.equal(r0.player.deck.filter((c) => c.cardId === 'falling_star').length, 1);
+  assert.equal(r0.player.deck.filter((c) => c.cardId === 'venerate').length, 1);
+
+  const r4 = createNewRun({ seed: 'REGENT-R1-A4', characterId: 'regent', ascension: 4, skipNeow: true });
+  assert.equal(r4.player.maxHp, 71, 'Ascension 4 reduces Regent Max HP by 4 (75 -> 71)');
+
+  // 2. Starter potion & card roster counts (2 starter + 3 special/status + 20 common = 25)
+  const regentDef = CHARACTER_LIBRARY.regent;
+  assert.equal(regentDef.origin, 'expansion');
+  assert.equal(regentDef.expansionSource, 'Slay the Spire 2');
+  assert.equal(regentDef.starterPotion, 'star_potion');
+  assert.equal(regentDef.bossStarterUpgrade, 'divine_destiny');
+  const regentCards = Object.values(CARD_LIBRARY).filter((c) => c.character === 'regent');
+  assert.equal(regentCards.length, 25);
+  assert.equal(regentCards.filter((c) => c.rarity === 'starter').length, 2);
+  assert.equal(regentCards.filter((c) => c.rarity === 'common').length, 20);
+  assert.equal(regentCards.filter((c) => c.rarity === 'special' || c.rarity === 'status').length, 3);
+
+  // 3. Boss Swap removes Divine Right, never rolls Divine Destiny, and blocks Divine Destiny from Act 1 Boss Altar
+  for (let s = 1; s <= 25; s += 1) {
+    const swapRun = createNewRun({ seed: `REGENT-SWAP-${s}`, characterId: 'regent', unlockAllOverride: true });
+    const res = chooseNeowOption(swapRun, 'boss_swap');
+    assert.equal(res.ok, true);
+    assert.equal(swapRun.player.relics.includes('divine_right'), false);
+    assert.equal(swapRun.player.relics.includes('divine_destiny'), false);
+    assert.equal(swapRun.player.relics.includes('black_blood'), false);
+    swapRun.combat = { role: 'boss' };
+    transitionCombatVictory(swapRun);
+    assert.equal(swapRun.bossReward.relicChoices.includes('divine_destiny'), false);
+  }
+
+  // 4. Regent combat rewards roll cleanly from Regent's 20 common cards (with R1 uncommon/rare fallback) and never include other hero cards
+  const rewardRun = createNewRun({ seed: 'REGENT-REW', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  for (let i = 0; i < 12; i += 1) {
+    rewardRun.combat = { role: i % 3 === 0 ? 'elite' : 'normal' };
+    transitionCombatVictory(rewardRun);
+    assert.equal(rewardRun.reward.cardChoices.length, 3);
+    for (const c of rewardRun.reward.cardChoices) {
+      assert.equal(CARD_LIBRARY[c.cardId].character, 'regent', `Regent reward leaked non-Regent card ${c.cardId}`);
+    }
+  }
+
+  // 5. Vanilla isolation: Ironclad/Silent/Watcher/Defect never roll Regent cards, relics, or Star Potion
+  for (const vid of VANILLA_CHARACTER_IDS) {
+    const vRun = createNewRun({ seed: `VANILLA-ISO-${vid}`, characterId: vid, skipNeow: true, unlockAllOverride: true });
+    for (let i = 0; i < 10; i += 1) {
+      vRun.combat = { role: 'normal' };
+      transitionCombatVictory(vRun);
+      for (const c of vRun.reward.cardChoices) {
+        assert.notEqual(CARD_LIBRARY[c.cardId].character, 'regent', `Vanilla ${vid} leaked Regent card ${c.cardId}`);
+      }
+      if (vRun.reward.potionId) {
+        assert.notEqual(vRun.reward.potionId, 'star_potion', `Vanilla ${vid} leaked Star Potion`);
+      }
+    }
+    vRun.combat = { role: 'boss' };
+    transitionCombatVictory(vRun);
+    assert.equal(vRun.bossReward.relicChoices.includes('divine_destiny'), false);
+  }
+
+  // 6. ?char=regent challenge URL round-trip
+  const url = buildChallengeUrl('https://lishiyi.github.io/card-game/', 4242, 2, 10, 'regent');
+  assert.ok(url.includes('char=regent'), `Expected char=regent in URL: ${url}`);
+  const parsedUrl = parseChallengeInput(url);
+  assert.equal(parsedUrl.characterId, 'regent');
 });

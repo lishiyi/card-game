@@ -1333,6 +1333,14 @@ export const STATUS_SVG_ART = Object.freeze({
      <path d="M9.6 9 L14.4 13.8 M14.4 9 L9.6 13.8" stroke="hsl(4, 98%, 64%)" stroke-width="1.8" stroke-linecap="round"/>
      <path d="M12 16.8 V19.6" stroke="hsl(44, 98%, 74%)" stroke-width="1.6" stroke-linecap="round"/>`
   ),
+  starNextTurn: wrapStatusSvg(
+    'starNextTurn',
+    'hsl(220, 68%, 24%)',
+    'hsl(238, 62%, 10%)',
+    'hsl(46, 98%, 74%)',
+    `<polygon points="12,4.5 14,10 19.5,12 14,14 12,19.5 10,14 4.5,12 10,10" fill="hsl(48, 100%, 76%)" stroke="hsl(204, 100%, 84%)" stroke-width="1.1" stroke-linejoin="round"/>
+     <circle cx="12" cy="12" r="2" fill="hsl(206, 100%, 86%)"/>`
+  ),
 });
 
 export const STATUS_NEGATIVE_SVG_ART = Object.freeze({

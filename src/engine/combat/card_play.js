@@ -6,6 +6,7 @@ import {
   canUpgradeCard,
   CARD_LIBRARY,
   GENERATABLE_COLORLESS_CARD_IDS,
+  countCombatStarCostCards,
   countCombatStrikeCards,
   createCardInstance,
   getCardAttackFlatBonus,
@@ -93,6 +94,12 @@ import {
   maybeTriggerRedScarfOnNewDebuff,
   onHermitDeadOnTriggered,
 } from './hermit_mechanics.js';
+import {
+  gainPlayerStars,
+  recordCardCreatedInCombat,
+  spendPlayerStars,
+  triggerForge,
+} from './regent_mechanics.js';
 
 function turnTowardTargetIfSurrounded(state, targetEnemy) {
   const combat = state?.combat;
@@ -177,6 +184,10 @@ export function canPlayCard(state, instanceId) {
   const effectiveCost = getEffectiveCardCost(stats, state.player, combat);
   if (!stats.isXCost && (effectiveCost ?? 0) > state.player.energy) {
     return { playable: false, reason: '能量不足' };
+  }
+  const starCost = stats.starCost ?? 0;
+  if (starCost > 0 && (state.player.stars ?? 0) < starCost) {
+    return { playable: false, reason: '星辉不足' };
   }
   return { playable: true, reason: '' };
 }
@@ -311,6 +322,10 @@ export function playCard(
     delete cardInstance.zeroCostUntilPlayed;
   }
   state.player.energy -= energySpent;
+  const starCostSpent =
+    !internalOpts.forceFree && !internalOpts.fromDup && (stats.starCost ?? 0) > 0
+      ? spendPlayerStars(state, stats.starCost)
+      : 0;
   if (usedFreeAttack) {
     state.player.statuses.freeAttackPower -= 1;
     if (state.player.statuses.freeAttackPower <= 0) {
@@ -326,7 +341,8 @@ export function playCard(
       ? `（免费 X=${xEnergy}${chemXBonus > 0 ? `，化学物X +${chemXBonus}` : ''}）`
       : `（消耗 ${energySpent} 点能量${chemXBonus > 0 ? `，化学物X +${chemXBonus}` : ''}）`
     : '';
-  pushCombatLog(combat, `打出【${stats.name}】${xCostLogNote}。`, 'card');
+  const starCostLogNote = starCostSpent > 0 ? `（消耗 ${starCostSpent} 点星辉）` : '';
+  pushCombatLog(combat, `打出【${stats.name}】${xCostLogNote}${starCostLogNote}。`, 'card');
 
   if (stats.target === 'enemy' && targetEnemy) {
     turnTowardTargetIfSurrounded(state, targetEnemy);
@@ -377,6 +393,7 @@ export function playCard(
   let pendingCheatDeadOn = false;
   let pendingCheatDeadOnTimes = 1;
   let pendingLoneWolf = false;
+  let pendingTransformHandCfg = null;
   let pendingMaliceCfg = null;
   let pendingMagnumCfg = null;
   let totalManualExhaust = 0;
@@ -1006,6 +1023,14 @@ export function playCard(
         const cursedWeaponExtra = stats.cursedWeaponScale
           ? Math.max(0, state.player.cursedWeaponBonus ?? 0)
           : 0;
+        const sovereignBladeExtra = stats.isSovereignBlade
+          ? Math.max(0, combat.sovereignBladeBonus ?? 0)
+          : 0;
+        const starCostCountOffset = (stats.starCost ?? 0) > 0 ? 1 : 0;
+        const extraStarCostBonus = stats.bonusDamagePerStarCostCard
+          ? stats.bonusDamagePerStarCostCard *
+            (countCombatStarCostCards(combat) + starCostCountOffset)
+          : 0;
         const rawBaseDmg = stats.useBlockAsDamage
           ? state.player.block
           : stats.damageFromDrawPileSize
@@ -1013,7 +1038,13 @@ export function playCard(
             : stats.damageFromMissingHp
               ? Math.max(0, state.player.maxHp - state.player.hp)
               : stats.damage;
-        const baseDmg = rawBaseDmg + extraStrikeBonus + extraCurseBonus + cursedWeaponExtra;
+        const baseDmg =
+          rawBaseDmg +
+          extraStrikeBonus +
+          extraCurseBonus +
+          cursedWeaponExtra +
+          sovereignBladeExtra +
+          extraStarCostBonus;
         const strMult = stats.strengthMultiplier ?? 1;
         const targetAliveBefore = Boolean(targetEnemy && targetEnemy.hp > 0);
         const targetUnawakenedBefore = Boolean(
@@ -1658,13 +1689,31 @@ export function playCard(
 
     // 6b. Generated cards into hand / drawPile / discardPile & Potion generation
     const masterUp = (state.player.statuses?.masterReality ?? 0) > 0;
+    if (stats.gainStars) {
+      gainPlayerStars(state, stats.gainStars, `【${stats.name}】`);
+    }
+    if (stats.forge) {
+      triggerForge(state, stats.forge, {
+        addCardsToHandFn: addCardsToHand,
+        sourceName: stats.name,
+      });
+    }
     if (stats.addCardsToHand) {
-      addCardsToHand(
+      const added = addCardsToHand(
         state,
         stats.addCardsToHand.cardId,
         stats.addCardsToHand.count,
         Boolean(stats.addCardsToHand.upgraded)
       );
+      if (Array.isArray(added) && added.length > 0) {
+        recordCardCreatedInCombat(state, added.length);
+      }
+    }
+    if (stats.transformHandChooseTo) {
+      pendingTransformHandCfg = {
+        targetCardId: stats.transformHandChooseTo,
+        upgraded: Boolean(stats.transformUpgraded),
+      };
     }
 
     if (Array.isArray(stats.addDrawCards)) {
@@ -3173,6 +3222,15 @@ export function playCard(
       );
     } else if (pendingLoneWolf) {
       requestHandCardChoice(state, 'lone_wolf', 1, stats.name, onVictoryCallback);
+    } else if (pendingTransformHandCfg) {
+      requestHandCardChoice(
+        state,
+        'transform_hand_to',
+        1,
+        stats.name,
+        onVictoryCallback,
+        pendingTransformHandCfg
+      );
     } else if (pendingCheatTop > 0) {
       requestCheatTopDrawChoice(state, pendingCheatTop, stats.name, onVictoryCallback, {
         forceDeadOn: pendingCheatDeadOn,
@@ -3419,6 +3477,9 @@ export function usePotion(state, slotIndex, targetEnemyId = null, onVictoryCallb
   }
   if (potion.gainMantra && combatActive()) {
     gainMantra(state, potion.gainMantra * mult);
+  }
+  if (potion.gainStars && combatActive()) {
+    gainPlayerStars(state, potion.gainStars * mult, `使用【${potion.name}】`);
   }
   if (potion.draw && combatActive()) {
     drawCards(state, potion.draw * mult);

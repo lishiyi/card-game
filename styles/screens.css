@@ -1429,6 +1429,12 @@ button.loot-reward-card.loot-kind-potion:hover {
     linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
 }
 
+.character-select-stage[data-selected-theme='royal'] {
+  background:
+    radial-gradient(ellipse 64% 46% at 24% 48%, hsla(230, 82%, 48%, 0.18), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+}
+
 .character-select-header {
   align-items: center;
 }
@@ -1667,6 +1673,18 @@ button.loot-reward-card.loot-kind-potion:hover {
   background: hsl(38, 96%, 62%);
 }
 
+.mobile-char-tab.active.theme-royal {
+  --tab-hero-glow: hsla(230, 92%, 62%, 0.52);
+  border-color: hsl(45, 92%, 62%);
+  background: linear-gradient(160deg, hsla(232, 54%, 23%, 0.96), hsla(244, 42%, 11%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(232, 86%, 24%, 0.5), inset 0 1px 0 hsla(46, 100%, 84%, 0.22);
+}
+
+.mobile-char-tab.active.theme-royal::after {
+  background: linear-gradient(90deg, hsl(228, 94%, 66%), hsl(46, 98%, 68%));
+}
+
 /* Unified Hero Spotlight + Ascension Launch Container */
 
 .character-unified-panel {
@@ -1733,6 +1751,17 @@ button.loot-reward-card.loot-kind-potion:hover {
     0 18px 36px hsla(0, 0%, 0%, 0.66),
     0 0 0 1px hsla(42, 96%, 64%, 0.46),
     0 0 28px hsla(34, 88%, 46%, 0.32);
+}
+
+.character-unified-panel.theme-royal {
+  border-color: hsl(45, 92%, 62%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(230, 86%, 48%, 0.26), transparent 72%),
+    linear-gradient(160deg, hsla(232, 46%, 19%, 0.96), hsla(244, 34%, 10%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.68),
+    0 0 0 1px hsla(45, 96%, 66%, 0.5),
+    0 0 28px hsla(230, 88%, 52%, 0.34);
 }
 
 /* Centerpiece Heroic Spotlight Showcase Card */
@@ -1859,6 +1888,13 @@ button.loot-reward-card.loot-kind-potion:hover {
   border-color: hsla(38, 86%, 56%, 0.65);
 }
 
+.character-portrait-stage.theme-royal {
+  --hero-aura-color: hsla(230, 90%, 56%, 0.46);
+  --hero-pedestal-glow: hsla(45, 96%, 60%, 0.4);
+  background: radial-gradient(circle at 50% 44%, hsla(234, 68%, 25%, 0.78), hsla(244, 38%, 8%, 0.98));
+  border-color: hsla(45, 92%, 62%, 0.7);
+}
+
 .character-portrait-stage .unit-svg {
   position: relative;
   z-index: 2;
@@ -1973,6 +2009,12 @@ button.loot-reward-card.loot-kind-potion:hover {
   background: hsla(30, 56%, 20%, 0.9);
   border: 1px solid hsla(38, 84%, 56%, 0.64);
   color: hsl(42, 96%, 85%);
+}
+
+.char-archetype-chip.theme-royal {
+  background: hsla(232, 56%, 22%, 0.92);
+  border: 1px solid hsla(45, 92%, 62%, 0.68);
+  color: hsl(46, 100%, 88%);
 }
 
 .character-summary {
@@ -2193,6 +2235,13 @@ button.loot-reward-card.loot-kind-potion:hover {
     linear-gradient(180deg, hsla(30, 26%, 12%, 0.88), hsla(22, 22%, 9%, 0.98));
 }
 
+.character-launch-dock.theme-royal {
+  border-top-color: hsla(45, 90%, 62%, 0.42);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(230, 86%, 50%, 0.18), transparent 52%),
+    linear-gradient(180deg, hsla(232, 30%, 13%, 0.9), hsla(244, 26%, 9%, 0.98));
+}
+
 .launch-config-col {
   display: flex;
   flex-direction: column;
@@ -2344,6 +2393,17 @@ button.loot-reward-card.loot-kind-potion:hover {
 
 .btn-launch-hero.theme-amber:hover {
   background: linear-gradient(180deg, hsl(36, 86%, 50%), hsl(24, 74%, 29%));
+}
+
+.btn-launch-hero.theme-royal {
+  background: linear-gradient(180deg, hsl(230, 74%, 44%), hsl(244, 68%, 25%));
+  border-color: hsl(45, 96%, 66%);
+  color: hsl(48, 100%, 96%);
+  box-shadow: 0 8px 22px hsla(232, 84%, 24%, 0.62);
+}
+
+.btn-launch-hero.theme-royal:hover {
+  background: linear-gradient(180deg, hsl(228, 78%, 50%), hsl(242, 70%, 29%));
 }
 
 /* === Daily Challenge Banner, Pills & Modifier Chips === */
@@ -3486,6 +3546,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   background: radial-gradient(ellipse 68% 58% at 50% 56%, hsla(36, 90%, 52%, 0.26), transparent 72%);
 }
 
+.main-menu-crest-avatar.theme-royal {
+  background: radial-gradient(ellipse 68% 58% at 50% 56%, hsla(230, 90%, 58%, 0.3), transparent 72%);
+}
+
 .main-menu-crest-avatar .unit-svg {
   position: relative;
   z-index: 1;
@@ -3820,6 +3884,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   color: #e9a84c;
 }
 
+.main-menu-hero-asc-btn.theme-royal .hero-asc-dot {
+  color: #f4d36e;
+}
+
 .main-menu-hero-asc-btn.is-selected {
   border-color: rgba(238, 192, 108, 0.56);
   background: rgba(34, 38, 52, 0.92);
@@ -3957,6 +4025,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 
 .seed-modal-hero-pill.theme-amber .hero-asc-dot {
   color: #e9a84c;
+}
+
+.seed-modal-hero-pill.theme-royal .hero-asc-dot {
+  color: #f4d36e;
 }
 
 .seed-modal-hero-pill.active {
@@ -4535,6 +4607,12 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   background:
     radial-gradient(ellipse 65% 58% at 28% 36%, hsla(34, 82%, 40%, 0.28), transparent 68%),
     radial-gradient(ellipse 75% 65% at 50% 45%, rgba(14, 10, 8, 0.28), rgba(10, 7, 6, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='regent'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(230, 84%, 44%, 0.3), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(9, 11, 20, 0.28), rgba(6, 7, 14, 0.78) 100%);
 }
 
 .spire-shell.has-menu-title-art .character-select-stage,

@@ -1120,11 +1120,11 @@ function renderSettingsModal({ settings, ui, state }) {
 
                 <div class="settings-row">
                   <div>
-                    <div class="settings-label">✨ 拓展角色（经典 Mod 英雄）</div>
+                    <div class="settings-label">✨ 拓展角色（Mod 与续作英雄）</div>
                     <div class="settings-desc">${
                       EXPANSION_CHARACTER_IDS.length > 0
-                        ? `开启后在选角、图鉴与生涯中解锁来自热门社区 Mod 的拓展英雄（当前含 ${EXPANSION_CHARACTER_IDS.map((id) => `【${CHARACTER_LIBRARY[id]?.name || id}】`).join('、')}）；关闭后回归原版四职业纯净体验，已保存进度与战绩不会丢失。`
-                        : '开启后将在选角、图鉴与生涯中解锁精选社区 Mod 拓展英雄；关闭后保持原版四职业纯净体验，已有进度与战绩不会丢失。'
+                        ? `开启后在选角、图鉴与生涯中解锁社区 Mod 与续作拓展英雄（当前含 ${EXPANSION_CHARACTER_IDS.map((id) => `【${CHARACTER_LIBRARY[id]?.name || id}】`).join('、')}）；关闭后回归原版四职业纯净体验，已保存进度与战绩不会丢失。`
+                        : '开启后将在选角、图鉴与生涯中解锁拓展英雄；关闭后保持原版四职业纯净体验，已有进度与战绩不会丢失。'
                     }</div>
                   </div>
                   <button

@@ -174,6 +174,38 @@ export const CHARACTER_LIBRARY = deepFreeze({
       'covet',
     ],
   },
+  regent: {
+    id: 'regent',
+    origin: 'expansion',
+    expansionSource: 'Slay the Spire 2',
+    name: '储君',
+    englishName: 'The Regent',
+    title: '执掌星辉与锻造圣剑的星辰王储',
+    accentTheme: 'royal',
+    artKey: 'regent',
+    maxHp: 75,
+    asc4MaxHp: 71,
+    startingGold: 99,
+    maxEnergy: 3,
+    starterRelic: 'divine_right',
+    bossStarterUpgrade: 'divine_destiny',
+    starterPotion: 'star_potion',
+    archetypes: ['星辉引擎', '锻造圣剑', '仆从造牌'],
+    summary:
+      '来自《杀戮尖塔 2》的星辰王储。积蓄跨回合不清空的【星辉】释放毁灭星术，不断【锻造】铸成并成长专属武器【君王之剑】，或驱策仆从转化手牌掌控战局。',
+    starterDeck: [
+      'strike',
+      'strike',
+      'strike',
+      'strike',
+      'defend',
+      'defend',
+      'defend',
+      'defend',
+      'falling_star',
+      'venerate',
+    ],
+  },
 });
 
 export const CHARACTER_IDS = deepFreeze(Object.keys(CHARACTER_LIBRARY));
