@@ -7,11 +7,15 @@ Specs (locked in Phase 0):
 - Hero & enemy sprites (`sprite`):   512px height RGBA WebP (q=75, method=6), budget <= 55 KB
   with edge flood-fill pure-white removal, enclosed pure-white hole cleanup, and 2px white-matte decontamination.
 - Card illustrations (`card`):       400x300 RGB WebP (q=78, method=6), budget <= 25 KB
+- Non-combat scene banners (`scene`): 960x540 RGB WebP (q=78, method=6), budget <= 45 KB
+- Event storybook plates (`event`):  480x360 RGB WebP (q=78, method=6), budget <= 28 KB
 
 Usage:
   python3 scripts/process-art.py bg     input.jpg assets/art/bg/act1.webp
   python3 scripts/process-art.py sprite input.jpg assets/art/heroes/ironclad.webp
   python3 scripts/process-art.py card   input.jpg assets/art/cards/ironclad/bash.webp
+  python3 scripts/process-art.py scene  input.jpg assets/art/scenes/campfire.webp
+  python3 scripts/process-art.py event  input.jpg assets/art/events/golden_idol.webp
 """
 
 import argparse
@@ -25,6 +29,8 @@ BUDGET_KB = {
     "bg": 60.0,
     "sprite": 55.0,
     "card": 25.0,
+    "scene": 45.0,
+    "event": 28.0,
 }
 
 
@@ -241,6 +247,16 @@ def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False)
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=36, allow_downscale=True)
+    elif kind == "scene":
+        im = Image.open(src_path).convert("RGB").resize((960, 540), Image.Resampling.LANCZOS)
+        if flip_x:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=42, allow_downscale=True)
+    elif kind == "event":
+        im = Image.open(src_path).convert("RGB").resize((480, 360), Image.Resampling.LANCZOS)
+        if flip_x:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=38, allow_downscale=True)
     else:
         raise ValueError(f"Unknown asset kind: {kind}")
 
@@ -251,7 +267,7 @@ def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False)
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Process art into standard-tier Simple Classic WebP.")
-    parser.add_argument("kind", choices=["bg", "sprite", "card"])
+    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event"])
     parser.add_argument("src", help="Input raw image path")
     parser.add_argument("dst", help="Output .webp path")
     parser.add_argument("--flip-x", action="store_true", help="Mirror image horizontally")

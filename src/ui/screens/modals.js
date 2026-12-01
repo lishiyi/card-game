@@ -1739,27 +1739,38 @@ function renderCompendiumModal({ meta, settings, ui }) {
         const seen = revealAll || discoveredRelics.has(relicId);
         const tierLabel = RELIC_TIER_LABELS[r.tier] || '遗物';
         const ownerLabel = CLASS_LABELS[r.character || 'any'] || '通用';
+        const tierClass = escapeHtml(r.tier || 'common');
         if (!seen) {
           return `
-            <article class="compendium-entry-card undiscovered" data-compendium-id="${escapeHtml(relicId)}" data-discovered="false">
-              <div class="compendium-entry-head">
-                <span class="compendium-entry-name"><span class="relic-icon relic-icon-comp" aria-hidden="true">${getUndiscoveredRelicSvg(`u-${relicId}`)}</span><span>???</span></span>
-                <span class="relic-badge tier-${escapeHtml(r.tier)}">${escapeHtml(tierLabel)}</span>
+            <article class="compendium-entry-card compendium-medallion-card undiscovered tier-${tierClass}" data-compendium-id="${escapeHtml(relicId)}" data-discovered="false">
+              <div class="compendium-medallion-row">
+                <span class="comp-medallion relic-medallion tier-${tierClass} is-undiscovered" aria-hidden="true">${getUndiscoveredRelicSvg(`u-${relicId}`)}</span>
+                <div class="compendium-medallion-body">
+                  <div class="compendium-entry-head">
+                    <span class="compendium-entry-name"><span>???</span></span>
+                    <span class="relic-badge tier-${tierClass}">${escapeHtml(tierLabel)}</span>
+                  </div>
+                  <p class="compendium-entry-desc">尚未在尖塔冒险中发现这件遗物。</p>
+                </div>
               </div>
-              <p class="compendium-entry-desc">尚未在尖塔冒险中发现这件遗物。</p>
             </article>
           `;
         }
         return `
-          <article class="compendium-entry-card" data-compendium-id="${escapeHtml(relicId)}" data-discovered="true">
-            <div class="compendium-entry-head">
-              <span class="compendium-entry-name"><span class="relic-icon relic-icon-comp" aria-hidden="true">${getRelicSvg(relicId, { scope: 'comp' })}</span><span>${escapeHtml(r.name)}</span></span>
-              <div class="compendium-entry-badges">
-                <span class="relic-badge tier-${escapeHtml(r.tier)}">${escapeHtml(tierLabel)}</span>
-                <span class="compendium-owner-pill">${escapeHtml(ownerLabel)}</span>
+          <article class="compendium-entry-card compendium-medallion-card tier-${tierClass}" data-compendium-id="${escapeHtml(relicId)}" data-discovered="true">
+            <div class="compendium-medallion-row">
+              <span class="comp-medallion relic-medallion tier-${tierClass}" aria-hidden="true">${getRelicSvg(relicId, { scope: 'comp', className: 'relic-svg-lg' })}</span>
+              <div class="compendium-medallion-body">
+                <div class="compendium-entry-head">
+                  <span class="compendium-entry-name"><span>${escapeHtml(r.name)}</span></span>
+                  <div class="compendium-entry-badges">
+                    <span class="relic-badge tier-${tierClass}">${escapeHtml(tierLabel)}</span>
+                    <span class="compendium-owner-pill">${escapeHtml(ownerLabel)}</span>
+                  </div>
+                </div>
+                <p class="compendium-entry-desc">${escapeHtml(r.description)}</p>
               </div>
             </div>
-            <p class="compendium-entry-desc">${escapeHtml(r.description)}</p>
           </article>
         `;
       })
@@ -1782,27 +1793,38 @@ function renderCompendiumModal({ meta, settings, ui }) {
         const seen = revealAll || discoveredPotions.has(potionId);
         const ownerLabel = CLASS_LABELS[p.character || 'any'] || '通用';
         const targetLabel = targetLabels[p.target] || '自身';
+        const potRarity = escapeHtml(p.rarity || 'common');
         if (!seen) {
           return `
-            <article class="compendium-entry-card undiscovered" data-compendium-id="${escapeHtml(potionId)}" data-discovered="false">
-              <div class="compendium-entry-head">
-                <span class="compendium-entry-name"><span class="potion-icon-comp" aria-hidden="true">${getUndiscoveredPotionSvg(26)}</span><span>???</span></span>
-                <span class="compendium-owner-pill">${escapeHtml(ownerLabel)}</span>
+            <article class="compendium-entry-card compendium-medallion-card undiscovered potion-tier-${potRarity}" data-compendium-id="${escapeHtml(potionId)}" data-discovered="false">
+              <div class="compendium-medallion-row">
+                <span class="comp-medallion potion-medallion potion-tier-${potRarity} is-undiscovered" aria-hidden="true">${getUndiscoveredPotionSvg(30)}</span>
+                <div class="compendium-medallion-body">
+                  <div class="compendium-entry-head">
+                    <span class="compendium-entry-name"><span>???</span></span>
+                    <span class="compendium-owner-pill">${escapeHtml(ownerLabel)}</span>
+                  </div>
+                  <p class="compendium-entry-desc">尚未在战利品、炼金师或商店中发现此药水。</p>
+                </div>
               </div>
-              <p class="compendium-entry-desc">尚未在战利品、炼金师或商店中发现此药水。</p>
             </article>
           `;
         }
         return `
-          <article class="compendium-entry-card" data-compendium-id="${escapeHtml(potionId)}" data-discovered="true">
-            <div class="compendium-entry-head">
-              <span class="compendium-entry-name"><span class="potion-icon-comp" aria-hidden="true">${getPotionIconSvg(potionId, 26, { scope: `comp-${potionId}` })}</span><span>${escapeHtml(p.name)}</span></span>
-              <div class="compendium-entry-badges">
-                <span class="compendium-owner-pill">${escapeHtml(ownerLabel)}</span>
-                <span class="compendium-owner-pill">${escapeHtml(targetLabel)}</span>
+          <article class="compendium-entry-card compendium-medallion-card potion-tier-${potRarity}" data-compendium-id="${escapeHtml(potionId)}" data-discovered="true">
+            <div class="compendium-medallion-row">
+              <span class="comp-medallion potion-medallion potion-tier-${potRarity}" aria-hidden="true">${getPotionIconSvg(potionId, 32, { scope: `comp-${potionId}` })}</span>
+              <div class="compendium-medallion-body">
+                <div class="compendium-entry-head">
+                  <span class="compendium-entry-name"><span>${escapeHtml(p.name)}</span></span>
+                  <div class="compendium-entry-badges">
+                    <span class="compendium-owner-pill">${escapeHtml(ownerLabel)}</span>
+                    <span class="compendium-owner-pill">${escapeHtml(targetLabel)}</span>
+                  </div>
+                </div>
+                <p class="compendium-entry-desc">${escapeHtml(p.description)}</p>
               </div>
             </div>
-            <p class="compendium-entry-desc">${escapeHtml(p.description)}</p>
           </article>
         `;
       })

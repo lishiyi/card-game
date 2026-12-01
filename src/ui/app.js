@@ -59,7 +59,11 @@ import {
   parseSeedInput,
 } from '../engine/rng.js';
 import { dispatchUiAction } from './actions/index.js';
-import { markBitmapArtFailed, setActiveArtStyle } from './art_manifest.js';
+import {
+  markBitmapArtFailed,
+  renderSceneArtMarkup,
+  setActiveArtStyle,
+} from './art_manifest.js';
 import { setActiveAudioMode } from './audio_manifest.js';
 import { createSoundEngine } from './audio.js';
 import { createBgmEngine } from './bgm.js';
@@ -213,6 +217,17 @@ export function mountSpireApp(rootEl) {
         const mode = img.dataset.artMode || 'normal';
         if (key && img.parentNode) {
           img.outerHTML = getCharacterSvg(key, mode);
+        }
+      } else if (kind === 'event') {
+        const plate = img.closest('.event-art-plate');
+        if (plate) plate.remove();
+        else img.remove();
+      } else if (kind === 'scene') {
+        const banner = img.closest('.outpost-scene-banner.scene-bitmap-only');
+        if (banner) banner.remove();
+        else {
+          img.parentNode?.querySelector('.scene-art-vignette')?.remove();
+          img.remove();
         }
       } else {
         // Card frames & arena backdrops keep their inline SVG mounted right underneath
@@ -967,8 +982,13 @@ export function mountSpireApp(rootEl) {
         ui.selectedCharacterId || meta.selectedCharacterId,
         settings
       );
+      const titleBackdropHtml = renderSceneArtMarkup('title', '', {
+        imgClass: 'title-screen-bg-bitmap',
+        vignette: false,
+      });
       stageRoot.innerHTML = `
-        <div class="spire-shell" data-character="${escapeHtml(previewCharId)}" data-menu-view="${escapeHtml(menuView)}">
+        <div class="spire-shell${titleBackdropHtml ? ' has-menu-title-art' : ''}" data-character="${escapeHtml(previewCharId)}" data-menu-view="${escapeHtml(menuView)}">
+          ${titleBackdropHtml ? `<div class="menu-ambient-backdrop" aria-hidden="true">${titleBackdropHtml}<div class="menu-ambient-vignette"></div></div>` : ''}
           ${renderCharacterSelectHeader({ hasActiveRun, menuView })}
           <main class="stage-viewport">
             ${renderCharacterSelectScreen({ state, meta, settings, ui, hasActiveRun })}

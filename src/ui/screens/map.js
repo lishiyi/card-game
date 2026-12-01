@@ -13,6 +13,7 @@ import {
   getCurrentBossName,
   hasPendingNeowBlessing,
 } from '../../engine/game.js';
+import { renderSceneArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getNodeIconSvg, getVitalIconSvg } from '../icons.js';
 
@@ -595,19 +596,26 @@ export function renderMapScreen({ state, settings, ui }) {
       })
       .join('');
 
-    const sheetOpen = Boolean(ui?.neowSheetOpen);
-    neowPanelHtml = `
-      ${sheetOpen ? '<div class="neow-sheet-scrim" data-action="toggle-neow-sheet" aria-hidden="true"></div>' : ''}
-      <div class="neow-panel ${sheetOpen ? 'neow-sheet-open' : 'neow-sheet-collapsed'}" id="neow-blessing-panel" aria-label="第 0 层鲸鱼赐福">
-        <div class="neow-panel-header">
-          <div class="neow-crest" aria-hidden="true">
-            <svg viewBox="0 0 36 36" width="28" height="28">
+    const neowFallbackSvg = `<svg class="neow-crest-svg" viewBox="0 0 36 36" width="28" height="28">
               <path d="M5 22 Q11 8 24 11 Q31 13 32 19 Q26 23 19 23 Q12 23 7 26 Z" fill="hsl(198, 52%, 44%)" stroke="hsl(38, 72%, 62%)" stroke-width="1.6"/>
               <path d="M27 17 L34 12 L32 20 L34 25 L26 21 Z" fill="hsl(198, 46%, 34%)" stroke="hsl(38, 72%, 62%)" stroke-width="1.3"/>
               <circle cx="13" cy="16" r="1.7" fill="hsl(42, 92%, 72%)"/>
               <circle cx="17.5" cy="14.2" r="1.4" fill="hsl(42, 92%, 72%)"/>
               <circle cx="18.2" cy="18.4" r="1.4" fill="hsl(42, 92%, 72%)"/>
-            </svg>
+            </svg>`;
+    const neowPortraitHtml = renderSceneArtMarkup('neow', neowFallbackSvg, {
+      alt: '涅奥的鲸鱼赐福',
+      imgClass: 'neow-portrait-bitmap',
+      vignette: false,
+    });
+    const hasNeowArt = neowPortraitHtml.includes('neow-portrait-bitmap');
+    const sheetOpen = Boolean(ui?.neowSheetOpen);
+    neowPanelHtml = `
+      ${sheetOpen ? '<div class="neow-sheet-scrim" data-action="toggle-neow-sheet" aria-hidden="true"></div>' : ''}
+      <div class="neow-panel ${sheetOpen ? 'neow-sheet-open' : 'neow-sheet-collapsed'}${hasNeowArt ? ' has-neow-art' : ''}" id="neow-blessing-panel" aria-label="第 0 层鲸鱼赐福">
+        <div class="neow-panel-header">
+          <div class="neow-crest${hasNeowArt ? ' has-portrait' : ''}" aria-hidden="true">
+            ${neowPortraitHtml}
           </div>
           <div class="neow-panel-heading">
             <h3 class="neow-panel-title"><span class="neow-title-full">第 0 层 · 涅奥的鲸鱼赐福（4 选 1）</span><span class="neow-title-short">开局赐福 · 4 选 1</span></h3>
@@ -680,7 +688,7 @@ export function renderMapScreen({ state, settings, ui }) {
   const compact = Boolean(ui?.mapCompact);
 
   return `
-    <section class="panel-stage map-stage ${dockCls ? `has-bottom-dock ${dockCls}` : ''}" aria-label="${escapeHtml(actMeta.actName)}">
+    <section class="panel-stage map-stage ${dockCls ? `has-bottom-dock ${dockCls}` : ''}" data-act="${escapeHtml(state.act ?? 1)}" aria-label="${escapeHtml(actMeta.actName)}">
       ${dailyActiveBarHtml}
 
       ${

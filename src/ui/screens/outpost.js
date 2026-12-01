@@ -18,6 +18,7 @@ import {
   getScoreGradeInfoByGrade,
 } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
+import { renderSceneArtMarkup } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import {
   getCampfireSceneSvg,
@@ -28,6 +29,12 @@ import {
   getUiIconSvg,
 } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
+
+function renderOptionalSceneBanner(sceneId, bannerClass, alt) {
+  const artHtml = renderSceneArtMarkup(sceneId, '', { alt });
+  if (!artHtml) return '';
+  return `<div class="outpost-scene-banner ${bannerClass} scene-bitmap-only" aria-hidden="true">${artHtml}</div>`;
+}
 
 export function renderTreasureScreen({ state }) {
   const ts = state.treasureState;
@@ -45,10 +52,16 @@ export function renderTreasureScreen({ state }) {
   const chestBadgeHtml = ts.chestLabel
     ? `<span class="chest-tier-badge">${escapeHtml(ts.chestLabel)}</span>`
     : '';
+  const treasureBannerHtml = renderOptionalSceneBanner(
+    'treasure',
+    'treasure-scene-banner',
+    '远古宝箱室'
+  );
 
   if (!ts.opened) {
     return `
-      <section class="panel-stage" aria-labelledby="treasure-heading">
+      <section class="panel-stage treasure-stage" aria-labelledby="treasure-heading">
+        ${treasureBannerHtml}
         <div class="stage-header">
           <div>
             <h2 id="treasure-heading" class="stage-heading">远古宝箱室${chestBadgeHtml}</h2>
@@ -110,7 +123,8 @@ export function renderTreasureScreen({ state }) {
   const awaitingKeyChoice = Boolean(ts.sapphireKeyOffered && !ts.choiceResolved);
 
   return `
-    <section class="panel-stage" aria-labelledby="treasure-heading">
+    <section class="panel-stage treasure-stage" aria-labelledby="treasure-heading">
+      ${treasureBannerHtml}
       <div class="stage-header">
         <div>
           <h2 id="treasure-heading" class="stage-heading">远古宝箱${chestBadgeHtml} · ${
@@ -147,7 +161,7 @@ export function renderTreasureScreen({ state }) {
                       data-tooltip-desc="${escapeHtml(`${offeredRelicObj.description}\n（选择遗物将放弃本宝箱的蓝宝石钥匙，后续宝箱仍有机会获取。）`)}"
                       data-tooltip-tone="relic"
                     >
-                      <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(offeredRelicObj.id, { scope: 'treasure', className: 'relic-svg-lg', lootIcon: true })}</span>
+                      <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(offeredRelicObj.tier || 'common')}">${getRelicSvg(offeredRelicObj.id, { scope: 'treasure', className: 'relic-svg-lg', lootIcon: true })}</span>
                       <span class="loot-card-body">
                         <span class="loot-card-title">
                           遗物：${escapeHtml(offeredRelicObj.name)}
@@ -198,7 +212,7 @@ export function renderTreasureScreen({ state }) {
                     data-tooltip-desc="${escapeHtml(relicObj.description)}"
                     data-tooltip-tone="relic"
                   >
-                    <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(relicObj.id, { scope: 'treasure', className: 'relic-svg-lg', lootIcon: true })}</span>
+                    <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(relicObj.tier || 'common')}">${getRelicSvg(relicObj.id, { scope: 'treasure', className: 'relic-svg-lg', lootIcon: true })}</span>
                     <span class="loot-card-body">
                       <span class="loot-card-title">
                         已装备遗物：${escapeHtml(relicObj.name)}
@@ -349,7 +363,7 @@ export function renderBossRewardScreen({ state, ui }) {
           style="${dimmed ? 'opacity:0.46;' : ''}"
         >
           <div class="boss-relic-head">
-            <span class="boss-relic-art" aria-hidden="true">${getRelicSvg(relicId, { scope: 'boss', className: 'relic-svg-lg' })}</span>
+            <span class="boss-relic-art relic-medallion tier-boss" aria-hidden="true">${getRelicSvg(relicId, { scope: 'boss', className: 'relic-svg-lg' })}</span>
             <div class="boss-relic-meta">
               <span class="choice-title">${isPicked ? '[已融合] ' : ''}${escapeHtml(r.name)}</span>
               <span class="boss-relic-tag">首领遗物</span>
@@ -374,9 +388,15 @@ export function renderBossRewardScreen({ state, ui }) {
     : isAct2Altar
       ? '在此双幕凯旋结算（第二幕通关）'
       : '在此凯旋结算（第一幕通关）';
+  const bossBannerHtml = renderOptionalSceneBanner(
+    'boss_treasure',
+    'boss-treasure-scene-banner',
+    '首领遗物祭坛'
+  );
 
   return `
-    <section class="panel-stage" aria-labelledby="boss-reward-heading">
+    <section class="panel-stage boss-reward-stage" aria-labelledby="boss-reward-heading">
+      ${bossBannerHtml}
       <div class="stage-header">
         <div>
           <h2 id="boss-reward-heading" class="stage-heading" style="color: var(--jade-upgrade);">
@@ -471,7 +491,7 @@ export function renderRewardScreen({ state, ui }) {
           data-tooltip-desc="${escapeHtml(relicObj.description)}"
           data-tooltip-tone="relic"
         >
-          <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(relicObj.id, { scope: 'reward', className: 'relic-svg-lg', lootIcon: true })}</span>
+          <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(relicObj.tier || 'common')}">${getRelicSvg(relicObj.id, { scope: 'reward', className: 'relic-svg-lg', lootIcon: true })}</span>
           <span class="loot-card-body">
             <span class="loot-card-title">
               遗物：${escapeHtml(relicObj.name)}
@@ -482,7 +502,7 @@ export function renderRewardScreen({ state, ui }) {
           <span class="loot-claim-cta">点击拾取</span>
         </button>`
       : `<div class="loot-reward-card loot-kind-relic loot-claimed" aria-live="polite">
-          <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(relicObj.id, { scope: 'reward', className: 'relic-svg-lg', lootIcon: true })}</span>
+          <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(relicObj.tier || 'common')}">${getRelicSvg(relicObj.id, { scope: 'reward', className: 'relic-svg-lg', lootIcon: true })}</span>
           <span class="loot-card-body">
             <span class="loot-card-title">已装备遗物：${escapeHtml(relicObj.name)}</span>
             <span class="loot-card-desc">${escapeHtml(relicObj.description)}</span>
@@ -512,7 +532,7 @@ export function renderRewardScreen({ state, ui }) {
           data-tooltip-desc="${escapeHtml(extraRelicObj.description)}"
           data-tooltip-tone="relic"
         >
-          <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(extraRelicObj.id, { scope: 'reward-extra', className: 'relic-svg-lg', lootIcon: true })}</span>
+          <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(extraRelicObj.tier || 'common')}">${getRelicSvg(extraRelicObj.id, { scope: 'reward-extra', className: 'relic-svg-lg', lootIcon: true })}</span>
           <span class="loot-card-body">
             <span class="loot-card-title">
               黑星遗物：${escapeHtml(extraRelicObj.name)}
@@ -523,7 +543,7 @@ export function renderRewardScreen({ state, ui }) {
           <span class="loot-claim-cta">点击拾取</span>
         </button>`
       : `<div class="loot-reward-card loot-kind-relic loot-claimed" aria-live="polite">
-          <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(extraRelicObj.id, { scope: 'reward-extra', className: 'relic-svg-lg', lootIcon: true })}</span>
+          <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(extraRelicObj.tier || 'common')}">${getRelicSvg(extraRelicObj.id, { scope: 'reward-extra', className: 'relic-svg-lg', lootIcon: true })}</span>
           <span class="loot-card-body">
             <span class="loot-card-title">已装备黑星遗物：${escapeHtml(extraRelicObj.name)}</span>
             <span class="loot-card-desc">${escapeHtml(extraRelicObj.description)}</span>
@@ -583,7 +603,7 @@ export function renderRewardScreen({ state, ui }) {
           data-tooltip-desc="${escapeHtml(potionObj.description)}"
           data-tooltip-tone="potion"
         >
-          <span class="loot-icon-badge loot-badge-potion">${getPotionIconSvg(potionObj.id, 34, { scope: 'reward-pot', lootIcon: true })}</span>
+          <span class="loot-icon-badge loot-badge-potion potion-medallion potion-tier-${escapeHtml(potionObj.rarity || 'common')}">${getPotionIconSvg(potionObj.id, 34, { scope: 'reward-pot', lootIcon: true })}</span>
           <span class="loot-card-body">
             <span class="loot-card-title">
               药水：${escapeHtml(potionObj.name)}
@@ -594,7 +614,7 @@ export function renderRewardScreen({ state, ui }) {
           <span class="loot-claim-cta">${emptyPotionSlots > 0 ? '点击拾取' : '先丢弃旧药水'}</span>
         </button>`
       : `<div class="loot-reward-card loot-kind-potion loot-claimed" aria-live="polite">
-          <span class="loot-icon-badge loot-badge-potion">${getPotionIconSvg(potionObj.id, 34, { scope: 'reward-pot', lootIcon: true })}</span>
+          <span class="loot-icon-badge loot-badge-potion potion-medallion potion-tier-${escapeHtml(potionObj.rarity || 'common')}">${getPotionIconSvg(potionObj.id, 34, { scope: 'reward-pot', lootIcon: true })}</span>
           <span class="loot-card-body">
             <span class="loot-card-title">已收入药水：${escapeHtml(potionObj.name)}</span>
             <span class="loot-card-desc">${escapeHtml(potionObj.description)}</span>
@@ -681,10 +701,15 @@ export function renderRestScreen({ state }) {
   const canToke = state.player.deck.length > 1;
   const canRecallRubyKey = !state.keys?.ruby && (state.act ?? 1) <= 3;
 
+  const campfireBannerInner = renderSceneArtMarkup('campfire', getCampfireSceneSvg(), {
+    alt: '篝火营地',
+  });
+  const hasCampfireArt = campfireBannerInner.includes('outpost-scene-bitmap');
+
   return `
     <section class="panel-stage rest-stage" id="rest-stage" aria-labelledby="rest-heading">
-      <div class="outpost-scene-banner campfire-scene-banner" aria-hidden="true">
-        ${getCampfireSceneSvg()}
+      <div class="outpost-scene-banner campfire-scene-banner${hasCampfireArt ? ' has-scene-art' : ''}" aria-hidden="true">
+        ${campfireBannerInner}
       </div>
       <div class="stage-header">
         <div>
@@ -880,10 +905,15 @@ export function renderShopScreen({ state, ui }) {
   });
   const canResetShop = hasShopChanges(state);
 
+  const shopBannerInner = renderSceneArtMarkup('shop', getShopSceneSvg(), {
+    alt: '神秘商人地毯小铺',
+  });
+  const hasShopArt = shopBannerInner.includes('outpost-scene-bitmap');
+
   return `
     <section class="panel-stage shop-stage" id="shop-stage" aria-labelledby="shop-heading">
-      <div class="outpost-scene-banner shop-scene-banner" aria-hidden="true">
-        ${getShopSceneSvg()}
+      <div class="outpost-scene-banner shop-scene-banner${hasShopArt ? ' has-scene-art' : ''}" aria-hidden="true">
+        ${shopBannerInner}
       </div>
       <div class="stage-header">
         <div>
@@ -935,28 +965,37 @@ export function renderShopScreen({ state, ui }) {
 
       <div class="shop-section">
         <h3>遗物 · 商店专属遗物 · 药水 · 牌组精简服务</h3>
-        <div class="choice-stack">
+        <div class="choice-stack shop-shelf-stack">
           ${
             relicDef
-              ? `<button type="button" id="btn-buy-relic" class="choice-btn" data-action="buy-shop-relic" ${relicOffer.sold || state.player.gold < relicOffer.price ? 'disabled' : ''}>
-                  <span class="choice-title choice-title-with-relic"><span class="relic-inline-icon" aria-hidden="true">${getRelicSvg(relicDef.id, { scope: 'shop' })}</span><span>${relicOffer.sold ? '[已售出] ' : ''}遗物：${escapeHtml(relicDef.name)}（${escapeHtml(relicOffer.price)} 金币 · ${escapeHtml(RELIC_TIER_LABELS[relicDef.tier] || '遗物')}）</span></span>
-                  <span class="choice-detail">${escapeHtml(relicDef.description)}</span>
+              ? `<button type="button" id="btn-buy-relic" class="choice-btn shop-shelf-card tier-${escapeHtml(relicDef.tier || 'common')}" data-action="buy-shop-relic" ${relicOffer.sold || state.player.gold < relicOffer.price ? 'disabled' : ''}>
+                  <span class="shop-shelf-medallion relic-medallion tier-${escapeHtml(relicDef.tier || 'common')}" aria-hidden="true">${getRelicSvg(relicDef.id, { scope: 'shop', className: 'relic-svg-lg' })}</span>
+                  <span class="shop-shelf-body">
+                    <span class="choice-title">${relicOffer.sold ? '[已售出] ' : ''}遗物：${escapeHtml(relicDef.name)}（${escapeHtml(relicOffer.price)} 金币 · ${escapeHtml(RELIC_TIER_LABELS[relicDef.tier] || '遗物')}）</span>
+                    <span class="choice-detail">${escapeHtml(relicDef.description)}</span>
+                  </span>
                 </button>`
               : ''
           }
           ${
             shopRelicDef
-              ? `<button type="button" id="btn-buy-shop-relic" class="choice-btn" data-action="buy-shop-exclusive-relic" ${shopRelicOffer.sold || state.player.gold < shopRelicOffer.price ? 'disabled' : ''}>
-                  <span class="choice-title choice-title-with-relic"><span class="relic-inline-icon" aria-hidden="true">${getRelicSvg(shopRelicDef.id, { scope: 'shop-ex' })}</span><span>${shopRelicOffer.sold ? '[已售出] ' : ''}[商店专属] ${escapeHtml(shopRelicDef.name)}（${escapeHtml(shopRelicOffer.price)} 金币）</span></span>
-                  <span class="choice-detail">${escapeHtml(shopRelicDef.description)}</span>
+              ? `<button type="button" id="btn-buy-shop-relic" class="choice-btn shop-shelf-card tier-shop" data-action="buy-shop-exclusive-relic" ${shopRelicOffer.sold || state.player.gold < shopRelicOffer.price ? 'disabled' : ''}>
+                  <span class="shop-shelf-medallion relic-medallion tier-shop" aria-hidden="true">${getRelicSvg(shopRelicDef.id, { scope: 'shop-ex', className: 'relic-svg-lg' })}</span>
+                  <span class="shop-shelf-body">
+                    <span class="choice-title">${shopRelicOffer.sold ? '[已售出] ' : ''}[商店专属] ${escapeHtml(shopRelicDef.name)}（${escapeHtml(shopRelicOffer.price)} 金币）</span>
+                    <span class="choice-detail">${escapeHtml(shopRelicDef.description)}</span>
+                  </span>
                 </button>`
               : ''
           }
           ${
             potionDef
-              ? `<button type="button" id="btn-buy-potion" class="choice-btn" data-action="buy-shop-potion" ${potionOffer.sold || state.player.gold < potionOffer.price ? 'disabled' : ''}>
-                  <span class="choice-title choice-title-with-relic"><span class="potion-inline-icon" aria-hidden="true">${getPotionIconSvg(potionDef.id, 24, { scope: 'shop-pot' })}</span><span>${potionOffer.sold ? '[已售出] ' : ''}药水：${escapeHtml(potionDef.name)}（${escapeHtml(potionOffer.price)} 金币）</span></span>
-                  <span class="choice-detail">${escapeHtml(potionDef.description)}</span>
+              ? `<button type="button" id="btn-buy-potion" class="choice-btn shop-shelf-card potion-tier-${escapeHtml(potionDef.rarity || 'common')}" data-action="buy-shop-potion" ${potionOffer.sold || state.player.gold < potionOffer.price ? 'disabled' : ''}>
+                  <span class="shop-shelf-medallion potion-medallion potion-tier-${escapeHtml(potionDef.rarity || 'common')}" aria-hidden="true">${getPotionIconSvg(potionDef.id, 32, { scope: 'shop-pot' })}</span>
+                  <span class="shop-shelf-body">
+                    <span class="choice-title">${potionOffer.sold ? '[已售出] ' : ''}药水：${escapeHtml(potionDef.name)}（${escapeHtml(potionOffer.price)} 金币）</span>
+                    <span class="choice-detail">${escapeHtml(potionDef.description)}</span>
+                  </span>
                 </button>`
               : ''
           }
@@ -1091,8 +1130,15 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
     )
     .join('');
 
+  const gameOverBannerHtml = renderOptionalSceneBanner(
+    isWin ? 'victory' : 'defeat',
+    `gameover-scene-banner ${isWin ? 'is-victory' : 'is-defeat'}`,
+    isWin ? '尖塔登顶凯旋' : '征途落幕'
+  );
+
   return `
-    <section class="panel-stage" id="gameover-screen" aria-labelledby="gameover-heading">
+    <section class="panel-stage gameover-stage" id="gameover-screen" aria-labelledby="gameover-heading">
+      ${gameOverBannerHtml}
       <div class="stage-header">
         <div>
           <h2 id="gameover-heading" class="stage-heading" style="color: ${isWin ? 'var(--jade-upgrade)' : 'var(--rust-warn)'};">

@@ -4637,3 +4637,144 @@
     box-shadow: 0 -8px 30px hsla(20, 40%, 2%, 0.78), 0 0 0 3px hsla(42, 92%, 60%, 0.32);
   }
 }
+
+/* ==========================================================================
+   Phase 6: Mobile Responsive Overrides (<= 768px)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .spire-shell.has-menu-title-art .title-screen-bg-bitmap {
+    object-position: center 12%;
+  }
+
+  .main-menu-stage.has-title-art {
+    padding: 16px 14px 14px;
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+  }
+
+  .main-menu-stage.has-title-art .main-menu-title {
+    font-size: 1.56rem;
+    letter-spacing: 0.08em;
+  }
+
+  button.main-menu-crest-avatar {
+    width: 52px;
+    height: 56px;
+  }
+
+  /* Compact non-combat atmospheric scene banners on mobile */
+  .outpost-scene-banner.has-scene-art,
+  .outpost-scene-banner.scene-bitmap-only,
+  .campfire-scene-banner.has-scene-art,
+  .shop-scene-banner.has-scene-art,
+  .treasure-scene-banner,
+  .boss-treasure-scene-banner,
+  .gameover-scene-banner {
+    height: 98px;
+    margin-bottom: 10px;
+  }
+
+  /* Keep mobile Neow bottom dock compact (preserves mobile map E2E contracts) */
+  .map-stage .neow-panel .neow-crest.has-portrait {
+    width: 48px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  /* Tier 2 Unknown Event: single-column mobile storybook */
+  .event-storybook-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .event-art-plate {
+    aspect-ratio: 16 / 9;
+    max-height: 184px;
+  }
+
+  .event-story-prose {
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+
+  /* Compact medallions on mobile */
+  .boss-relic-art.relic-medallion {
+    width: 56px;
+    height: 56px;
+  }
+
+  .boss-relic-art.relic-medallion .relic-svg {
+    width: 42px;
+    height: 42px;
+  }
+
+  .loot-icon-badge.relic-medallion,
+  .loot-icon-badge.potion-medallion {
+    width: 54px;
+    height: 54px;
+  }
+
+  .loot-icon-badge.relic-medallion .relic-svg,
+  .loot-icon-badge.potion-medallion .potion-icon-svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .choice-btn.shop-shelf-card {
+    gap: 11px;
+    padding: 10px 12px;
+  }
+
+  .shop-shelf-medallion {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+  }
+
+  .shop-shelf-medallion .relic-svg,
+  .shop-shelf-medallion .potion-icon-svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .comp-medallion {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .comp-medallion .relic-svg,
+  .comp-medallion .potion-icon-svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (max-width: 768px) and (max-height: 775px) {
+  button.main-menu-crest-avatar {
+    width: 42px;
+    height: 46px;
+  }
+
+  .main-menu-stage.has-title-art .main-menu-title {
+    font-size: 1.32rem;
+  }
+
+  .main-menu-title-ornament {
+    width: 148px;
+    margin: -1px 0 0;
+  }
+}
+
+@media (max-width: 768px) and (max-height: 695px) {
+  button.main-menu-crest-avatar {
+    width: 36px;
+    height: 39px;
+  }
+
+  .main-menu-title-ornament {
+    display: none;
+  }
+}

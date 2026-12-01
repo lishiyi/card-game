@@ -13,11 +13,14 @@ import {
   markBitmapArtFailed,
   renderBackdropArtMarkup,
   renderCardArtMarkup,
+  renderEventArtMarkup,
+  renderSceneArtMarkup,
   renderUnitArtMarkup,
   resetFailedBitmapArt,
   setActiveArtStyle,
 } from '../src/ui/art_manifest.js';
 import { ENEMY_TEMPLATES } from '../src/data/enemies.js';
+import { EVENT_LIBRARY } from '../src/data/events.js';
 import { CARD_LIBRARY } from '../src/data/cards.js';
 import { IRONCLAD_CARDS } from '../src/data/cards/ironclad.js';
 import { SILENT_CARDS } from '../src/data/cards/silent.js';
@@ -34,15 +37,27 @@ const SIZE_BUDGET_BYTES = {
   heroes: 55 * 1024,
   enemies: 55 * 1024,
   cards: 25 * 1024,
+  scenes: 60 * 1024,
+  events: 28 * 1024,
 };
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 518, `Expected exact 518 Phase-2+3+4A+4B+4C WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 562, `Expected exact 562 Phase-2+3+4+6 WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 5, 'Expected all 5 hero sprites');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 65, 'Expected all 64 enemy templates + Guardian defensive');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 444, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit = 444 cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
+
+  for (const sceneId of ['title', 'campfire', 'shop', 'treasure', 'boss_treasure', 'neow', 'victory', 'defeat']) {
+    assert.ok(BITMAP_ART_MANIFEST.scenes[sceneId], `Missing Phase-6 scene manifest entry: ${sceneId}`);
+  }
+
+  for (const eventId of Object.keys(EVENT_LIBRARY)) {
+    assert.ok(BITMAP_ART_MANIFEST.events[eventId], `Missing Phase-6 event manifest entry for EVENT_LIBRARY.${eventId}`);
+  }
 
   for (const [enemyId, tmpl] of Object.entries(ENEMY_TEMPLATES)) {
     const artKey = tmpl.artKey || enemyId;
@@ -109,9 +124,10 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
   }
 
   for (const [group, entries] of Object.entries(BITMAP_ART_MANIFEST)) {
-    const budget = SIZE_BUDGET_BYTES[group];
-    assert.ok(budget > 0, `Missing budget for group ${group}`);
+    const groupBudget = SIZE_BUDGET_BYTES[group];
+    assert.ok(groupBudget > 0, `Missing budget for group ${group}`);
     for (const [key, relUrl] of Object.entries(entries)) {
+      const budget = group === 'scenes' && key !== 'title' ? 45 * 1024 : groupBudget;
       assert.ok(relUrl.startsWith('./assets/art/') && relUrl.endsWith('.webp'), `Invalid WebP URL for ${group}.${key}: ${relUrl}`);
       const fullPath = path.resolve(REPO_ROOT, relUrl.slice(2));
       assert.ok(fs.existsSync(fullPath), `Missing bitmap asset on disk: ${relUrl}`);
@@ -139,6 +155,10 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('enemies', 'gremlin_nob'), './assets/art/enemies/gremlin_nob.webp');
   assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'normal'), './assets/art/enemies/the_guardian.webp');
   assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'defensive'), './assets/art/enemies/the_guardian__defensive.webp');
+  assert.equal(getBitmapArtUrl('scenes', 'title'), './assets/art/scenes/title.webp');
+  assert.equal(getBitmapArtUrl('scenes', 'campfire'), './assets/art/scenes/campfire.webp');
+  assert.equal(getBitmapArtUrl('events', 'golden_idol'), './assets/art/events/golden_idol.webp');
+  assert.equal(getBitmapArtUrl('events', 'mind_bloom'), './assets/art/events/mind_bloom.webp');
   assert.equal(getBitmapArtUrl('cards', 'bash'), './assets/art/cards/ironclad/bash.webp');
   assert.equal(getBitmapArtUrl('cards', 'strike', 'ironclad'), './assets/art/cards/ironclad/strike.webp');
   assert.equal(getBitmapArtUrl('cards', 'defend', 'ironclad'), './assets/art/cards/ironclad/defend.webp');
@@ -181,18 +201,32 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   const bgHtml = renderBackdropArtMarkup(1, 'normal', '<svg class="arena-backdrop-svg"></svg>');
   assert.ok(bgHtml.includes('arena-backdrop-svg') && bgHtml.includes('arena-backdrop-bitmap'));
 
+  const sceneHtml = renderSceneArtMarkup('campfire', '<svg class="outpost-scene-svg"></svg>', { alt: '篝火营地' });
+  assert.ok(sceneHtml.includes('outpost-scene-svg') && sceneHtml.includes('outpost-scene-bitmap') && sceneHtml.includes('scene-art-vignette'));
+  const eventHtml = renderEventArtMarkup('golden_idol', { alt: '黄金神像' });
+  assert.ok(eventHtml.includes('event-art-bitmap') && eventHtml.includes('./assets/art/events/golden_idol.webp'));
+
   // Failure fallback remembers failed URL without breaking other assets
   markBitmapArtFailed('./assets/art/heroes/ironclad.webp');
+  markBitmapArtFailed('./assets/art/scenes/campfire.webp');
+  markBitmapArtFailed('./assets/art/events/golden_idol.webp');
   assert.equal(getBitmapArtUrl('heroes', 'ironclad'), null);
   assert.equal(renderUnitArtMarkup('ironclad', 'normal', '<svg class="unit-svg"></svg>'), '<svg class="unit-svg"></svg>');
+  assert.equal(renderSceneArtMarkup('campfire', '<svg class="outpost-scene-svg"></svg>'), '<svg class="outpost-scene-svg"></svg>');
+  assert.equal(renderEventArtMarkup('golden_idol'), '');
   assert.equal(getBitmapArtUrl('enemies', 'gremlin_nob'), './assets/art/enemies/gremlin_nob.webp');
+  assert.equal(getBitmapArtUrl('events', 'mind_bloom'), './assets/art/events/mind_bloom.webp');
 
   // Vector mode disables all bitmaps
   resetFailedBitmapArt();
   setActiveArtStyle('vector');
   assert.equal(isBitmapArtEnabled(), false);
   assert.equal(getBitmapArtUrl('bg', 'act1'), null);
+  assert.equal(getBitmapArtUrl('scenes', 'title'), null);
+  assert.equal(getBitmapArtUrl('events', 'golden_idol'), null);
   assert.equal(renderCardArtMarkup('bash', '<svg class="card-art-svg"></svg>'), '<svg class="card-art-svg"></svg>');
+  assert.equal(renderSceneArtMarkup('campfire', '<svg class="outpost-scene-svg"></svg>'), '<svg class="outpost-scene-svg"></svg>');
+  assert.equal(renderEventArtMarkup('golden_idol'), '');
 
   // Standalone runtime forces vector mode
   setActiveArtStyle('illustrated');
@@ -200,6 +234,8 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   try {
     assert.equal(isBitmapArtEnabled(), false);
     assert.equal(getBitmapArtUrl('cards', 'bash'), null);
+    assert.equal(getBitmapArtUrl('scenes', 'title'), null);
+    assert.equal(getBitmapArtUrl('events', 'golden_idol'), null);
   } finally {
     delete globalThis.__SPIRE_STANDALONE__;
   }

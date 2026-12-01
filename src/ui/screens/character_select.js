@@ -27,7 +27,7 @@ import {
   getMaxAscensionForCharacter,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
-import { renderUnitArtMarkup } from '../art_manifest.js';
+import { isBitmapArtEnabled, renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
@@ -80,18 +80,26 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
     activeRunMetaParts.push(`金币 ${state.player.gold}`);
   }
 
+  const activeHeroId = normalizeEnabledCharacterId(meta?.selectedCharacterId, settings);
   const trioCrestHtml = enabledCharIds
     .map((charId) => {
       const def = CHARACTER_LIBRARY[charId];
+      const isSelected = def.id === activeHeroId;
       return `
-      <div class="main-menu-crest-avatar theme-${escapeHtml(def.accentTheme)}" aria-hidden="true">
+      <button
+        type="button"
+        class="main-menu-crest-avatar theme-${escapeHtml(def.accentTheme)}${isSelected ? ' is-featured' : ''}"
+        data-action="quick-select-hero"
+        data-character-id="${escapeHtml(def.id)}"
+        title="${escapeHtml(`${def.name} · 点击直达职业备战`)}"
+        aria-label="${escapeHtml(`选择 ${def.name} 进入备战`)}"
+      >
         ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}
-      </div>
+      </button>
     `;
     })
     .join('');
 
-  const activeHeroId = normalizeEnabledCharacterId(meta?.selectedCharacterId, settings);
   const heroAscBadgesHtml = enabledCharIds
     .map((charId) => {
       const def = CHARACTER_LIBRARY[charId];
@@ -166,9 +174,10 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
     bestScore > 0
       ? `最高积分 ${bestScore.toLocaleString()} · 最远第 ${bestFloor} 层 · ${heroCountLabel}大职业本地存档可续`
       : `${heroCountLabel}大职业已集结 · 支持标准攀登与每日挑战 · 本地自动存档`;
+  const hasTitleArt = isBitmapArtEnabled();
 
   return `
-    <section class="panel-stage main-menu-stage" id="main-menu-screen" aria-labelledby="main-menu-heading">
+    <section class="panel-stage main-menu-stage${hasTitleArt ? ' has-title-art' : ''}" id="main-menu-screen" aria-labelledby="main-menu-heading">
       <div class="main-menu-backdrop" aria-hidden="true">
         <svg class="main-menu-spire-svg" viewBox="0 0 600 440" preserveAspectRatio="xMidYMax slice">
           <defs>
@@ -217,6 +226,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
       <div class="main-menu-hero">
         <div class="main-menu-crest-row">${trioCrestHtml}</div>
         <h1 id="main-menu-heading" class="main-menu-title">杀戮尖塔</h1>
+        <div class="main-menu-title-ornament" aria-hidden="true"><span></span><i></i><span></span></div>
         <p class="main-menu-subtitle">构筑专属牌组 · 运筹遗物协同 · 征服尖塔之巅</p>
       </div>
 

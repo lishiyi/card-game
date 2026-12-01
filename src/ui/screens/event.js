@@ -10,6 +10,7 @@ import {
 } from '../../data/events.js';
 import { RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getUpgradableDeckCards, playerHasHeavyAttackCard } from '../../engine/game.js';
+import { renderEventArtMarkup } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import { getLootIconSvg } from '../icons.js';
 import { getRelicSvg } from '../relic_art.js';
@@ -125,7 +126,7 @@ export function renderEventScreen({ state, ui }) {
                     data-tooltip-desc="${escapeHtml(relicObj.description)}"
                     data-tooltip-tone="relic"
                   >
-                    <span class="loot-icon-badge loot-badge-relic">${getRelicSvg(relicObj.id, { scope: `event-${relicObj.id}`, className: 'relic-svg-lg', lootIcon: true })}</span>
+                    <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(relicObj.tier || 'event')}">${getRelicSvg(relicObj.id, { scope: `event-${relicObj.id}`, className: 'relic-svg-lg', lootIcon: true })}</span>
                     <span class="loot-card-body">
                       <span class="loot-card-title">
                         已装备遗物：${escapeHtml(relicObj.name)}
@@ -309,16 +310,35 @@ export function renderEventScreen({ state, ui }) {
     bodyHtml = `${retryNoteHtml}<div class="choice-stack">${choicesHtml}</div>`;
   }
 
+  const isFullWidthPicker = Boolean(
+    evState.pendingPurge || evState.pendingCardAction || Array.isArray(evState.libraryChoices)
+  );
+  const eventArtHtml = renderEventArtMarkup(evDef.id, { alt: evDef.title });
+  const useStorybookLayout = Boolean(eventArtHtml) && !isFullWidthPicker;
+
   return `
-    <section class="panel-stage" aria-labelledby="event-heading">
+    <section class="panel-stage event-stage${useStorybookLayout ? ' has-event-art' : ''}" id="event-stage" aria-labelledby="event-heading">
       <div class="stage-header">
         <div>
           <h2 id="event-heading" class="stage-heading">未知事件 · ${escapeHtml(evDef.title)}</h2>
-          <p class="stage-subtitle">${escapeHtml(evDef.description)}</p>
+          ${useStorybookLayout ? '' : `<p class="stage-subtitle">${escapeHtml(evDef.description)}</p>`}
         </div>
         ${ui.notice ? `<span class="floor-indicator" style="color:var(--rust-warn);">${escapeHtml(ui.notice)}</span>` : ''}
       </div>
-      ${bodyHtml}
+      ${
+        useStorybookLayout
+          ? `<div class="event-storybook-layout">
+              <figure class="event-art-plate" aria-hidden="true">
+                ${eventArtHtml}
+                <div class="event-art-frame-glint"></div>
+              </figure>
+              <div class="event-storybook-body">
+                <p class="event-story-prose">${escapeHtml(evDef.description)}</p>
+                ${bodyHtml}
+              </div>
+            </div>`
+          : bodyHtml
+      }
     </section>
   `;
 }

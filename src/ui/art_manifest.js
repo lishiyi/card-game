@@ -542,6 +542,54 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     virtue: './assets/art/cards/hermit/virtue.webp',
     wide_open: './assets/art/cards/hermit/wide_open.webp',
   }),
+  scenes: Object.freeze({
+    boss_treasure: './assets/art/scenes/boss_treasure.webp',
+    campfire: './assets/art/scenes/campfire.webp',
+    defeat: './assets/art/scenes/defeat.webp',
+    neow: './assets/art/scenes/neow.webp',
+    shop: './assets/art/scenes/shop.webp',
+    title: './assets/art/scenes/title.webp',
+    treasure: './assets/art/scenes/treasure.webp',
+    victory: './assets/art/scenes/victory.webp',
+  }),
+  events: Object.freeze({
+    ancient_forge: './assets/art/events/ancient_forge.webp',
+    ancient_shrine: './assets/art/events/ancient_shrine.webp',
+    augmenter: './assets/art/events/augmenter.webp',
+    beggar_shrine: './assets/art/events/beggar_shrine.webp',
+    big_fish: './assets/art/events/big_fish.webp',
+    cleric: './assets/art/events/cleric.webp',
+    colosseum_trial: './assets/art/events/colosseum_trial.webp',
+    council_of_ghosts: './assets/art/events/council_of_ghosts.webp',
+    cursed_tome: './assets/art/events/cursed_tome.webp',
+    dead_adventurer: './assets/art/events/dead_adventurer.webp',
+    falling_abyss: './assets/art/events/falling_abyss.webp',
+    forgotten_altar: './assets/art/events/forgotten_altar.webp',
+    golden_idol: './assets/art/events/golden_idol.webp',
+    library_sanctum: './assets/art/events/library_sanctum.webp',
+    living_wall: './assets/art/events/living_wall.webp',
+    masked_bandits: './assets/art/events/masked_bandits.webp',
+    mind_bloom: './assets/art/events/mind_bloom.webp',
+    moai_head: './assets/art/events/moai_head.webp',
+    mushroom_grotto: './assets/art/events/mushroom_grotto.webp',
+    mysterious_sphere: './assets/art/events/mysterious_sphere.webp',
+    potion_alchemist: './assets/art/events/potion_alchemist.webp',
+    scrap_ooze: './assets/art/events/scrap_ooze.webp',
+    secret_portal: './assets/art/events/secret_portal.webp',
+    sensory_stone: './assets/art/events/sensory_stone.webp',
+    shining_light: './assets/art/events/shining_light.webp',
+    spire_forge_altar: './assets/art/events/spire_forge_altar.webp',
+    sssserpent: './assets/art/events/sssserpent.webp',
+    the_joust: './assets/art/events/the_joust.webp',
+    the_mausoleum: './assets/art/events/the_mausoleum.webp',
+    the_nest: './assets/art/events/the_nest.webp',
+    thorn_reliquary: './assets/art/events/thorn_reliquary.webp',
+    tomb_of_red_mask: './assets/art/events/tomb_of_red_mask.webp',
+    vampires_den: './assets/art/events/vampires_den.webp',
+    winding_halls: './assets/art/events/winding_halls.webp',
+    wing_statue: './assets/art/events/wing_statue.webp',
+    world_of_goop: './assets/art/events/world_of_goop.webp',
+  }),
 });
 
 let activeArtStyle = 'illustrated';
@@ -654,6 +702,32 @@ export function renderBackdropArtMarkup(act = 1, role = 'normal', fallbackSvg = 
   const url = getBitmapArtUrl('bg', `act${actNum}`, role);
   if (!url) return fallbackSvg;
   return `${fallbackSvg}<img class="arena-backdrop-bitmap" src="${escapeAttr(url)}" alt="" decoding="sync" draggable="false" data-art-kind="backdrop" data-art-key="act${actNum}" data-art-url="${escapeAttr(url)}" /><div class="arena-backdrop-vignette"></div>`;
+}
+
+/**
+ * Renders a non-combat atmospheric scene banner or title backdrop:
+ * - Always keeps `fallbackSvg` mounted underneath for instant paint, vector mode,
+ *   standalone builds, and zero-flicker offline fallback.
+ */
+export function renderSceneArtMarkup(
+  sceneId,
+  fallbackSvg = '',
+  { alt = '', imgClass = 'outpost-scene-bitmap', vignette = true } = {}
+) {
+  const url = getBitmapArtUrl('scenes', sceneId);
+  if (!url) return fallbackSvg;
+  const vignetteHtml = vignette ? '<div class="scene-art-vignette" aria-hidden="true"></div>' : '';
+  return `${fallbackSvg}<img class="${escapeAttr(imgClass)}" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" decoding="async" draggable="false" data-art-kind="scene" data-art-key="${escapeAttr(sceneId)}" data-art-url="${escapeAttr(url)}" />${vignetteHtml}`;
+}
+
+/**
+ * Renders a framed 4:3 Unknown Event storybook illustration plate when illustrated mode is active.
+ * Returns empty string in vector/standalone mode or if load previously failed so layout collapses cleanly.
+ */
+export function renderEventArtMarkup(eventId, { alt = '' } = {}) {
+  const url = getBitmapArtUrl('events', eventId);
+  if (!url) return '';
+  return `<img class="event-art-bitmap" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" loading="eager" decoding="async" draggable="false" data-art-kind="event" data-art-key="${escapeAttr(eventId)}" data-art-url="${escapeAttr(url)}" />`;
 }
 
 /**

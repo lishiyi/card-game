@@ -41,6 +41,13 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
 
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await waitUntil(cdp, 'Boolean(window.__SPIRE_APP__) && Boolean(document.querySelector("#app .spire-shell"))');
+    await waitUntil(
+      cdp,
+      `(() => {
+        const bg = document.querySelector('img.title-screen-bg-bitmap');
+        return Boolean(bg && bg.complete && bg.naturalWidth === 1280 && bg.naturalHeight === 720);
+      })()`
+    );
 
     // 1. Character select Ironclad hero portrait renders loaded WebP
     await cdp.evaluate(`(() => {
@@ -335,6 +342,73 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
     assert.equal(phase5AudioAudit.hasToggleButtons, true);
     assert.equal(phase5AudioAudit.savedAfterSynth, 'synth');
     assert.equal(phase5AudioAudit.savedAfterEnhanced, 'enhanced');
+
+    // 9. Phase 6 World, Hall & Medallions E2E: Campfire scene + SVG fallback, Event storybook + vector toggle, Compendium medallions
+    await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const st = app.getState();
+      st.screen = 'rest';
+      st.restState = { used: false };
+      app.render();
+    })()`);
+    await waitUntil(
+      cdp,
+      `(() => {
+        const img = document.querySelector('#rest-stage img.outpost-scene-bitmap');
+        return Boolean(img && img.complete && img.naturalWidth === 960);
+      })()`
+    );
+    const campfireAudit = await cdp.evaluate(`(() => ({
+      hasBitmap: Boolean(document.querySelector('#rest-stage img.outpost-scene-bitmap')),
+      hasFallbackSvg: Boolean(document.querySelector('#rest-stage svg.outpost-scene-svg')),
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+    }))()`);
+    assert.equal(campfireAudit.hasBitmap, true, 'Campfire must render illustrated campfire.webp banner');
+    assert.equal(campfireAudit.hasFallbackSvg, true, 'Campfire must keep animated hearth SVG underneath');
+    assert.equal(campfireAudit.overflowX, false, '390px mobile Campfire must have zero horizontal overflow');
+
+    await cdp.evaluate(`(() => {
+      const app = window.__SPIRE_APP__;
+      const st = app.getState();
+      st.screen = 'event';
+      st.eventState = { eventId: 'golden_idol', resolved: false };
+      app.render();
+    })()`);
+    await waitUntil(
+      cdp,
+      `(() => {
+        const img = document.querySelector('#event-stage img.event-art-bitmap');
+        return Boolean(img && img.complete && img.naturalWidth === 480 && img.naturalHeight === 360);
+      })()`
+    );
+    const eventAudit = await cdp.evaluate(`(() => {
+      const layout = Boolean(document.querySelector('#event-stage .event-storybook-layout'));
+      const overflowX = document.documentElement.scrollWidth > window.innerWidth;
+      document.getElementById('btn-open-settings')?.click();
+      document.getElementById('btn-art-style-vector')?.click();
+      const plateInVector = Boolean(document.querySelector('#event-stage .event-art-plate'));
+      document.getElementById('btn-art-style-illustrated')?.click();
+      document.getElementById('btn-close-modal')?.click();
+      return { layout, overflowX, plateInVector };
+    })()`);
+    assert.equal(eventAudit.layout, true, 'Event must render 2-column/stacked storybook layout');
+    assert.equal(eventAudit.overflowX, false, '390px mobile Event storybook must have zero horizontal overflow');
+    assert.equal(eventAudit.plateInVector, false, 'Vector mode must disable event illustration plate cleanly');
+
+    await cdp.evaluate(`(() => {
+      document.getElementById('btn-open-compendium')?.click();
+    })()`);
+    await waitUntil(cdp, 'Boolean(document.getElementById("btn-comp-tab-relics"))');
+    const medallionAudit = await cdp.evaluate(`(() => {
+      document.getElementById('btn-comp-tab-relics')?.click();
+      const relicMedallions = document.querySelectorAll('#compendium-relics-grid .relic-medallion').length;
+      document.getElementById('btn-comp-tab-potions')?.click();
+      const potionMedallions = document.querySelectorAll('#compendium-potions-grid .potion-medallion').length;
+      document.getElementById('btn-close-modal')?.click();
+      return { relicMedallions, potionMedallions };
+    })()`);
+    assert.ok(medallionAudit.relicMedallions >= 50, `Expected gilded relic medallions in Compendium, got ${medallionAudit.relicMedallions}`);
+    assert.ok(medallionAudit.potionMedallions >= 20, `Expected gilded potion medallions in Compendium, got ${medallionAudit.potionMedallions}`);
 
     const pageErrors = cdp.events.filter(
       (ev) => ev.method === 'Runtime.exceptionThrown' || (ev.method === 'Runtime.consoleAPICalled' && ev.params?.type === 'error')

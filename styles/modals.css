@@ -1044,3 +1044,295 @@ body.spire-modal-open {
   font-size: 0.74rem;
   color: var(--text-sand);
 }
+
+/* ==========================================================================
+   Phase 6: Gilded Carved-Stone Medallion Pedestals for Relics & Potions
+   (Treasure / Boss Altar / Combat Loot / Shop Shelf / Compendium)
+   Uses circular border:none + layered metallic ring shadows so relic/potion
+   SVGs shine crisply without square box borders.
+   ========================================================================== */
+
+.relic-medallion,
+.potion-medallion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, hsla(38, 36%, 32%, 0.56), transparent 62%),
+    radial-gradient(circle at 50% 54%, hsl(26, 20%, 19%), hsl(24, 18%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.74),
+    inset 0 -1px 4px hsla(42, 76%, 78%, 0.24),
+    0 0 0 1.5px hsla(38, 56%, 54%, 0.66),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.relic-medallion::before,
+.potion-medallion::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1px solid hsla(42, 68%, 74%, 0.18);
+  pointer-events: none;
+}
+
+.relic-medallion .relic-svg,
+.potion-medallion .potion-icon-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.78));
+}
+
+/* Per-tier relic rarity halos */
+.relic-medallion.tier-starter {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(32, 46%, 32%, 0.5), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(28, 22%, 18%), hsl(24, 16%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 3px hsla(36, 70%, 72%, 0.24),
+    0 0 0 1.5px hsla(32, 52%, 54%, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.relic-medallion.tier-common {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(214, 32%, 36%, 0.48), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(218, 16%, 20%), hsl(24, 14%, 10%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 3px hsla(214, 48%, 78%, 0.22),
+    0 0 0 1.5px hsla(212, 32%, 62%, 0.68),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.relic-medallion.tier-uncommon {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(198, 80%, 40%, 0.5), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(204, 34%, 20%), hsl(212, 24%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.68),
+    inset 0 -1px 3px hsla(196, 92%, 78%, 0.28),
+    0 0 0 1.5px hsla(198, 82%, 60%, 0.84),
+    0 0 14px hsla(198, 88%, 54%, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.relic-medallion.tier-rare {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(44, 90%, 46%, 0.52), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(38, 42%, 21%), hsl(26, 26%, 10%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 4px hsla(48, 96%, 82%, 0.36),
+    0 0 0 1.5px hsla(44, 92%, 62%, 0.9),
+    0 0 16px hsla(44, 94%, 56%, 0.46),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.relic-medallion.tier-boss {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(14, 88%, 46%, 0.56), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(14, 44%, 22%), hsl(8, 30%, 10%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.66),
+    inset 0 -1px 4px hsla(42, 96%, 76%, 0.38),
+    0 0 0 2px hsla(24, 92%, 62%, 0.92),
+    0 0 18px hsla(16, 92%, 52%, 0.5),
+    0 4px 14px rgba(0, 0, 0, 0.54);
+}
+
+.relic-medallion.tier-shop {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(174, 76%, 36%, 0.5), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(178, 34%, 19%), hsl(182, 24%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.68),
+    inset 0 -1px 3px hsla(172, 92%, 78%, 0.3),
+    0 0 0 1.5px hsla(174, 78%, 56%, 0.86),
+    0 0 14px hsla(174, 82%, 48%, 0.38),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.relic-medallion.tier-event {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(282, 74%, 42%, 0.5), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(278, 34%, 20%), hsl(270, 24%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.68),
+    inset 0 -1px 3px hsla(286, 92%, 82%, 0.3),
+    0 0 0 1.5px hsla(282, 76%, 64%, 0.86),
+    0 0 14px hsla(282, 80%, 56%, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+/* Per-tier potion alchemical glass halos */
+.potion-medallion.potion-tier-common {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(168, 64%, 36%, 0.46), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(174, 26%, 18%), hsl(182, 20%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.68),
+    0 0 0 1.5px hsla(168, 66%, 52%, 0.76),
+    0 0 12px hsla(168, 72%, 46%, 0.32),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.potion-medallion.potion-tier-uncommon {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(200, 82%, 40%, 0.5), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(204, 34%, 19%), hsl(212, 24%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.68),
+    0 0 0 1.5px hsla(200, 82%, 60%, 0.84),
+    0 0 14px hsla(200, 86%, 54%, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.potion-medallion.potion-tier-rare {
+  background:
+    radial-gradient(circle at 38% 30%, hsla(44, 90%, 44%, 0.52), transparent 66%),
+    radial-gradient(circle at 50% 54%, hsl(38, 42%, 20%), hsl(28, 24%, 9%));
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.66),
+    0 0 0 1.5px hsla(44, 92%, 62%, 0.9),
+    0 0 16px hsla(44, 94%, 56%, 0.46),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.relic-medallion.is-undiscovered,
+.potion-medallion.is-undiscovered {
+  background: hsla(24, 14%, 10%, 0.86);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.66),
+    0 0 0 1px hsla(34, 18%, 38%, 0.52);
+}
+
+.relic-medallion.is-undiscovered::before,
+.potion-medallion.is-undiscovered::before {
+  border-style: dashed;
+  border-color: hsla(34, 22%, 44%, 0.4);
+}
+
+/* Medallion sizes per surface (generous crisp SVGs with breathing room) */
+
+.boss-relic-art.relic-medallion {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.boss-relic-art.relic-medallion .relic-svg {
+  width: 48px;
+  height: 48px;
+}
+
+.boss-relic-card:hover:not(:disabled) .boss-relic-art.relic-medallion {
+  transform: scale(1.06);
+}
+
+.loot-icon-badge.relic-medallion,
+.loot-icon-badge.potion-medallion {
+  width: 62px;
+  height: 62px;
+  border: none;
+  border-radius: 50%;
+}
+
+.loot-icon-badge.relic-medallion .relic-svg {
+  width: 48px;
+  height: 48px;
+}
+
+.loot-icon-badge.potion-medallion .potion-icon-svg {
+  width: 46px;
+  height: 46px;
+}
+
+button.loot-reward-card:hover:not(:disabled) .relic-medallion,
+button.loot-reward-card:hover:not(:disabled) .potion-medallion {
+  transform: scale(1.06);
+}
+
+.shop-shelf-medallion {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+
+.shop-shelf-medallion .relic-svg {
+  width: 36px;
+  height: 36px;
+}
+
+.shop-shelf-medallion .potion-icon-svg {
+  width: 36px;
+  height: 36px;
+}
+
+.shop-shelf-card:hover:not(:disabled) .shop-shelf-medallion {
+  transform: scale(1.06);
+}
+
+.comp-medallion {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+
+.comp-medallion .relic-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.comp-medallion .potion-icon-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.compendium-medallion-card {
+  padding: 12px;
+}
+
+.compendium-medallion-card.tier-rare,
+.compendium-medallion-card.potion-tier-rare {
+  border-color: hsla(44, 68%, 48%, 0.45);
+}
+
+.compendium-medallion-card.tier-boss {
+  border-color: hsla(16, 68%, 48%, 0.48);
+}
+
+.compendium-medallion-card.tier-uncommon,
+.compendium-medallion-card.potion-tier-uncommon {
+  border-color: hsla(198, 56%, 46%, 0.44);
+}
+
+.compendium-medallion-card.tier-shop {
+  border-color: hsla(174, 56%, 44%, 0.44);
+}
+
+.compendium-medallion-card.tier-event {
+  border-color: hsla(282, 52%, 52%, 0.44);
+}
+
+.compendium-medallion-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.compendium-medallion-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
