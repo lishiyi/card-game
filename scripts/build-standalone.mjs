@@ -117,6 +117,8 @@ const CORE_CARD_ART_BASENAMES = new Set([
   'dualcast.webp',
   'snapshot.webp',
   'covet.webp',
+  'falling_star.webp',
+  'venerate.webp',
 ]);
 
 /**

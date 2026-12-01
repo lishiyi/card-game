@@ -43,11 +43,11 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 562, `Expected exact 562 Phase-2+3+4+6 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 635, `Expected exact 635 Phase-2+3+4+6+R3a WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 5, 'Expected all 5 hero sprites');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 6, 'Expected all 6 hero sprites (incl. Regent)');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 65, 'Expected all 64 enemy templates + Guardian defensive');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 444, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit = 444 cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 516, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 72 Regent R3a = 516 cards');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
 
@@ -103,12 +103,19 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(hasScoped || hasDirect, `Missing Phase-4C WebP manifest entry for Hermit card ${cardId}`);
   }
 
+  assert.ok(BITMAP_ART_MANIFEST.heroes.regent, 'Missing Regent hero WebP');
+  assert.ok(BITMAP_ART_MANIFEST.cards.regent__strike, 'Missing Regent Strike WebP');
+  assert.ok(BITMAP_ART_MANIFEST.cards.regent__defend, 'Missing Regent Defend WebP');
+  for (const reqRegentCard of ['falling_star', 'venerate', 'sovereign_blade', 'minion_strike', 'minion_dive_bomb', 'minion_sacrifice', 'debris', 'void_form', 'black_hole', 'cloak_of_stars']) {
+    assert.ok(BITMAP_ART_MANIFEST.cards[reqRegentCard], `Missing Regent R3a WebP manifest entry for ${reqRegentCard}`);
+  }
+
   for (const cardId of Object.keys(COLORLESS_NEUTRAL_CARDS)) {
     assert.ok(BITMAP_ART_MANIFEST.cards[cardId], `Missing Phase-4A WebP manifest entry for Common card ${cardId}`);
   }
 
-  // Enforce 100% WebP coverage for all STS1 + Hermit cards (Regent uses compact celestial theme SVGs in R1/R2; WebP planned for R3)
-  const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit'];
+  // Enforce 100% WebP coverage for all STS1 + Hermit cards + Regent starters/tokens (remaining 17 Regent cards fall back cleanly to celestial SVG themes until R3b)
+  const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent'];
   for (const [cardId, card] of Object.entries(CARD_LIBRARY)) {
     if (card.character === 'regent') continue;
     if (cardId === 'strike' || cardId === 'defend') {
@@ -153,6 +160,7 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('bg', 'act4'), './assets/art/bg/act4.webp');
   assert.equal(getBitmapArtUrl('heroes', 'ironclad'), './assets/art/heroes/ironclad.webp');
   assert.equal(getBitmapArtUrl('heroes', 'hermit'), './assets/art/heroes/hermit.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'regent'), './assets/art/heroes/regent.webp');
   assert.equal(getBitmapArtUrl('enemies', 'gremlin_nob'), './assets/art/enemies/gremlin_nob.webp');
   assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'normal'), './assets/art/enemies/the_guardian.webp');
   assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'defensive'), './assets/art/enemies/the_guardian__defensive.webp');
@@ -178,6 +186,10 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('cards', 'snapshot', 'hermit'), './assets/art/cards/hermit/snapshot.webp');
   assert.equal(getBitmapArtUrl('cards', 'shadow_cloak', 'hermit'), './assets/art/cards/hermit/shadow_cloak.webp');
   assert.equal(getBitmapArtUrl('cards', 'impending_doom', 'hermit'), './assets/art/cards/hermit/impending_doom.webp');
+  assert.equal(getBitmapArtUrl('cards', 'strike', 'regent'), './assets/art/cards/regent/strike.webp');
+  assert.equal(getBitmapArtUrl('cards', 'defend', 'regent'), './assets/art/cards/regent/defend.webp');
+  assert.equal(getBitmapArtUrl('cards', 'falling_star', 'regent'), './assets/art/cards/regent/falling_star.webp');
+  assert.equal(getBitmapArtUrl('cards', 'sovereign_blade', 'regent'), './assets/art/cards/regent/sovereign_blade.webp');
   assert.equal(getBitmapArtUrl('cards', 'strike', 'unknown_class'), null, 'Unknown character class must not inherit another class Strike art');
   assert.equal(getBitmapArtUrl('cards', 'nonexistent_card'), null);
 
@@ -193,11 +205,15 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.ok(defectStrikeHtml.includes('./assets/art/cards/defect/strike.webp'));
   const hermitStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'hermit' });
   assert.ok(hermitStrikeHtml.includes('./assets/art/cards/hermit/strike.webp'));
+  const regentStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'regent' });
+  assert.ok(regentStrikeHtml.includes('./assets/art/cards/regent/strike.webp'));
   const unknownStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'unknown_class' });
   assert.equal(unknownStrikeHtml, '<svg class="card-art-svg"></svg>');
 
   const unitHtml = renderUnitArtMarkup('ironclad', 'normal', '<svg class="unit-svg"></svg>', { alt: '铁甲战士' });
   assert.ok(unitHtml.includes('class="unit-svg hero-svg unit-bitmap"') && !unitHtml.includes('<svg'));
+  const regentUnitHtml = renderUnitArtMarkup('regent', 'normal', '<svg class="unit-svg"></svg>', { alt: '储君' });
+  assert.ok(regentUnitHtml.includes('./assets/art/heroes/regent.webp') && regentUnitHtml.includes('unit-bitmap'));
 
   const bgHtml = renderBackdropArtMarkup(1, 'normal', '<svg class="arena-backdrop-svg"></svg>');
   assert.ok(bgHtml.includes('arena-backdrop-svg') && bgHtml.includes('arena-backdrop-bitmap'));
