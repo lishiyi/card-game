@@ -18,6 +18,7 @@ import {
   countUniqueOrbs,
   findLowestHpAliveEnemy,
   getAliveEnemies,
+  getEffectiveCardTarget,
   getOrbOutputValues,
   hasRelic,
   RUSHDOWN_MAX_TRIGGERS_PER_TURN,
@@ -29,6 +30,7 @@ import {
   getDeadOnRepeatCount,
   getEnemyIntentPreview,
   isCardDeadOnInHand,
+  isMinionCard,
 } from './math.js';
 
 function simulateSequentialHits(enemy, perHitDamage, hits, options = {}) {
@@ -188,7 +190,8 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
 
   const combat = state.combat;
   const orbEvokeHits = computeDeterministicOrbEvokeHits(state, stats, enemy);
-  const canTargetEnemy = stats.target === 'enemy' || stats.target === 'all_enemies';
+  const effTarget = getEffectiveCardTarget(stats, state.player);
+  const canTargetEnemy = effTarget === 'enemy' || effTarget === 'all_enemies';
   if (!canTargetEnemy && orbEvokeHits.length === 0) return null;
 
   if (canTargetEnemy && stats.randomEnemyHits && getAliveEnemies(combat).length > 1 && orbEvokeHits.length === 0) {
@@ -202,8 +205,16 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
   const echoActive = !stats.noBurst && echoStacks > 0 && (combat.echoFormUsedThisTurn ?? 0) < echoStacks;
   const burstActive = stats.type === 'skill' && !stats.noBurst && (state.player?.statuses?.burst ?? 0) > 0;
   const doubleTapActive = stats.type === 'attack' && (state.player?.statuses?.doubleTap ?? 0) > 0;
+  const swordSageBonus = stats.isSovereignBlade
+    ? Math.max(0, state.player?.statuses?.swordSage ?? 0)
+    : 0;
   const totalPasses =
-    1 + (burstActive ? 1 : 0) + (doubleTapActive ? 1 : 0) + (dupActive ? 1 : 0) + (echoActive ? 1 : 0);
+    1 +
+    (burstActive ? 1 : 0) +
+    (doubleTapActive ? 1 : 0) +
+    (dupActive ? 1 : 0) +
+    (echoActive ? 1 : 0) +
+    swordSageBonus;
 
   let basePerHit = null;
   let hits = 1;
@@ -253,6 +264,15 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     } else if (stats.hitsPerAttackPlayedThisTurn) {
       basePerHit = stats.damage ?? 0;
       hits = Math.max(0, combat.attacksPlayedThisTurn ?? 0);
+    } else if (stats.hitsPerSkillPlayedThisTurn) {
+      basePerHit = stats.damage ?? 0;
+      hits = Math.max(0, combat.skillsPlayedThisTurn ?? 0);
+    } else if (stats.hitsPerStarGainedThisTurn) {
+      basePerHit = stats.damage ?? 0;
+      hits = Math.max(0, combat.starsGainedThisTurn ?? 0);
+    } else if (stats.xStarHits) {
+      basePerHit = stats.damage ?? 0;
+      hits = Math.max(0, state.player?.stars ?? 0);
     } else if (stats.hitsPerOrb) {
       basePerHit = stats.damage ?? 0;
       hits = state.player?.orbs?.length ?? 0;
@@ -292,10 +312,20 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       const starCostBonus = stats.bonusDamagePerStarCostCard
         ? stats.bonusDamagePerStarCostCard * countCombatStarCostCards(combat)
         : 0;
+      const cardCreatedBonus = stats.bonusDamagePerCardCreated
+        ? stats.bonusDamagePerCardCreated * (combat?.cardsCreatedThisCombat ?? 0)
+        : 0;
       basePerHit =
-        stats.damage + strikeBonus + curseBonus + cursedWeaponBonus + sovereignBladeExtra + starCostBonus;
+        stats.damage +
+        strikeBonus +
+        curseBonus +
+        cursedWeaponBonus +
+        sovereignBladeExtra +
+        starCostBonus +
+        cardCreatedBonus;
       if (stats.isXCost) {
-        hits = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));
+        const rawX = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));
+        hits = stats.xDoubleIfAtLeast && rawX >= stats.xDoubleIfAtLeast ? rawX * 2 : rawX;
       } else {
         hits = stats.hits ?? 1;
         if (stats.bonusHitIfPoisoned && (enemy.statuses?.poison ?? 0) > 0) {
@@ -308,6 +338,8 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
   const isDeadOnLive = Boolean(stats.deadOn && isCardDeadOnInHand(combat, state.player, cardInstance));
   const deadOnMultiplier =
     isDeadOnLive && stats.deadOnDoubleDamage ? 1 + getDeadOnRepeatCount(state.player) : 1;
+  const minionDouble = Boolean(hasRelic(state, 'vitruvian_minion') && isMinionCard(stats));
+  const conquerorDouble = Boolean(stats.isSovereignBlade);
 
   let sim = null;
   if (directHpLossOverride !== null) {
@@ -337,6 +369,8 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       strengthMultiplier: stats.strengthMultiplier ?? 1,
       flatBonus,
       deadOnMultiplier,
+      minionDouble,
+      conquerorDouble,
       ignoreFlight: true,
     });
     const simEnemy = stats.removeEnemyBlockBeforeDamage ? { ...enemy, block: 0 } : enemy;

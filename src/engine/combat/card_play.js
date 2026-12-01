@@ -24,7 +24,7 @@ import {
   rollWeightedPotionId,
   STATUS_METADATA,
 } from '../../data/relics.js';
-import { calculateAttackDamage, calculateCardBlock, isFatalEnemyKill } from '../math.js';
+import { calculateAttackDamage, calculateCardBlock, isFatalEnemyKill, isMinionCard } from '../math.js';
 import { nextRandom, pickRandom, randomInt, shuffled } from '../rng.js';
 import {
   MAX_HAND_SIZE,
@@ -95,9 +95,14 @@ import {
   onHermitDeadOnTriggered,
 } from './hermit_mechanics.js';
 import {
+  fetchSovereignBladeToHand,
   gainPlayerStars,
+  getEffectiveCardTarget,
+  getEffectiveStarCost,
   recordCardCreatedInCombat,
   spendPlayerStars,
+  summonMakeItSoCardsToHand,
+  transformDrawCardInPlace,
   triggerForge,
 } from './regent_mechanics.js';
 
@@ -185,9 +190,9 @@ export function canPlayCard(state, instanceId) {
   if (!stats.isXCost && (effectiveCost ?? 0) > state.player.energy) {
     return { playable: false, reason: '能量不足' };
   }
-  const starCost = stats.starCost ?? 0;
-  if (starCost > 0 && (state.player.stars ?? 0) < starCost) {
-    return { playable: false, reason: '星辉不足' };
+  const effStarCost = getEffectiveStarCost(stats, state.player, combat);
+  if (typeof effStarCost === 'number' && effStarCost > 0 && (state.player.stars ?? 0) < effStarCost) {
+    return { playable: false, reason: '辉星不足' };
   }
   return { playable: true, reason: '' };
 }
@@ -228,8 +233,9 @@ export function playCard(
   }
   const cardInstance = combat.hand[handIndex];
   const stats = getCardStats(cardInstance);
+  const effectiveTarget = getEffectiveCardTarget(stats, state.player);
 
-  const targetRes = resolveEnemyTarget(combat, stats.target, targetEnemyId);
+  const targetRes = resolveEnemyTarget(combat, effectiveTarget, targetEnemyId);
   if (!targetRes.ok) {
     return { ok: false, reason: targetRes.reason };
   }
@@ -244,6 +250,8 @@ export function playCard(
   const effectiveCost = internalOpts.forceFree ? 0 : getEffectiveCardCost(stats, state.player, combat);
   const cardsPlayedBeforeThis = combat.cardsPlayedThisTurn ?? 0;
   const attacksBeforeThis = combat.attacksPlayedThisTurn ?? 0;
+  const skillsBeforeThis = combat.skillsPlayedThisTurn ?? 0;
+  const priorHitsOnTarget = targetEnemy?.hitsTakenThisTurn ?? 0;
   const hadDiscardedBeforeThis = (combat.discardedThisTurn ?? 0) > 0;
   const prevCardType = combat.lastCardTypePlayed ?? null;
   const reboundWasActive = (state.player.statuses?.rebound ?? 0) > 0;
@@ -297,6 +305,8 @@ export function playCard(
     !stats.noBurst &&
     echoStacks > 0 &&
     (combat.echoFormUsedThisTurn ?? 0) < echoStacks;
+  const swordSageBonus =
+    useAutoMulti && stats.isSovereignBlade ? Math.max(0, state.player.statuses?.swordSage ?? 0) : 0;
   const repeatTimes = internalOpts.forceRepeatCount
     ? internalOpts.forceRepeatCount
     : 1 +
@@ -304,7 +314,8 @@ export function playCard(
       (doubleTapActive ? 1 : 0) +
       (dupActive ? 1 : 0) +
       (amplifyActive ? 1 : 0) +
-      (echoActive ? 1 : 0);
+      (echoActive ? 1 : 0) +
+      swordSageBonus;
 
   const prevCardTriggeredDeadOn = Boolean(combat.lastCardTriggeredDeadOn);
   const deadOnPosActive =
@@ -322,10 +333,42 @@ export function playCard(
     delete cardInstance.zeroCostUntilPlayed;
   }
   state.player.energy -= energySpent;
-  const starCostSpent =
-    !internalOpts.forceFree && !internalOpts.fromDup && (stats.starCost ?? 0) > 0
-      ? spendPlayerStars(state, stats.starCost)
-      : 0;
+  if (energySpent > 0 && (state.player.statuses?.orbit ?? 0) > 0) {
+    combat.orbitEnergySpent = (combat.orbitEnergySpent ?? 0) + energySpent;
+    const orbitGain = state.player.statuses.orbit;
+    let orbitTriggers = 0;
+    while (combat.orbitEnergySpent >= 4) {
+      combat.orbitEnergySpent -= 4;
+      orbitTriggers += 1;
+    }
+    if (orbitTriggers > 0) {
+      const gainedE = orbitTriggers * orbitGain;
+      state.player.energy += gainedE;
+      pushCombatLog(
+        combat,
+        `【环绕轨道】触发（累计消耗 4 点能量）：获得 ${gainedE} 点能量！`,
+        'info'
+      );
+    }
+  }
+  const effStarCostNow = getEffectiveStarCost(stats, state.player, combat);
+  let xStars = 0;
+  let starCostSpent = 0;
+  if (stats.starCost === 'X') {
+    if (internalOpts.forceFree) {
+      xStars = Math.max(0, state.player.stars ?? 0);
+    } else {
+      xStars = spendPlayerStars(state, state.player.stars ?? 0);
+      starCostSpent = xStars;
+    }
+  } else if (
+    !internalOpts.forceFree &&
+    !internalOpts.fromDup &&
+    typeof effStarCostNow === 'number' &&
+    effStarCostNow > 0
+  ) {
+    starCostSpent = spendPlayerStars(state, effStarCostNow);
+  }
   if (usedFreeAttack) {
     state.player.statuses.freeAttackPower -= 1;
     if (state.player.statuses.freeAttackPower <= 0) {
@@ -341,13 +384,20 @@ export function playCard(
       ? `（免费 X=${xEnergy}${chemXBonus > 0 ? `，化学物X +${chemXBonus}` : ''}）`
       : `（消耗 ${energySpent} 点能量${chemXBonus > 0 ? `，化学物X +${chemXBonus}` : ''}）`
     : '';
-  const starCostLogNote = starCostSpent > 0 ? `（消耗 ${starCostSpent} 点星辉）` : '';
+  const starCostLogNote = starCostSpent > 0 ? `（消耗 ${starCostSpent} 点辉星）` : '';
   pushCombatLog(combat, `打出【${stats.name}】${xCostLogNote}${starCostLogNote}。`, 'card');
 
-  if (stats.target === 'enemy' && targetEnemy) {
+  if (effectiveTarget === 'enemy' && targetEnemy) {
     turnTowardTargetIfSurrounded(state, targetEnemy);
   }
 
+  if (swordSageBonus > 0) {
+    pushCombatLog(
+      combat,
+      `【剑圣】生效：【${stats.name}】将额外多打出 ${swordSageBonus} 次！`,
+      'status'
+    );
+  }
   if (burstActive) {
     if (burstStacks - 1 <= 0) {
       delete state.player.statuses.burst;
@@ -389,11 +439,16 @@ export function playCard(
   let totalDrawAfterDiscard = 0;
   let manualDiscardBonusBlockIfNonAttack = 0;
   let returnToHandByCombo = false;
+  const returnToHandSelf = Boolean(stats.returnToHandAfterPlay);
   let pendingCheatTop = 0;
   let pendingCheatDeadOn = false;
   let pendingCheatDeadOnTimes = 1;
   let pendingLoneWolf = false;
   let pendingTransformHandCfg = null;
+  let pendingTransformDrawCfg = null;
+  let pendingTransformHandMultiCfg = null;
+  let pendingCopyColorless = false;
+  let pendingPlaySkillTriple = 0;
   let pendingMaliceCfg = null;
   let pendingMagnumCfg = null;
   let totalManualExhaust = 0;
@@ -543,10 +598,18 @@ export function playCard(
 
     // 4. Block gain, Halt Wrath bonus, Spirit Shield, Dodge and Roll next-turn block, & Entrench double block
     let gainedCardBlockThisPass = 0;
+    const minionDouble = Boolean(
+      hasRelic(state, 'vitruvian_minion') && isMinionCard(stats)
+    );
+    if (stats.isSovereignBlade && (state.player.statuses?.parry ?? 0) > 0) {
+      const parryBlk = state.player.statuses.parry;
+      addPlayerBlock(state, parryBlk);
+      pushCombatLog(combat, `【招架】触发：打出【君王之剑】，获得 ${parryBlk} 点格挡！`, 'block');
+    }
     if (typeof stats.blockPerX === 'number') {
       let totalXBlock = 0;
       for (let bx = 0; bx < effectiveX; bx += 1) {
-        const gained = calculateCardBlock(stats.blockPerX, state.player);
+        const gained = calculateCardBlock(stats.blockPerX, state.player, { minionDouble });
         addPlayerBlock(state, gained);
         totalXBlock += gained;
       }
@@ -560,7 +623,7 @@ export function playCard(
       }
     } else if (stats.blockFromDiscardSize) {
       const rawStackBlock = (stats.block ?? 0) + (combat.discardPile?.length ?? 0);
-      const gainedBlock = calculateCardBlock(rawStackBlock, state.player);
+      const gainedBlock = calculateCardBlock(rawStackBlock, state.player, { minionDouble });
       gainedCardBlockThisPass = gainedBlock;
       addPlayerBlock(state, gainedBlock);
       if (gainedBlock > 0) {
@@ -573,7 +636,7 @@ export function playCard(
     } else if (typeof stats.blockPerPlayerDebuff === 'number') {
       const debuffCount = countEntityDebuffs(state.player);
       const rawDebuffBlock = (stats.block ?? 0) + debuffCount * stats.blockPerPlayerDebuff;
-      const gainedBlock = calculateCardBlock(rawDebuffBlock, state.player);
+      const gainedBlock = calculateCardBlock(rawDebuffBlock, state.player, { minionDouble });
       gainedCardBlockThisPass = gainedBlock;
       addPlayerBlock(state, gainedBlock);
       if (gainedBlock > 0) {
@@ -587,7 +650,7 @@ export function playCard(
       if (stats.onlyBlockIfNoBlock && state.player.block > 0) {
         pushCombatLog(combat, `你当前已有格挡，【${stats.name}】未生效。`, 'info');
       } else {
-        const gainedBlock = calculateCardBlock(stats.block, state.player);
+        const gainedBlock = calculateCardBlock(stats.block, state.player, { minionDouble });
         gainedCardBlockThisPass = gainedBlock;
         addPlayerBlock(state, gainedBlock);
         if (gainedBlock > 0) {
@@ -976,6 +1039,12 @@ export function playCard(
       let hits;
       if (stats.hitsPerAttackPlayedThisTurn) {
         hits = attacksBeforeThis;
+      } else if (stats.hitsPerSkillPlayedThisTurn) {
+        hits = skillsBeforeThis;
+      } else if (stats.hitsPerStarGainedThisTurn) {
+        hits = combat.starsGainedThisTurn ?? 0;
+      } else if (stats.xStarHits) {
+        hits = xStars;
       } else if (stats.hitsPerOrb) {
         hits = state.player.orbs?.length ?? 0;
       } else if (stats.hitsPerLightningChanneled) {
@@ -987,7 +1056,10 @@ export function playCard(
       } else if (stats.hitsPerHandCurse) {
         hits = combat.hand.filter((hc) => getCardStats(hc).type === 'curse').length;
       } else if (stats.isXCost) {
-        hits = effectiveX;
+        hits =
+          stats.xDoubleIfAtLeast && effectiveX >= stats.xDoubleIfAtLeast
+            ? effectiveX * 2
+            : effectiveX;
       } else {
         hits = stats.hits ?? 1;
         if (stats.bonusHitIfPoisoned && targetEnemy && (targetEnemy.statuses?.poison ?? 0) > 0) {
@@ -1026,10 +1098,16 @@ export function playCard(
         const sovereignBladeExtra = stats.isSovereignBlade
           ? Math.max(0, combat.sovereignBladeBonus ?? 0)
           : 0;
-        const starCostCountOffset = (stats.starCost ?? 0) > 0 ? 1 : 0;
+        const starCostCountOffset =
+          stats.starCost === 'X' || (typeof stats.starCost === 'number' && stats.starCost > 0)
+            ? 1
+            : 0;
         const extraStarCostBonus = stats.bonusDamagePerStarCostCard
           ? stats.bonusDamagePerStarCostCard *
             (countCombatStarCostCards(combat) + starCostCountOffset)
+          : 0;
+        const extraCardCreatedBonus = stats.bonusDamagePerCardCreated
+          ? stats.bonusDamagePerCardCreated * (combat.cardsCreatedThisCombat ?? 0)
           : 0;
         const rawBaseDmg = stats.useBlockAsDamage
           ? state.player.block
@@ -1044,8 +1122,10 @@ export function playCard(
           extraCurseBonus +
           cursedWeaponExtra +
           sovereignBladeExtra +
-          extraStarCostBonus;
+          extraStarCostBonus +
+          extraCardCreatedBonus;
         const strMult = stats.strengthMultiplier ?? 1;
+        const conquerorDouble = Boolean(stats.isSovereignBlade);
         const targetAliveBefore = Boolean(targetEnemy && targetEnemy.hp > 0);
         const targetUnawakenedBefore = Boolean(
           targetEnemy && targetEnemy.templateId === 'awakened_one' && targetEnemy.unawakened
@@ -1071,10 +1151,12 @@ export function playCard(
               strengthMultiplier: strMult,
               flatBonus,
               deadOnMultiplier,
+              minionDouble,
+              conquerorDouble,
             });
             totalUnblocked += dealDamageToEnemy(state, recipient, dmg, { isAttack: true });
           }
-        } else if (stats.target === 'all_enemies') {
+        } else if (effectiveTarget === 'all_enemies') {
           for (let h = 0; h < hits; h += 1) {
             if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
             const targets = getAliveEnemies(combat);
@@ -1085,6 +1167,8 @@ export function playCard(
                 strengthMultiplier: strMult,
                 flatBonus,
                 deadOnMultiplier,
+                minionDouble,
+                conquerorDouble,
               });
               totalUnblocked += dealDamageToEnemy(state, enemy, dmg, { isAttack: true });
             }
@@ -1096,6 +1180,8 @@ export function playCard(
               strengthMultiplier: strMult,
               flatBonus,
               deadOnMultiplier,
+              minionDouble,
+              conquerorDouble,
             });
             totalUnblocked += dealDamageToEnemy(state, targetEnemy, dmg, { isAttack: true });
           }
@@ -1179,6 +1265,10 @@ export function playCard(
             `【${stats.name}】击杀目标！返还 ${stats.gainEnergyOnKill} 点能量！`,
             'info'
           );
+        }
+
+        if (stats.gainStarsOnKill && targetAliveBefore && targetEnemy && targetEnemy.hp <= 0) {
+          gainPlayerStars(state, stats.gainStarsOnKill, `【${stats.name}】击杀目标`);
         }
 
         if (stats.combatDamageScaleOnPlay) {
@@ -1692,28 +1782,64 @@ export function playCard(
     if (stats.gainStars) {
       gainPlayerStars(state, stats.gainStars, `【${stats.name}】`);
     }
-    if (stats.forge) {
-      triggerForge(state, stats.forge, {
-        addCardsToHandFn: addCardsToHand,
-        sourceName: stats.name,
-      });
+    if (stats.forge || stats.forgePerPriorHitOnTarget) {
+      const bonusForge =
+        stats.forgePerPriorHitOnTarget && pass === 0
+          ? priorHitsOnTarget * stats.forgePerPriorHitOnTarget
+          : 0;
+      const totalForge = (stats.forge ?? 0) + bonusForge;
+      if (totalForge > 0) {
+        triggerForge(state, totalForge, {
+          addCardsToHandFn: addCardsToHand,
+          sourceName: stats.name,
+        });
+      }
+    }
+    if (stats.fetchSovereignBladeToHand) {
+      fetchSovereignBladeToHand(state, stats.name);
     }
     if (stats.addCardsToHand) {
-      const added = addCardsToHand(
+      addCardsToHand(
         state,
         stats.addCardsToHand.cardId,
         stats.addCardsToHand.count,
         Boolean(stats.addCardsToHand.upgraded)
       );
-      if (Array.isArray(added) && added.length > 0) {
-        recordCardCreatedInCombat(state, added.length);
+    }
+    if (stats.fillHandWithCard) {
+      const room = Math.max(0, MAX_HAND_SIZE - combat.hand.length);
+      if (room > 0) {
+        addCardsToHand(state, stats.fillHandWithCard, room, false);
       }
+    }
+    if (stats.retainHandThisTurn) {
+      combat.retainHandThisTurn = true;
+      pushCombatLog(combat, `【${stats.name}】生效：本回合结束时保留你的所有手牌！`, 'status');
     }
     if (stats.transformHandChooseTo) {
       pendingTransformHandCfg = {
         targetCardId: stats.transformHandChooseTo,
         upgraded: Boolean(stats.transformUpgraded),
       };
+    }
+    if (stats.transformDrawChooseTo) {
+      pendingTransformDrawCfg = {
+        targetCardId: stats.transformDrawChooseTo,
+        count: stats.transformCount ?? 2,
+        upgraded: Boolean(stats.transformUpgraded),
+      };
+    }
+    if (stats.transformHandAnyTo) {
+      pendingTransformHandMultiCfg = {
+        targetCardId: stats.transformHandAnyTo,
+        upgraded: Boolean(stats.transformUpgraded),
+      };
+    }
+    if (stats.copyColorlessInHandChoice) {
+      pendingCopyColorless = true;
+    }
+    if (stats.playChosenHandSkillTimes) {
+      pendingPlaySkillTriple = Math.max(pendingPlaySkillTriple, stats.playChosenHandSkillTimes);
     }
 
     if (Array.isArray(stats.addDrawCards)) {
@@ -1725,6 +1851,7 @@ export function playCard(
           const insertIdx = randomInt(state, 0, combat.drawPile.length);
           combat.drawPile.splice(insertIdx, 0, created);
         }
+        recordCardCreatedInCombat(state, qty);
         const cName = CARD_LIBRARY[spec.cardId]?.name ?? spec.cardId;
         pushCombatLog(combat, `将 ${qty} 张【${up ? `${cName}+` : cName}】洗入抽牌堆。`, 'status');
       }
@@ -1738,6 +1865,7 @@ export function playCard(
           const created = createCardInstance(state, spec.cardId, up);
           combat.discardPile.push(created);
         }
+        recordCardCreatedInCombat(state, qty);
         const cName = CARD_LIBRARY[spec.cardId]?.name ?? spec.cardId;
         pushCombatLog(combat, `将 ${qty} 张【${up ? `${cName}+` : cName}】放入弃牌堆。`, 'status');
       }
@@ -1810,10 +1938,11 @@ export function playCard(
     }
 
     if (stats.addRandomColorlessToHand) {
+      const upColorless = Boolean(stats.addRandomColorlessUpgraded);
       for (let j = 0; j < stats.addRandomColorlessToHand; j += 1) {
         const pickedId = pickRandom(state, GENERATABLE_COLORLESS_CARD_IDS);
         if (pickedId) {
-          addCardsToHand(state, pickedId, 1, false);
+          addCardsToHand(state, pickedId, 1, upColorless);
         }
       }
     }
@@ -2791,9 +2920,9 @@ export function playCard(
       }
     }
 
-    if (stats.type === 'skill' && hasRelic(state, 'letter_opener')) {
+    if (stats.type === 'skill') {
       combat.skillsPlayedThisTurn = (combat.skillsPlayedThisTurn ?? 0) + 1;
-      if (combat.skillsPlayedThisTurn % 3 === 0) {
+      if (hasRelic(state, 'letter_opener') && combat.skillsPlayedThisTurn % 3 === 0) {
         const alive = getAliveEnemies(combat);
         if (alive.length > 0) {
           pushCombatLog(
@@ -2806,6 +2935,21 @@ export function playCard(
           }
         }
       }
+      if (
+        combat.skillsPlayedThisTurn % 3 === 0 &&
+        getAliveEnemies(combat).length > 0 &&
+        state.player.hp > 0 &&
+        combat.status === 'ongoing'
+      ) {
+        summonMakeItSoCardsToHand(state);
+      }
+    }
+
+    if ((state.player.statuses?.monologue ?? 0) > 0 && stats.cardId !== 'monologue') {
+      const monoGain = state.player.statuses.monologue;
+      applyStatus(state.player, 'strength', monoGain);
+      applyStatus(state.player, 'tempStrengthDown', monoGain);
+      pushCombatLog(combat, `【独白】触发：本回合临时获得 ${monoGain} 点【力量】！`, 'status');
     }
 
     if ((state.player.statuses.panache ?? 0) > 0 && stats.cardId !== 'panache') {
@@ -3109,9 +3253,18 @@ export function playCard(
     (stats.type === 'status' && stats.unplayable && hasRelic(state, 'medical_kit'))
   ) {
     exhaustCardsBatch(state, [cardInstance]);
-  } else if (returnToHandByCombo && combat.hand.length < MAX_HAND_SIZE) {
+  } else if ((returnToHandByCombo || returnToHandSelf) && combat.hand.length < MAX_HAND_SIZE) {
     combat.hand.push(cardInstance);
-    pushCombatLog(combat, `【连击】触发：【${stats.name}】返回手牌！`, 'info');
+    pushCombatLog(
+      combat,
+      returnToHandSelf
+        ? `【${stats.name}】重新回到你的手牌！`
+        : `【连击】触发：【${stats.name}】返回手牌！`,
+      'info'
+    );
+  } else if (stats.putSelfOnDrawTop) {
+    combat.drawPile.unshift(cardInstance);
+    pushCombatLog(combat, `【${stats.name}】置于抽牌堆顶！`, 'info');
   } else if (reboundWasActive && (state.player.statuses?.rebound ?? 0) > 0) {
     state.player.statuses.rebound -= 1;
     if (state.player.statuses.rebound <= 0) {
@@ -3231,6 +3384,42 @@ export function playCard(
         onVictoryCallback,
         pendingTransformHandCfg
       );
+    } else if (pendingTransformHandMultiCfg) {
+      requestHandCardChoice(
+        state,
+        'transform_hand_multi_to',
+        1,
+        stats.name,
+        onVictoryCallback,
+        pendingTransformHandMultiCfg
+      );
+    } else if (pendingTransformDrawCfg) {
+      if ((combat.drawPile?.length ?? 0) === 0) {
+        pushCombatLog(combat, `【${stats.name}】抽牌堆为空，没有可转化的卡牌。`, 'info');
+      } else if (combat.drawPile.length <= pendingTransformDrawCfg.count) {
+        const idsToTransform = combat.drawPile.map((c) => c.instanceId);
+        for (const id of idsToTransform) {
+          transformDrawCardInPlace(
+            state,
+            id,
+            pendingTransformDrawCfg.targetCardId,
+            pendingTransformDrawCfg.upgraded,
+            stats.name
+          );
+        }
+      } else {
+        requestDrawPileChoice(state, pendingTransformDrawCfg.count, stats.name, {
+          mode: 'transform_draw_to',
+          targetCardId: pendingTransformDrawCfg.targetCardId,
+          upgraded: pendingTransformDrawCfg.upgraded,
+        });
+      }
+    } else if (pendingCopyColorless) {
+      requestHandCardChoice(state, 'copy_colorless_hand', 1, stats.name, onVictoryCallback);
+    } else if (pendingPlaySkillTriple > 0) {
+      requestHandCardChoice(state, 'play_skill_triple', 1, stats.name, onVictoryCallback, {
+        repeatTimes: pendingPlaySkillTriple,
+      });
     } else if (pendingCheatTop > 0) {
       requestCheatTopDrawChoice(state, pendingCheatTop, stats.name, onVictoryCallback, {
         forceDeadOn: pendingCheatDeadOn,
@@ -3480,6 +3669,21 @@ export function usePotion(state, slotIndex, targetEnemyId = null, onVictoryCallb
   }
   if (potion.gainStars && combatActive()) {
     gainPlayerStars(state, potion.gainStars * mult, `使用【${potion.name}】`);
+  }
+  if (potion.forge && combatActive()) {
+    triggerForge(state, potion.forge * mult, {
+      addCardsToHandFn: addCardsToHand,
+      sourceName: potion.name,
+    });
+  }
+  if (potion.addRandomColorlessUpgraded && combatActive()) {
+    const cnt = potion.addRandomColorlessUpgraded * mult;
+    for (let i = 0; i < cnt; i += 1) {
+      const pid = pickRandom(state, GENERATABLE_COLORLESS_CARD_IDS);
+      if (pid) {
+        addCardsToHand(state, pid, 1, true);
+      }
+    }
   }
   if (potion.draw && combatActive()) {
     drawCards(state, potion.draw * mult);

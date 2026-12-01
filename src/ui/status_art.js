@@ -1341,6 +1341,173 @@ export const STATUS_SVG_ART = Object.freeze({
     `<polygon points="12,4.5 14,10 19.5,12 14,14 12,19.5 10,14 4.5,12 10,10" fill="hsl(48, 100%, 76%)" stroke="hsl(204, 100%, 84%)" stroke-width="1.1" stroke-linejoin="round"/>
      <circle cx="12" cy="12" r="2" fill="hsl(206, 100%, 86%)"/>`
   ),
+  // === THE REGENT R2 STATUSES (+20) ===
+  blackHole: wrapStatusSvg(
+    'blackHole',
+    'hsl(254, 62%, 20%)',
+    'hsl(240, 72%, 7%)',
+    'hsl(276, 96%, 72%)',
+    `<ellipse cx="12" cy="12" rx="7.6" ry="3.2" transform="rotate(-24 12 12)" fill="none" stroke="hsl(44, 100%, 72%)" stroke-width="1.3"/>
+     <circle cx="12" cy="12" r="4.2" fill="hsl(252, 72%, 8%)" stroke="hsl(282, 96%, 74%)" stroke-width="1.3"/>`
+  ),
+  childOfTheStars: wrapStatusSvg(
+    'childOfTheStars',
+    'hsl(216, 66%, 24%)',
+    'hsl(238, 64%, 10%)',
+    'hsl(202, 100%, 76%)',
+    `<path d="M12 4.6 L18 7.4 V12.4 C18 15.8 15.4 18.4 12 19.6 C8.6 18.4 6 15.8 6 12.4 V7.4 Z" fill="hsl(220, 66%, 32%)" stroke="hsl(202, 100%, 78%)" stroke-width="1.2"/>
+     <polygon points="12,8 13.2,11 16.2,12 13.2,13 12,16 10.8,13 7.8,12 10.8,11" fill="hsl(48, 100%, 82%)"/>`
+  ),
+  furnace: wrapStatusSvg(
+    'furnace',
+    'hsl(20, 70%, 24%)',
+    'hsl(10, 64%, 10%)',
+    'hsl(38, 100%, 68%)',
+    `<path d="M6.2 18.2 V10.8 A5.8 5.8 0 0 1 17.8 10.8 V18.2 Z" fill="hsl(22, 54%, 26%)" stroke="hsl(44, 96%, 70%)" stroke-width="1.2"/>
+     <path d="M12 9.4 Q15.2 12.8 14.4 16 H9.6 Q8.8 12.8 12 9.4 Z" fill="hsl(42, 100%, 64%)"/>`
+  ),
+  orbit: wrapStatusSvg(
+    'orbit',
+    'hsl(210, 66%, 24%)',
+    'hsl(234, 62%, 10%)',
+    'hsl(46, 100%, 74%)',
+    `<ellipse cx="12" cy="12" rx="7.2" ry="4.4" transform="rotate(-26 12 12)" fill="none" stroke="hsl(200, 98%, 76%)" stroke-width="1.3"/>
+     <circle cx="12" cy="12" r="2.8" fill="hsl(46, 100%, 70%)"/>
+     <circle cx="18" cy="9.2" r="1.5" fill="hsl(192, 100%, 84%)"/>`
+  ),
+  paleBlueDot: wrapStatusSvg(
+    'paleBlueDot',
+    'hsl(212, 68%, 22%)',
+    'hsl(238, 68%, 9%)',
+    'hsl(198, 100%, 76%)',
+    `<circle cx="12" cy="12" r="6.4" fill="none" stroke="hsla(204, 100%, 80%, 0.45)" stroke-width="1.1" stroke-dasharray="2.4 2"/>
+     <circle cx="12" cy="12" r="3.4" fill="hsl(200, 100%, 66%)" stroke="hsl(192, 100%, 92%)" stroke-width="1.1"/>
+     <circle cx="11" cy="11" r="1" fill="hsl(0, 0%, 100%)"/>`
+  ),
+  parry: wrapStatusSvg(
+    'parry',
+    'hsl(218, 60%, 24%)',
+    'hsl(236, 58%, 10%)',
+    'hsl(46, 98%, 74%)',
+    `<path d="M6.4 17.6 L17.6 6.4" stroke="hsl(204, 100%, 84%)" stroke-width="2" stroke-linecap="round"/>
+     <path d="M12 6.8 L17.2 9.2 V13.2 C17.2 15.8 15 17.6 12 18.6 C9 17.6 6.8 15.8 6.8 13.2 V9.2 Z" fill="hsla(44, 96%, 62%, 0.34)" stroke="hsl(46, 100%, 78%)" stroke-width="1.2"/>`
+  ),
+  pillarOfCreation: wrapStatusSvg(
+    'pillarOfCreation',
+    'hsl(258, 56%, 24%)',
+    'hsl(232, 60%, 10%)',
+    'hsl(46, 98%, 74%)',
+    `<path d="M7.5 18.6 L9 7.8 L11.4 9.6 L13.4 5.6 L16.2 9.2 L17.2 18.6 Z" fill="hsl(258, 62%, 44%)" stroke="hsl(46, 100%, 78%)" stroke-width="1.15" stroke-linejoin="round"/>
+     <circle cx="13.4" cy="9.2" r="1.4" fill="hsl(50, 100%, 88%)"/><circle cx="10.4" cy="13.4" r="1.1" fill="hsl(198, 100%, 82%)"/>`
+  ),
+  spectrumShift: wrapStatusSvg(
+    'spectrumShift',
+    'hsl(278, 58%, 24%)',
+    'hsl(214, 58%, 10%)',
+    'hsl(196, 98%, 76%)',
+    `<polygon points="12,5.2 18.2,16.8 5.8,16.8" fill="hsla(210, 62%, 72%, 0.32)" stroke="hsl(0, 0%, 96%)" stroke-width="1.2" stroke-linejoin="round"/>
+     <path d="M14.2 11.4 L19.4 9.6 M15.2 13 L19.8 12.6 M15.6 14.6 L19.2 15.8" stroke="hsl(48, 100%, 74%)" stroke-width="1.3" stroke-linecap="round"/>`
+  ),
+  arsenal: wrapStatusSvg(
+    'arsenal',
+    'hsl(34, 62%, 22%)',
+    'hsl(228, 56%, 10%)',
+    'hsl(46, 98%, 72%)',
+    `<path d="M7 17 L17 7 M17 17 L7 7" stroke="hsl(206, 92%, 82%)" stroke-width="1.9" stroke-linecap="round"/>
+     <path d="M6.4 13.8 L10.2 17.6 M17.6 13.8 L13.8 17.6" stroke="hsl(46, 100%, 74%)" stroke-width="1.5" stroke-linecap="round"/>`
+  ),
+  genesis: wrapStatusSvg(
+    'genesis',
+    'hsl(44, 72%, 24%)',
+    'hsl(232, 66%, 10%)',
+    'hsl(48, 100%, 76%)',
+    `<circle cx="12" cy="12" r="4" fill="hsl(48, 100%, 74%)" stroke="hsl(54, 100%, 94%)" stroke-width="1.1"/>
+     <path d="M12 4 V7 M12 17 V20 M4 12 H7 M17 12 H20 M6.2 6.2 L8.2 8.2 M15.8 15.8 L17.8 17.8 M17.8 6.2 L15.8 8.2 M6.2 17.8 L8.2 15.8" stroke="hsl(204, 100%, 82%)" stroke-width="1.4" stroke-linecap="round"/>`
+  ),
+  monarchsGaze: wrapStatusSvg(
+    'monarchsGaze',
+    'hsl(226, 62%, 22%)',
+    'hsl(252, 62%, 10%)',
+    'hsl(46, 98%, 74%)',
+    `<path d="M4.8 12 Q12 6.4 19.2 12 Q12 17.6 4.8 12 Z" fill="hsl(226, 68%, 34%)" stroke="hsl(46, 100%, 76%)" stroke-width="1.2"/>
+     <circle cx="12" cy="12" r="2.8" fill="hsl(46, 100%, 66%)"/><circle cx="12" cy="12" r="1.2" fill="hsl(240, 62%, 14%)"/>`
+  ),
+  royalties: wrapStatusSvg(
+    'royalties',
+    'hsl(42, 70%, 24%)',
+    'hsl(28, 62%, 10%)',
+    'hsl(48, 100%, 74%)',
+    `<circle cx="12" cy="13" r="5.6" fill="hsl(42, 92%, 52%)" stroke="hsl(52, 100%, 86%)" stroke-width="1.25"/>
+     <path d="M8.5 8.5 L9.8 5.2 L12 7 L14.2 5.2 L15.5 8.5 Z" fill="hsl(48, 100%, 72%)"/>
+     <path d="M12 10.4 V15.6 M10.2 13 H13.8" stroke="hsl(28, 72%, 22%)" stroke-width="1.4" stroke-linecap="round"/>`
+  ),
+  seekingEdge: wrapStatusSvg(
+    'seekingEdge',
+    'hsl(204, 68%, 24%)',
+    'hsl(232, 62%, 10%)',
+    'hsl(198, 100%, 76%)',
+    `<path d="M5.6 17.6 Q10 10 18.4 6.4" fill="none" stroke="hsl(46, 100%, 76%)" stroke-width="1.8" stroke-linecap="round"/>
+     <polygon points="19.2,5.6 14.2,6.2 17.4,9.8" fill="hsl(200, 100%, 84%)"/>
+     <path d="M6.4 11.4 Q11.5 11.8 15.6 16.4" fill="none" stroke="hsl(198, 100%, 74%)" stroke-width="1.4" stroke-linecap="round"/>`
+  ),
+  swordSage: wrapStatusSvg(
+    'swordSage',
+    'hsl(222, 66%, 24%)',
+    'hsl(244, 62%, 10%)',
+    'hsl(48, 100%, 74%)',
+    `<path d="M8 17.6 L14.5 6.4 M12.2 17.6 L18.6 6.4" stroke="hsl(204, 100%, 86%)" stroke-width="1.8" stroke-linecap="round"/>
+     <path d="M7.2 14.8 H11.4 M11.4 14.8 H15.6" stroke="hsl(46, 100%, 74%)" stroke-width="1.4" stroke-linecap="round"/>`
+  ),
+  tyranny: wrapStatusSvg(
+    'tyranny',
+    'hsl(348, 62%, 22%)',
+    'hsl(258, 60%, 10%)',
+    'hsl(46, 98%, 70%)',
+    `<path d="M5.8 16.4 L7.4 8.2 L10.2 11.4 L12 6.2 L13.8 11.4 L16.6 8.2 L18.2 16.4 Z" fill="hsl(352, 78%, 44%)" stroke="hsl(46, 100%, 74%)" stroke-width="1.15" stroke-linejoin="round"/>
+     <rect x="6.4" y="16.4" width="11.2" height="2.4" rx="0.8" fill="hsl(44, 92%, 62%)"/>`
+  ),
+  voidForm: wrapStatusSvg(
+    'voidForm',
+    'hsl(264, 68%, 22%)',
+    'hsl(244, 72%, 8%)',
+    'hsl(280, 96%, 76%)',
+    `<circle cx="12" cy="12" r="6.2" fill="hsl(256, 68%, 14%)" stroke="hsl(282, 98%, 76%)" stroke-width="1.4"/>
+     <path d="M9.2 12 A2.8 2.8 0 1 1 14.8 12 A2.8 2.8 0 1 1 9.2 12" fill="none" stroke="hsl(48, 100%, 82%)" stroke-width="1.3" stroke-dasharray="2.4 1.6"/>
+     <circle cx="12" cy="12" r="1.4" fill="hsl(200, 100%, 88%)"/>`
+  ),
+  monologue: wrapStatusSvg(
+    'monologue',
+    'hsl(32, 66%, 24%)',
+    'hsl(234, 56%, 10%)',
+    'hsl(46, 100%, 74%)',
+    `<path d="M6.4 6.8 H17.6 V14.6 H11.6 L8 18 V14.6 H6.4 Z" fill="hsl(226, 56%, 32%)" stroke="hsl(46, 100%, 76%)" stroke-width="1.2" stroke-linejoin="round"/>
+     <path d="M9.2 10.6 H14.8 M12 8.4 V12.8" stroke="hsl(48, 100%, 86%)" stroke-width="1.4" stroke-linecap="round"/>`
+  ),
+  reflect: wrapStatusSvg(
+    'reflect',
+    'hsl(196, 68%, 24%)',
+    'hsl(228, 64%, 10%)',
+    'hsl(190, 100%, 78%)',
+    `<path d="M12 4.8 L17.6 7.8 V12.8 C17.6 16 15.2 18.4 12 19.4 C8.8 18.4 6.4 16 6.4 12.8 V7.8 Z" fill="hsl(204, 78%, 48%)" stroke="hsl(190, 100%, 86%)" stroke-width="1.2"/>
+     <path d="M9.2 9.4 L14.8 15 M11.4 8.2 L15.6 12.4" stroke="hsl(0, 0%, 100%)" stroke-width="1.25" stroke-linecap="round" opacity="0.9"/>`
+  ),
+  conqueror: wrapStatusSvg(
+    'conqueror',
+    'hsl(352, 66%, 22%)',
+    'hsl(240, 62%, 9%)',
+    'hsl(46, 100%, 72%)',
+    `<circle cx="12" cy="12" r="5.8" fill="none" stroke="hsl(354, 94%, 64%)" stroke-width="1.35"/>
+     <path d="M8 16 L16 8" stroke="hsl(48, 100%, 80%)" stroke-width="1.9" stroke-linecap="round"/>
+     <path d="M8 12.6 L11.4 16" stroke="hsl(46, 100%, 72%)" stroke-width="1.3" stroke-linecap="round"/>`
+  ),
+  foregoneConclusion: wrapStatusSvg(
+    'foregoneConclusion',
+    'hsl(214, 62%, 24%)',
+    'hsl(242, 62%, 10%)',
+    'hsl(46, 98%, 74%)',
+    `<rect x="6.4" y="5.8" width="8.2" height="11.2" rx="1.4" fill="hsl(224, 58%, 34%)" stroke="hsl(46, 100%, 78%)" stroke-width="1.2"/>
+     <path d="M12.6 12.4 L18.2 12.4 M16 10 L18.6 12.4 L16 14.8" fill="none" stroke="hsl(200, 100%, 82%)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`
+  ),
 });
 
 export const STATUS_NEGATIVE_SVG_ART = Object.freeze({
@@ -1408,6 +1575,9 @@ export const STATUS_NO_COUNT_IF_ONE = Object.freeze(
     'equilibrium',
     'concentration',
     'takeAim',
+    'seekingEdge',
+    'reflect',
+    'conqueror',
   ])
 );
 

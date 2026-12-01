@@ -75,10 +75,15 @@ export {
 } from './combat/orbs.js';
 
 export {
+  isVoidFormFreeActive,
+  getEffectiveStarCost,
+  getEffectiveCardTarget,
   gainPlayerStars,
   spendPlayerStars,
   recordCardCreatedInCombat,
   hasSovereignBladeInCombat,
   triggerForge,
+  fetchSovereignBladeToHand,
   transformHandCardInPlace,
+  transformDrawCardInPlace,
 } from './combat/regent_mechanics.js';

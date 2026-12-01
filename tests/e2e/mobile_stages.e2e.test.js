@@ -1135,9 +1135,9 @@ test('P0 & P1 Real Chromium E2E: ?debug=1 unlock guard, PWA endpoints, 4-tab Com
       };
     })()`);
     assert.equal(compInitial.open, true);
-    assert.ok(compInitial.cardTabText.includes('/461'), `Card tab shows all 461 cards by default, got: ${compInitial.cardTabText}`);
-    assert.equal(compInitial.totalRelicCards, 130, 'Relics tab lists all 130 relics');
-    assert.equal(compInitial.totalPotionCards, 36, 'Potions tab lists all 36 potions');
+    assert.ok(compInitial.cardTabText.includes('/523'), `Card tab shows all 523 cards by default, got: ${compInitial.cardTabText}`);
+    assert.equal(compInitial.totalRelicCards, 136, 'Relics tab lists all 136 relics');
+    assert.equal(compInitial.totalPotionCards, 38, 'Potions tab lists all 38 potions');
     assert.equal(compInitial.totalEnemyCards, 64, 'Enemies tab lists all 64 enemies');
     assert.ok(compInitial.undiscoveredCount > 0 && compInitial.silhouettes > 0, 'Unseen entries render as silhouettes');
     await cdp.evaluate(`document.getElementById('btn-close-modal').click()`);
@@ -1794,9 +1794,9 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
     assert.equal(defaultCheck.hasAmberTheme, true);
     assert.equal(defaultCheck.selectedBadgeCount, 0, 'Redundant 已选择 badge must be removed from character select cards');
     assert.equal(defaultCheck.hermitHeaderSingleRow, true, 'Hermit name + Downfall badge must remain on a single row on desktop');
-    assert.ok(defaultCheck.cardTabText.includes('/461'), `Default Compendium cards must include expansion (461), got: ${defaultCheck.cardTabText}`);
-    assert.ok(defaultCheck.relicTabText.includes('/130'), `Default Compendium relics must include expansion (130), got: ${defaultCheck.relicTabText}`);
-    assert.ok(defaultCheck.potionTabText.includes('/36'), `Default Compendium potions must include expansion (36), got: ${defaultCheck.potionTabText}`);
+    assert.ok(defaultCheck.cardTabText.includes('/523'), `Default Compendium cards must include expansion (523), got: ${defaultCheck.cardTabText}`);
+    assert.ok(defaultCheck.relicTabText.includes('/136'), `Default Compendium relics must include expansion (136), got: ${defaultCheck.relicTabText}`);
+    assert.ok(defaultCheck.potionTabText.includes('/38'), `Default Compendium potions must include expansion (38), got: ${defaultCheck.potionTabText}`);
 
     // 2. Toggle ✨ 拓展角色 OFF (verify vanilla 4-hero 361/113/32 isolation), then toggle back ON -> verify 1280/390/375px layout
     const enableCheck1280 = await cdp.evaluate(`(() => {
@@ -1998,13 +1998,13 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       };
     })()`);
-    assert.ok(compAudit.cardTabOn.includes('/461'), `Expected /461 cards with expansion ON, got: ${compAudit.cardTabOn}`);
-    assert.ok(compAudit.relicTabOn.includes('/130'), `Expected /130 relics with expansion ON, got: ${compAudit.relicTabOn}`);
-    assert.ok(compAudit.potionTabOn.includes('/36'), `Expected /36 potions with expansion ON, got: ${compAudit.potionTabOn}`);
+    assert.ok(compAudit.cardTabOn.includes('/523'), `Expected /523 cards with expansion ON, got: ${compAudit.cardTabOn}`);
+    assert.ok(compAudit.relicTabOn.includes('/136'), `Expected /136 relics with expansion ON, got: ${compAudit.relicTabOn}`);
+    assert.ok(compAudit.potionTabOn.includes('/38'), `Expected /38 potions with expansion ON, got: ${compAudit.potionTabOn}`);
     assert.ok(compAudit.cardTabOff.includes('/361'), `Expected /361 cards after opting out, got: ${compAudit.cardTabOff}`);
     assert.equal(compAudit.hermitCardsRendered, 73, `Expected 73 Hermit class cards in Compendium filter (2 starter + 20C + 34U + 17R; 2 curses in special tab), got ${compAudit.hermitCardsRendered}`);
     assert.equal(compAudit.relicDupIds, 0, 'Compendium relics must have zero duplicate SVG gradient IDs');
-    assert.equal(compAudit.potionItems, 36, 'Compendium potions must render all 36 potions when expansion ON');
+    assert.equal(compAudit.potionItems, 38, 'Compendium potions must render all 38 potions when expansion ON');
     assert.equal(compAudit.overflow, false);
 
     // 2. Desktop Hermit Combat: Dead On crosshair live position shift + Snipe ×2 badge + Headshot Lethal tactical preview
@@ -2417,7 +2417,7 @@ test('Map Mobile Portrait UX Real Chromium E2E: Neow bottom dock/sheet, sticky m
   }
 });
 
-test('Regent R1 E2E: Royal theme select, #star-orb, .card-star-cost badge, Forge Sovereign Blade live UI preview, interactive Begone transform & 390px mobile combat', { timeout: 60000 }, async (t) => {
+test('Regent R1/R2 E2E: Royal theme select, #star-orb (辉星), Galactic Dust counter, Forge/Seeking Edge Sovereign Blade, Begone/Guards/Charge interactive transforms & 390px mobile combat', { timeout: 60000 }, async (t) => {
   if (!resolveBrowserBinary()) {
     t.skip('Chromium/Chrome binary not available');
     return;
@@ -2466,7 +2466,7 @@ test('Regent R1 E2E: Royal theme select, #star-orb, .card-star-cost badge, Forge
     assert.equal(selectAudit.starterRelic, 'divine_right');
     assert.equal(selectAudit.starterPotion, 'star_potion');
 
-    // 2. Desktop Combat: #star-orb (★3), .card-star-cost (★2), Falling Star -> Venerate -> Wrought in War Forge -> Begone interactive transform
+    // 2. Desktop Combat: #star-orb (★3 辉星), Galactic Dust counter pill, Falling Star -> Venerate -> Wrought in War Forge -> Begone, Guards multi-transform, Charge draw-modal transform & Seeking Edge AOE Sovereign Blade
     const desktopCombat = await cdp.evaluate(`(async () => {
       const app = window.__SPIRE_APP__;
       const st = app.getState();
@@ -2474,12 +2474,15 @@ test('Regent R1 E2E: Royal theme select, #star-orb, .card-star-cost badge, Forge
       const { startCombat } = await import('./src/engine/combat.js');
       const { ENCOUNTERS } = await import('./src/data/enemies.js');
       st.neowState = null;
-      startCombat(st, ENCOUNTERS.floor1[0], 'normal');
+      st.player.relics = ['divine_right', 'galactic_dust'];
+      st.relicCounters.galactic_dust = 0;
+      startCombat(st, ENCOUNTERS.floor1[2], 'normal');
       st.screen = 'combat';
-      const enemy = st.combat.enemies[0];
-      enemy.hp = 120;
-      enemy.maxHp = 120;
-      enemy.block = 0;
+      for (const e of st.combat.enemies) {
+        e.hp = 120;
+        e.maxHp = 120;
+        e.block = 0;
+      }
 
       const fs = createCardInstance(st, 'falling_star', false);
       const ven = createCardInstance(st, 'venerate', false);
@@ -2487,24 +2490,32 @@ test('Regent R1 E2E: Royal theme select, #star-orb, .card-star-cost badge, Forge
       const beg = createCardInstance(st, 'begone', false);
       const def = createCardInstance(st, 'defend', false);
       st.combat.hand = [fs, ven, wiw, beg, def];
-      st.player.energy = 5;
+      st.player.energy = 8;
       app.render();
 
       const starOrbBefore = document.getElementById('star-orb')?.textContent?.replace(/\\s+/g, '') || '';
       const starOrbHasStars = Boolean(document.getElementById('star-orb')?.classList.contains('has-stars'));
       const fsStarBadge = document.querySelector('#hand-card-' + fs.instanceId + ' .card-star-cost')?.textContent?.trim() || '';
+      const dustCounterBefore = document.querySelector('.relic-badge[data-relic-id="galactic_dust"] .relic-counter-full')?.textContent?.trim() || '';
 
-      // Play Falling Star (0E 2★) -> Stars 3 -> 1
+      // Play Falling Star (0E 2★) -> Stars 3 -> 1, Galactic Dust 0/10 -> 2/10
       document.getElementById('hand-card-' + fs.instanceId)?.click();
+      if (st.combat.enemies.length > 1) {
+        document.getElementById('enemy-unit-' + st.combat.enemies[0].id)?.click();
+      }
       const starsAfterFs = st.player.stars;
       const starOrbAfterFs = document.getElementById('star-orb')?.textContent?.replace(/\\s+/g, '') || '';
+      const dustCounterAfter = document.querySelector('.relic-badge[data-relic-id="galactic_dust"] .relic-counter-full')?.textContent?.trim() || '';
 
       // Play Venerate (1E) -> Stars 1 -> 3
       document.getElementById('hand-card-' + ven.instanceId)?.click();
       const starsAfterVen = st.player.stars;
 
-      // Play Wrought in War (1E, Forge 7) -> Sovereign Blade appears in hand with live 25 dmg (17 × 1.5 Vulnerable from Falling Star)
+      // Play Wrought in War (1E, Forge 7) -> Sovereign Blade appears in hand with live 25 dmg (17 × 1.5 Vulnerable on enemy 0)
       document.getElementById('hand-card-' + wiw.instanceId)?.click();
+      if (st.combat.enemies.length > 1) {
+        document.getElementById('enemy-unit-' + st.combat.enemies[0].id)?.click();
+      }
       const sbInst = st.combat.hand.find((c) => c.cardId === 'sovereign_blade');
       const sbText = sbInst ? (document.getElementById('hand-card-' + sbInst.instanceId)?.textContent || '') : '';
       const sbBonus = st.combat.sovereignBladeBonus;
@@ -2518,34 +2529,92 @@ test('Regent R1 E2E: Royal theme select, #star-orb, .card-star-cost badge, Forge
         st.combat.hand.some((c) => c.cardId === 'minion_strike') &&
         !st.combat.hand.some((c) => c.instanceId === def.instanceId);
 
+      // R2: Guards (transform_hand_multi_to -> minion_sacrifice)
+      const guards = createCardInstance(st, 'guards', false);
+      const fodder = createCardInstance(st, 'strike', false);
+      st.combat.hand.push(guards, fodder);
+      st.player.energy = 8;
+      app.render();
+      document.getElementById('hand-card-' + guards.instanceId)?.click();
+      const guardsMode = st.combat.pendingCardChoice?.mode || null;
+      document.getElementById('hand-card-' + fodder.instanceId)?.click();
+      const guardsConfirmText = document.getElementById('btn-confirm-retain')?.textContent?.trim() || '';
+      document.getElementById('btn-confirm-retain')?.click();
+      const guardsTransformed = st.combat.hand.some((c) => c.cardId === 'minion_sacrifice');
+
+      // R2: Charge (transform_draw_to modal -> minion_dive_bomb)
+      const charge = createCardInstance(st, 'charge', false);
+      const drawFodder1 = createCardInstance(st, 'strike', false);
+      const drawFodder2 = createCardInstance(st, 'defend', false);
+      const drawFodder3 = createCardInstance(st, 'strike', false);
+      st.combat.hand.push(charge);
+      st.combat.drawPile = [drawFodder1, drawFodder2, drawFodder3];
+      app.render();
+      document.getElementById('hand-card-' + charge.instanceId)?.click();
+      const chargeMode = st.combat.pendingCardChoice?.mode || null;
+      const chargeModalOpen = Boolean(document.getElementById('discard-choice-modal'));
+      document.getElementById('discard-choice-card-' + drawFodder1.instanceId)?.click();
+      document.getElementById('discard-choice-card-' + drawFodder2.instanceId)?.click();
+      const chargeDiveBombs = st.combat.drawPile.filter((c) => c.cardId === 'minion_dive_bomb').length;
+
+      // R2: Seeking Edge turns Sovereign Blade into AOE (footer shows 全体目标 & single click hits all enemies)
+      st.player.statuses.seekingEdge = 1;
+      app.render();
+      const sbFooterSeeking = sbInst ? (document.querySelector('#hand-card-' + sbInst.instanceId + ' .card-footer')?.textContent?.trim() || '') : '';
+      const hpsBeforeSb = st.combat.enemies.map((e) => e.hp);
+      if (sbInst) {
+        document.getElementById('hand-card-' + sbInst.instanceId)?.click();
+      }
+      const allDamagedBySeeking = st.combat.enemies.every((e, i) => e.hp < hpsBeforeSb[i]);
+
       return {
         starOrbBefore,
         starOrbHasStars,
         fsStarBadge,
+        dustCounterBefore,
         starsAfterFs,
         starOrbAfterFs,
+        dustCounterAfter,
         starsAfterVen,
         hasSovereignBlade: Boolean(sbInst),
         sbBonus,
-        sbHasLive25Dmg: sbText.includes('25'),
+        sbHasLive17Dmg: sbText.includes('17'),
         pendingMode,
         defFooterLabel,
         transformedToMinion,
+        guardsMode,
+        guardsConfirmText,
+        guardsTransformed,
+        chargeMode,
+        chargeModalOpen,
+        chargeDiveBombs,
+        sbFooterSeeking,
+        allDamagedBySeeking,
         overflowDesktop: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
-    assert.ok(desktopCombat.starOrbBefore.includes('★3'), `Expected ★3 in #star-orb, got: ${desktopCombat.starOrbBefore}`);
+    assert.ok(desktopCombat.starOrbBefore.includes('★3') && desktopCombat.starOrbBefore.includes('辉星'), `Expected ★3辉星 in #star-orb, got: ${desktopCombat.starOrbBefore}`);
     assert.equal(desktopCombat.starOrbHasStars, true);
     assert.equal(desktopCombat.fsStarBadge, '★2');
+    assert.equal(desktopCombat.dustCounterBefore, '0/10');
     assert.equal(desktopCombat.starsAfterFs, 1);
     assert.ok(desktopCombat.starOrbAfterFs.includes('★1'));
+    assert.equal(desktopCombat.dustCounterAfter, '2/10', 'Galactic Dust HUD counter must update to 2/10 after spending 2 Stars');
     assert.equal(desktopCombat.starsAfterVen, 3);
     assert.equal(desktopCombat.hasSovereignBlade, true, 'Wrought in War Forge 7 must create Sovereign Blade');
     assert.equal(desktopCombat.sbBonus, 7, 'sovereignBladeBonus must be +7 after Wrought in War');
-    assert.equal(desktopCombat.sbHasLive25Dmg, true, 'Sovereign Blade card must show live forged+Vulnerable 25 damage');
+    assert.equal(desktopCombat.sbHasLive17Dmg, true, 'Sovereign Blade card must show live forged 17 damage');
     assert.equal(desktopCombat.pendingMode, 'transform_hand_to');
     assert.ok(desktopCombat.defFooterLabel.includes('转化'), `Expected transform footer label, got: ${desktopCombat.defFooterLabel}`);
     assert.equal(desktopCombat.transformedToMinion, true, 'Clicking hand card during Begone must transform it to Minion Strike');
+    assert.equal(desktopCombat.guardsMode, 'transform_hand_multi_to');
+    assert.ok(desktopCombat.guardsConfirmText.includes('确认转化 (1)'), `Expected confirm transform label, got: ${desktopCombat.guardsConfirmText}`);
+    assert.equal(desktopCombat.guardsTransformed, true, 'Guards multi-select transform must create Minion Sacrifice');
+    assert.equal(desktopCombat.chargeMode, 'transform_draw_to');
+    assert.equal(desktopCombat.chargeModalOpen, true, 'Charge must open draw-pile transform modal');
+    assert.equal(desktopCombat.chargeDiveBombs, 2, 'Charge must transform 2 draw-pile cards into Minion Dive Bomb');
+    assert.ok(desktopCombat.sbFooterSeeking.includes('全体'), `Sovereign Blade with Seeking Edge must display 全体 target, got: ${desktopCombat.sbFooterSeeking}`);
+    assert.equal(desktopCombat.allDamagedBySeeking, true, 'Sovereign Blade with Seeking Edge must hit all enemies in one click');
     assert.ok(desktopCombat.overflowDesktop <= 1, `Desktop Regent combat overflow: ${desktopCombat.overflowDesktop}`);
 
     // 3. Mobile 390x844 Combat: #star-orb fits compactly beside #energy-orb with zero horizontal overflow

@@ -74,6 +74,11 @@ export function renderTopHud({ state, ui }) {
         counterText = `${count}/3`;
         counterShort = `+${count}`;
         tooltipExtra = `\n已举重：${count}/3 次（开战 +${count} 力量）`;
+      } else if (id === 'galactic_dust') {
+        const count = state.relicCounters?.galactic_dust ?? 0;
+        counterText = `${count}/10`;
+        counterShort = `${count}`;
+        tooltipExtra = `\n当前计数：${count}/10（每累计消耗 10 点【辉星】获得 10 点格挡）`;
       } else if (id === 'lizard_tail' && state.relicFlags?.lizardTailUsed) {
         counterText = '已耗尽';
         counterShort = '×';

@@ -4,6 +4,7 @@ import {
   countEntityDebuffs,
   getDeadOnRepeatCount,
   isCardDeadOnInHand,
+  isMinionCard,
 } from '../../engine/math.js';
 import { CHARACTER_LIBRARY } from '../characters.js';
 import { CARD_LIBRARY, getCardCharacter } from './library.js';
@@ -70,7 +71,7 @@ export function countCombatStarCostCards(combat) {
     const def = CARD_LIBRARY[c?.cardId];
     if (!def) return false;
     const raw = c.upgraded && def.upgraded ? { ...def.base, ...def.upgraded } : def.base;
-    return (raw?.starCost ?? 0) > 0;
+    return raw?.starCost === 'X' || (typeof raw?.starCost === 'number' && raw.starCost > 0);
   }).length;
 }
 
@@ -170,6 +171,13 @@ export function getEffectiveCardCost(stats, player = null, combat = null) {
   if (stats.unplayable || stats.cost === null) return null;
   if (stats.isXCost) return 'X';
   if (stats.zeroCostUntilPlayed) return 0;
+  if (
+    combat &&
+    (player?.statuses?.voidForm ?? 0) > 0 &&
+    (combat.cardsPlayedThisTurn ?? 0) < player.statuses.voidForm
+  ) {
+    return 0;
+  }
   if (stats.type === 'skill' && (player?.statuses?.corruption ?? 0) > 0) {
     return 0;
   }
@@ -281,6 +289,19 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   ) {
     rawDamageBase += stats.bonusDamagePerStarCostCard * countCombatStarCostCards(combat);
   }
+  if (
+    typeof stats.bonusDamagePerCardCreated === 'number' &&
+    combat &&
+    typeof rawDamageBase === 'number'
+  ) {
+    rawDamageBase += stats.bonusDamagePerCardCreated * (combat.cardsCreatedThisCombat ?? 0);
+  }
+  const minionDouble = Boolean(
+    Array.isArray(player?.relics) &&
+      player.relics.includes('vitruvian_minion') &&
+      isMinionCard(stats)
+  );
+  const conquerorDouble = Boolean(stats.isSovereignBlade);
   const flatBonus = getCardAttackFlatBonus(stats, player, combat);
   let displayDamage = rawDamageBase;
   let damageState = 'normal';
@@ -316,6 +337,8 @@ export function formatCardDescription(cardInstance, combatContext = null) {
         strengthMultiplier: stats.strengthMultiplier ?? 1,
         flatBonus,
         deadOnMultiplier: deadOnLiveMultiplier,
+        minionDouble,
+        conquerorDouble,
       });
       const baselineDamage = stats.damage ?? rawDamageBase;
       if (displayDamage > baselineDamage) damageState = 'boosted';
@@ -337,7 +360,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   let displayBlock = rawBlockBase;
   let blockState = 'normal';
   if (typeof rawBlockBase === 'number' && player) {
-    displayBlock = calculateCardBlock(rawBlockBase, player);
+    displayBlock = calculateCardBlock(rawBlockBase, player, { minionDouble });
     const baselineBlock = stats.blockPerX ?? stats.block ?? stats.exhaustNonAttacksBlockEach ?? rawBlockBase;
     if (displayBlock > baselineBlock) blockState = 'boosted';
     else if (displayBlock < baselineBlock) blockState = 'reduced';
@@ -640,6 +663,15 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   } else if (stats.hitsPerAttackPlayedThisTurn) {
     const playedNote = combat ? `（本回合已打 ${combat.attacksPlayedThisTurn ?? 0} 张）` : '';
     parts.push(`本回合每打出 1 张攻击牌，造成 ${displayDamage} 点伤害${playedNote}。`);
+  } else if (stats.hitsPerSkillPlayedThisTurn && typeof stats.damage === 'number') {
+    const playedNote = combat ? `（本回合已打 ${combat.skillsPlayedThisTurn ?? 0} 张）` : '';
+    parts.push(`本回合每打出 1 张技能牌，造成 ${displayDamage} 点伤害${playedNote}。`);
+  } else if (stats.hitsPerStarGainedThisTurn && typeof stats.damage === 'number') {
+    const gainedNote = combat ? `（本回合已获 ${combat.starsGainedThisTurn ?? 0} 辉星）` : '';
+    parts.push(`本回合每获得 1 点【辉星】，对所有敌人造成 ${displayDamage} 点伤害${gainedNote}。`);
+  } else if (stats.xStarHits && typeof stats.damage === 'number') {
+    const curNote = player ? `（当前 ${player.stars ?? 0} 次）` : '';
+    parts.push(`消耗所有【辉星】，每消耗 1 点便对随机一名敌人造成 ${displayDamage} 点伤害${curNote}。`);
   } else if (stats.hitsPerAliveEnemy && typeof stats.damage === 'number') {
     const aliveCount = combat ? combat.enemies.filter((e) => e.hp > 0).length : null;
     const countNote = aliveCount !== null ? `（当前 ${aliveCount} 次）` : '';
@@ -664,13 +696,23 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     const hitCount = stats.hits ?? 1;
     parts.push(`造成 ${displayDamage} 点伤害 ${hitCount} 次。`);
   } else if (typeof stats.damage === 'number') {
+    const effTarget =
+      stats.isSovereignBlade && (player?.statuses?.seekingEdge ?? 0) > 0
+        ? 'all_enemies'
+        : stats.target;
     const targetPhrase = stats.randomEnemyHits
       ? '对随机一名敌人造成'
-      : stats.target === 'all_enemies'
+      : effTarget === 'all_enemies'
         ? '对所有敌人造成'
         : '造成';
     if (stats.isXCost) {
-      parts.push(`${targetPhrase} ${displayDamage} 点伤害 X 次。`);
+      if (stats.xDoubleIfAtLeast) {
+        parts.push(
+          `${targetPhrase} ${displayDamage} 点伤害 X 次（若 X ≥ ${stats.xDoubleIfAtLeast}，攻击次数翻倍）。`
+        );
+      } else {
+        parts.push(`${targetPhrase} ${displayDamage} 点伤害 X 次。`);
+      }
     } else if ((stats.hits ?? 1) > 1) {
       parts.push(`${targetPhrase} ${displayDamage} 点伤害 ${stats.hits} 次。`);
     } else {
@@ -819,13 +861,63 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     parts.push(`牌组中每有 1 张名字含“打击”的牌，本牌伤害额外 +${stats.bonusDamagePerStrike}。`);
   }
   if (stats.bonusDamagePerStarCostCard) {
-    parts.push(`牌组中每有 1 张消耗【星辉】的牌，本牌伤害额外 +${stats.bonusDamagePerStarCostCard}。`);
+    parts.push(`牌组中每有 1 张消耗【辉星】的牌，本牌伤害额外 +${stats.bonusDamagePerStarCostCard}。`);
+  }
+  if (stats.bonusDamagePerCardCreated) {
+    const createdNote = combat ? `（本场已生成 ${combat.cardsCreatedThisCombat ?? 0} 张）` : '';
+    parts.push(`本场战斗每生成过 1 张卡牌，本牌伤害额外 +${stats.bonusDamagePerCardCreated}${createdNote}。`);
+  }
+  if (stats.onDrawReduceCostPermanent) {
+    parts.push(`每当你抽到本牌时，本场战斗其费用 -${stats.onDrawReduceCostPermanent}。`);
+  }
+  if (stats.onDrawBonusDamage) {
+    parts.push(`每当你抽到本牌时，本场战斗其伤害 +${stats.onDrawBonusDamage}。`);
+  }
+  if (stats.gainStarsOnKill) {
+    parts.push(`若击杀目标，获得 ${stats.gainStarsOnKill} 点【辉星】。`);
+  }
+  if (stats.putSelfOnDrawTop) {
+    parts.push('打出后置于抽牌堆顶。');
+  }
+  if (stats.autoPlayFromExhaustStartTurn) {
+    parts.push(`在消耗堆中时，每回合开始自动对随机敌人造成 ${displayDamage} 点伤害。`);
+  }
+  if (stats.fillHandWithCard) {
+    const fillName = CARD_LIBRARY[stats.fillHandWithCard]?.name || stats.fillHandWithCard;
+    parts.push(`用【${fillName}】填满你的手牌。`);
+  }
+  if (stats.copyColorlessInHandChoice) {
+    parts.push('选择手牌中 1 张无色牌，将 1 张复制品加入手牌。');
+  }
+  if (stats.summonEverySkillsPlayed) {
+    parts.push(`本回合每打出 ${stats.summonEverySkillsPlayed} 张技能牌，将本牌从抽牌堆或弃牌堆召回手牌。`);
   }
   if (stats.gainStars) {
-    parts.push(`获得 ${stats.gainStars} 点【星辉】。`);
+    parts.push(`获得 ${stats.gainStars} 点【辉星】。`);
   }
   if (stats.forge) {
-    parts.push(`【锻造】${stats.forge}。`);
+    if (stats.forgePerPriorHitOnTarget) {
+      parts.push(
+        `【铸造】${stats.forge}（本回合目标此前每受过 1 次攻击，额外【铸造】${stats.forgePerPriorHitOnTarget}）。`
+      );
+    } else {
+      parts.push(`【铸造】${stats.forge}。`);
+    }
+  }
+  if (stats.fetchSovereignBladeToHand) {
+    parts.push('将【君王之剑】从牌堆召回手牌。');
+  }
+  if (stats.retainHandThisTurn) {
+    parts.push('本回合结束时保留你的所有手牌。');
+  }
+  if (stats.returnToHandAfterPlay) {
+    parts.push('打出后重新返回你的手牌。');
+  }
+  if (stats.playChosenHandSkillTimes) {
+    parts.push(`选择手牌中 1 张技能牌，免费将其连续打出 ${stats.playChosenHandSkillTimes} 次。`);
+  }
+  if (stats.autoPlayFromDrawTopEndTurn) {
+    parts.push('回合结束时若本牌位于抽牌堆顶，自动免费打出获得格挡。');
   }
   if (stats.transformHandChooseTo) {
     const targetDef = CARD_LIBRARY[stats.transformHandChooseTo];
@@ -835,6 +927,24 @@ export function formatCardDescription(cardInstance, combatContext = null) {
         : targetDef.name
       : stats.transformHandChooseTo;
     parts.push(`选择 1 张手牌，将其转化为【${targetName}】。`);
+  }
+  if (stats.transformDrawChooseTo) {
+    const targetDef = CARD_LIBRARY[stats.transformDrawChooseTo];
+    const targetName = targetDef
+      ? stats.transformUpgraded
+        ? `${targetDef.name}+`
+        : targetDef.name
+      : stats.transformDrawChooseTo;
+    parts.push(`从抽牌堆选择 ${stats.transformCount ?? 2} 张牌，转化为【${targetName}】。`);
+  }
+  if (stats.transformHandAnyTo) {
+    const targetDef = CARD_LIBRARY[stats.transformHandAnyTo];
+    const targetName = targetDef
+      ? stats.transformUpgraded
+        ? `${targetDef.name}+`
+        : targetDef.name
+      : stats.transformHandAnyTo;
+    parts.push(`选择手牌中任意数量的牌，将其转化为【${targetName}】。`);
   }
   if (stats.damageDecayPerPlay) {
     parts.push(`本场战斗每次打出后基础伤害降低 ${stats.damageDecayPerPlay} 点。`);
@@ -998,6 +1108,9 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (typeof stats.applyEnemyStatuses.strength === 'number' && stats.applyEnemyStatuses.strength < 0) {
       parts.push(`使${targetLabel}失去 ${Math.abs(stats.applyEnemyStatuses.strength)} 点力量。`);
+    }
+    if (stats.applyEnemyStatuses.conqueror) {
+      parts.push(`本回合【君王之剑】对${targetLabel}造成双倍伤害。`);
     }
   }
   if (stats.applyAllEveryoneVulnerable) {
@@ -1166,13 +1279,20 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   }
   if (stats.discoverCardChoice) {
     const cfg = stats.discoverCardChoice;
-    const poolLabel = cfg.pool === 'any_attack' ? '随机跨职业攻击牌' : '随机本职业卡牌';
+    const poolLabel =
+      cfg.pool === 'colorless'
+        ? `随机${cfg.upgraded ? '已升级的' : ''}无色牌`
+        : cfg.pool === 'any_attack'
+          ? '随机跨职业攻击牌'
+          : '随机本职业卡牌';
     parts.push(
       `从 ${cfg.count || 3} 张${poolLabel}中选择 1 张加入手牌${cfg.tempZeroCostTurn ? '，本回合费用变为 0' : ''}。`
     );
   }
   if (stats.addRandomColorlessToHand) {
-    parts.push(`随机将 ${stats.addRandomColorlessToHand} 张无色牌加入手牌。`);
+    parts.push(
+      `随机将 ${stats.addRandomColorlessToHand} 张${stats.addRandomColorlessUpgraded ? '已升级的' : ''}无色牌加入手牌。`
+    );
   }
   if (stats.shuffleRandomZeroCostToDraw) {
     const cfg = stats.shuffleRandomZeroCostToDraw;
@@ -1263,7 +1383,66 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`下回合开始时获得 ${stats.applySelfStatuses.nextTurnBlock} 点格挡。`);
     }
     if (stats.applySelfStatuses.starNextTurn) {
-      parts.push(`下回合开始时获得 ${stats.applySelfStatuses.starNextTurn} 点【星辉】。`);
+      parts.push(`下回合开始时获得 ${stats.applySelfStatuses.starNextTurn} 点【辉星】。`);
+    }
+    if (stats.applySelfStatuses.blackHole) {
+      parts.push(`每当你获得或消耗【辉星】时，对所有敌人造成 ${stats.applySelfStatuses.blackHole} 点伤害。`);
+    }
+    if (stats.applySelfStatuses.childOfTheStars) {
+      parts.push(`每当你消耗 1 点【辉星】时，获得 ${stats.applySelfStatuses.childOfTheStars} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.furnace) {
+      parts.push(`每回合开始时，【铸造】${stats.applySelfStatuses.furnace}。`);
+    }
+    if (stats.applySelfStatuses.orbit) {
+      parts.push(`每累计消耗 4 点能量，获得 ${stats.applySelfStatuses.orbit} 点能量。`);
+    }
+    if (stats.applySelfStatuses.paleBlueDot) {
+      parts.push(`若本回合打出至少 5 张牌，下回合开始时额外抽 ${stats.applySelfStatuses.paleBlueDot} 张牌。`);
+    }
+    if (stats.applySelfStatuses.parry) {
+      parts.push(`每当你打出【君王之剑】时，获得 ${stats.applySelfStatuses.parry} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.pillarOfCreation) {
+      parts.push(`每当你生成 1 张卡牌时，获得 ${stats.applySelfStatuses.pillarOfCreation} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.spectrumShift) {
+      parts.push(`每回合开始时，将 ${stats.applySelfStatuses.spectrumShift} 张随机无色牌加入你的手牌。`);
+    }
+    if (stats.applySelfStatuses.arsenal) {
+      parts.push(`每当你生成 1 张卡牌时，获得 ${stats.applySelfStatuses.arsenal} 点力量。`);
+    }
+    if (stats.applySelfStatuses.genesis) {
+      parts.push(`每回合开始时，获得 ${stats.applySelfStatuses.genesis} 点【辉星】。`);
+    }
+    if (stats.applySelfStatuses.monarchsGaze) {
+      parts.push(`每当你攻击敌人并造成伤害时，使其本回合临时失去 ${stats.applySelfStatuses.monarchsGaze} 点力量。`);
+    }
+    if (stats.applySelfStatuses.royalties) {
+      parts.push(`战斗胜利时，额外获得 ${stats.applySelfStatuses.royalties} 金币。`);
+    }
+    if (stats.applySelfStatuses.seekingEdge) {
+      parts.push('【君王之剑】改为对所有敌人造成伤害。');
+    }
+    if (stats.applySelfStatuses.swordSage) {
+      parts.push(`【君王之剑】额外多打出 ${stats.applySelfStatuses.swordSage} 次。`);
+    }
+    if (stats.applySelfStatuses.tyranny) {
+      parts.push(
+        `每回合开始时，额外抽 ${stats.applySelfStatuses.tyranny} 张牌并选择消耗 ${stats.applySelfStatuses.tyranny} 张手牌。`
+      );
+    }
+    if (stats.applySelfStatuses.voidForm) {
+      parts.push(`每回合打出的前 ${stats.applySelfStatuses.voidForm} 张牌免费（0 能量且 0 辉星）。`);
+    }
+    if (stats.applySelfStatuses.monologue) {
+      parts.push(`本回合每打出一张其他牌，本回合临时获得 ${stats.applySelfStatuses.monologue} 点力量。`);
+    }
+    if (stats.applySelfStatuses.reflect) {
+      parts.push('本回合被格挡的敌人攻击伤害将反弹给攻击者。');
+    }
+    if (stats.applySelfStatuses.foregoneConclusion) {
+      parts.push(`下回合开始时，从抽牌堆选择 ${stats.applySelfStatuses.foregoneConclusion} 张牌加入你的手牌。`);
     }
     if (stats.applySelfStatuses.drawCardNextTurn) {
       parts.push(`下回合额外抽 ${stats.applySelfStatuses.drawCardNextTurn} 张牌。`);

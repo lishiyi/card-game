@@ -592,7 +592,7 @@ export const HERMIT_CARDS = {
     id: 'scavenge',
     character: 'hermit',
     origin: 'expansion',
-    name: '战利品',
+    name: '搜刮',
     type: 'skill',
     rarity: 'uncommon',
     target: 'self',

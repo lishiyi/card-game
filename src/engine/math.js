@@ -61,6 +61,14 @@ export function calculateAttackDamage(baseDamage, attacker, defender = null, opt
     raw *= 0.5;
   }
 
+  if (options.minionDouble) {
+    raw *= 2;
+  }
+
+  if (options.conquerorDouble && defender && (defender?.statuses?.conqueror ?? 0) > 0) {
+    raw *= 2;
+  }
+
   let total = Math.max(0, Math.floor(raw));
   if (
     Number.isFinite(options.deadOnMultiplier) &&
@@ -73,7 +81,7 @@ export function calculateAttackDamage(baseDamage, attacker, defender = null, opt
   return total;
 }
 
-export function calculateCardBlock(baseBlock, player) {
+export function calculateCardBlock(baseBlock, player, options = {}) {
   if ((player?.statuses?.noBlock ?? 0) > 0) {
     return 0;
   }
@@ -88,7 +96,17 @@ export function calculateCardBlock(baseBlock, player) {
     raw *= 0.75;
   }
 
+  if (options.minionDouble) {
+    raw *= 2;
+  }
+
   return Math.max(0, Math.floor(raw));
+}
+
+export function isMinionCard(cardOrStats) {
+  if (!cardOrStats) return false;
+  const name = cardOrStats.baseName || cardOrStats.name || '';
+  return typeof name === 'string' && name.includes('仆从');
 }
 
 export function getEnemyIntentPreview(enemy, player) {

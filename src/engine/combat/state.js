@@ -5,6 +5,7 @@
 
 import {
   CARD_LIBRARY,
+  GENERATABLE_COLORLESS_CARD_IDS,
   createCardInstance,
   getCardCharacter,
   getCardStats,
@@ -217,6 +218,9 @@ export function addCardsToHand(state, cardId, count, upgraded = false) {
     `将 ${count} 张【${cName}】加入手牌${overflow > 0 ? `（手牌已满，${overflow} 张溢入弃牌堆）` : ''}。`,
     'info'
   );
+  if (created.length > 0 && typeof _cardCreatedHandler === 'function') {
+    _cardCreatedHandler(state, created.length);
+  }
   return created;
 }
 
@@ -524,9 +528,14 @@ export function getActivePendingCardChoice(combat) {
 
 let _playCardHandler = null;
 let _endPlayerTurnHandler = null;
+let _cardCreatedHandler = null;
 
 export function registerPlayCardHandler(fn) {
   _playCardHandler = fn;
+}
+
+export function registerCardCreatedHandler(fn) {
+  _cardCreatedHandler = fn;
 }
 
 export function invokePlayCard(state, instanceId, targetEnemyId = null, onVictoryCallback = null, internalOpts = {}) {
@@ -559,6 +568,10 @@ export function getPendingChoiceBlockReason(combat) {
       return '请先选择要升级的手牌';
     case 'dual_wield':
       return '请先选择要复制的攻击牌或能力牌';
+    case 'copy_colorless_hand':
+      return '请先选择 1 张要复制的无色手牌';
+    case 'play_skill_triple':
+      return '请先选择 1 张要连续打出 3 次的技能牌';
     case 'nightmare':
       return '请先选择下回合要复制的手牌';
     case 'scry':
@@ -573,6 +586,8 @@ export function getPendingChoiceBlockReason(combat) {
       return '请先从消耗堆选择要发掘加入手牌的卡牌';
     case 'pick_from_draw':
       return '请先从抽牌堆选择要加入手牌的卡牌';
+    case 'transform_draw_to':
+      return '请先从抽牌堆选择要转化的卡牌';
     case 'omniscience':
       return '请先从抽牌堆选择要连续打出 2 次的卡牌';
     case 'discover_card':
@@ -591,6 +606,8 @@ export function getPendingChoiceBlockReason(combat) {
       return '请先选择 1 张要保留并变为 0 费的手牌';
     case 'transform_hand_to':
       return '请先选择 1 张要转化的手牌';
+    case 'transform_hand_multi_to':
+      return '请先选择要转化的手牌并确认';
     case 'malice':
       return '请先选择 1 张要消耗的手牌以发动【歹念】';
     case 'magnum':
@@ -693,7 +710,12 @@ export function requestDrawPileChoice(state, count, sourceName = '搜寻', optio
   ) {
     return false;
   }
-  const mode = options.mode === 'omniscience' ? 'omniscience' : 'pick_from_draw';
+  const mode =
+    options.mode === 'omniscience'
+      ? 'omniscience'
+      : options.mode === 'transform_draw_to'
+        ? 'transform_draw_to'
+        : 'pick_from_draw';
   const filterType = options.filterType || null;
   const eligible = (combat.drawPile || []).filter((c) => {
     if (!filterType) return true;
@@ -705,7 +727,7 @@ export function requestDrawPileChoice(state, count, sourceName = '搜寻', optio
     return false;
   }
   const maxPick =
-    mode === 'omniscience'
+    mode === 'omniscience' || mode === 'transform_draw_to'
       ? Math.min(count, eligible.length)
       : Math.min(count, Math.max(0, MAX_HAND_SIZE - combat.hand.length), eligible.length);
   if (maxPick <= 0) {
@@ -727,6 +749,12 @@ export function requestDrawPileChoice(state, count, sourceName = '搜寻', optio
     remaining: maxPick,
     optional: false,
     filterType,
+    ...(mode === 'transform_draw_to'
+      ? {
+          targetCardId: options.targetCardId || 'minion_dive_bomb',
+          upgraded: Boolean(options.upgraded),
+        }
+      : {}),
     candidates: sortedCandidates,
     selectedIds: [],
   });
@@ -820,7 +848,9 @@ export function requestDiscoverCardChoice(state, cfg = {}, sourceName = '发现'
   const count = cfg.count || 3;
   const masterUp = (state.player?.statuses?.masterReality ?? 0) > 0;
   let eligibleIds = [];
-  if (poolKind === 'any_attack') {
+  if (poolKind === 'colorless') {
+    eligibleIds = [...GENERATABLE_COLORLESS_CARD_IDS];
+  } else if (poolKind === 'any_attack') {
     const allowExpansionPool = isExpansionCharacter(charId);
     eligibleIds = Object.values(CARD_LIBRARY)
       .filter(
@@ -845,7 +875,8 @@ export function requestDiscoverCardChoice(state, cfg = {}, sourceName = '发现'
   const pickedIds = pickDistinct(state, eligibleIds, count);
   if (pickedIds.length === 0) return false;
   const candidates = pickedIds.map((cid) => {
-    const inst = createCardInstance(state, cid, Boolean(masterUp && CARD_LIBRARY[cid]?.upgraded));
+    const isUp = Boolean((cfg.upgraded || masterUp) && CARD_LIBRARY[cid]?.upgraded);
+    const inst = createCardInstance(state, cid, isUp);
     if (cfg.tempZeroCostTurn && !CARD_LIBRARY[cid]?.base?.isXCost) {
       inst.prevCombatCost = null;
       inst.combatCost = 0;
@@ -1013,7 +1044,9 @@ export function togglePendingCardChoice(state, instanceId) {
     pending.mode !== 'retrieve_discard_retain' &&
     pending.mode !== 'retain' &&
     pending.mode !== 'exhaust_multi' &&
-    pending.mode !== 'hand_to_draw_bottom_multi'
+    pending.mode !== 'hand_to_draw_bottom_multi' &&
+    pending.mode !== 'transform_hand_multi_to' &&
+    pending.mode !== 'magnum'
   ) {
     return { ok: false, reason: '当前选牌模式不支持多选切换' };
   }
@@ -1114,6 +1147,7 @@ export function finalizeCombatVictory(state, onVictoryCallback = null) {
   if (!combat || combat.status === 'victory') return;
 
   const selfRepairHeal = state.player.statuses?.selfRepair ?? 0;
+  const royaltiesGold = state.player.statuses?.royalties ?? 0;
 
   combat.status = 'victory';
   combat.phase = 'ended';
@@ -1134,6 +1168,24 @@ export function finalizeCombatVictory(state, onVictoryCallback = null) {
   }
   if ((combat.hpLostThisCombat ?? 0) === 0) {
     state.stats.perfectCombats = (state.stats.perfectCombats ?? 0) + 1;
+  }
+
+  if (state.player.hp > 0 && royaltiesGold > 0) {
+    state.player.gold = (state.player.gold ?? 0) + royaltiesGold;
+    if (state.stats) {
+      state.stats.goldEarned = (state.stats.goldEarned ?? 0) + royaltiesGold;
+    }
+    pushCombatLog(combat, `【王国资产】生效：战后额外获得 ${royaltiesGold} 枚金币！`, 'victory');
+    if (hasRelic(state, 'bloody_idol')) {
+      const healed = healPlayerInCombat(state, 5);
+      if (healed > 0) {
+        pushCombatLog(
+          combat,
+          `遗物【${RELIC_LIBRARY.bloody_idol.name}】触发：获得金币并回复 ${healed} 点生命！`,
+          'victory'
+        );
+      }
+    }
   }
 
   if (

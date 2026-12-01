@@ -2,13 +2,14 @@
  * Combat arena, enemy current & next-turn intent prediction badges, hand tray, and log strip.
  */
 
-import { canUpgradeCard, CARD_LIBRARY, getCardStats } from '../../data/cards.js';
+import { canUpgradeCard, CARD_LIBRARY, getCardCharacter, getCardStats } from '../../data/cards.js';
 import { predictNextTurnIntents } from '../../data/enemies.js';
 import { ORB_METADATA, POTION_LIBRARY, STANCE_METADATA } from '../../data/relics.js';
 import {
   canPlayCard,
   getActivePendingCardChoice,
   getAliveEnemies,
+  getEffectiveCardTarget,
   getOrbOutputValues,
   hasPendingCardChoice,
   hasRelic,
@@ -211,11 +212,14 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     ? combat.hand.find((c) => c.instanceId === ui.inspectedCardId)
     : null;
   const inspectedCardStats = inspectedCard ? getCardStats(inspectedCard) : null;
+  const selectedEffectiveTarget = selectedCardStats
+    ? getEffectiveCardTarget(selectedCardStats, state.player)
+    : null;
   const isTargetingEnemy =
-    (selectedCardStats && selectedCardStats.target === 'enemy') ||
+    selectedEffectiveTarget === 'enemy' ||
     (ui.selectedPotionSlot !== null &&
       POTION_LIBRARY[state.player.potions[ui.selectedPotionSlot]]?.target === 'enemy');
-  const isConfirmingSelfCard = Boolean(selectedCardStats && selectedCardStats.target !== 'enemy');
+  const isConfirmingSelfCard = Boolean(selectedCardStats && selectedEffectiveTarget !== 'enemy');
 
   const playerHpPct = Math.max(
     0,
@@ -411,6 +415,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     pendingMode === 'retain' ||
     pendingMode === 'exhaust_multi' ||
     pendingMode === 'hand_to_draw_bottom_multi' ||
+    pendingMode === 'transform_hand_multi_to' ||
     pendingMode === 'magnum';
   const isHandChoiceMode =
     pendingMode === 'discard' ||
@@ -421,9 +426,12 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     pendingMode === 'hand_to_draw_bottom' ||
     pendingMode === 'hand_to_draw_bottom_multi' ||
     pendingMode === 'dual_wield' ||
+    pendingMode === 'copy_colorless_hand' ||
+    pendingMode === 'play_skill_triple' ||
     pendingMode === 'nightmare' ||
     pendingMode === 'lone_wolf' ||
     pendingMode === 'transform_hand_to' ||
+    pendingMode === 'transform_hand_multi_to' ||
     pendingMode === 'malice' ||
     pendingMode === 'magnum' ||
     pendingMode === 'retain';
@@ -462,6 +470,8 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             exhaustMultiSelected: pendingMode === 'exhaust_multi' && isPicked,
             drawBottomMultiSelectable: pendingMode === 'hand_to_draw_bottom_multi' && eligible,
             drawBottomMultiSelected: pendingMode === 'hand_to_draw_bottom_multi' && isPicked,
+            transformMultiSelectable: pendingMode === 'transform_hand_multi_to' && eligible,
+            transformMultiSelected: pendingMode === 'transform_hand_multi_to' && isPicked,
             magnumSelectable: pendingMode === 'magnum' && eligible,
             magnumSelected: pendingMode === 'magnum' && isPicked,
             hotkey: eligible && idx < 9 ? idx + 1 : undefined,
@@ -581,6 +591,45 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             },
           });
         }
+        if (pendingMode === 'copy_colorless_hand') {
+          const eligible = getCardCharacter(card) === 'colorless';
+          return renderCardHtml(card, {
+            ...fanProps,
+            idPrefix: 'hand-card',
+            action: eligible ? 'resolve-card-choice' : 'noop',
+            playable: eligible,
+            selected: false,
+            dimmed: !eligible,
+            disabled: !eligible,
+            dualWieldSelectable: eligible,
+            hotkey: eligible && idx < 9 ? idx + 1 : undefined,
+            combatContext: {
+              player: state.player,
+              targetEnemy: previewTarget,
+              combat,
+            },
+          });
+        }
+        if (pendingMode === 'play_skill_triple') {
+          const cStats = getCardStats(card);
+          const eligible = cStats.type === 'skill' && !cStats.unplayable;
+          return renderCardHtml(card, {
+            ...fanProps,
+            idPrefix: 'hand-card',
+            action: eligible ? 'resolve-card-choice' : 'noop',
+            playable: eligible,
+            selected: false,
+            dimmed: !eligible,
+            disabled: !eligible,
+            playSkillTripleSelectable: eligible,
+            hotkey: eligible && idx < 9 ? idx + 1 : undefined,
+            combatContext: {
+              player: state.player,
+              targetEnemy: previewTarget,
+              combat,
+            },
+          });
+        }
         if (pendingMode === 'nightmare') {
           return renderCardHtml(card, {
             ...fanProps,
@@ -626,7 +675,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         ? ''
         : check.reason.includes('能量')
           ? 'energy'
-          : check.reason.includes('星辉')
+          : check.reason.includes('辉星')
             ? 'stars'
             : check.reason.includes('天鹅绒项圈') || check.reason.includes('天鹅绒颈圈') || check.reason.includes('凡庸')
               ? 'choker'
@@ -686,6 +735,13 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     bannerText = `【${pendingChoice.sourceName}】请选择最多 ${pendingChoice.count} 张手牌消耗${blkNote}（已选 ${pickedLen}/${pendingChoice.count}），完成后点击「确认消耗」`;
     bannerDesktopHint = '（数字键 1–9 选择，Enter 确认）';
     bannerClass = 'exhaust-prompt';
+  } else if (pendingMode === 'transform_hand_multi_to') {
+    const pickedLen = (pendingChoice.selectedIds || []).length;
+    const targetName = CARD_LIBRARY[pendingChoice.targetCardId]?.name || '仆从捐躯';
+    const upSuffix = pendingChoice.upgraded ? '+' : '';
+    bannerText = `【${pendingChoice.sourceName}】请选择任意张手牌转化为【${targetName}${upSuffix}】（已选 ${pickedLen} 张），完成后点击「确认转化」`;
+    bannerDesktopHint = '（数字键 1–9 选择，Enter 确认）';
+    bannerClass = 'upgrade-prompt';
   } else if (pendingMode === 'magnum') {
     const pickedLen = (pendingChoice.selectedIds || []).length;
     bannerText = `【${pendingChoice.sourceName}】请选择 ${pendingChoice.count} 张手牌弃置并连射（已选 ${pickedLen}/${pendingChoice.count}），完成后点击「确认射击」`;
@@ -734,6 +790,14 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     bannerText = `【${pendingChoice.sourceName}】请选择 1 张攻击牌或能力牌复制 ${pendingChoice.copies || 1} 张加入手牌`;
     bannerDesktopHint = '（点击手牌或按数字键 1–9）';
     bannerClass = 'upgrade-prompt';
+  } else if (pendingMode === 'copy_colorless_hand') {
+    bannerText = `【${pendingChoice.sourceName}】请选择 1 张无色牌复制 ${pendingChoice.copies || 1} 张加入手牌`;
+    bannerDesktopHint = '（点击手牌或按数字键 1–9）';
+    bannerClass = 'upgrade-prompt';
+  } else if (pendingMode === 'play_skill_triple') {
+    bannerText = `【${pendingChoice.sourceName}】请选择 1 张技能牌，免费连续打出 3 次`;
+    bannerDesktopHint = '（点击手牌或按数字键 1–9）';
+    bannerClass = 'upgrade-prompt';
   } else if (pendingMode === 'nightmare') {
     bannerText = `【${pendingChoice.sourceName}】请选择 1 张手牌，下回合开始获得 ${pendingChoice.copies || 3} 张复制品`;
     bannerDesktopHint = '（点击手牌或按数字键 1–9）';
@@ -756,6 +820,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
   } else if (pendingMode === 'pick_from_draw') {
     bannerText = `【${pendingChoice.sourceName}】请在弹窗中从抽牌堆选择 ${pendingChoice.remaining} 张牌加入手牌……`;
     bannerClass = 'scry-prompt';
+  } else if (pendingMode === 'transform_draw_to') {
+    const targetName = CARD_LIBRARY[pendingChoice.targetCardId]?.name || '仆从俯冲';
+    const upSuffix = pendingChoice.upgraded ? '+' : '';
+    bannerText = `【${pendingChoice.sourceName}】请在弹窗中从抽牌堆选择 ${pendingChoice.remaining} 张牌转化为【${targetName}${upSuffix}】……`;
+    bannerClass = 'upgrade-prompt';
   } else if (pendingMode === 'omniscience') {
     bannerText = `【${pendingChoice.sourceName}】请在弹窗中从抽牌堆选择 1 张牌免费连续打出 2 次……`;
     bannerClass = 'scry-prompt';
@@ -957,49 +1026,56 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
       ? `点选保留牌 (${(pendingChoice.selectedIds || []).length}/${pendingChoice.count}) 后确认`
       : pendingMode === 'exhaust_multi'
         ? `点选消耗牌 (${(pendingChoice.selectedIds || []).length}/${pendingChoice.count}) 后确认`
-        : pendingMode === 'magnum'
-          ? `点选弃置牌 (${(pendingChoice.selectedIds || []).length}/${pendingChoice.count}) 后确认射击`
-          : pendingMode === 'hand_to_draw_bottom_multi'
-            ? `点选置底牌 (${(pendingChoice.selectedIds || []).length}) 后确认`
-            : pendingMode === 'discard'
-              ? '点击下方手牌弃置'
-              : pendingMode === 'exhaust' || pendingMode === 'malice'
-                ? '点击下方手牌消耗'
-                : pendingMode === 'lone_wolf'
-                  ? '点击保留并变为 0 费的牌'
-                  : pendingMode === 'transform_hand_to'
-                    ? '点击下方手牌进行转化'
-                    : pendingMode === 'upgrade'
-                    ? '点击下方手牌升级'
-                    : pendingMode === 'hand_to_draw'
-                      ? '点击下方手牌置于抽牌堆顶'
-                      : pendingMode === 'hand_to_draw_bottom'
-                        ? '点击下方手牌置于抽牌堆底'
-                        : pendingMode === 'dual_wield'
-                          ? '点击下方攻击/能力牌复制'
-                          : pendingMode === 'nightmare'
-                            ? '点击下方手牌下回合复制×3'
-                            : pendingMode === 'scry'
-                              ? '请在弹窗完成预见'
-                              : pendingMode === 'discard_to_draw' ||
-                                  pendingMode === 'retrieve_discard_retain' ||
-                                  pendingMode === 'retrieve_discard_to_hand'
-                                ? '请在弹窗从弃牌堆选牌'
-                                : pendingMode === 'retrieve_exhaust_to_hand'
-                                  ? '请在弹窗从消耗堆取回'
-                                  : pendingMode === 'pick_from_draw' ||
-                                      pendingMode === 'omniscience' ||
-                                      pendingMode === 'cheat'
-                                    ? '请在弹窗从抽牌堆选牌'
-                                    : pendingMode === 'discover_card'
-                                      ? '请在弹窗 3 选 1 入手'
-                                      : pendingMode === 'wish'
-                                        ? '请在弹窗选择愿望'
-                                        : handLayout === 'fan' && handCount >= 4
-                                          ? '点选/横滑预览 · 再点/上滑出牌'
-                                          : settings?.mobileTapConfirm
-                                            ? '点选预览 · 再点/上滑出牌'
-                                            : '左右滑选牌 · 上滑拖出牌';
+        : pendingMode === 'transform_hand_multi_to'
+          ? `点选转化牌 (${(pendingChoice.selectedIds || []).length}) 后确认`
+          : pendingMode === 'magnum'
+            ? `点选弃置牌 (${(pendingChoice.selectedIds || []).length}/${pendingChoice.count}) 后确认射击`
+            : pendingMode === 'hand_to_draw_bottom_multi'
+              ? `点选置底牌 (${(pendingChoice.selectedIds || []).length}) 后确认`
+              : pendingMode === 'discard'
+                ? '点击下方手牌弃置'
+                : pendingMode === 'exhaust' || pendingMode === 'malice'
+                  ? '点击下方手牌消耗'
+                  : pendingMode === 'lone_wolf'
+                    ? '点击保留并变为 0 费的牌'
+                    : pendingMode === 'transform_hand_to'
+                      ? '点击下方手牌进行转化'
+                      : pendingMode === 'upgrade'
+                        ? '点击下方手牌升级'
+                        : pendingMode === 'hand_to_draw'
+                          ? '点击下方手牌置于抽牌堆顶'
+                          : pendingMode === 'hand_to_draw_bottom'
+                            ? '点击下方手牌置于抽牌堆底'
+                            : pendingMode === 'dual_wield'
+                              ? '点击下方攻击/能力牌复制'
+                              : pendingMode === 'copy_colorless_hand'
+                                ? '点击下方无色牌复制'
+                                : pendingMode === 'play_skill_triple'
+                                  ? '点击下方技能牌连打×3'
+                                  : pendingMode === 'nightmare'
+                                    ? '点击下方手牌下回合复制×3'
+                                    : pendingMode === 'scry'
+                                      ? '请在弹窗完成预见'
+                                      : pendingMode === 'discard_to_draw' ||
+                                          pendingMode === 'retrieve_discard_retain' ||
+                                          pendingMode === 'retrieve_discard_to_hand'
+                                        ? '请在弹窗从弃牌堆选牌'
+                                        : pendingMode === 'retrieve_exhaust_to_hand'
+                                          ? '请在弹窗从消耗堆取回'
+                                          : pendingMode === 'pick_from_draw' ||
+                                              pendingMode === 'transform_draw_to' ||
+                                              pendingMode === 'omniscience' ||
+                                              pendingMode === 'cheat'
+                                            ? '请在弹窗从抽牌堆选牌'
+                                            : pendingMode === 'discover_card'
+                                              ? '请在弹窗 3 选 1 入手'
+                                              : pendingMode === 'wish'
+                                                ? '请在弹窗选择愿望'
+                                                : handLayout === 'fan' && handCount >= 4
+                                                  ? '点选/横滑预览 · 再点/上滑出牌'
+                                                  : settings?.mobileTapConfirm
+                                                    ? '点选预览 · 再点/上滑出牌'
+                                                    : '左右滑选牌 · 上滑拖出牌';
 
   const handTrayChoiceClass =
     pendingMode === 'retain'
@@ -1010,8 +1086,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           ? 'exhaust-selecting'
           : pendingMode === 'upgrade' ||
               pendingMode === 'dual_wield' ||
+              pendingMode === 'copy_colorless_hand' ||
+              pendingMode === 'play_skill_triple' ||
               pendingMode === 'lone_wolf' ||
-              pendingMode === 'transform_hand_to'
+              pendingMode === 'transform_hand_to' ||
+              pendingMode === 'transform_hand_multi_to'
             ? 'upgrade-selecting'
             : pendingMode === 'hand_to_draw' ||
                 pendingMode === 'hand_to_draw_bottom' ||
@@ -1169,20 +1248,20 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                   const bladeBonus = Math.max(0, combat.sovereignBladeBonus ?? 0);
                   const bladeNote =
                     bladeBonus > 0
-                      ? `\n本场已【锻造】+${bladeBonus}（【君王之剑】当前基础伤害 ${10 + bladeBonus}）。`
+                      ? `\n本场已【铸造】+${bladeBonus}（【君王之剑】当前基础伤害 ${10 + bladeBonus}）。`
                       : '';
                   return `<div
                     class="star-orb${starsNow > 0 ? ' has-stars' : ''}"
                     id="star-orb"
                     tabindex="0"
                     role="status"
-                    aria-label="${escapeHtml(`当前星辉 ${starsNow}`)}"
+                    aria-label="${escapeHtml(`当前辉星 ${starsNow}`)}"
                     data-stars="${escapeHtml(starsNow)}"
-                    data-tooltip-title="星辉 (Stars)"
+                    data-tooltip-title="辉星 (Stars)"
                     data-tooltip-tag="储君第二资源"
-                    data-tooltip-desc="${escapeHtml(`当前拥有 ${starsNow} 点【星辉】。回合结束不会清零且无上限，用于支付带 ★ 标志的星术卡牌。${bladeNote}`)}"
+                    data-tooltip-desc="${escapeHtml(`当前拥有 ${starsNow} 点【辉星】。回合结束不会清零且无上限，用于支付带 ★ 标志的星术卡牌。${bladeNote}`)}"
                     data-tooltip-tone="buff"
-                  ><span class="star-orb-val">★${escapeHtml(starsNow)}</span><span class="star-orb-label">星辉</span></div>`;
+                  ><span class="star-orb-val">★${escapeHtml(starsNow)}</span><span class="star-orb-label">辉星</span></div>`;
                 })()
               : ''
           }
@@ -1206,9 +1285,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                       ? `确认保留 (${escapeHtml((pendingChoice.selectedIds || []).length)}/${escapeHtml(pendingChoice.count)}) 并结束回合`
                       : pendingMode === 'exhaust_multi'
                         ? `确认消耗 (${escapeHtml((pendingChoice.selectedIds || []).length)}/${escapeHtml(pendingChoice.count)})`
-                        : pendingMode === 'magnum'
-                          ? `确认射击 (${escapeHtml((pendingChoice.selectedIds || []).length)}/${escapeHtml(pendingChoice.count)})`
-                          : `确认置底 (${escapeHtml((pendingChoice.selectedIds || []).length)})`
+                        : pendingMode === 'transform_hand_multi_to'
+                          ? `确认转化 (${escapeHtml((pendingChoice.selectedIds || []).length)})`
+                          : pendingMode === 'magnum'
+                            ? `确认射击 (${escapeHtml((pendingChoice.selectedIds || []).length)}/${escapeHtml(pendingChoice.count)})`
+                            : `确认置底 (${escapeHtml((pendingChoice.selectedIds || []).length)})`
                   }
                 </button>`
               : `<button

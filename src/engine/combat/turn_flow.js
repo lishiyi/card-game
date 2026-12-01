@@ -45,6 +45,7 @@ import {
   invokePlayCard,
   registerEndPlayerTurnHandler,
   getPendingChoiceBlockReason,
+  requestDrawPileChoice,
   requestEndTurnRetainChoice,
   returnDiscardCardsByFlag,
   captureCombatSnapshot,
@@ -84,8 +85,11 @@ import {
   maybeTriggerRedScarfOnNewDebuff,
 } from './hermit_mechanics.js';
 import {
+  handleRegentEndOfTurnHooks,
   handleRegentTurn1StartHooks,
   handleRegentTurnStartHooks,
+  recordCardCreatedInCombat,
+  transformHandCardInPlace,
 } from './regent_mechanics.js';
 
 export function confirmPendingCardChoice(state, explicitIds = null, onVictoryCallback = null) {
@@ -184,6 +188,28 @@ function confirmPendingCardChoiceInner(state, explicitIds = null, onVictoryCallb
     }
 
     return endPlayerTurn(state, onVictoryCallback, { skipWellLaidPlansPrompt: true });
+  }
+
+  if (pending.mode === 'transform_hand_multi_to') {
+    const sourceName = pending.sourceName || '护驾！！！';
+    const targetCardId = pending.targetCardId || 'minion_sacrifice';
+    const upgraded = Boolean(pending.upgraded);
+    setPendingCardChoice(combat, null);
+    let transformedCount = 0;
+    for (const id of uniqueValidIds) {
+      if (transformHandCardInPlace(state, id, targetCardId, upgraded, sourceName)) {
+        transformedCount += 1;
+      }
+    }
+    if (transformedCount === 0) {
+      pushCombatLog(combat, `【${sourceName}】未转化任何手牌。`, 'info');
+    }
+    return {
+      ok: true,
+      mode: 'transform_hand_multi_to',
+      transformedCount,
+      outcome: state.combat?.status ?? combat.status,
+    };
   }
 
   if (pending.mode === 'exhaust_multi') {
@@ -692,6 +718,9 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
           addedToDiscard += 1;
         }
       }
+      if (addedToHand + addedToDiscard > 0) {
+        recordCardCreatedInCombat(state, addedToHand + addedToDiscard);
+      }
       pushCombatLog(
         combat,
         `【夜魇】降临：将 ${addedToHand} 张【${cardLabel}】加入手牌${addedToDiscard > 0 ? `（另有 ${addedToDiscard} 张溢入弃牌堆）` : ''}！`,
@@ -790,7 +819,13 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
     triggerSadisticNatureFn: triggerSadisticNature,
     addPlayerBlockFn: addPlayerBlock,
   });
-  handleRegentTurnStartHooks(state);
+  const regentTurnBonus = handleRegentTurnStartHooks(state, {
+    addCardsToHandFn: addCardsToHand,
+  });
+  if (getAliveEnemies(combat).length === 0 && state.player.hp > 0) {
+    finalizeCombatVictory(state, onVictoryCallback);
+    return;
+  }
   if (hermitTurnBonus.bonusEnergy !== 0) {
     state.player.energy = Math.max(0, state.player.energy + hermitTurnBonus.bonusEnergy);
   }
@@ -837,7 +872,8 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
       nextTurnDraw +
       simmeringDraw +
       brutalityDraw +
-      hermitTurnBonus.bonusDraw -
+      hermitTurnBonus.bonusDraw +
+      regentTurnBonus.bonusDraw -
       drawReductionPenalty
   );
 
@@ -1035,6 +1071,38 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
       blockPerExhaust: 8,
     });
   }
+
+  if (
+    regentTurnBonus.foregonePick > 0 &&
+    combat.status === 'ongoing' &&
+    getAliveEnemies(combat).length > 0
+  ) {
+    if (!hasPendingCardChoice(combat)) {
+      requestDrawPileChoice(state, regentTurnBonus.foregonePick, '既定事项');
+    } else {
+      combat._queuedForegoneConclusion =
+        (combat._queuedForegoneConclusion ?? 0) + regentTurnBonus.foregonePick;
+    }
+  }
+
+  if (
+    regentTurnBonus.tyrannyExhaust > 0 &&
+    combat.status === 'ongoing' &&
+    getAliveEnemies(combat).length > 0
+  ) {
+    if (!hasPendingCardChoice(combat)) {
+      requestHandCardChoice(
+        state,
+        'exhaust',
+        regentTurnBonus.tyrannyExhaust,
+        '暴政',
+        onVictoryCallback
+      );
+    } else {
+      combat._queuedTyrannyExhaust =
+        (combat._queuedTyrannyExhaust ?? 0) + regentTurnBonus.tyrannyExhaust;
+    }
+  }
 }
 
 export function startCombat(state, encounter, encounterRole = 'normal', onVictoryCallback = null) {
@@ -1082,6 +1150,13 @@ export function startCombat(state, encounter, encounterRole = 'normal', onVictor
     starsSpentThisTurn: 0,
     starsSpentThisCombat: 0,
     cardsCreatedThisCombat: 0,
+    orbitEnergySpent: 0,
+    regaliteTriggeredThisTurn: false,
+    miniRegentTriggeredThisTurn: false,
+    retainHandThisTurn: false,
+    lastPlayerHitBlocked: 0,
+    _queuedForegoneConclusion: 0,
+    _queuedTyrannyExhaust: 0,
     orbsChanneledThisCombat: 0,
     orbsChanneledByType: { lightning: 0, frost: 0, dark: 0, plasma: 0 },
     orbFxEvents: [],
@@ -1441,7 +1516,9 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
 
   const keepHandByPyramid = hasRelic(state, 'runic_pyramid');
   const keepHandByEquilibrium =
-    (state.player.statuses.equilibrium ?? 0) > 0 || (state.player.statuses.ryeStalkRetain ?? 0) > 0;
+    (state.player.statuses.equilibrium ?? 0) > 0 ||
+    (state.player.statuses.ryeStalkRetain ?? 0) > 0 ||
+    Boolean(combat.retainHandThisTurn);
   const wellLaidPlansAmt = state.player.statuses.wellLaidPlans ?? 0;
   const coalescenceAmt = state.player.statuses.coalescence ?? 0;
   const wellLaidPlansQuota =
@@ -1459,6 +1536,7 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
   }
 
   combat.phase = 'enemy';
+  combat.retainHandThisTurn = false;
   combat.queuedOmnisciencePicks = 0;
   combat.fledEnemyIds = [];
   combat.orbFxEvents = [];
@@ -1724,6 +1802,7 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
       }
     }
   }
+  handleRegentEndOfTurnHooks(state);
   if (getAliveEnemies(combat).length === 0 && state.player.hp > 0) {
     finalizeCombatVictory(state, onVictoryCallback);
     return { ok: true, outcome: state.combat?.status ?? combat.status };
@@ -1936,7 +2015,23 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
             for (let h = 0; h < hits; h += 1) {
               if (state.player.hp <= 0 || enemy.hp <= 0 || combat.status !== 'ongoing') break;
               const dmg = calculateAttackDamage(intent.damage, enemy, state.player);
+              combat.lastPlayerHitBlocked = 0;
               const hpLost = dealDamageToPlayer(state, dmg, `【${enemy.name}】的${intent.name || '攻击'}`);
+              const blockedByPlayer = combat.lastPlayerHitBlocked ?? 0;
+              if (
+                blockedByPlayer > 0 &&
+                state.player.hp > 0 &&
+                enemy.hp > 0 &&
+                combat.status === 'ongoing' &&
+                (state.player.statuses?.reflect ?? 0) > 0
+              ) {
+                pushCombatLog(
+                  combat,
+                  `【倒映】触发：将格挡的 ${blockedByPlayer} 点伤害反弹给【${enemy.name}】！`,
+                  'attack'
+                );
+                dealDamageToEnemy(state, enemy, blockedByPlayer, { isAttack: false });
+              }
               if (
                 hpLost > 0 &&
                 state.player.hp > 0 &&

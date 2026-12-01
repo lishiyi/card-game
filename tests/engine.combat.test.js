@@ -38,6 +38,7 @@ import {
   endPlayerTurn,
   evokeFrontOrb,
   gainOrbSlots,
+  getEffectiveCardTarget,
   getOrbOutputValues,
   initiateScry,
   MAX_HAND_SIZE,
@@ -566,7 +567,7 @@ test('Upgrade preview and getCardStats explicitly surface cost reductions (Seein
 });
 
 test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concrete non-empty descriptions', () => {
-  assert.equal(Object.keys(RELIC_LIBRARY).length, 130);
+  assert.equal(Object.keys(RELIC_LIBRARY).length, 136);
   assert.equal(
     Object.values(RELIC_LIBRARY).filter((r) => r.character !== 'hermit' && r.character !== 'regent').length,
     113,
@@ -574,9 +575,9 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
   );
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'starter').length, 6);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'common').length, 30);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'uncommon').length, 28);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'rare').length, 28);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'shop').length, 11);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'uncommon').length, 30);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'rare').length, 31);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'shop').length, 12);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'event').length, 4);
   assert.equal(
     Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'boss').length,
@@ -585,13 +586,13 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
   for (const id of Object.keys(RELIC_LIBRARY)) {
     assert.ok(RELIC_ICONS[id] && getRelicIcon(id).length > 0, `Relic ${id} must have a dedicated icon`);
   }
-  assert.equal(Object.keys(POTION_LIBRARY).length, 36);
+  assert.equal(Object.keys(POTION_LIBRARY).length, 38);
   assert.equal(
     Object.values(POTION_LIBRARY).filter((p) => p.character !== 'hermit' && p.character !== 'regent').length,
     32,
     'Vanilla potion count must remain 32'
   );
-  assert.equal(Object.keys(CARD_LIBRARY).length, 461);
+  assert.equal(Object.keys(CARD_LIBRARY).length, 523);
   assert.equal(
     Object.values(CARD_LIBRARY).filter((c) => getCardCharacter(c) !== 'hermit' && getCardCharacter(c) !== 'regent').length,
     361,
@@ -619,7 +620,7 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
   );
   assert.equal(
     Object.values(CARD_LIBRARY).filter((c) => getCardCharacter(c) === 'regent').length,
-    25
+    87
   );
   assert.equal(ENCOUNTERS.act2Boss.length, 3);
   assert.equal(ENCOUNTERS.act3Boss.length, 3);
@@ -7008,10 +7009,10 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   assert.equal(enemy.statuses.weak, 1);
   assert.equal(enemy.statuses.vulnerable, 1);
 
-  // Now with 1 Star left, Astral Pulse (3 Stars) must be blocked with 星辉不足
+  // Now with 1 Star left, Astral Pulse (3 Stars) must be blocked with 辉星不足
   const apCheck = canPlayCard(run, astralPulse.instanceId);
   assert.equal(apCheck.playable, false);
-  assert.ok(apCheck.reason.includes('星辉不足'), `Expected 星辉不足 reason, got: ${apCheck.reason}`);
+  assert.ok(apCheck.reason.includes('辉星不足'), `Expected 辉星不足 reason, got: ${apCheck.reason}`);
 
   // Venerate (1E) grants +2 Stars (1 -> 3), re-enabling Astral Pulse!
   assert.equal(playCard(run, venerate.instanceId).ok, true);
@@ -7023,7 +7024,7 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   assert.equal(run.player.stars, 3, 'Stars must persist across turns');
   assert.equal(run.combat.starsGainedThisTurn, 0, 'Turn-scoped star counter resets on Turn 2');
 
-  // 2. Divine Destiny (+6 Stars T1), Fencing Manual (Forge 10 T1 -> Sovereign Blade 20 dmg w/ Retain), Star Potion (+5 / +10 Sacred Bark)
+  // 2. Divine Destiny (+7 Stars T1), Fencing Manual (Forge 10 T1 -> Sovereign Blade 20 dmg w/ Retain), Star Potion (+5 / +10 Sacred Bark)
   const run2 = createNewRun({ seed: 'REGENT-C2', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
   run2.player.relics = ['divine_destiny', 'fencing_manual', 'sacred_bark'];
   run2.player.potions = ['star_potion', null, null];
@@ -7039,7 +7040,7 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   e2.hp = 200;
   e2.maxHp = 200;
 
-  assert.equal(run2.player.stars, 6, 'Divine Destiny grants +6 Stars on Turn 1');
+  assert.equal(run2.player.stars, 7, 'Divine Destiny grants +7 Stars on Turn 1');
   assert.equal(run2.combat.sovereignBladeBonus, 10, 'Fencing Manual Forges 10 on Turn 1');
   const sbCards = run2.combat.hand.filter((c) => c.cardId === 'sovereign_blade');
   assert.equal(sbCards.length, 1, 'First Forge creates exactly 1 Sovereign Blade in hand');
@@ -7063,9 +7064,9 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   );
   assert.equal(previewCardDamageOnEnemy(run2, sb, e2).totalDamage, 27);
 
-  // Star Potion with Sacred Bark grants +10 Stars (6 -> 16)
+  // Star Potion with Sacred Bark grants +10 Stars (7 -> 17)
   assert.equal(usePotion(run2, 0).ok, true);
-  assert.equal(run2.player.stars, 16, 'Star Potion grants +10 Stars with Sacred Bark');
+  assert.equal(run2.player.stars, 17, 'Star Potion grants +10 Stars with Sacred Bark');
 
   // Hidden Cache (+1★ now, +3★ next turn), Glitterstream (11 Block, +5 Block next turn), Refine Blade (Forge 8 -> 25 bonus, +1 Energy next turn)
   run2.player.energy = 10;
@@ -7073,7 +7074,7 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   const gs = run2.combat.hand.find((c) => c.cardId === 'glitterstream');
   const rb = run2.combat.hand.find((c) => c.cardId === 'refine_blade');
   assert.equal(playCard(run2, hc.instanceId).ok, true);
-  assert.equal(run2.player.stars, 17);
+  assert.equal(run2.player.stars, 18);
   assert.equal(run2.player.statuses.starNextTurn, 3);
   assert.equal(playCard(run2, gs.instanceId).ok, true);
   assert.equal(run2.player.block, 11);
@@ -7082,10 +7083,10 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   assert.equal(run2.combat.sovereignBladeBonus, 25);
   assert.equal(run2.player.statuses.energized, 1);
 
-  // End Turn -> Sovereign Blade is Retained in hand, Turn 2 gains +3 Stars (17 -> 20), +5 Block, +1 Energy (4)
+  // End Turn -> Sovereign Blade is Retained in hand, Turn 2 gains +3 Stars (18 -> 21), +5 Block, +1 Energy (4)
   endPlayerTurn(run2);
   assert.ok(run2.combat.hand.some((c) => c.instanceId === sb.instanceId), 'Sovereign Blade must be Retained across turns');
-  assert.equal(run2.player.stars, 20, 'starNextTurn grants +3 Stars at Turn 2 start');
+  assert.equal(run2.player.stars, 21, 'starNextTurn grants +3 Stars at Turn 2 start');
   assert.equal(run2.player.statuses.starNextTurn ?? 0, 0, 'starNextTurn clears after triggering');
   assert.equal(run2.player.block, 5, 'nextTurnBlock grants +5 Block at Turn 2 start');
   assert.equal(run2.player.energy, 4, 'energized grants +1 Energy at Turn 2 start');
@@ -7223,4 +7224,379 @@ test('Regent R1 Combat Mechanics: Stars persistence & gating, Divine Right/Desti
   const pickDiscId = run4.combat.pendingCardChoice.candidates[0].instanceId;
   assert.equal(resolveCardChoice(run4, pickDiscId).ok, true);
   assert.equal(run4.combat.drawPile[0].instanceId, pickDiscId);
+});
+
+test('Regent R2 Complete Solo Pool: 6 new Relics, 2 new Potions, Sovereign Blade synergies (Seeking Edge/Parry/Sword Sage/Conqueror/Summon Forth), Void Form, Black Hole, Orbit, Reflect, Bombardment, I Am Invincible, Make It So, Stardust/Heavenly Drill & all 4 new interactive choices', () => {
+  // 1. All 6 new R2 relics + 2 new R2 potions
+  const rRelic = createNewRun({ seed: 'REGENT-R2-RELICS', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  rRelic.player.relics = [
+    'galactic_dust',
+    'regalite',
+    'lunar_pastry',
+    'mini_regent',
+    'orange_dough',
+    'vitruvian_minion',
+  ];
+  rRelic.relicCounters.galactic_dust = 8; // 2 more Stars spent triggers +10 Block!
+  rRelic.player.potions = ['kings_courage', 'cosmic_concoction', null];
+  rRelic.player.deck = [
+    createCardInstance(rRelic, 'strike', false),
+    createCardInstance(rRelic, 'defend', false),
+    createCardInstance(rRelic, 'falling_star', false),
+  ];
+  startCombat(rRelic, ENCOUNTERS.floor1[0]);
+  const er = rRelic.combat.enemies[0];
+  er.hp = 250;
+  er.maxHp = 250;
+  // Orange Dough adds 2 Colorless cards on Turn 1 -> triggers Regalite (+4 Block, once/turn)
+  const colorlessInHand = rRelic.combat.hand.filter((c) => getCardCharacter(c) === 'colorless');
+  assert.equal(colorlessInHand.length, 2, 'Orange Dough adds 2 Colorless cards on Turn 1');
+  assert.equal(rRelic.player.block, 4, 'Regalite grants +4 Block on first Colorless card created this turn');
+  assert.equal(rRelic.combat.cardsCreatedThisCombat, 2);
+
+  // Spend 2 Stars (Falling Star) -> Galactic Dust 8+2=10 (+10 Block, counter resets to 0) + Mini Regent (+1 Strength once/turn)
+  rRelic.player.stars = 5;
+  const fsRel = rRelic.combat.hand.find((c) => c.cardId === 'falling_star');
+  assert.equal(playCard(rRelic, fsRel.instanceId, er.id).ok, true);
+  assert.equal(rRelic.relicCounters.galactic_dust, 0, 'Galactic Dust wraps 10 -> 0');
+  assert.equal(rRelic.player.block, 14, 'Galactic Dust adds +10 Block (4 -> 14)');
+  assert.equal(rRelic.player.statuses.strength, 1, 'Mini Regent grants +1 Strength on first Star spend');
+
+  // Vitruvian Minion doubles Minion Dive Bomb (13 -> 26, +1 Str = 27 -> 2× = 28? Wait: base+Str then 2x: (13+1)*2=28, and +Vulnerable from Falling Star -> floor(28*1.5)=42!) & Minion Sacrifice (9 -> 18 Block)
+  const mDive = createCardInstance(rRelic, 'minion_dive_bomb', false);
+  const mSac = createCardInstance(rRelic, 'minion_sacrifice', false);
+  rRelic.combat.hand = [mDive, mSac];
+  rRelic.player.energy = 5;
+  er.statuses.vulnerable = 0;
+  rRelic.player.statuses.strength = 0;
+  const hpBeforeDive = er.hp;
+  assert.equal(previewCardDamageOnEnemy(rRelic, mDive, er).totalDamage, 26, 'Vitruvian Minion previews 2x Minion Dive Bomb (26)');
+  assert.equal(playCard(rRelic, mDive.instanceId, er.id).ok, true);
+  assert.equal(hpBeforeDive - er.hp, 26, 'Vitruvian Minion deals 2x damage with Minion Dive Bomb');
+  const blkBeforeSac = rRelic.player.block;
+  assert.equal(playCard(rRelic, mSac.instanceId).ok, true);
+  assert.equal(rRelic.player.block - blkBeforeSac, 14, 'Vitruvian Minion grants 2x Block with Minion Sacrifice (7 -> 14)');
+
+  // King's Courage potion (Forge 15) & Cosmic Concoction potion (3 upgraded colorless)
+  assert.equal(usePotion(rRelic, 0).ok, true);
+  assert.equal(rRelic.combat.sovereignBladeBonus, 15, "King's Courage Forges 15");
+  assert.ok(rRelic.combat.hand.some((c) => c.cardId === 'sovereign_blade'));
+  assert.equal(usePotion(rRelic, 1).ok, true);
+  const upColorless = rRelic.combat.hand.filter((c) => getCardCharacter(c) === 'colorless' && c.upgraded);
+  assert.equal(upColorless.length, 3, 'Cosmic Concoction adds 3 upgraded Colorless cards');
+
+  // Lunar Pastry grants +1 Star at end of turn
+  const starsPreEnd = rRelic.player.stars;
+  endPlayerTurn(rRelic);
+  assert.equal(rRelic.player.stars, starsPreEnd + 1, 'Lunar Pastry grants +1 Star at end of turn');
+
+  // 2. Sovereign Blade R2 Synergies: Seeking Edge (AOE), Parry (+Block), Sword Sage (+1 play), Conqueror (2x dmg), Summon Forth (fetch from discard)
+  const rBlade = createNewRun({ seed: 'REGENT-R2-BLADE', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  rBlade.player.relics = ['fencing_manual']; // Turn 1 Forge 10 -> Sovereign Blade 20 dmg
+  rBlade.player.deck = [createCardInstance(rBlade, 'strike', false)];
+  startCombat(rBlade, ENCOUNTERS.floor1[2]); // 2-enemy encounter
+  assert.ok(rBlade.combat.enemies.length >= 2, 'Floor 2 encounter should have multiple enemies');
+  for (const e of rBlade.combat.enemies) {
+    e.hp = 200;
+    e.maxHp = 200;
+    e.block = 0;
+    e.statuses = {};
+  }
+  const sbCard = rBlade.combat.hand.find((c) => c.cardId === 'sovereign_blade');
+  assert.ok(sbCard);
+  assert.equal(getEffectiveCardTarget(getCardStats(sbCard), rBlade.player), 'enemy');
+
+  // Apply Seeking Edge (Forge 7), Parry (6), Sword Sage (1), and play Conqueror on enemy 0 (Forge 3 -> bonus 20 -> base 30 dmg; enemy 0 takes 2x = 60!)
+  rBlade.player.energy = 12;
+  const se = createCardInstance(rBlade, 'seeking_edge', false);
+  const par = createCardInstance(rBlade, 'parry', false);
+  const sage = createCardInstance(rBlade, 'sword_sage', false);
+  const conq = createCardInstance(rBlade, 'conqueror', false);
+  rBlade.combat.hand.push(se, par, sage, conq);
+  assert.equal(playCard(rBlade, se.instanceId).ok, true);
+  assert.equal(getEffectiveCardTarget(getCardStats(sbCard), rBlade.player), 'all_enemies', 'Seeking Edge makes Sovereign Blade AOE');
+  assert.equal(playCard(rBlade, par.instanceId).ok, true);
+  assert.equal(playCard(rBlade, sage.instanceId).ok, true);
+  assert.equal(playCard(rBlade, conq.instanceId, rBlade.combat.enemies[0].id).ok, true);
+  assert.equal(rBlade.combat.sovereignBladeBonus, 20);
+  assert.equal(rBlade.combat.enemies[0].statuses.conqueror, 1);
+
+  // Play Sovereign Blade once -> Sword Sage fires it 2 times AOE; enemy 0 (Conqueror) takes 30*2*2 = 120, enemy 1 takes 30*2 = 60, Parry gives 6*2 = 12 Block!
+  assert.equal(playCard(rBlade, sbCard.instanceId).ok, true);
+  assert.equal(rBlade.combat.enemies[0].hp, 200 - 120, 'Sovereign Blade w/ Conqueror + Sword Sage hits enemy 0 for 120');
+  assert.equal(rBlade.combat.enemies[1].hp, 200 - 60, 'Sovereign Blade w/ Seeking Edge + Sword Sage hits enemy 1 for 60');
+  assert.equal(rBlade.player.block, 12, 'Parry triggers on each Sovereign Blade hit (6 × 2 = 12 Block)');
+
+  // Summon Forth (Forge 8 + fetches Sovereign Blade from discard back to hand!)
+  const sf = createCardInstance(rBlade, 'summon_forth', false);
+  rBlade.combat.hand.push(sf);
+  assert.ok(rBlade.combat.discardPile.some((c) => c.cardId === 'sovereign_blade'));
+  assert.equal(playCard(rBlade, sf.instanceId).ok, true);
+  assert.equal(rBlade.combat.sovereignBladeBonus, 28);
+  assert.ok(rBlade.combat.hand.some((c) => c.cardId === 'sovereign_blade'), 'Summon Forth fetches Sovereign Blade back to hand');
+
+  // 3. Void Form (free Energy & Star cost + ends turn), Black Hole, Child of the Stars, Orbit, Pale Blue Dot, Pillar of Creation, Arsenal, Monarch's Gaze, Monologue, Royalties
+  const rPow = createNewRun({ seed: 'REGENT-R2-POW', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  rPow.player.relics = [];
+  rPow.player.gold = 100;
+  rPow.player.deck = [
+    createCardInstance(rPow, 'strike', false),
+    createCardInstance(rPow, 'strike', false),
+    createCardInstance(rPow, 'defend', false),
+    createCardInstance(rPow, 'defend', false),
+    createCardInstance(rPow, 'defend', false),
+  ];
+  startCombat(rPow, ENCOUNTERS.floor1[0]);
+  const ep = rPow.combat.enemies[0];
+  ep.hp = 300;
+  ep.maxHp = 300;
+  ep.block = 0;
+
+  // Void Form: costs 3E, ends turn immediately, next turn first 2 cards are 0E & 0★!
+  const vf = createCardInstance(rPow, 'void_form', false);
+  rPow.combat.hand = [vf, createCardInstance(rPow, 'strike', false)];
+  rPow.player.energy = 3;
+  assert.equal(playCard(rPow, vf.instanceId).ok, true);
+  assert.equal(rPow.combat.turn, 2, 'Void Form ends player turn immediately');
+  assert.equal(rPow.player.statuses.voidForm, 2);
+
+  // On Turn 2 with 0 Energy & 0 Stars, Seven Stars (2E 7★) MUST be playable for free via Void Form!
+  rPow.player.energy = 0;
+  rPow.player.stars = 0;
+  const seven = createCardInstance(rPow, 'seven_stars', false);
+  rPow.combat.hand = [seven];
+  assert.equal(canPlayCard(rPow, seven.instanceId).playable, true, 'Void Form makes Seven Stars (2E 7★) free');
+  const hpPreSeven = ep.hp;
+  assert.equal(playCard(rPow, seven.instanceId).ok, true);
+  assert.equal(hpPreSeven - ep.hp, 7 * 7, 'Seven Stars deals 7 × 7 = 49 AOE damage');
+
+  // Black Hole (+3 AOE on Star gain & spend) + Child of the Stars (+2 Block per Star spent) + Orbit (every 4E -> +1E) + Monologue (+1 temp Str per card) + Monarch's Gaze (-1 enemy Str on hit)
+  rPow.player.statuses.voidForm = 0;
+  rPow.player.statuses.blackHole = 3;
+  rPow.player.statuses.childOfTheStars = 2;
+  rPow.player.statuses.orbit = 1;
+  rPow.player.statuses.monarchsGaze = 1;
+  rPow.player.statuses.pillarOfCreation = 3;
+  rPow.player.statuses.arsenal = 1;
+  rPow.player.statuses.royalties = 30;
+  rPow.player.energy = 6;
+  rPow.player.stars = 0;
+  rPow.player.block = 0;
+  const venPow = createCardInstance(rPow, 'venerate', false); // 1E, +2★ -> Black Hole 3 dmg
+  const monoPow = createCardInstance(rPow, 'monologue', false); // 0E -> +1 monologue
+  const fsPow = createCardInstance(rPow, 'falling_star', false); // 0E 2★ -> Black Hole 3 dmg, Child of Stars +4 Block, Monarch's Gaze -1 Str, Monologue +1 Str
+  const bigPow = createCardInstance(rPow, 'manifest_authority', false); // 1E, 7 Block, +1 colorless -> Pillar +3 Block, Arsenal +1 Str
+  rPow.combat.hand = [venPow, monoPow, fsPow, bigPow];
+  const hpPreBh = ep.hp;
+  assert.equal(playCard(rPow, venPow.instanceId).ok, true);
+  assert.equal(hpPreBh - ep.hp, 3, 'Black Hole triggers 3 AOE dmg on Star gain');
+  assert.equal(playCard(rPow, monoPow.instanceId).ok, true);
+  assert.equal(rPow.player.statuses.monologue, 1);
+  assert.equal(playCard(rPow, fsPow.instanceId, ep.id).ok, true);
+  assert.equal(rPow.player.block, 4, 'Child of the Stars grants 2×2 = 4 Block on 2★ spend');
+  assert.equal(ep.statuses.strength, -1, "Monarch's Gaze reduces enemy Strength by 1 on unblocked hit");
+  assert.equal(rPow.player.statuses.strength, 1, 'Monologue grants +1 temp Strength on card play');
+  assert.equal(rPow.player.statuses.tempStrengthDown, 1);
+  const strBeforeMa = rPow.player.statuses.strength;
+  const blkBeforeMa = rPow.player.block;
+  assert.equal(playCard(rPow, bigPow.instanceId).ok, true);
+  assert.ok(rPow.player.statuses.strength >= strBeforeMa + 2, 'Arsenal + Monologue both grant Strength on Manifest Authority');
+  assert.equal(rPow.player.block, blkBeforeMa + 7 + 3, 'Pillar of Creation grants +3 Block when Manifest Authority creates a colorless card');
+
+  // Orbit: spending 4 cumulative Energy refunds +1 Energy
+  rPow.combat.orbitEnergySpent = 2;
+  const eBeforeOrb = rPow.player.energy;
+  const twoCost = createCardInstance(rPow, 'bulwark', false); // 2E
+  rPow.combat.hand.push(twoCost);
+  assert.equal(playCard(rPow, twoCost.instanceId).ok, true);
+  assert.equal(rPow.player.energy, eBeforeOrb - 2 + 1, 'Orbit refunds +1 Energy after spending 4 Energy');
+
+  // 4. Turn-start & End-of-turn R2 mechanics: Reflect, Bombardment, I Am Invincible, Kingly Kick/Punch, Convergence, Pale Blue Dot, Furnace, Genesis, Spectrum Shift, Tyranny, Foregone Conclusion
+  const rFlow = createNewRun({ seed: 'REGENT-R2-FLOW', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  rFlow.player.relics = [];
+  rFlow.player.deck = [
+    createCardInstance(rFlow, 'strike', false),
+    createCardInstance(rFlow, 'strike', false),
+    createCardInstance(rFlow, 'strike', false),
+  ];
+  startCombat(rFlow, ENCOUNTERS.floor1[0]);
+  const ef = rFlow.combat.enemies[0];
+  ef.hp = 200;
+  ef.maxHp = 200;
+  ef.intent = { id: 'test_atk', type: 'attack', name: '重击', damage: 15, hits: 1 };
+
+  // Reflect rebounds blocked damage back to attacker; I Am Invincible auto-plays from draw top at end of turn (+10 Block); Convergence retains hand; Bombardment in exhaust pile fires next turn start
+  const iai = createCardInstance(rFlow, 'i_am_invincible', false);
+  const kk = createCardInstance(rFlow, 'kingly_kick', false); // 4E -> draw reduces to 3E
+  const kp = createCardInstance(rFlow, 'kingly_punch', false); // 8 dmg -> draw boosts to 11 dmg
+  rFlow.combat.drawPile = [iai, kk, kp];
+  const conv = createCardInstance(rFlow, 'convergence', false);
+  const refl = createCardInstance(rFlow, 'reflect', false);
+  const retainedStrike = createCardInstance(rFlow, 'strike', false);
+  rFlow.combat.hand = [conv, refl, retainedStrike];
+  rFlow.combat.exhaustPile.push(createCardInstance(rFlow, 'bombardment', false));
+  rFlow.player.statuses.furnace = 4;
+  rFlow.player.statuses.genesis = 2;
+  rFlow.player.statuses.paleBlueDot = 1;
+  rFlow.combat.cardsPlayedThisTurn = 5;
+  rFlow.player.energy = 10;
+  rFlow.player.stars = 5;
+  rFlow.player.block = 10;
+
+  assert.equal(playCard(rFlow, conv.instanceId).ok, true);
+  assert.equal(playCard(rFlow, refl.instanceId).ok, true);
+  const hpPreTurnEnd = ef.hp;
+  endPlayerTurn(rFlow);
+  // Expect: Reflect rebounded 15 + Bombardment fired 18 at Turn 2 start = 33 total damage!
+  assert.equal(hpPreTurnEnd - ef.hp, 15 + 18, 'Reflect rebounds 15 blocked dmg + Bombardment fires 18 dmg at Turn 2 start');
+  assert.ok(rFlow.combat.hand.some((c) => c.instanceId === retainedStrike.instanceId), 'Convergence retains hand across turns');
+  assert.equal(rFlow.combat.sovereignBladeBonus, 4, 'Furnace Forges 4 at turn start');
+  assert.ok(rFlow.player.stars >= 4, 'Genesis (+2★) + Convergence (+1★) grant Stars');
+  assert.equal(kk.combatCost, 3, 'Kingly Kick permanently reduces combatCost from 4 to 3 on draw');
+  assert.equal(kp.combatDamageMod, 4, 'Kingly Punch gains +4 combatDamageMod on draw');
+
+  // 5. Scaling & Special R2 Attacks/Skills: Stardust (X★), Heavenly Drill (X>=4 double), Supermassive, Lunar Blast, Radiate, Make It So, Beat Into Shape, Knockout Blow, Particle Wall, Shining Strike, Crash Landing
+  const rSpec = createNewRun({ seed: 'REGENT-R2-SPEC', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  rSpec.player.relics = [];
+  rSpec.player.deck = [createCardInstance(rSpec, 'strike', false)];
+  startCombat(rSpec, ENCOUNTERS.floor1[0]);
+  const es = rSpec.combat.enemies[0];
+  es.hp = 500;
+  es.maxHp = 500;
+  es.block = 0;
+
+  // Stardust (0E X★, 5 dmg × X)
+  rSpec.player.stars = 4;
+  const sd = createCardInstance(rSpec, 'stardust', false);
+  rSpec.combat.hand = [sd];
+  const hpPreSd = es.hp;
+  assert.equal(playCard(rSpec, sd.instanceId).ok, true);
+  assert.equal(rSpec.player.stars, 0, 'Stardust spends all Stars');
+  assert.equal(hpPreSd - es.hp, 20, 'Stardust deals 5 × 4 = 20 damage');
+
+  // Heavenly Drill (X Energy, 8 dmg × X, doubled if X >= 4 -> 4 Energy = 8 hits = 64 dmg!)
+  rSpec.player.energy = 4;
+  const hd = createCardInstance(rSpec, 'heavenly_drill', false);
+  rSpec.combat.hand = [hd];
+  const hpPreHd = es.hp;
+  assert.equal(playCard(rSpec, hd.instanceId, es.id).ok, true);
+  assert.equal(hpPreHd - es.hp, 64, 'Heavenly Drill doubles hits at X>=4 (8 × 8 = 64)');
+
+  // Make It So summons to hand after 3 Skills played + Lunar Blast hits per Skill played
+  const mis = createCardInstance(rSpec, 'make_it_so', false);
+  rSpec.combat.drawPile = [mis];
+  rSpec.combat.skillsPlayedThisTurn = 0;
+  rSpec.player.energy = 10;
+  const d1 = createCardInstance(rSpec, 'defend', false);
+  const d2 = createCardInstance(rSpec, 'defend', false);
+  const d3 = createCardInstance(rSpec, 'defend', false);
+  const lb = createCardInstance(rSpec, 'lunar_blast', false);
+  rSpec.combat.hand = [d1, d2, d3, lb];
+  playCard(rSpec, d1.instanceId);
+  playCard(rSpec, d2.instanceId);
+  playCard(rSpec, d3.instanceId);
+  assert.ok(rSpec.combat.hand.some((c) => c.instanceId === mis.instanceId), 'Make It So auto-summons to hand after 3 Skills played');
+  const hpPreLb = es.hp;
+  assert.equal(playCard(rSpec, lb.instanceId, es.id).ok, true);
+  assert.equal(hpPreLb - es.hp, 4 * 3, 'Lunar Blast hits 3 times (4 × 3 = 12) after 3 Skills played');
+
+  // Particle Wall returns to hand after play; Shining Strike returns to top of draw pile; Beat Into Shape Forges 5 + 5 per prior hit
+  rSpec.player.stars = 10;
+  const pw = createCardInstance(rSpec, 'particle_wall', false);
+  const ss = createCardInstance(rSpec, 'shining_strike', false);
+  const bis = createCardInstance(rSpec, 'beat_into_shape', false);
+  rSpec.combat.hand = [pw, ss, bis];
+  assert.equal(playCard(rSpec, pw.instanceId).ok, true);
+  assert.ok(rSpec.combat.hand.some((c) => c.instanceId === pw.instanceId), 'Particle Wall returns to hand after play');
+  assert.equal(playCard(rSpec, ss.instanceId, es.id).ok, true);
+  assert.equal(rSpec.combat.drawPile[0].instanceId, ss.instanceId, 'Shining Strike returns to top of draw pile');
+  es.hitsTakenThisTurn = 3;
+  rSpec.combat.sovereignBladeBonus = 0;
+  assert.equal(playCard(rSpec, bis.instanceId, es.id).ok, true);
+  assert.equal(rSpec.combat.sovereignBladeBonus, 20, 'Beat Into Shape Forges 5 + 5 × 3 prior hits = 20');
+
+  // Crash Landing fills hand with Debris
+  rSpec.combat.hand = [createCardInstance(rSpec, 'crash_landing', false)];
+  assert.equal(playCard(rSpec, rSpec.combat.hand[0].instanceId, es.id).ok, true);
+  assert.equal(rSpec.combat.hand.length, MAX_HAND_SIZE, 'Crash Landing fills hand to MAX_HAND_SIZE with Debris');
+  assert.ok(rSpec.combat.hand.every((c) => c.cardId === 'debris'));
+
+  // 6. All 4 new interactive R2 choices: Guards (transform_hand_multi_to), Charge (transform_draw_to), Heirloom Hammer (copy_colorless_hand), Decisions Decisions (play_skill_triple) + Quasar (colorless discover)
+  const rCh = createNewRun({ seed: 'REGENT-R2-CHOICE', characterId: 'regent', skipNeow: true, unlockAllOverride: true });
+  rCh.player.relics = [];
+  rCh.player.deck = [createCardInstance(rCh, 'strike', false)];
+  startCombat(rCh, ENCOUNTERS.floor1[0]);
+  const ec = rCh.combat.enemies[0];
+  ec.hp = 300;
+  ec.maxHp = 300;
+  rCh.player.energy = 20;
+  rCh.player.stars = 20;
+
+  // Guards -> multi-select hand cards -> Minion Sacrifice
+  const gd = createCardInstance(rCh, 'guards', false);
+  const f1 = createCardInstance(rCh, 'strike', false);
+  const f2 = createCardInstance(rCh, 'defend', false);
+  rCh.combat.hand = [gd, f1, f2];
+  assert.equal(playCard(rCh, gd.instanceId).ok, true);
+  assert.equal(rCh.combat.pendingCardChoice?.mode, 'transform_hand_multi_to');
+  assert.equal(togglePendingCardChoice(rCh, f1.instanceId).ok, true);
+  assert.equal(togglePendingCardChoice(rCh, f2.instanceId).ok, true);
+  assert.equal(confirmPendingCardChoice(rCh).ok, true);
+  assert.equal(rCh.combat.hand.filter((c) => c.cardId === 'minion_sacrifice').length, 2, 'Guards transforms 2 selected cards into Minion Sacrifice');
+
+  // Charge -> pick 2 of 3 draw-pile cards -> Minion Dive Bomb
+  const chg = createCardInstance(rCh, 'charge', false);
+  const df1 = createCardInstance(rCh, 'strike', false);
+  const df2 = createCardInstance(rCh, 'defend', false);
+  const df3 = createCardInstance(rCh, 'strike', false);
+  rCh.combat.hand = [chg];
+  rCh.combat.drawPile = [df1, df2, df3];
+  assert.equal(playCard(rCh, chg.instanceId).ok, true);
+  assert.equal(rCh.combat.pendingCardChoice?.mode, 'transform_draw_to');
+  assert.equal(resolveCardChoice(rCh, df1.instanceId).ok, true);
+  assert.equal(resolveCardChoice(rCh, df2.instanceId).ok, true);
+  assert.equal(rCh.combat.drawPile.filter((c) => c.cardId === 'minion_dive_bomb').length, 2, 'Charge transforms 2 draw-pile cards into Minion Dive Bomb');
+
+  // Heirloom Hammer -> copy 1 of 2 Colorless cards in hand
+  const hh = createCardInstance(rCh, 'heirloom_hammer', false);
+  const clCard = createCardInstance(rCh, 'finesse', false);
+  const clCard2 = createCardInstance(rCh, 'flash_of_steel', false);
+  rCh.combat.hand = [hh, clCard, clCard2];
+  assert.equal(playCard(rCh, hh.instanceId, ec.id).ok, true);
+  assert.equal(rCh.combat.pendingCardChoice?.mode, 'copy_colorless_hand');
+  assert.equal(resolveCardChoice(rCh, clCard.instanceId).ok, true);
+  assert.equal(rCh.combat.hand.filter((c) => c.cardId === 'finesse').length, 2, 'Heirloom Hammer copies selected Colorless card');
+
+  // Decisions, Decisions -> play 1 of 2 Skills in hand 3 times for free
+  const dd = createCardInstance(rCh, 'decisions_decisions', false);
+  const def3 = createCardInstance(rCh, 'defend', false);
+  const def4 = createCardInstance(rCh, 'defend', false);
+  rCh.combat.hand = [dd, def3, def4];
+  rCh.combat.drawPile = [];
+  rCh.player.block = 0;
+  assert.equal(playCard(rCh, dd.instanceId).ok, true);
+  assert.equal(rCh.combat.pendingCardChoice?.mode, 'play_skill_triple');
+  assert.equal(resolveCardChoice(rCh, def3.instanceId).ok, true);
+  assert.equal(rCh.player.block, 15, 'Decisions, Decisions plays Defend 3 times (5 × 3 = 15 Block)');
+
+  // Quasar -> discover 1 of 3 Colorless cards
+  const qsr = createCardInstance(rCh, 'quasar', false);
+  rCh.combat.hand = [qsr];
+  assert.equal(playCard(rCh, qsr.instanceId).ok, true);
+  assert.equal(rCh.combat.pendingCardChoice?.mode, 'discover_card');
+  assert.equal(rCh.combat.pendingCardChoice.candidates.length, 3);
+  assert.ok(rCh.combat.pendingCardChoice.candidates.every((c) => getCardCharacter(c) === 'colorless'));
+  const pickQ = rCh.combat.pendingCardChoice.candidates[0];
+  assert.equal(resolveCardChoice(rCh, pickQ.instanceId).ok, true);
+  assert.ok(rCh.combat.hand.some((c) => c.instanceId === pickQ.instanceId));
+
+  // Royalties grants gold on combat victory!
+  rCh.player.statuses.royalties = 45;
+  rCh.player.gold = 100;
+  ec.hp = 1;
+  const finisher = createCardInstance(rCh, 'strike', false);
+  rCh.combat.hand = [finisher];
+  assert.equal(playCard(rCh, finisher.instanceId, ec.id).ok, true);
+  assert.equal(rCh.combat.status, 'victory');
+  assert.equal(rCh.player.gold, 145, 'Royalties grants +45 Gold upon combat victory');
 });

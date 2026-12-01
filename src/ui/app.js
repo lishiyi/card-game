@@ -17,6 +17,7 @@ import {
   canPlayCard,
   getActivePendingCardChoice,
   getAliveEnemies,
+  getEffectiveCardTarget,
   hasPendingCardChoice,
 } from '../engine/combat.js';
 import { getDailyChallengeSpec, getLocalDateKey } from '../engine/daily.js';
@@ -1301,7 +1302,9 @@ export function mountSpireApp(rootEl) {
     render();
     if (res.ok) {
       const cue =
-        pending?.mode === 'upgrade' || pending?.mode === 'transform_hand_to'
+        pending?.mode === 'upgrade' ||
+        pending?.mode === 'transform_hand_to' ||
+        pending?.mode === 'transform_draw_to'
           ? 'smith'
           : pending?.mode === 'exhaust'
             ? 'exhaust'
@@ -1365,7 +1368,13 @@ export function mountSpireApp(rootEl) {
     setNotice(res.ok ? '' : res.reason, res.ok ? 'normal' : 'warn');
     render();
     if (res.ok) {
-      soundEngine.play(mode === 'retain' ? 'end_turn' : 'card_draw');
+      soundEngine.play(
+        mode === 'retain'
+          ? 'end_turn'
+          : mode === 'transform_hand_multi_to'
+            ? 'smith'
+            : 'card_draw'
+      );
       fxManager.reconcileCombatFx(prevSnap, state, mode === 'retain' ? 'endTurn' : 'card', soundEngine);
     }
   }
@@ -1462,6 +1471,7 @@ export function mountSpireApp(rootEl) {
         pending?.mode === 'retrieve_discard_to_hand' ||
         pending?.mode === 'retrieve_exhaust_to_hand' ||
         pending?.mode === 'pick_from_draw' ||
+        pending?.mode === 'transform_draw_to' ||
         pending?.mode === 'omniscience' ||
         pending?.mode === 'cheat' ||
         pending?.mode === 'discover_card' ||
@@ -1473,6 +1483,7 @@ export function mountSpireApp(rootEl) {
         pending?.mode === 'retain' ||
         pending?.mode === 'exhaust_multi' ||
         pending?.mode === 'hand_to_draw_bottom_multi' ||
+        pending?.mode === 'transform_hand_multi_to' ||
         pending?.mode === 'magnum'
       ) {
         executeTogglePendingChoiceWithFx(instanceId);
@@ -1507,9 +1518,10 @@ export function mountSpireApp(rootEl) {
 
     ui.inspectedCardId = null;
     const stats = getCardStats(card);
+    const effectiveTarget = getEffectiveCardTarget(stats, state.player);
     const alive = getAliveEnemies(state.combat);
 
-    if (stats.target === 'enemy' && alive.length > 1) {
+    if (effectiveTarget === 'enemy' && alive.length > 1) {
       ui.selectedCardId = ui.selectedCardId === instanceId ? null : instanceId;
       soundEngine.play('card_select');
       setNotice('');
@@ -1526,7 +1538,7 @@ export function mountSpireApp(rootEl) {
       return;
     }
 
-    const targetId = stats.target === 'enemy' ? alive[0]?.id ?? null : null;
+    const targetId = effectiveTarget === 'enemy' ? alive[0]?.id ?? null : null;
     executeCardPlayWithFx(instanceId, targetId);
   }
 
@@ -2551,6 +2563,7 @@ export function mountSpireApp(rootEl) {
         activeChoice?.mode === 'retrieve_discard_to_hand' ||
         activeChoice?.mode === 'retrieve_exhaust_to_hand' ||
         activeChoice?.mode === 'pick_from_draw' ||
+        activeChoice?.mode === 'transform_draw_to' ||
         activeChoice?.mode === 'omniscience' ||
         activeChoice?.mode === 'cheat' ||
         activeChoice?.mode === 'discover_card' ||
@@ -2586,6 +2599,7 @@ export function mountSpireApp(rootEl) {
         activeChoice?.mode === 'retain' ||
         activeChoice?.mode === 'exhaust_multi' ||
         activeChoice?.mode === 'hand_to_draw_bottom_multi' ||
+        activeChoice?.mode === 'transform_hand_multi_to' ||
         activeChoice?.mode === 'magnum'
       ) {
         if (event.key === 'Enter') {

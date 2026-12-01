@@ -200,9 +200,37 @@ export function getCardArtKey(cardId, stats = {}, activeCharId = null) {
   }
 
   if (char === 'regent') {
-    if (stats.forge || stats.isSovereignBlade) return 'regent_blade';
-    if (type === 'skill' && (stats.block ?? 0) > 0) return 'regent_shield';
-    if (stats.starCost || stats.gainStars || stats.applySelfStatuses?.starNextTurn) return 'regent_star';
+    if (
+      stats.forge ||
+      stats.isSovereignBlade ||
+      stats.applySelfStatuses?.furnace ||
+      stats.applySelfStatuses?.seekingEdge ||
+      stats.applySelfStatuses?.swordSage
+    ) {
+      return 'regent_blade';
+    }
+    if (
+      (type === 'skill' && (stats.block ?? 0) > 0) ||
+      stats.applySelfStatuses?.parry ||
+      stats.applySelfStatuses?.platedArmor ||
+      stats.applySelfStatuses?.pillarOfCreation
+    ) {
+      return 'regent_shield';
+    }
+    if (
+      stats.starCost ||
+      stats.gainStars ||
+      stats.applySelfStatuses?.starNextTurn ||
+      stats.applySelfStatuses?.genesis ||
+      stats.applySelfStatuses?.blackHole ||
+      stats.applySelfStatuses?.childOfTheStars ||
+      stats.applySelfStatuses?.voidForm ||
+      stats.applySelfStatuses?.orbit ||
+      stats.applySelfStatuses?.paleBlueDot ||
+      stats.applySelfStatuses?.spectrumShift
+    ) {
+      return 'regent_star';
+    }
     if (type === 'attack') return 'regent_blade';
     return 'regent_crown';
   }

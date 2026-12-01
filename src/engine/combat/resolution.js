@@ -7,6 +7,7 @@ import {
   CARD_LIBRARY,
   canUpgradeCard,
   createCardInstance,
+  getCardCharacter,
   getCardStats,
   getEffectiveCardCost,
   getRewardCardPools,
@@ -43,6 +44,7 @@ import {
   hasPendingCardChoice,
   getActivePendingCardChoice,
   flushQueuedOmniscience,
+  requestDrawPileChoice,
   invokePlayCard,
   invokeEndPlayerTurn,
   returnDiscardCardsByFlag,
@@ -55,7 +57,13 @@ import {
   handleHermitCurseExhausted,
   maybeTriggerRedScarfOnNewDebuff,
 } from './hermit_mechanics.js';
-import { transformHandCardInPlace } from './regent_mechanics.js';
+import {
+  getEffectiveCardTarget,
+  recordCardCreatedInCombat,
+  registerRegentCombatHooks,
+  transformDrawCardInPlace,
+  transformHandCardInPlace,
+} from './regent_mechanics.js';
 
 export function addPlayerBlock(state, amount) {
   const gain = Math.floor(amount);
@@ -328,6 +336,16 @@ export function flushPostChoiceQueues(state, onVictoryCallback = null) {
   if (!hasPendingCardChoice(combat)) {
     flushQueuedMelangeScry(state);
   }
+  if (!hasPendingCardChoice(combat) && (combat._queuedForegoneConclusion ?? 0) > 0) {
+    const fgAmt = combat._queuedForegoneConclusion;
+    combat._queuedForegoneConclusion = 0;
+    requestDrawPileChoice(state, fgAmt, '既定事项');
+  }
+  if (!hasPendingCardChoice(combat) && (combat._queuedTyrannyExhaust ?? 0) > 0) {
+    const tyrAmt = combat._queuedTyrannyExhaust;
+    combat._queuedTyrannyExhaust = 0;
+    requestHandCardChoice(state, 'exhaust', tyrAmt, '暴政', onVictoryCallback);
+  }
   return false;
 }
 
@@ -398,6 +416,35 @@ export function drawCards(state, count, options = {}) {
       options.outDrawnCards.push(nextCard);
     }
 
+    // Kingly Kick (王者之踢): reduce cost by 1 this combat whenever drawn
+    if (drawnStats.onDrawReduceCostPermanent && typeof drawnStats.cost === 'number') {
+      const curCombatCost =
+        typeof nextCard.combatCost === 'number' ? nextCard.combatCost : drawnStats.cost;
+      const nextCombatCost = Math.max(0, curCombatCost - drawnStats.onDrawReduceCostPermanent);
+      nextCard.combatCost = nextCombatCost;
+      if (nextCard.tempZeroCostTurn && typeof nextCard.prevCombatCost === 'number') {
+        nextCard.prevCombatCost = Math.max(
+          0,
+          nextCard.prevCombatCost - drawnStats.onDrawReduceCostPermanent
+        );
+      }
+      pushCombatLog(
+        combat,
+        `抽到【${drawnStats.name}】：本场战斗费用降低至 ${nextCombatCost} 点！`,
+        'info'
+      );
+    }
+
+    // Kingly Punch (王者之拳): gain bonus damage this combat whenever drawn
+    if (drawnStats.onDrawBonusDamage) {
+      nextCard.combatDamageMod = (nextCard.combatDamageMod ?? 0) + drawnStats.onDrawBonusDamage;
+      pushCombatLog(
+        combat,
+        `抽到【${drawnStats.name}】：本场战斗伤害永久 +${drawnStats.onDrawBonusDamage}！`,
+        'info'
+      );
+    }
+
     if (drawnStats.onDrawLoseEnergy) {
       const lost = Math.min(state.player.energy, drawnStats.onDrawLoseEnergy);
       state.player.energy = Math.max(0, state.player.energy - drawnStats.onDrawLoseEnergy);
@@ -426,6 +473,7 @@ export function drawCards(state, count, options = {}) {
     if (drawnStats.copyOnDraw && combat.hand.length < MAX_HAND_SIZE) {
       const copy = createCardInstance(state, nextCard.cardId, nextCard.upgraded);
       combat.hand.push(copy);
+      recordCardCreatedInCombat(state, 1);
       pushCombatLog(combat, `【${drawnStats.name}】复制增殖：额外将 1 张【${drawnStats.name}】加入手牌！`, 'info');
     }
 
@@ -507,6 +555,10 @@ export function dealDamageToEnemy(state, enemy, rawAmount, options = { isAttack:
     pushCombatLog(combat, `【${enemy.name}】格挡了 ${blocked} 点伤害。`, 'block');
   }
 
+  if (options.isAttack) {
+    enemy.hitsTakenThisTurn = (enemy.hitsTakenThisTurn ?? 0) + 1;
+  }
+
   // Talk to the Hand: player gains Block on every attack hit against marked target
   if (
     options.isAttack &&
@@ -533,6 +585,24 @@ export function dealDamageToEnemy(state, enemy, rawAmount, options = { isAttack:
     pushCombatLog(combat, `【${enemy.name}】被击败！`, 'victory');
     handleEnemyDeathPassives(state, enemy);
     return hpLoss;
+  }
+
+  // Monarch's Gaze (王之凝视): unblocked attack hits reduce enemy Strength for this turn
+  if (options.isAttack && hpLoss > 0 && (state.player.statuses?.monarchsGaze ?? 0) > 0) {
+    const gazeAmt = state.player.statuses.monarchsGaze;
+    const hadNegStr = (enemy.statuses?.strength ?? 0) < 0;
+    if (applyStatus(enemy, 'strength', -gazeAmt)) {
+      applyStatus(enemy, 'gainStrengthEndTurn', gazeAmt);
+      pushCombatLog(
+        combat,
+        `【王之凝视】触发：【${enemy.name}】本回合失去 ${gazeAmt} 点力量！`,
+        'status'
+      );
+      maybeTriggerRedScarfOnNewDebuff(state, enemy, 'strength', hadNegStr, addPlayerBlock, -gazeAmt);
+      triggerSadisticNature(state, enemy);
+    } else {
+      pushCombatLog(combat, `【${enemy.name}】的【人工制品】抵消了【王之凝视】！`, 'status');
+    }
   }
 
   // Envenom: unblocked attack damage applies Poison
@@ -774,6 +844,7 @@ export function dealDamageToPlayer(state, rawAmount, sourceLabel = '敌人', opt
 
   const blocked = Math.min(state.player.block, amount);
   state.player.block -= blocked;
+  combat.lastPlayerHitBlocked = blocked;
   let hpLoss = amount - blocked;
 
   if (options.isAttack !== false && hpLoss > 0 && (state.player.statuses?.rugged ?? 0) > 0) {
@@ -1246,6 +1317,100 @@ export function requestHandCardChoice(
     return;
   }
 
+  if (mode === 'transform_hand_multi_to') {
+    const targetCardId = options.targetCardId || 'minion_sacrifice';
+    const upgraded = Boolean(options.upgraded);
+    if (combat.hand.length === 0) return;
+    setPendingCardChoice(combat, {
+      mode: 'transform_hand_multi_to',
+      sourceName,
+      count: combat.hand.length,
+      remaining: combat.hand.length,
+      optional: true,
+      targetCardId,
+      upgraded,
+      candidates: [...combat.hand],
+      selectedIds: [],
+    });
+    return;
+  }
+
+  if (mode === 'copy_colorless_hand') {
+    const eligible = combat.hand.filter((hc) => getCardCharacter(hc) === 'colorless');
+    if (eligible.length === 0) {
+      pushCombatLog(combat, `【${sourceName}】生效，但当前手牌中没有无色牌可复制。`, 'info');
+      return;
+    }
+    if (eligible.length === 1) {
+      const target = eligible[0];
+      if (combat.hand.length < MAX_HAND_SIZE) {
+        const copy = createCardInstance(state, target.cardId, target.upgraded);
+        if (Number.isInteger(target.upgradeLevel)) copy.upgradeLevel = target.upgradeLevel;
+        if (typeof target.combatCost === 'number') copy.combatCost = target.combatCost;
+        if (typeof target.combatDamageMod === 'number') copy.combatDamageMod = target.combatDamageMod;
+        if (typeof target.combatBlockMod === 'number') copy.combatBlockMod = target.combatBlockMod;
+        if (target.zeroCostUntilPlayed) copy.zeroCostUntilPlayed = true;
+        combat.hand.push(copy);
+        recordCardCreatedInCombat(state, 1);
+        pushCombatLog(combat, `【${sourceName}】复制了无色牌【${getCardStats(target).name}】加入手牌！`, 'info');
+      } else {
+        pushCombatLog(combat, `手牌已满，【${sourceName}】未能复制【${getCardStats(target).name}】。`, 'info');
+      }
+      return;
+    }
+    setPendingCardChoice(combat, {
+      mode: 'copy_colorless_hand',
+      sourceName,
+      count: 1,
+      remaining: 1,
+      optional: false,
+      candidates: [...eligible],
+      selectedIds: [],
+    });
+    return;
+  }
+
+  if (mode === 'play_skill_triple') {
+    const times = Math.max(1, options.repeatTimes ?? 3);
+    const eligible = combat.hand.filter((hc) => {
+      const st = getCardStats(hc);
+      return st.type === 'skill' && !st.unplayable;
+    });
+    if (eligible.length === 0) {
+      pushCombatLog(combat, `【${sourceName}】生效，但当前手牌中没有可打出的技能牌。`, 'info');
+      return;
+    }
+    if (eligible.length === 1) {
+      const targetCard = eligible[0];
+      const st = getCardStats(targetCard);
+      const effTarget = getEffectiveCardTarget(st, state.player);
+      const alive = getAliveEnemies(combat);
+      const targetEnemy = effTarget === 'enemy' ? pickRandom(state, alive) : null;
+      pushCombatLog(
+        combat,
+        `【${sourceName}】发动：免费连续打出技能牌【${st.name}】${times} 次！`,
+        'card'
+      );
+      invokePlayCard(state, targetCard.instanceId, targetEnemy?.id ?? null, onVictoryCallback, {
+        forceFree: true,
+        forceRepeatCount: times,
+        fromHavoc: true,
+      });
+      return;
+    }
+    setPendingCardChoice(combat, {
+      mode: 'play_skill_triple',
+      sourceName,
+      count: 1,
+      remaining: 1,
+      repeatTimes: times,
+      optional: false,
+      candidates: [...eligible],
+      selectedIds: [],
+    });
+    return;
+  }
+
   if (mode === 'hand_to_draw' || mode === 'hand_to_draw_bottom') {
     if (combat.hand.length === 0) return;
     const isBottom = mode === 'hand_to_draw_bottom';
@@ -1320,6 +1485,9 @@ export function requestHandCardChoice(
         if (target.zeroCostUntilPlayed) copy.zeroCostUntilPlayed = true;
         combat.hand.push(copy);
         addedCount += 1;
+      }
+      if (addedCount > 0) {
+        recordCardCreatedInCombat(state, addedCount);
       }
       pushCombatLog(
         combat,
@@ -1854,6 +2022,7 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
     pending.mode === 'retain' ||
     pending.mode === 'exhaust_multi' ||
     pending.mode === 'hand_to_draw_bottom_multi' ||
+    pending.mode === 'transform_hand_multi_to' ||
     pending.mode === 'magnum'
   ) {
     return togglePendingCardChoice(state, instanceId);
@@ -1915,11 +2084,35 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
       combat.discardPile.push(picked);
       pushCombatLog(combat, `【${sourceName}】选择了【${pName}】（手牌已满，放入弃牌堆）。`, 'info');
     }
+    recordCardCreatedInCombat(state, 1);
     return {
       ok: true,
       mode: 'discover_card',
       outcome: state.combat?.status ?? combat.status,
       remaining: 0,
+    };
+  }
+
+  if (pending.mode === 'transform_draw_to') {
+    const valid = (pending.candidates || []).some((c) => c.instanceId === instanceId);
+    const dIdx = combat.drawPile.findIndex((c) => c.instanceId === instanceId);
+    if (!valid || dIdx === -1) {
+      return { ok: false, reason: '未在抽牌堆中找到该卡牌' };
+    }
+    const targetCardId = pending.targetCardId || 'minion_dive_bomb';
+    const upgraded = Boolean(pending.upgraded);
+    const sourceName = pending.sourceName || '冲锋！！';
+    transformDrawCardInPlace(state, instanceId, targetCardId, upgraded, sourceName);
+    pending.candidates = (pending.candidates || []).filter((c) => c.instanceId !== instanceId);
+    pending.remaining = Math.max(0, (pending.remaining ?? 1) - 1);
+    if (pending.remaining <= 0 || pending.candidates.length === 0) {
+      setPendingCardChoice(combat, null);
+    }
+    return {
+      ok: true,
+      mode: 'transform_draw_to',
+      outcome: state.combat?.status ?? combat.status,
+      remaining: combat.pendingCardChoice?.remaining ?? 0,
     };
   }
 
@@ -2214,6 +2407,65 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
     };
   }
 
+  if (pending.mode === 'copy_colorless_hand') {
+    const card = combat.hand[idx];
+    if (getCardCharacter(card) !== 'colorless') {
+      return { ok: false, reason: '只能选择无色牌进行复制' };
+    }
+    const cStats = getCardStats(card);
+    const sourceName = pending.sourceName || '传承之锤';
+    setPendingCardChoice(combat, null);
+    if (combat.hand.length < MAX_HAND_SIZE) {
+      const copy = createCardInstance(state, card.cardId, card.upgraded);
+      if (Number.isInteger(card.upgradeLevel)) copy.upgradeLevel = card.upgradeLevel;
+      if (typeof card.combatCost === 'number') copy.combatCost = card.combatCost;
+      if (typeof card.combatDamageMod === 'number') copy.combatDamageMod = card.combatDamageMod;
+      if (typeof card.combatBlockMod === 'number') copy.combatBlockMod = card.combatBlockMod;
+      if (card.zeroCostUntilPlayed) copy.zeroCostUntilPlayed = true;
+      combat.hand.push(copy);
+      recordCardCreatedInCombat(state, 1);
+      pushCombatLog(combat, `【${sourceName}】复制了无色牌【${cStats.name}】加入手牌！`, 'info');
+    } else {
+      pushCombatLog(combat, `手牌已满，【${sourceName}】未能复制【${cStats.name}】。`, 'info');
+    }
+    return {
+      ok: true,
+      mode: 'copy_colorless_hand',
+      outcome: state.combat?.status ?? combat.status,
+      remaining: 0,
+    };
+  }
+
+  if (pending.mode === 'play_skill_triple') {
+    const card = combat.hand[idx];
+    const cStats = getCardStats(card);
+    if (cStats.type !== 'skill' || cStats.unplayable) {
+      return { ok: false, reason: '只能选择可打出的技能牌' };
+    }
+    const times = Math.max(1, pending.repeatTimes ?? 3);
+    const sourceName = pending.sourceName || '抉择，抉择';
+    setPendingCardChoice(combat, null);
+    const effTarget = getEffectiveCardTarget(cStats, state.player);
+    const alive = getAliveEnemies(combat);
+    const targetEnemy = effTarget === 'enemy' ? pickRandom(state, alive) : null;
+    pushCombatLog(
+      combat,
+      `【${sourceName}】发动：免费连续打出技能牌【${cStats.name}】${times} 次！`,
+      'card'
+    );
+    invokePlayCard(state, card.instanceId, targetEnemy?.id ?? null, onVictoryCallback, {
+      forceFree: true,
+      forceRepeatCount: times,
+      fromHavoc: true,
+    });
+    return {
+      ok: true,
+      mode: 'play_skill_triple',
+      outcome: state.combat?.status ?? combat.status,
+      remaining: combat.pendingCardChoice?.remaining ?? 0,
+    };
+  }
+
   if (pending.mode === 'dual_wield') {
     const card = combat.hand[idx];
     const cStats = getCardStats(card);
@@ -2236,6 +2488,9 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
       if (card.zeroCostUntilPlayed) copy.zeroCostUntilPlayed = true;
       combat.hand.push(copy);
       addedCount += 1;
+    }
+    if (addedCount > 0) {
+      recordCardCreatedInCombat(state, addedCount);
     }
     pushCombatLog(combat, `【${sourceName}】复制了【${cStats.name}】，将 ${addedCount} 张复制品加入手牌！`, 'info');
     return {
@@ -2626,3 +2881,8 @@ export function exhaustCardsBatch(state, cardInstances, options = {}) {
 
   return count;
 }
+
+registerRegentCombatHooks({
+  addPlayerBlock,
+  dealDamageToEnemy,
+});

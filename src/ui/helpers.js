@@ -89,15 +89,17 @@ export const CARD_KEYWORD_DEFS = Object.freeze({
   狙击: '本回合接下来对应次数的【精准】效果额外再触发 1 次。',
   恐惧: '在剩余回合内，目标身上的【瘀伤】不会在敌方回合开始时清除。',
   愈合: '本回合结束时，保留手中至多对应张数的手牌。',
-  星辉: '储君专属第二资源：回合结束时不会清空且无上限，用于支付带 ★ 费用的星术卡牌。',
-  锻造: '首次触发时将 1 张【君王之剑】（2 费保留攻击，基础 10 伤）加入手牌；每次锻造都会持续提升本场战斗中所有【君王之剑】的伤害。',
-  君王之剑: '2 费（升级 1 费）【保留】衍生攻击牌，基础 10 伤，并叠加本场战斗累计获得的全部【锻造】伤害。',
-  仆从打击: '0 费衍生攻击牌：造成 6 点（升级 9 点）伤害，抽 1 张牌，【消耗】。计入“打击”类卡牌。',
-  残骸: '1 费状态牌：打出后自动【消耗】，占用手牌与费用。',
+  辉星: '储君专属第二资源：回合结束时不会清空且无上限，用于支付带 ★ 费用的星术卡牌。',
+  铸造: '首次触发时将 1 张【君王之剑】（2 费保留攻击，基础 10 伤）加入手牌；每次铸造都会持续提升本场战斗中所有【君王之剑】的伤害。',
+  君王之剑: '2 费（升级 1 费）【保留】衍生攻击牌，基础 10 伤，并叠加本场战斗累计获得的全部【铸造】伤害。',
+  仆从打击: '0 费衍生攻击牌：造成 6 点（升级 9 点）伤害，抽 1 张牌，【消耗】。计入“打击”与“仆从”类卡牌。',
+  仆从俯冲: '0 费衍生攻击牌：造成 13 点（升级 16 点）伤害，【消耗】。计入“仆从”类卡牌。',
+  仆从捐躯: '0 费衍生技能牌：获得 7 点（升级 10 点）格挡，【消耗】。计入“仆从”类卡牌。',
+  碎屑: '1 费状态牌：打出后自动【消耗】，占用手牌与费用。',
 });
 
 const INLINE_KW_REGEX =
-  /(不能被打出|人工制品|多层护甲|等离子球|闪电球|冰霜球|黑暗球|君王之剑|仆从打击|无实体|固有|保留|虚无|消耗|斩杀|预见|真言|愤怒|平静|神格|印记|缓冲|眩晕|充能|激发|集中|锁定|精准|专注|瘀伤|坚固|赏金|狙击|恐惧|愈合|星辉|锻造|残骸|中毒|易伤|虚弱|脆弱|力量|敏捷)/g;
+  /(不能被打出|人工制品|多层护甲|等离子球|闪电球|冰霜球|黑暗球|君王之剑|仆从打击|仆从俯冲|仆从捐躯|无实体|固有|保留|虚无|消耗|斩杀|预见|真言|愤怒|平静|神格|印记|缓冲|眩晕|充能|激发|集中|锁定|精准|专注|瘀伤|坚固|赏金|狙击|恐惧|愈合|辉星|铸造|碎屑|中毒|易伤|虚弱|脆弱|力量|敏捷)/g;
 
 export function formatCardDescHtml(text) {
   return escapeHtml(text).replace(
@@ -158,8 +160,27 @@ export function extractCardKeywords(stats, descText = '') {
     ['狙击', () => descText.includes('【狙击】')],
     ['恐惧', () => descText.includes('【恐惧】')],
     ['愈合', () => descText.includes('【愈合】')],
-    ['星辉', () => Boolean(stats?.starCost || stats?.gainStars || stats?.applySelfStatuses?.starNextTurn || descText.includes('星辉'))],
-    ['锻造', () => Boolean(stats?.forge || descText.includes('锻造'))],
+    [
+      '辉星',
+      () =>
+        Boolean(
+          stats?.starCost ||
+            stats?.gainStars ||
+            stats?.gainStarsOnKill ||
+            stats?.applySelfStatuses?.starNextTurn ||
+            descText.includes('辉星')
+        ),
+    ],
+    [
+      '铸造',
+      () =>
+        Boolean(
+          stats?.forge ||
+            stats?.forgePerPriorHitOnTarget ||
+            stats?.applySelfStatuses?.furnace ||
+            descText.includes('铸造')
+        ),
+    ],
     ['无实体', () => descText.includes('无实体')],
     ['人工制品', () => descText.includes('人工制品')],
     ['中毒', () => descText.includes('中毒')],
@@ -173,7 +194,21 @@ export function extractCardKeywords(stats, descText = '') {
     if (testFn()) add(kw, false);
   }
 
-  const tokenChecks = ['小刀', '奇迹', '惩恶', '平安', '洞见', '以暴易暴', '贝塔', '欧米伽', '君王之剑', '仆从打击', '残骸'];
+  const tokenChecks = [
+    '小刀',
+    '奇迹',
+    '惩恶',
+    '平安',
+    '洞见',
+    '以暴易暴',
+    '贝塔',
+    '欧米伽',
+    '君王之剑',
+    '仆从打击',
+    '仆从俯冲',
+    '仆从捐躯',
+    '碎屑',
+  ];
   for (const tok of tokenChecks) {
     if (descText.includes(`【${tok}`)) {
       add(tok, false);
@@ -206,7 +241,10 @@ export function renderCardHtml(cardInstance, options = {}) {
     options.drawTopSelectable || options.drawBottomSelectable || options.nightmareSelectable
       ? 'draw-top-selectable'
       : '',
-    options.dualWieldSelectable || options.loneWolfSelectable || options.transformSelectable
+    options.dualWieldSelectable ||
+    options.loneWolfSelectable ||
+    options.transformSelectable ||
+    options.playSkillTripleSelectable
       ? 'upgrade-selectable'
       : '',
     options.scrySelectable ? 'scry-selectable' : '',
@@ -214,12 +252,14 @@ export function renderCardHtml(cardInstance, options = {}) {
     options.retainSelectable ||
     options.exhaustMultiSelectable ||
     options.drawBottomMultiSelectable ||
+    options.transformMultiSelectable ||
     options.magnumSelectable
       ? 'retain-selectable'
       : '',
     options.retainSelected ||
     options.exhaustMultiSelected ||
     options.drawBottomMultiSelected ||
+    options.transformMultiSelected ||
     options.magnumSelected
       ? 'retain-selected'
       : '',
@@ -294,6 +334,11 @@ export function renderCardHtml(cardInstance, options = {}) {
     stats.type === 'status' &&
     Boolean(combatCtx?.player?.relics?.includes('medical_kit'));
 
+  const effectiveTarget =
+    stats.isSovereignBlade && (combatCtx?.player?.statuses?.seekingEdge ?? 0) > 0
+      ? 'all_enemies'
+      : stats.target;
+
   const targetLabel = options.scrySelectable
     ? options.scryMarkedDiscard
       ? '✕ 将弃置'
@@ -306,47 +351,53 @@ export function renderCardHtml(cardInstance, options = {}) {
         ? options.exhaustMultiSelected
           ? '✕ 将消耗'
           : '点击选消'
-        : options.magnumSelectable
-          ? options.magnumSelected
-            ? '✕ 将弃置'
-            : '点击选弃'
-          : options.drawBottomMultiSelectable
-            ? options.drawBottomMultiSelected
-              ? '✦ 将置底'
-              : '点击置底'
-            : options.discardPickSelectable
-              ? options.discardPickSelected
-                ? '✦ 已选取回'
-                : options.discardPickLabel || '点击选择'
-              : options.exhaustSelectable
-                ? '点击消耗'
-                : options.loneWolfSelectable
-                  ? '保留并 0 费'
-                  : options.transformSelectable
-                    ? '✦ 点击转化'
-                    : options.upgradeSelectable
-                    ? '点击升级'
-                    : options.dualWieldSelectable
-                      ? '点击复制'
-                      : options.nightmareSelectable
-                        ? '下回合×3'
-                        : options.drawTopSelectable
-                          ? '置于牌堆顶'
-                          : options.drawBottomSelectable
-                            ? '置于牌堆底'
-                            : options.discardSelectable
-                              ? options.discardSynergy
-                                ? '✦ 弃置触发'
-                                : '点击弃置'
-                          : medKitActive
-                            ? '消耗打出'
-                            : stats.unplayable
-                              ? '不可打出'
-                              : stats.target === 'all_enemies'
-                                ? '全体目标'
-                                : stats.target === 'enemy'
-                                  ? '单体目标'
-                                  : '自身';
+        : options.transformMultiSelectable
+          ? options.transformMultiSelected
+            ? '✦ 将转化'
+            : '点击选转'
+          : options.magnumSelectable
+            ? options.magnumSelected
+              ? '✕ 将弃置'
+              : '点击选弃'
+            : options.drawBottomMultiSelectable
+              ? options.drawBottomMultiSelected
+                ? '✦ 将置底'
+                : '点击置底'
+              : options.discardPickSelectable
+                ? options.discardPickSelected
+                  ? '✦ 已选取回'
+                  : options.discardPickLabel || '点击选择'
+                : options.exhaustSelectable
+                  ? '点击消耗'
+                  : options.loneWolfSelectable
+                    ? '保留并 0 费'
+                    : options.transformSelectable
+                      ? '✦ 点击转化'
+                      : options.playSkillTripleSelectable
+                        ? '✦ 连续打出×3'
+                        : options.upgradeSelectable
+                          ? '点击升级'
+                          : options.dualWieldSelectable
+                            ? '点击复制'
+                            : options.nightmareSelectable
+                              ? '下回合×3'
+                              : options.drawTopSelectable
+                                ? '置于牌堆顶'
+                                : options.drawBottomSelectable
+                                  ? '置于牌堆底'
+                                  : options.discardSelectable
+                                    ? options.discardSynergy
+                                      ? '✦ 弃置触发'
+                                      : '点击弃置'
+                                    : medKitActive
+                                      ? '消耗打出'
+                                      : stats.unplayable
+                                        ? '不可打出'
+                                        : effectiveTarget === 'all_enemies'
+                                          ? '全体目标'
+                                          : effectiveTarget === 'enemy'
+                                            ? '单体目标'
+                                            : '自身';
 
   const styleVars = [];
   if (typeof options.dealIndex === 'number') {
@@ -388,12 +439,25 @@ export function renderCardHtml(cardInstance, options = {}) {
     ? `<span class="dead-on-reticle-badge" data-dead-on-badge="true" aria-label="精准就绪"><svg class="dead-on-reticle-svg" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><line x1="8" y1="0.8" x2="8" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="12" x2="8" y2="15.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="0.8" y1="8" x2="4" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="8" x2="15.2" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>${options.deadOnRepeat > 1 ? `精准×${options.deadOnRepeat}` : '精准'}</span></span>`
     : '';
 
-  const starCostVal = stats.starCost ?? 0;
+  const rawStarCost = stats.starCost ?? 0;
+  const isXStar = rawStarCost === 'X';
+  const voidFormFree =
+    !isXStar &&
+    typeof rawStarCost === 'number' &&
+    rawStarCost > 0 &&
+    (combatCtx?.player?.statuses?.voidForm ?? 0) > 0 &&
+    (combatCtx?.combat?.cardsPlayedThisTurn ?? 0) < (combatCtx?.player?.statuses?.voidForm ?? 0);
+  const starCostDisplay = isXStar ? 'X' : voidFormFree ? 0 : rawStarCost;
   const starCostShort =
-    starCostVal > 0 && combatCtx?.player && (combatCtx.player.stars ?? 0) < starCostVal;
-  const starCostBadgeHtml =
-    starCostVal > 0
-      ? `<span class="card-star-cost${starCostShort ? ' is-short' : ''}" data-star-cost="${escapeHtml(starCostVal)}" data-tooltip-title="星辉费用" data-tooltip-tag="储君星术" data-tooltip-desc="${escapeHtml(`打出本牌除能量外还需消耗 ${starCostVal} 点【星辉】。`)}" data-tooltip-tone="${starCostShort ? 'debuff' : 'buff'}">★${escapeHtml(starCostVal)}</span>`
+    !isXStar &&
+    typeof starCostDisplay === 'number' &&
+    starCostDisplay > 0 &&
+    combatCtx?.player &&
+    (combatCtx.player.stars ?? 0) < starCostDisplay;
+  const starCostBadgeHtml = isXStar
+    ? `<span class="card-star-cost" data-star-cost="X" data-tooltip-title="辉星费用 (X)" data-tooltip-tag="储君星术" data-tooltip-desc="打出本牌将消耗你当前拥有的全部【辉星】并按点数触发效果。" data-tooltip-tone="buff">★X</span>`
+    : typeof rawStarCost === 'number' && rawStarCost > 0
+      ? `<span class="card-star-cost${starCostShort ? ' is-short' : ''}${voidFormFree ? ' upgraded' : ''}" data-star-cost="${escapeHtml(starCostDisplay)}" data-tooltip-title="辉星费用" data-tooltip-tag="储君星术" data-tooltip-desc="${escapeHtml(`打出本牌除能量外还需消耗 ${starCostDisplay} 点【辉星】${voidFormFree ? '（受【虚空形态】影响本张免辉星！）' : ''}。`)}" data-tooltip-tone="${starCostShort ? 'debuff' : 'buff'}">★${escapeHtml(starCostDisplay)}</span>`
       : '';
 
   return `

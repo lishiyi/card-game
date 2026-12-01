@@ -180,7 +180,7 @@ export const CHARACTER_LIBRARY = deepFreeze({
     expansionSource: 'Slay the Spire 2',
     name: '储君',
     englishName: 'The Regent',
-    title: '执掌星辉与锻造圣剑的星辰王储',
+    title: '群星王座的继承人',
     accentTheme: 'royal',
     artKey: 'regent',
     maxHp: 75,
@@ -190,9 +190,9 @@ export const CHARACTER_LIBRARY = deepFreeze({
     starterRelic: 'divine_right',
     bossStarterUpgrade: 'divine_destiny',
     starterPotion: 'star_potion',
-    archetypes: ['星辉引擎', '锻造圣剑', '仆从造牌'],
+    archetypes: ['辉星引擎', '铸造圣剑', '仆从造牌'],
     summary:
-      '来自《杀戮尖塔 2》的星辰王储。积蓄跨回合不清空的【星辉】释放毁灭星术，不断【锻造】铸成并成长专属武器【君王之剑】，或驱策仆从转化手牌掌控战局。',
+      '群星王座的继承人。积蓄跨回合不清空的【辉星】施展宇宙之力，不断【铸造】并强化专属武器【君王之剑】，或驱策仆从转化手牌掌控战局。',
     starterDeck: [
       'strike',
       'strike',

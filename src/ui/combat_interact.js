@@ -7,7 +7,12 @@
 
 import { getCardStats } from '../data/cards.js';
 import { POTION_LIBRARY } from '../data/relics.js';
-import { canPlayCard, getAliveEnemies, hasPendingCardChoice } from '../engine/combat.js';
+import {
+  canPlayCard,
+  getAliveEnemies,
+  getEffectiveCardTarget,
+  hasPendingCardChoice,
+} from '../engine/combat.js';
 import {
   computeCardSynergies,
   previewCardDamageOnEnemy,
@@ -196,11 +201,12 @@ export function applyCombatTacticsUI(
   if (!canPlayCard(state, cardInstance.instanceId).playable) return;
 
   const stats = getCardStats(cardInstance);
+  const effectiveTarget = getEffectiveCardTarget(stats, state.player);
 
   // 1. Apply Lethal / Poison-Lethal / Shield-Break / Damage previews on targeted enemies
-  if (stats.target === 'all_enemies' || stats.target === 'enemy') {
+  if (effectiveTarget === 'all_enemies' || effectiveTarget === 'enemy') {
     const targets =
-      stats.target === 'all_enemies'
+      effectiveTarget === 'all_enemies'
         ? aliveEnemies
         : hoveredEnemyId && aliveEnemies.some((e) => e.id === hoveredEnemyId)
           ? aliveEnemies.filter((e) => e.id === hoveredEnemyId)
@@ -213,7 +219,7 @@ export function applyCombatTacticsUI(
           rootEl,
           enemy,
           preview,
-          stats.target === 'all_enemies' || hoveredEnemyId === enemy.id
+          effectiveTarget === 'all_enemies' || hoveredEnemyId === enemy.id
         );
       }
     }
@@ -432,7 +438,7 @@ export function createCombatDragController({
     hideTooltip();
     document.body.classList.add('spire-dragging');
 
-    if (drag.stats.target === 'enemy') {
+    if (drag.effectiveTarget === 'enemy') {
       drag.cardEl.classList.add('is-aiming-source');
       rootEl.querySelectorAll('[id^="enemy-unit-"][data-enemy-id]:not(.dead)').forEach((el) => {
         el.classList.add('drag-enemy-candidate');
@@ -468,7 +474,7 @@ export function createCombatDragController({
     const isTouch = Boolean(drag.isTouch);
     const visualY = isTouch ? clientY - 40 : clientY;
 
-    if (drag.stats.target === 'enemy') {
+    if (drag.effectiveTarget === 'enemy') {
       const hit = findHoveredEnemyId(clientX, clientY, isTouch);
       const inArenaSingle =
         !hit.enemyId && aliveEnemies.length === 1 && isInArenaDropZone(clientX, clientY, isTouch);
@@ -554,6 +560,7 @@ export function createCombatDragController({
     const playable = Boolean(cardObj && canPlayCard(state, hitId).playable);
     drag.playable = playable;
     drag.stats = cardObj ? getCardStats(cardObj) : null;
+    drag.effectiveTarget = drag.stats ? getEffectiveCardTarget(drag.stats, state.player) : null;
 
     if (playable) {
       onSyncTactics({ activeCardId: hitId, hoveredEnemyId: null });
@@ -596,6 +603,7 @@ export function createCombatDragController({
       state.combat.hand.length >= 4;
     if (!playable && !canScrub) return;
 
+    const cardStats = getCardStats(cardObj);
     drag = {
       pointerId: event.pointerId,
       isTouch,
@@ -606,7 +614,8 @@ export function createCombatDragController({
       playable,
       instanceId,
       cardEl,
-      stats: getCardStats(cardObj),
+      stats: cardStats,
+      effectiveTarget: getEffectiveCardTarget(cardStats, state.player),
       originRect: cardEl.getBoundingClientRect(),
       startX: event.clientX,
       startY: event.clientY,
@@ -737,7 +746,7 @@ export function createCombatDragController({
     const wasScrubbing = drag.scrubbing;
     const scrubId = drag.scrubInstanceId;
     const instanceId = drag.instanceId;
-    const targetType = drag.stats?.target;
+    const targetType = drag.effectiveTarget || drag.stats?.target;
     const hoveredEnemyId = drag.hoveredEnemyId;
     const dropReady = drag.dropReady;
 

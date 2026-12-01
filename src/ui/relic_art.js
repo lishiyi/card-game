@@ -1359,6 +1359,63 @@ export const RELIC_SVG_ART = Object.freeze({
      <path d="M16.5 22 L23.5 13.5" stroke="hsl(204, 100%, 84%)" stroke-width="1.8" stroke-linecap="round"/>
      <path d="M16 19.5 L19.5 22.5" stroke="hsl(46, 100%, 78%)" stroke-width="1.4" stroke-linecap="round"/>`
   ),
+  galactic_dust: wrapRelicSvg(
+    'galactic_dust',
+    'hsl(232, 62%, 20%)',
+    'hsl(258, 66%, 9%)',
+    'hsl(206, 98%, 74%)',
+    `<path d="M10 22.5 C12 13 24 11 26.5 16.5 C28 21 18.5 26 14 23.5" fill="none" stroke="hsl(204, 96%, 72%)" stroke-width="2" stroke-linecap="round"/>
+     <path d="M13 18.5 C15.5 14 21.5 14.5 22.5 18.5 C23.2 21.2 17.5 22.5 16 19.5" fill="none" stroke="hsl(286, 92%, 74%)" stroke-width="1.5" stroke-linecap="round"/>
+     <circle cx="18" cy="18" r="2.6" fill="hsl(48, 100%, 78%)"/>
+     <circle cx="11.5" cy="12.5" r="1.2" fill="hsl(52, 100%, 88%)"/><circle cx="25.5" cy="12" r="1" fill="hsl(198, 100%, 84%)"/><circle cx="23.5" cy="25" r="1.2" fill="hsl(48, 100%, 82%)"/>`
+  ),
+  regalite: wrapRelicSvg(
+    'regalite',
+    'hsl(224, 62%, 22%)',
+    'hsl(246, 62%, 10%)',
+    'hsl(46, 98%, 72%)',
+    `<polygon points="18,6.5 26.5,14 23.5,27 12.5,27 9.5,14" fill="hsl(220, 82%, 44%)" stroke="hsl(46, 98%, 74%)" stroke-width="1.4" stroke-linejoin="round"/>
+     <polygon points="18,6.5 26.5,14 18,16.5 9.5,14" fill="hsl(202, 96%, 68%)" opacity="0.8"/>
+     <polygon points="18,11 21.5,18 18,24 14.5,18" fill="hsl(48, 100%, 76%)" opacity="0.9"/>`
+  ),
+  lunar_pastry: wrapRelicSvg(
+    'lunar_pastry',
+    'hsl(38, 62%, 22%)',
+    'hsl(238, 54%, 10%)',
+    'hsl(48, 98%, 72%)',
+    `<path d="M10.5 23.5 C8.5 15.5 13 9 20.5 9.5 C24.5 9.8 27 12.8 26.5 15.5 C22.5 13.8 16.8 15.6 15.5 20.5 C14.8 22.8 15.8 25 18 26 C14.5 26.8 11.4 25.6 10.5 23.5 Z" fill="hsl(40, 92%, 58%)" stroke="hsl(50, 100%, 84%)" stroke-width="1.3" stroke-linejoin="round"/>
+     <path d="M13 15.5 L16 17.5 M16.5 12 L19 14.5 M12.2 20.5 L15 21.5" stroke="hsl(28, 72%, 34%)" stroke-width="1.1" stroke-linecap="round"/>
+     <polygon points="24,18 25,20.5 27.5,21.2 25,22 24,24.5 23,22 20.5,21.2 23,20.5" fill="hsl(204, 100%, 86%)"/>`
+  ),
+  mini_regent: wrapRelicSvg(
+    'mini_regent',
+    'hsl(226, 62%, 22%)',
+    'hsl(242, 60%, 10%)',
+    'hsl(48, 98%, 72%)',
+    `<path d="M12.5 27 H23.5 L22 23.5 H14 Z" fill="hsl(44, 92%, 58%)" stroke="hsl(50, 100%, 86%)" stroke-width="1.1"/>
+     <path d="M14.5 23.5 L15.5 17 H20.5 L21.5 23.5 Z" fill="hsl(224, 72%, 36%)" stroke="hsl(46, 94%, 72%)" stroke-width="1.1"/>
+     <circle cx="18" cy="14" r="3.4" fill="hsl(44, 86%, 72%)" stroke="hsl(48, 100%, 88%)" stroke-width="1.1"/>
+     <path d="M14 11.2 L15.2 7.5 L18 9.6 L20.8 7.5 L22 11.2 Z" fill="hsl(46, 100%, 66%)" stroke="hsl(52, 100%, 92%)" stroke-width="0.9" stroke-linejoin="round"/>`
+  ),
+  orange_dough: wrapRelicSvg(
+    'orange_dough',
+    'hsl(28, 68%, 22%)',
+    'hsl(20, 56%, 10%)',
+    'hsl(34, 100%, 68%)',
+    `<path d="M11 22 C8 18 9.5 11.5 14.5 9.8 C18.5 8.5 23.8 10 26 14.5 C28 18.8 25.5 25.5 20 26.5 C15.2 27.4 12.6 24.4 11 22 Z" fill="hsl(28, 96%, 56%)" stroke="hsl(44, 100%, 80%)" stroke-width="1.35"/>
+     <path d="M14 13.5 Q17.5 11.5 21 13.8" fill="none" stroke="hsl(48, 100%, 88%)" stroke-width="1.4" stroke-linecap="round"/>
+     <circle cx="15.5" cy="19" r="1.4" fill="hsl(18, 92%, 40%)"/><circle cx="21" cy="20.5" r="1.2" fill="hsl(48, 100%, 86%)"/>`
+  ),
+  vitruvian_minion: wrapRelicSvg(
+    'vitruvian_minion',
+    'hsl(36, 52%, 22%)',
+    'hsl(226, 52%, 10%)',
+    'hsl(46, 96%, 70%)',
+    `<circle cx="18" cy="18" r="10.2" fill="none" stroke="hsl(44, 92%, 68%)" stroke-width="1.2"/>
+     <rect x="9.6" y="9.6" width="16.8" height="16.8" fill="none" stroke="hsl(204, 92%, 72%)" stroke-width="1"/>
+     <circle cx="18" cy="12.5" r="2.2" fill="hsl(46, 100%, 78%)"/>
+     <path d="M18 14.8 V21.2 M12.2 16.4 L18 17 L23.8 16.4 M14 25 L18 21.2 L22 25" fill="none" stroke="hsl(48, 100%, 86%)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
+  ),
 });
 
 const FALLBACK_RELIC_SVG = wrapRelicSvg(

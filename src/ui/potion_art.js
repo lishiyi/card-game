@@ -41,6 +41,8 @@ export const POTION_ACCENT_COLORS = Object.freeze({
   black_bile: 'hsl(312, 82%, 56%)',
   liquid_void: 'hsl(272, 86%, 62%)',
   star_potion: 'hsl(208, 98%, 70%)',
+  kings_courage: 'hsl(44, 98%, 64%)',
+  cosmic_concoction: 'hsl(276, 94%, 72%)',
 });
 
 function wrapPotionSvg(id, defs, body) {
@@ -436,6 +438,27 @@ export const POTION_SVG_ART = Object.freeze({
      <path d="M12 5 H16 V8.6 L21.4 15.6 A6.4 6.4 0 0 1 16.4 25 H11.6 A6.4 6.4 0 0 1 6.6 15.6 L12 8.6 Z" fill="${DARK_GLASS}" stroke="${GLASS}" stroke-width="1.3" stroke-linejoin="round"/>
      <path d="M8.4 16.2 H19.6 A5.2 5.2 0 0 1 15.8 23.8 H12.2 A5.2 5.2 0 0 1 8.4 16.2 Z" fill="url(#pt-star_potion-g)"/>
      <polygon points="14,13.6 15.2,17.2 18.8,18.4 15.2,19.6 14,23.2 12.8,19.6 9.2,18.4 12.8,17.2" fill="hsl(50, 100%, 90%)"/>`
+  ),
+
+  // 37. King's Courage — Crowned golden chalice-bottle with forged blade crest
+  kings_courage: wrapPotionSvg(
+    'kings_courage',
+    `<linearGradient id="pt-kings_courage-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="hsl(50, 100%, 82%)"/><stop offset="55%" stop-color="hsl(38, 96%, 54%)"/><stop offset="100%" stop-color="hsl(24, 88%, 34%)"/></linearGradient>`,
+    `<path d="M9.6 5 L11 2.2 L14 4 L17 2.2 L18.4 5 Z" fill="hsl(46, 100%, 66%)" stroke="hsl(52, 100%, 90%)" stroke-width="0.8" stroke-linejoin="round"/>
+     <path d="M11.6 5 H16.4 V8.2 L20.2 11.4 L18.6 24.4 H9.4 L7.8 11.4 L11.6 8.2 Z" fill="${DARK_GLASS}" stroke="${GLASS}" stroke-width="1.3" stroke-linejoin="round"/>
+     <polygon points="9.2,13.4 18.8,13.4 17.6,23.2 10.4,23.2" fill="url(#pt-kings_courage-g)"/>
+     <path d="M14 14.4 L15.4 19.2 L14 22.2 L12.6 19.2 Z M11.6 19.6 H16.4" fill="hsl(54, 100%, 96%)" stroke="hsl(226, 62%, 22%)" stroke-width="0.7"/>`
+  ),
+
+  // 38. Cosmic Concoction — Orbit-ringed nebula sphere decanter with iridescent stardust
+  cosmic_concoction: wrapPotionSvg(
+    'cosmic_concoction',
+    `<radialGradient id="pt-cosmic_concoction-g" cx="42%" cy="38%" r="64%"><stop offset="0%" stop-color="hsl(194, 100%, 84%)"/><stop offset="48%" stop-color="hsl(276, 94%, 60%)"/><stop offset="100%" stop-color="hsl(244, 78%, 22%)"/></radialGradient>`,
+    `<rect x="11.6" y="2" width="4.8" height="2.5" rx="1" fill="hsl(280, 74%, 62%)" stroke="hsl(48, 100%, 86%)" stroke-width="0.8"/>
+     <path d="M12 4.5 H16 V7.6 A7.8 7.8 0 1 1 12 7.6 Z" fill="${DARK_GLASS}" stroke="${GLASS}" stroke-width="1.3"/>
+     <circle cx="14" cy="15.8" r="6.4" fill="url(#pt-cosmic_concoction-g)"/>
+     <ellipse cx="14" cy="15.8" rx="9.2" ry="2.6" transform="rotate(-22 14 15.8)" fill="none" stroke="hsl(48, 100%, 80%)" stroke-width="1.25"/>
+     <circle cx="11.6" cy="13.8" r="1.1" fill="hsl(52, 100%, 92%)"/><circle cx="16.4" cy="17.8" r="0.9" fill="hsl(192, 100%, 88%)"/>`
   ),
 });
 
