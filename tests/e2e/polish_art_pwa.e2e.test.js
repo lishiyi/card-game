@@ -1513,10 +1513,17 @@ test('E2E: Service Worker bypasses GitHub Pages max-age=600 HTTP cache and auto-
     return;
   }
   let deployPhase = 'v1';
+  let v2CoreMediaRequests = [];
   const rawFileCache = new Map();
   const server = http.createServer((req, res) => {
     const urlPath = (req.url || '/').split('?')[0];
     const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+    if (
+      deployPhase === 'v2' &&
+      (relPath.startsWith('assets/art/bg/') || relPath.startsWith('assets/art/heroes/'))
+    ) {
+      v2CoreMediaRequests.push(relPath);
+    }
     const fullPath = path.resolve(ROOT_DIR, relPath);
     if (!fullPath.startsWith(ROOT_DIR)) {
       res.writeHead(404);
@@ -1675,6 +1682,7 @@ test('E2E: Service Worker bypasses GitHub Pages max-age=600 HTTP cache and auto-
         assert.equal(v1Sub, 'OLD_V1_SUBTITLE_MARKER');
 
         // Simulate new GitHub Pages deployment (still returning Cache-Control: max-age=600!)
+        v2CoreMediaRequests = [];
         deployPhase = 'v2';
 
         // Returning browser simply reloads WITHOUT clearing cache or opening incognito
@@ -1729,6 +1737,43 @@ test('E2E: Service Worker bypasses GitHub Pages max-age=600 HTTP cache and auto-
           upgradedText,
           '构筑专属牌组 · 运筹遗物协同 · 征服尖塔之巅',
           `Returning browser tab must auto-upgrade past max-age=600 SW cache, still got: ${upgradedText} (netCrash=${networkServiceCrashed})`
+        );
+
+        // Trigger/await SW v2 install & activate so we verify cross-deploy persistent media cache end-to-end
+        await evalSafe(`(async () => {
+          const reg = await navigator.serviceWorker?.getRegistration?.();
+          await reg?.update?.();
+        })()`);
+        let cacheKeys = null;
+        for (let i = 0; i < 60; i += 1) {
+          cacheKeys = await evalSafe(`caches.keys()`);
+          if (
+            Array.isArray(cacheKeys) &&
+            cacheKeys.includes('sts-lite-pwa-test-v2') &&
+            !cacheKeys.includes('sts-lite-pwa-test-v1')
+          ) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        assert.ok(Array.isArray(cacheKeys), 'caches.keys() must resolve after v2 upgrade');
+        assert.ok(
+          cacheKeys.includes('sts-lite-media-v1'),
+          `Persistent media cache sts-lite-media-v1 must survive v1->v2 deploy, got: ${JSON.stringify(cacheKeys)}`
+        );
+        assert.ok(
+          cacheKeys.includes('sts-lite-pwa-test-v2'),
+          `v2 shell cache must be active, got: ${JSON.stringify(cacheKeys)}`
+        );
+        assert.equal(
+          cacheKeys.includes('sts-lite-pwa-test-v1'),
+          false,
+          `Old v1 shell cache must be cleaned up, got: ${JSON.stringify(cacheKeys)}`
+        );
+        assert.deepEqual(
+          v2CoreMediaRequests,
+          [],
+          `v2 deploy must NOT re-download unchanged core bg/hero WebPs already in sts-lite-media-v1, got: ${JSON.stringify(v2CoreMediaRequests)}`
         );
 
         cdp.ws.close();

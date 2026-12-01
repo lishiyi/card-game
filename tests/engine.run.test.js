@@ -934,8 +934,16 @@ test('P2: Automatic dependency-graph standalone bundler discovers all src/**/*.j
     computeExpectedPrecacheUrls(repoRoot),
     'sw.js PRECACHE_URLS must stay in exact sync with index.html stylesheets and static src/main.js module graph (run `npm run sync:sw`)'
   );
-  const { computeExpectedLazyPrecacheUrls } = await import('../scripts/build-standalone.mjs');
-  const { extractSwLazyPrecacheUrls } = await import('../scripts/sync-sw-precache.mjs');
+  const {
+    computeExpectedCoreMediaManifest,
+    computeExpectedLazyMediaManifest,
+    computeExpectedLazyPrecacheUrls,
+  } = await import('../scripts/build-standalone.mjs');
+  const {
+    extractSwCoreMediaManifest,
+    extractSwLazyMediaManifest,
+    extractSwLazyPrecacheUrls,
+  } = await import('../scripts/sync-sw-precache.mjs');
   assert.deepEqual(
     extractSwLazyPrecacheUrls(swText),
     computeExpectedLazyPrecacheUrls(repoRoot),
@@ -944,6 +952,16 @@ test('P2: Automatic dependency-graph standalone bundler discovers all src/**/*.j
   assert.ok(
     extractSwLazyPrecacheUrls(swText).length >= 8,
     'Per-class card art chunks must be deferred into LAZY_PRECACHE_URLS for fast initial load'
+  );
+  assert.deepEqual(
+    extractSwCoreMediaManifest(swText),
+    computeExpectedCoreMediaManifest(repoRoot),
+    'sw.js CORE_MEDIA_MANIFEST must stay in exact sync with core bitmap art hashes (run `npm run sync:sw`)'
+  );
+  assert.deepEqual(
+    extractSwLazyMediaManifest(swText),
+    computeExpectedLazyMediaManifest(repoRoot),
+    'sw.js LAZY_MEDIA_MANIFEST must stay in exact sync with lazy art & audio hashes (run `npm run sync:sw`)'
   );
 });
 

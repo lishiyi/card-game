@@ -62,6 +62,7 @@ import { dispatchUiAction } from './actions/index.js';
 import {
   markBitmapArtFailed,
   renderSceneArtMarkup,
+  requestSwCharacterMediaWarm,
   setActiveArtStyle,
 } from './art_manifest.js';
 import { setActiveAudioMode } from './audio_manifest.js';
@@ -964,6 +965,7 @@ export function mountSpireApp(rootEl) {
       state?.characterId || ui.selectedCharacterId || meta.selectedCharacterId
     );
     ensureCharacterCardArtLoaded(artCharTarget);
+    requestSwCharacterMediaWarm(artCharTarget);
     if (ui.modal === 'compendium' || ui.modal === 'history_detail') {
       ensureAllCardArtLoaded();
     }

@@ -744,3 +744,43 @@ export function getAllManifestBitmapUrls() {
   }
   return urls;
 }
+
+const warmedCharsByWorker = new WeakMap();
+let pendingWarmCharacterId = null;
+
+/**
+ * Requests the controlling Service Worker to warm lazy WebP card art for a single character
+ * into the persistent `sts-lite-media-v1` cache. Deduplicated per `(controller, characterId)`
+ * and skipped in vector/standalone modes so unplayed classes consume zero background bandwidth.
+ */
+export function requestSwCharacterMediaWarm(characterId) {
+  if (!isBitmapArtEnabled() || typeof characterId !== 'string') return false;
+  const normalized = characterId.trim().toLowerCase();
+  if (!normalized || normalized === 'common' || /[^a-z0-9_-]/.test(normalized)) return false;
+  pendingWarmCharacterId = normalized;
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+  const controller = navigator.serviceWorker.controller;
+  if (!controller || typeof controller.postMessage !== 'function') return false;
+  let warmedSet = warmedCharsByWorker.get(controller);
+  if (!warmedSet) {
+    warmedSet = new Set();
+    warmedCharsByWorker.set(controller, warmedSet);
+  }
+  if (warmedSet.has(normalized)) return false;
+  warmedSet.add(normalized);
+  try {
+    controller.postMessage({ type: 'WARM_CHARACTER_MEDIA', characterId: normalized });
+    return true;
+  } catch {
+    warmedSet.delete(normalized);
+    return false;
+  }
+}
+
+/**
+ * Flushes any pending character media warm request once a Service Worker takes control.
+ */
+export function flushPendingSwCharacterMediaWarm() {
+  if (!pendingWarmCharacterId) return false;
+  return requestSwCharacterMediaWarm(pendingWarmCharacterId);
+}

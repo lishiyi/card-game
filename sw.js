@@ -1,12 +1,22 @@
 /**
  * Service Worker for Slay the Spire Lite (PWA offline play + fresh online deploys).
- * Strategy: Network-first with HTTP cache revalidation (`no-cache` on fetch, `reload` on precache)
- * and immediate `skipWaiting()` + `clients.claim()` so GitHub Pages `max-age=600` never traps
- * returning browsers on stale JS/CSS versions across deploys.
+ *
+ * Dual-cache architecture:
+ * 1. `CACHE_NAME` (`sts-lite-pwa-<deploy>`): Versioned app shell (HTML/CSS/JS/icons).
+ *    Network-first with HTTP cache revalidation (`no-cache` on fetch, `reload` on precache)
+ *    and immediate `skipWaiting()` + `clients.claim()` so GitHub Pages `max-age=600` never traps
+ *    returning browsers on stale JS/CSS versions across deploys.
+ * 2. `MEDIA_CACHE_NAME` (`sts-lite-media-v1`): Persistent cross-deploy static media cache
+ *    (WebP art + MP3 audio) tracked by per-file content hashes in `CORE_MEDIA_MANIFEST` and
+ *    `LAZY_MEDIA_MANIFEST`. Unchanged media survives code deploys with zero re-downloads;
+ *    only newly added, removed, or content-changed assets are synced. Per-character card art
+ *    is warmed on demand via `WARM_CHARACTER_MEDIA` instead of downloading every class upfront.
  */
 
 const CACHE_VERSION = '__SW_CACHE_VERSION__';
 const CACHE_NAME = `sts-lite-pwa-${CACHE_VERSION}`;
+const MEDIA_CACHE_NAME = 'sts-lite-media-v1';
+const MEDIA_MANIFEST_KEY = './__media_manifest__';
 
 const PRECACHE_URLS = [
   './',
@@ -15,34 +25,6 @@ const PRECACHE_URLS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './assets/art/bg/act1.webp',
-  './assets/art/bg/act2.webp',
-  './assets/art/bg/act3.webp',
-  './assets/art/bg/act4.webp',
-  './assets/art/cards/defect/defend.webp',
-  './assets/art/cards/defect/dualcast.webp',
-  './assets/art/cards/defect/strike.webp',
-  './assets/art/cards/defect/zap.webp',
-  './assets/art/cards/hermit/covet.webp',
-  './assets/art/cards/hermit/defend.webp',
-  './assets/art/cards/hermit/snapshot.webp',
-  './assets/art/cards/hermit/strike.webp',
-  './assets/art/cards/ironclad/bash.webp',
-  './assets/art/cards/ironclad/defend.webp',
-  './assets/art/cards/ironclad/strike.webp',
-  './assets/art/cards/silent/defend.webp',
-  './assets/art/cards/silent/neutralize.webp',
-  './assets/art/cards/silent/strike.webp',
-  './assets/art/cards/silent/survivor.webp',
-  './assets/art/cards/watcher/defend.webp',
-  './assets/art/cards/watcher/eruption.webp',
-  './assets/art/cards/watcher/strike.webp',
-  './assets/art/cards/watcher/vigilance.webp',
-  './assets/art/heroes/defect.webp',
-  './assets/art/heroes/hermit.webp',
-  './assets/art/heroes/ironclad.webp',
-  './assets/art/heroes/silent.webp',
-  './assets/art/heroes/watcher.webp',
   './styles/tokens.css',
   './styles/hud.css',
   './styles/screens.css',
@@ -139,585 +121,848 @@ const LAZY_PRECACHE_URLS = [
   './src/ui/card_art/ironclad.js',
   './src/ui/card_art/silent.js',
   './src/ui/card_art/watcher.js',
-  './assets/art/cards/common/apotheosis.webp',
-  './assets/art/cards/common/apparition.webp',
-  './assets/art/cards/common/ascenders_bane.webp',
-  './assets/art/cards/common/bandage_up.webp',
-  './assets/art/cards/common/bite.webp',
-  './assets/art/cards/common/blind.webp',
-  './assets/art/cards/common/burn.webp',
-  './assets/art/cards/common/chrysalis.webp',
-  './assets/art/cards/common/clumsy.webp',
-  './assets/art/cards/common/curse_of_the_bell.webp',
-  './assets/art/cards/common/dark_shackles.webp',
-  './assets/art/cards/common/dazed.webp',
-  './assets/art/cards/common/decay.webp',
-  './assets/art/cards/common/deep_breath.webp',
-  './assets/art/cards/common/discovery.webp',
-  './assets/art/cards/common/doubt.webp',
-  './assets/art/cards/common/dramatic_entrance.webp',
-  './assets/art/cards/common/enlightenment.webp',
-  './assets/art/cards/common/expunger.webp',
-  './assets/art/cards/common/finesse.webp',
-  './assets/art/cards/common/flash_of_steel.webp',
-  './assets/art/cards/common/forethought.webp',
-  './assets/art/cards/common/good_instincts.webp',
-  './assets/art/cards/common/hand_of_greed.webp',
-  './assets/art/cards/common/impatience.webp',
-  './assets/art/cards/common/injury.webp',
-  './assets/art/cards/common/jack_of_all_trades.webp',
-  './assets/art/cards/common/jax.webp',
-  './assets/art/cards/common/madness.webp',
-  './assets/art/cards/common/magnetism.webp',
-  './assets/art/cards/common/master_of_strategy.webp',
-  './assets/art/cards/common/mayhem.webp',
-  './assets/art/cards/common/metamorphosis.webp',
-  './assets/art/cards/common/mind_blast.webp',
-  './assets/art/cards/common/necronomicurse.webp',
-  './assets/art/cards/common/normality.webp',
-  './assets/art/cards/common/pain.webp',
-  './assets/art/cards/common/panacea.webp',
-  './assets/art/cards/common/panache.webp',
-  './assets/art/cards/common/panic_button.webp',
-  './assets/art/cards/common/parasite.webp',
-  './assets/art/cards/common/pride.webp',
-  './assets/art/cards/common/purity.webp',
-  './assets/art/cards/common/regret.webp',
-  './assets/art/cards/common/ritual_dagger.webp',
-  './assets/art/cards/common/sadistic_nature.webp',
-  './assets/art/cards/common/secret_technique.webp',
-  './assets/art/cards/common/secret_weapon.webp',
-  './assets/art/cards/common/shame.webp',
-  './assets/art/cards/common/slimed.webp',
-  './assets/art/cards/common/swift_strike.webp',
-  './assets/art/cards/common/the_bomb.webp',
-  './assets/art/cards/common/thinking_ahead.webp',
-  './assets/art/cards/common/transmutation.webp',
-  './assets/art/cards/common/trip.webp',
-  './assets/art/cards/common/violence.webp',
-  './assets/art/cards/common/void.webp',
-  './assets/art/cards/common/wound.webp',
-  './assets/art/cards/common/writhe.webp',
-  './assets/art/cards/defect/aggregate.webp',
-  './assets/art/cards/defect/all_for_one.webp',
-  './assets/art/cards/defect/amplify.webp',
-  './assets/art/cards/defect/auto_shields.webp',
-  './assets/art/cards/defect/ball_lightning.webp',
-  './assets/art/cards/defect/barrage.webp',
-  './assets/art/cards/defect/beam_cell.webp',
-  './assets/art/cards/defect/biased_cognition.webp',
-  './assets/art/cards/defect/blizzard.webp',
-  './assets/art/cards/defect/boot_sequence.webp',
-  './assets/art/cards/defect/buffer_card.webp',
-  './assets/art/cards/defect/bullseye.webp',
-  './assets/art/cards/defect/capacitor.webp',
-  './assets/art/cards/defect/chaos.webp',
-  './assets/art/cards/defect/charge_battery.webp',
-  './assets/art/cards/defect/chill.webp',
-  './assets/art/cards/defect/claw.webp',
-  './assets/art/cards/defect/cold_snap.webp',
-  './assets/art/cards/defect/compile_driver.webp',
-  './assets/art/cards/defect/consume.webp',
-  './assets/art/cards/defect/coolheaded.webp',
-  './assets/art/cards/defect/core_surge.webp',
-  './assets/art/cards/defect/creative_ai.webp',
-  './assets/art/cards/defect/darkness.webp',
-  './assets/art/cards/defect/defragment.webp',
-  './assets/art/cards/defect/doom_and_gloom.webp',
-  './assets/art/cards/defect/double_energy.webp',
-  './assets/art/cards/defect/echo_form.webp',
-  './assets/art/cards/defect/electrodynamics.webp',
-  './assets/art/cards/defect/equilibrium.webp',
-  './assets/art/cards/defect/fission.webp',
-  './assets/art/cards/defect/force_field.webp',
-  './assets/art/cards/defect/ftl.webp',
-  './assets/art/cards/defect/fusion.webp',
-  './assets/art/cards/defect/genetic_algorithm.webp',
-  './assets/art/cards/defect/glacier.webp',
-  './assets/art/cards/defect/go_for_the_eyes.webp',
-  './assets/art/cards/defect/heatsinks.webp',
-  './assets/art/cards/defect/hello_world.webp',
-  './assets/art/cards/defect/hologram.webp',
-  './assets/art/cards/defect/hyperbeam.webp',
-  './assets/art/cards/defect/leap.webp',
-  './assets/art/cards/defect/loop.webp',
-  './assets/art/cards/defect/machine_learning.webp',
-  './assets/art/cards/defect/melter.webp',
-  './assets/art/cards/defect/meteor_strike.webp',
-  './assets/art/cards/defect/multi_cast.webp',
-  './assets/art/cards/defect/overclock.webp',
-  './assets/art/cards/defect/rainbow.webp',
-  './assets/art/cards/defect/reboot.webp',
-  './assets/art/cards/defect/rebound.webp',
-  './assets/art/cards/defect/recursion.webp',
-  './assets/art/cards/defect/recycle.webp',
-  './assets/art/cards/defect/reinforced_body.webp',
-  './assets/art/cards/defect/reprogram.webp',
-  './assets/art/cards/defect/rip_and_tear.webp',
-  './assets/art/cards/defect/scrape.webp',
-  './assets/art/cards/defect/seek.webp',
-  './assets/art/cards/defect/self_repair.webp',
-  './assets/art/cards/defect/skim.webp',
-  './assets/art/cards/defect/stack.webp',
-  './assets/art/cards/defect/static_discharge.webp',
-  './assets/art/cards/defect/steam_barrier.webp',
-  './assets/art/cards/defect/storm.webp',
-  './assets/art/cards/defect/streamline.webp',
-  './assets/art/cards/defect/sunder.webp',
-  './assets/art/cards/defect/sweeping_beam.webp',
-  './assets/art/cards/defect/tempest.webp',
-  './assets/art/cards/defect/thunder_strike.webp',
-  './assets/art/cards/defect/turbo.webp',
-  './assets/art/cards/defect/white_noise.webp',
-  './assets/art/cards/hermit/adapt.webp',
-  './assets/art/cards/hermit/big_shot.webp',
-  './assets/art/cards/hermit/black_wind.webp',
-  './assets/art/cards/hermit/body_armor.webp',
-  './assets/art/cards/hermit/brawl.webp',
-  './assets/art/cards/hermit/called_shot.webp',
-  './assets/art/cards/hermit/cheat.webp',
-  './assets/art/cards/hermit/coalescence.webp',
-  './assets/art/cards/hermit/combo.webp',
-  './assets/art/cards/hermit/cursed_weapon.webp',
-  './assets/art/cards/hermit/dead_mans_hand.webp',
-  './assets/art/cards/hermit/dead_or_alive.webp',
-  './assets/art/cards/hermit/deadeye.webp',
-  './assets/art/cards/hermit/desperado.webp',
-  './assets/art/cards/hermit/determination.webp',
-  './assets/art/cards/hermit/dissolve.webp',
-  './assets/art/cards/hermit/dive.webp',
-  './assets/art/cards/hermit/enervate.webp',
-  './assets/art/cards/hermit/eternal_form.webp',
-  './assets/art/cards/hermit/eye_of_the_storm.webp',
-  './assets/art/cards/hermit/fatal_desire.webp',
-  './assets/art/cards/hermit/feint.webp',
-  './assets/art/cards/hermit/final_canter.webp',
-  './assets/art/cards/hermit/flash_powder.webp',
-  './assets/art/cards/hermit/from_beyond.webp',
-  './assets/art/cards/hermit/fully_loaded.webp',
-  './assets/art/cards/hermit/gambit.webp',
-  './assets/art/cards/hermit/gestalt.webp',
-  './assets/art/cards/hermit/ghostly_presence.webp',
-  './assets/art/cards/hermit/glare.webp',
-  './assets/art/cards/hermit/golden_bullet.webp',
-  './assets/art/cards/hermit/grudge.webp',
-  './assets/art/cards/hermit/headshot.webp',
-  './assets/art/cards/hermit/heroic_bravado.webp',
-  './assets/art/cards/hermit/high_caliber.webp',
-  './assets/art/cards/hermit/high_noon.webp',
-  './assets/art/cards/hermit/hole_up.webp',
-  './assets/art/cards/hermit/horror.webp',
-  './assets/art/cards/hermit/impending_doom.webp',
-  './assets/art/cards/hermit/itchy_trigger.webp',
-  './assets/art/cards/hermit/lone_wolf.webp',
-  './assets/art/cards/hermit/low_profile.webp',
-  './assets/art/cards/hermit/luck_of_the_draw.webp',
-  './assets/art/cards/hermit/magnum.webp',
-  './assets/art/cards/hermit/maintenance.webp',
-  './assets/art/cards/hermit/malice.webp',
-  './assets/art/cards/hermit/manifest.webp',
-  './assets/art/cards/hermit/memento_curse.webp',
-  './assets/art/cards/hermit/midnight.webp',
-  './assets/art/cards/hermit/misfire.webp',
-  './assets/art/cards/hermit/no_holds_barred.webp',
-  './assets/art/cards/hermit/overwhelming_power.webp',
-  './assets/art/cards/hermit/pistol_whip.webp',
-  './assets/art/cards/hermit/purgatory.webp',
-  './assets/art/cards/hermit/quickdraw.webp',
-  './assets/art/cards/hermit/reprieve.webp',
-  './assets/art/cards/hermit/ricochet.webp',
-  './assets/art/cards/hermit/roughhouse.webp',
-  './assets/art/cards/hermit/roulette.webp',
-  './assets/art/cards/hermit/roundhouse_kick.webp',
-  './assets/art/cards/hermit/scavenge.webp',
-  './assets/art/cards/hermit/shadow_cloak.webp',
-  './assets/art/cards/hermit/shortfuse.webp',
-  './assets/art/cards/hermit/showdown.webp',
-  './assets/art/cards/hermit/snipe.webp',
-  './assets/art/cards/hermit/spite.webp',
-  './assets/art/cards/hermit/spray_and_pray.webp',
-  './assets/art/cards/hermit/take_aim.webp',
-  './assets/art/cards/hermit/take_cover.webp',
-  './assets/art/cards/hermit/tracking_shot.webp',
-  './assets/art/cards/hermit/vantage.webp',
-  './assets/art/cards/hermit/virtue.webp',
-  './assets/art/cards/hermit/wide_open.webp',
-  './assets/art/cards/ironclad/anger.webp',
-  './assets/art/cards/ironclad/armaments.webp',
-  './assets/art/cards/ironclad/barricade.webp',
-  './assets/art/cards/ironclad/battle_trance.webp',
-  './assets/art/cards/ironclad/berserk.webp',
-  './assets/art/cards/ironclad/blood_for_blood.webp',
-  './assets/art/cards/ironclad/bloodletting.webp',
-  './assets/art/cards/ironclad/bludgeon.webp',
-  './assets/art/cards/ironclad/body_slam.webp',
-  './assets/art/cards/ironclad/brutality.webp',
-  './assets/art/cards/ironclad/burning_pact.webp',
-  './assets/art/cards/ironclad/carnage.webp',
-  './assets/art/cards/ironclad/clash.webp',
-  './assets/art/cards/ironclad/cleave.webp',
-  './assets/art/cards/ironclad/clothesline.webp',
-  './assets/art/cards/ironclad/combust.webp',
-  './assets/art/cards/ironclad/corruption.webp',
-  './assets/art/cards/ironclad/dark_embrace.webp',
-  './assets/art/cards/ironclad/demon_form.webp',
-  './assets/art/cards/ironclad/disarm.webp',
-  './assets/art/cards/ironclad/double_tap.webp',
-  './assets/art/cards/ironclad/dropkick.webp',
-  './assets/art/cards/ironclad/dual_wield.webp',
-  './assets/art/cards/ironclad/entrench.webp',
-  './assets/art/cards/ironclad/evolve.webp',
-  './assets/art/cards/ironclad/exhume.webp',
-  './assets/art/cards/ironclad/feed.webp',
-  './assets/art/cards/ironclad/feel_no_pain.webp',
-  './assets/art/cards/ironclad/fiend_fire.webp',
-  './assets/art/cards/ironclad/fire_breathing.webp',
-  './assets/art/cards/ironclad/flame_barrier.webp',
-  './assets/art/cards/ironclad/flex.webp',
-  './assets/art/cards/ironclad/ghostly_armor.webp',
-  './assets/art/cards/ironclad/havoc.webp',
-  './assets/art/cards/ironclad/headbutt.webp',
-  './assets/art/cards/ironclad/heavy_blade.webp',
-  './assets/art/cards/ironclad/hemokinesis.webp',
-  './assets/art/cards/ironclad/immolate.webp',
-  './assets/art/cards/ironclad/impervious.webp',
-  './assets/art/cards/ironclad/infernal_blade.webp',
-  './assets/art/cards/ironclad/inflame.webp',
-  './assets/art/cards/ironclad/intimidate.webp',
-  './assets/art/cards/ironclad/iron_wave.webp',
-  './assets/art/cards/ironclad/juggernaut.webp',
-  './assets/art/cards/ironclad/limit_break.webp',
-  './assets/art/cards/ironclad/metallicize.webp',
-  './assets/art/cards/ironclad/offering.webp',
-  './assets/art/cards/ironclad/perfected_strike.webp',
-  './assets/art/cards/ironclad/pommel_strike.webp',
-  './assets/art/cards/ironclad/power_through.webp',
-  './assets/art/cards/ironclad/pummel.webp',
-  './assets/art/cards/ironclad/rage.webp',
-  './assets/art/cards/ironclad/rampage.webp',
-  './assets/art/cards/ironclad/reaper.webp',
-  './assets/art/cards/ironclad/reckless_charge.webp',
-  './assets/art/cards/ironclad/rupture.webp',
-  './assets/art/cards/ironclad/searing_blow.webp',
-  './assets/art/cards/ironclad/second_wind.webp',
-  './assets/art/cards/ironclad/seeing_red.webp',
-  './assets/art/cards/ironclad/sentinel.webp',
-  './assets/art/cards/ironclad/sever_soul.webp',
-  './assets/art/cards/ironclad/shockwave.webp',
-  './assets/art/cards/ironclad/shrug_it_off.webp',
-  './assets/art/cards/ironclad/spot_weakness.webp',
-  './assets/art/cards/ironclad/sword_boomerang.webp',
-  './assets/art/cards/ironclad/thunderclap.webp',
-  './assets/art/cards/ironclad/true_grit.webp',
-  './assets/art/cards/ironclad/twin_strike.webp',
-  './assets/art/cards/ironclad/uppercut.webp',
-  './assets/art/cards/ironclad/warcry.webp',
-  './assets/art/cards/ironclad/whirlwind.webp',
-  './assets/art/cards/ironclad/wild_strike.webp',
-  './assets/art/cards/silent/a_thousand_cuts.webp',
-  './assets/art/cards/silent/accuracy.webp',
-  './assets/art/cards/silent/acrobatics.webp',
-  './assets/art/cards/silent/adrenaline.webp',
-  './assets/art/cards/silent/after_image.webp',
-  './assets/art/cards/silent/alchemize.webp',
-  './assets/art/cards/silent/all_out_attack.webp',
-  './assets/art/cards/silent/backflip.webp',
-  './assets/art/cards/silent/backstab.webp',
-  './assets/art/cards/silent/bane.webp',
-  './assets/art/cards/silent/blade_dance.webp',
-  './assets/art/cards/silent/blur.webp',
-  './assets/art/cards/silent/bouncing_flask.webp',
-  './assets/art/cards/silent/bullet_time.webp',
-  './assets/art/cards/silent/burst.webp',
-  './assets/art/cards/silent/calculated_gamble.webp',
-  './assets/art/cards/silent/caltrops.webp',
-  './assets/art/cards/silent/catalyst.webp',
-  './assets/art/cards/silent/choke.webp',
-  './assets/art/cards/silent/cloak_and_dagger.webp',
-  './assets/art/cards/silent/concentrate.webp',
-  './assets/art/cards/silent/corpse_explosion.webp',
-  './assets/art/cards/silent/crippling_cloud.webp',
-  './assets/art/cards/silent/dagger_spray.webp',
-  './assets/art/cards/silent/dagger_throw.webp',
-  './assets/art/cards/silent/dash.webp',
-  './assets/art/cards/silent/deadly_poison.webp',
-  './assets/art/cards/silent/deflect.webp',
-  './assets/art/cards/silent/die_die_die.webp',
-  './assets/art/cards/silent/distraction.webp',
-  './assets/art/cards/silent/dodge_and_roll.webp',
-  './assets/art/cards/silent/doppelganger.webp',
-  './assets/art/cards/silent/endless_agony.webp',
-  './assets/art/cards/silent/envenom.webp',
-  './assets/art/cards/silent/escape_plan.webp',
-  './assets/art/cards/silent/eviscerate.webp',
-  './assets/art/cards/silent/expertise.webp',
-  './assets/art/cards/silent/finisher.webp',
-  './assets/art/cards/silent/flechettes.webp',
-  './assets/art/cards/silent/flying_knee.webp',
-  './assets/art/cards/silent/footwork.webp',
-  './assets/art/cards/silent/glass_knife.webp',
-  './assets/art/cards/silent/grand_finale.webp',
-  './assets/art/cards/silent/heel_hook.webp',
-  './assets/art/cards/silent/infinite_blades.webp',
-  './assets/art/cards/silent/leg_sweep.webp',
-  './assets/art/cards/silent/malaise.webp',
-  './assets/art/cards/silent/masterful_stab.webp',
-  './assets/art/cards/silent/nightmare.webp',
-  './assets/art/cards/silent/noxious_fumes.webp',
-  './assets/art/cards/silent/outmaneuver.webp',
-  './assets/art/cards/silent/phantasmal_killer.webp',
-  './assets/art/cards/silent/piercing_wail.webp',
-  './assets/art/cards/silent/poisoned_stab.webp',
-  './assets/art/cards/silent/predator.webp',
-  './assets/art/cards/silent/prepared.webp',
-  './assets/art/cards/silent/quick_slash.webp',
-  './assets/art/cards/silent/reflex.webp',
-  './assets/art/cards/silent/riddle_with_holes.webp',
-  './assets/art/cards/silent/setup.webp',
-  './assets/art/cards/silent/shiv.webp',
-  './assets/art/cards/silent/skewer.webp',
-  './assets/art/cards/silent/slice.webp',
-  './assets/art/cards/silent/sneaky_strike.webp',
-  './assets/art/cards/silent/storm_of_steel.webp',
-  './assets/art/cards/silent/sucker_punch.webp',
-  './assets/art/cards/silent/tactician.webp',
-  './assets/art/cards/silent/terror.webp',
-  './assets/art/cards/silent/tools_of_the_trade.webp',
-  './assets/art/cards/silent/unload.webp',
-  './assets/art/cards/silent/well_laid_plans.webp',
-  './assets/art/cards/silent/wraith_form.webp',
-  './assets/art/cards/watcher/alpha.webp',
-  './assets/art/cards/watcher/battle_hymn.webp',
-  './assets/art/cards/watcher/beta.webp',
-  './assets/art/cards/watcher/blasphemy.webp',
-  './assets/art/cards/watcher/bowling_bash.webp',
-  './assets/art/cards/watcher/brilliance.webp',
-  './assets/art/cards/watcher/carve_reality.webp',
-  './assets/art/cards/watcher/collect.webp',
-  './assets/art/cards/watcher/conclude.webp',
-  './assets/art/cards/watcher/conjure_blade.webp',
-  './assets/art/cards/watcher/consecrate.webp',
-  './assets/art/cards/watcher/crescendo.webp',
-  './assets/art/cards/watcher/crush_joints.webp',
-  './assets/art/cards/watcher/cut_through_fate.webp',
-  './assets/art/cards/watcher/deceive_reality.webp',
-  './assets/art/cards/watcher/deus_ex_machina.webp',
-  './assets/art/cards/watcher/deva_form.webp',
-  './assets/art/cards/watcher/devotion.webp',
-  './assets/art/cards/watcher/empty_body.webp',
-  './assets/art/cards/watcher/empty_fist.webp',
-  './assets/art/cards/watcher/empty_mind.webp',
-  './assets/art/cards/watcher/establishment.webp',
-  './assets/art/cards/watcher/evaluate.webp',
-  './assets/art/cards/watcher/fasting.webp',
-  './assets/art/cards/watcher/fear_no_evil.webp',
-  './assets/art/cards/watcher/flurry_of_blows.webp',
-  './assets/art/cards/watcher/flying_sleeves.webp',
-  './assets/art/cards/watcher/follow_up.webp',
-  './assets/art/cards/watcher/foreign_influence.webp',
-  './assets/art/cards/watcher/foresight.webp',
-  './assets/art/cards/watcher/halt.webp',
-  './assets/art/cards/watcher/indignation.webp',
-  './assets/art/cards/watcher/inner_peace.webp',
-  './assets/art/cards/watcher/insight.webp',
-  './assets/art/cards/watcher/judgment.webp',
-  './assets/art/cards/watcher/just_lucky.webp',
-  './assets/art/cards/watcher/lesson_learned.webp',
-  './assets/art/cards/watcher/like_water.webp',
-  './assets/art/cards/watcher/master_reality.webp',
-  './assets/art/cards/watcher/meditate.webp',
-  './assets/art/cards/watcher/mental_fortress.webp',
-  './assets/art/cards/watcher/miracle.webp',
-  './assets/art/cards/watcher/nirvana.webp',
-  './assets/art/cards/watcher/omega.webp',
-  './assets/art/cards/watcher/omniscience.webp',
-  './assets/art/cards/watcher/perseverance.webp',
-  './assets/art/cards/watcher/pray.webp',
-  './assets/art/cards/watcher/pressure_points.webp',
-  './assets/art/cards/watcher/prostrate.webp',
-  './assets/art/cards/watcher/protect.webp',
-  './assets/art/cards/watcher/ragnarok.webp',
-  './assets/art/cards/watcher/reach_heaven.webp',
-  './assets/art/cards/watcher/rushdown.webp',
-  './assets/art/cards/watcher/safety.webp',
-  './assets/art/cards/watcher/sanctity.webp',
-  './assets/art/cards/watcher/sands_of_time.webp',
-  './assets/art/cards/watcher/sash_whip.webp',
-  './assets/art/cards/watcher/scrawl.webp',
-  './assets/art/cards/watcher/signature_move.webp',
-  './assets/art/cards/watcher/simmering_fury.webp',
-  './assets/art/cards/watcher/smite.webp',
-  './assets/art/cards/watcher/spirit_shield.webp',
-  './assets/art/cards/watcher/study.webp',
-  './assets/art/cards/watcher/swivel.webp',
-  './assets/art/cards/watcher/talk_to_the_hand.webp',
-  './assets/art/cards/watcher/tantrum.webp',
-  './assets/art/cards/watcher/third_eye.webp',
-  './assets/art/cards/watcher/through_violence.webp',
-  './assets/art/cards/watcher/tranquility.webp',
-  './assets/art/cards/watcher/vault.webp',
-  './assets/art/cards/watcher/wallop.webp',
-  './assets/art/cards/watcher/wave_of_the_hand.webp',
-  './assets/art/cards/watcher/weave.webp',
-  './assets/art/cards/watcher/wheel_kick.webp',
-  './assets/art/cards/watcher/windmill_strike.webp',
-  './assets/art/cards/watcher/wish.webp',
-  './assets/art/cards/watcher/worship.webp',
-  './assets/art/cards/watcher/wreath_of_flame.webp',
-  './assets/art/enemies/acid_slime_l.webp',
-  './assets/art/enemies/acid_slime_s.webp',
-  './assets/art/enemies/acid_slime.webp',
-  './assets/art/enemies/awakened_one.webp',
-  './assets/art/enemies/bandit_bear.webp',
-  './assets/art/enemies/bandit_pointy.webp',
-  './assets/art/enemies/bandit_romeo.webp',
-  './assets/art/enemies/book_of_stabbing.webp',
-  './assets/art/enemies/bronze_automaton.webp',
-  './assets/art/enemies/bronze_orb.webp',
-  './assets/art/enemies/byrd.webp',
-  './assets/art/enemies/centurion.webp',
-  './assets/art/enemies/chosen.webp',
-  './assets/art/enemies/corrupt_heart.webp',
-  './assets/art/enemies/cultist.webp',
-  './assets/art/enemies/dagger.webp',
-  './assets/art/enemies/darkling.webp',
-  './assets/art/enemies/deca.webp',
-  './assets/art/enemies/donu.webp',
-  './assets/art/enemies/exploder.webp',
-  './assets/art/enemies/fat_gremlin.webp',
-  './assets/art/enemies/fungi_beast.webp',
-  './assets/art/enemies/giant_head.webp',
-  './assets/art/enemies/green_louse.webp',
-  './assets/art/enemies/gremlin_leader.webp',
-  './assets/art/enemies/gremlin_nob.webp',
-  './assets/art/enemies/gremlin_wizard.webp',
-  './assets/art/enemies/hexaghost.webp',
-  './assets/art/enemies/jaw_worm.webp',
-  './assets/art/enemies/lagavulin.webp',
-  './assets/art/enemies/looter.webp',
-  './assets/art/enemies/mad_gremlin.webp',
-  './assets/art/enemies/maw.webp',
-  './assets/art/enemies/mystic.webp',
-  './assets/art/enemies/nemesis.webp',
-  './assets/art/enemies/orb_walker.webp',
-  './assets/art/enemies/red_louse.webp',
-  './assets/art/enemies/reptomancer.webp',
-  './assets/art/enemies/repulsor.webp',
-  './assets/art/enemies/sentry.webp',
-  './assets/art/enemies/shelled_parasite.webp',
-  './assets/art/enemies/shield_gremlin.webp',
-  './assets/art/enemies/slaver_blue.webp',
-  './assets/art/enemies/slaver_red.webp',
-  './assets/art/enemies/slaver_taskmaster.webp',
-  './assets/art/enemies/slime_boss.webp',
-  './assets/art/enemies/snake_plant.webp',
-  './assets/art/enemies/sneaky_gremlin.webp',
-  './assets/art/enemies/snecko.webp',
-  './assets/art/enemies/spheric_guardian.webp',
-  './assets/art/enemies/spike_slime_l.webp',
-  './assets/art/enemies/spike_slime_s.webp',
-  './assets/art/enemies/spike_slime.webp',
-  './assets/art/enemies/spiker.webp',
-  './assets/art/enemies/spire_growth.webp',
-  './assets/art/enemies/spire_shield.webp',
-  './assets/art/enemies/spire_spear.webp',
-  './assets/art/enemies/the_champ.webp',
-  './assets/art/enemies/the_collector.webp',
-  './assets/art/enemies/the_guardian__defensive.webp',
-  './assets/art/enemies/the_guardian.webp',
-  './assets/art/enemies/time_eater.webp',
-  './assets/art/enemies/torch_head.webp',
-  './assets/art/enemies/transient.webp',
-  './assets/art/enemies/writhing_mass.webp',
-  './assets/art/events/ancient_forge.webp',
-  './assets/art/events/ancient_shrine.webp',
-  './assets/art/events/augmenter.webp',
-  './assets/art/events/beggar_shrine.webp',
-  './assets/art/events/big_fish.webp',
-  './assets/art/events/cleric.webp',
-  './assets/art/events/colosseum_trial.webp',
-  './assets/art/events/council_of_ghosts.webp',
-  './assets/art/events/cursed_tome.webp',
-  './assets/art/events/dead_adventurer.webp',
-  './assets/art/events/falling_abyss.webp',
-  './assets/art/events/forgotten_altar.webp',
-  './assets/art/events/golden_idol.webp',
-  './assets/art/events/library_sanctum.webp',
-  './assets/art/events/living_wall.webp',
-  './assets/art/events/masked_bandits.webp',
-  './assets/art/events/mind_bloom.webp',
-  './assets/art/events/moai_head.webp',
-  './assets/art/events/mushroom_grotto.webp',
-  './assets/art/events/mysterious_sphere.webp',
-  './assets/art/events/potion_alchemist.webp',
-  './assets/art/events/scrap_ooze.webp',
-  './assets/art/events/secret_portal.webp',
-  './assets/art/events/sensory_stone.webp',
-  './assets/art/events/shining_light.webp',
-  './assets/art/events/spire_forge_altar.webp',
-  './assets/art/events/sssserpent.webp',
-  './assets/art/events/the_joust.webp',
-  './assets/art/events/the_mausoleum.webp',
-  './assets/art/events/the_nest.webp',
-  './assets/art/events/thorn_reliquary.webp',
-  './assets/art/events/tomb_of_red_mask.webp',
-  './assets/art/events/vampires_den.webp',
-  './assets/art/events/winding_halls.webp',
-  './assets/art/events/wing_statue.webp',
-  './assets/art/events/world_of_goop.webp',
-  './assets/art/scenes/boss_treasure.webp',
-  './assets/art/scenes/campfire.webp',
-  './assets/art/scenes/defeat.webp',
-  './assets/art/scenes/neow.webp',
-  './assets/art/scenes/shop.webp',
-  './assets/art/scenes/title.webp',
-  './assets/art/scenes/treasure.webp',
-  './assets/art/scenes/victory.webp',
-  './assets/audio/bgm/boss_clash.mp3',
-  './assets/audio/bgm/campfire_rest.mp3',
-  './assets/audio/bgm/exordium_battle.mp3',
-  './assets/audio/bgm/heart_sanctum.mp3',
-  './assets/audio/bgm/merchant_shop.mp3',
-  './assets/audio/bgm/spire_explore.mp3',
-  './assets/audio/sfx/block_deflect.mp3',
-  './assets/audio/sfx/block.mp3',
-  './assets/audio/sfx/boss_intro.mp3',
-  './assets/audio/sfx/buff.mp3',
-  './assets/audio/sfx/card_attack.mp3',
-  './assets/audio/sfx/card_draw.mp3',
-  './assets/audio/sfx/card_power.mp3',
-  './assets/audio/sfx/card_select.mp3',
-  './assets/audio/sfx/card_shuffle.mp3',
-  './assets/audio/sfx/card_skill.mp3',
-  './assets/audio/sfx/chest_open.mp3',
-  './assets/audio/sfx/debuff.mp3',
-  './assets/audio/sfx/defeat.mp3',
-  './assets/audio/sfx/end_turn.mp3',
-  './assets/audio/sfx/enemy_kill.mp3',
-  './assets/audio/sfx/exhaust.mp3',
-  './assets/audio/sfx/gold.mp3',
-  './assets/audio/sfx/gunshot.mp3',
-  './assets/audio/sfx/heal.mp3',
-  './assets/audio/sfx/hit_heavy.mp3',
-  './assets/audio/sfx/hit_multi.mp3',
-  './assets/audio/sfx/hit.mp3',
-  './assets/audio/sfx/orb_channel.mp3',
-  './assets/audio/sfx/orb_evoke.mp3',
-  './assets/audio/sfx/player_hurt.mp3',
-  './assets/audio/sfx/poison.mp3',
-  './assets/audio/sfx/potion.mp3',
-  './assets/audio/sfx/relic_proc.mp3',
-  './assets/audio/sfx/reload.mp3',
-  './assets/audio/sfx/shield_break.mp3',
-  './assets/audio/sfx/shiv.mp3',
-  './assets/audio/sfx/smith.mp3',
-  './assets/audio/sfx/stance_calm.mp3',
-  './assets/audio/sfx/stance_divinity.mp3',
-  './assets/audio/sfx/stance_wrath.mp3',
-  './assets/audio/sfx/ui_click.mp3',
-  './assets/audio/sfx/upgrade.mp3',
-  './assets/audio/sfx/victory.mp3',
 ];
+
+const CORE_MEDIA_MANIFEST = {
+  './assets/art/bg/act1.webp': '6efd24ae',
+  './assets/art/bg/act2.webp': '4ee6b472',
+  './assets/art/bg/act3.webp': '33a7eb2f',
+  './assets/art/bg/act4.webp': '2233199c',
+  './assets/art/cards/defect/defend.webp': 'da8e64a9',
+  './assets/art/cards/defect/dualcast.webp': '1b42d174',
+  './assets/art/cards/defect/strike.webp': '433fc51e',
+  './assets/art/cards/defect/zap.webp': '87daca53',
+  './assets/art/cards/hermit/covet.webp': '83156cc6',
+  './assets/art/cards/hermit/defend.webp': '2b58fec6',
+  './assets/art/cards/hermit/snapshot.webp': 'de3c94ca',
+  './assets/art/cards/hermit/strike.webp': '27d8e8e4',
+  './assets/art/cards/ironclad/bash.webp': '2788ec6d',
+  './assets/art/cards/ironclad/defend.webp': 'bf013e89',
+  './assets/art/cards/ironclad/strike.webp': '132bdbd0',
+  './assets/art/cards/silent/defend.webp': 'f744fdd8',
+  './assets/art/cards/silent/neutralize.webp': 'ef02836a',
+  './assets/art/cards/silent/strike.webp': '93d2e1ba',
+  './assets/art/cards/silent/survivor.webp': '468418e9',
+  './assets/art/cards/watcher/defend.webp': 'ab9cc7b0',
+  './assets/art/cards/watcher/eruption.webp': 'f0102ba0',
+  './assets/art/cards/watcher/strike.webp': '2a98c5f2',
+  './assets/art/cards/watcher/vigilance.webp': '91cebb15',
+  './assets/art/heroes/defect.webp': 'fc91f0c4',
+  './assets/art/heroes/hermit.webp': '004d0e14',
+  './assets/art/heroes/ironclad.webp': '2e9708d7',
+  './assets/art/heroes/silent.webp': 'bab8d19e',
+  './assets/art/heroes/watcher.webp': 'b445b509',
+};
+
+const LAZY_MEDIA_MANIFEST = {
+  './assets/art/cards/common/apotheosis.webp': '2a3b61c2',
+  './assets/art/cards/common/apparition.webp': 'c6fbb47e',
+  './assets/art/cards/common/ascenders_bane.webp': 'c0412881',
+  './assets/art/cards/common/bandage_up.webp': 'a7cf465e',
+  './assets/art/cards/common/bite.webp': 'cae34c8a',
+  './assets/art/cards/common/blind.webp': 'a1b6b182',
+  './assets/art/cards/common/burn.webp': '6bdce16a',
+  './assets/art/cards/common/chrysalis.webp': '8f1bf9c3',
+  './assets/art/cards/common/clumsy.webp': '7f35c915',
+  './assets/art/cards/common/curse_of_the_bell.webp': '75b03712',
+  './assets/art/cards/common/dark_shackles.webp': 'ab2c77fb',
+  './assets/art/cards/common/dazed.webp': '840b0477',
+  './assets/art/cards/common/decay.webp': 'fcd21ab7',
+  './assets/art/cards/common/deep_breath.webp': '5bd1ad0b',
+  './assets/art/cards/common/discovery.webp': 'f91eeec8',
+  './assets/art/cards/common/doubt.webp': '30288d4f',
+  './assets/art/cards/common/dramatic_entrance.webp': '9bd9a775',
+  './assets/art/cards/common/enlightenment.webp': '8f00cfc7',
+  './assets/art/cards/common/expunger.webp': '017d24c8',
+  './assets/art/cards/common/finesse.webp': '08fc2b86',
+  './assets/art/cards/common/flash_of_steel.webp': '2dd5bbe2',
+  './assets/art/cards/common/forethought.webp': '5d90b1ee',
+  './assets/art/cards/common/good_instincts.webp': '2bc31a49',
+  './assets/art/cards/common/hand_of_greed.webp': 'c3c19d87',
+  './assets/art/cards/common/impatience.webp': '03de481a',
+  './assets/art/cards/common/injury.webp': 'af0f8807',
+  './assets/art/cards/common/jack_of_all_trades.webp': 'fe884430',
+  './assets/art/cards/common/jax.webp': '83b6aa93',
+  './assets/art/cards/common/madness.webp': '493c2266',
+  './assets/art/cards/common/magnetism.webp': '9f820ab0',
+  './assets/art/cards/common/master_of_strategy.webp': '3d08b7d8',
+  './assets/art/cards/common/mayhem.webp': '7fed3e1d',
+  './assets/art/cards/common/metamorphosis.webp': '0a956672',
+  './assets/art/cards/common/mind_blast.webp': '4e1d14b1',
+  './assets/art/cards/common/necronomicurse.webp': '413d6042',
+  './assets/art/cards/common/normality.webp': '5c9bcd5f',
+  './assets/art/cards/common/pain.webp': '76a62045',
+  './assets/art/cards/common/panacea.webp': '7a340ea7',
+  './assets/art/cards/common/panache.webp': 'c13c4435',
+  './assets/art/cards/common/panic_button.webp': 'ec9f5268',
+  './assets/art/cards/common/parasite.webp': '2eda30aa',
+  './assets/art/cards/common/pride.webp': '90fe778a',
+  './assets/art/cards/common/purity.webp': 'de93ed2b',
+  './assets/art/cards/common/regret.webp': '257f4424',
+  './assets/art/cards/common/ritual_dagger.webp': '2f4a8574',
+  './assets/art/cards/common/sadistic_nature.webp': '1c19fd3f',
+  './assets/art/cards/common/secret_technique.webp': 'e26de495',
+  './assets/art/cards/common/secret_weapon.webp': '731cc273',
+  './assets/art/cards/common/shame.webp': '35d292dc',
+  './assets/art/cards/common/slimed.webp': '7c373484',
+  './assets/art/cards/common/swift_strike.webp': '03fc7600',
+  './assets/art/cards/common/the_bomb.webp': '4301c4c5',
+  './assets/art/cards/common/thinking_ahead.webp': 'e75a54c6',
+  './assets/art/cards/common/transmutation.webp': 'e5b7df73',
+  './assets/art/cards/common/trip.webp': '0b53e5bc',
+  './assets/art/cards/common/violence.webp': '066c7eaf',
+  './assets/art/cards/common/void.webp': '9392b8d0',
+  './assets/art/cards/common/wound.webp': '729287f3',
+  './assets/art/cards/common/writhe.webp': 'bfe43fa8',
+  './assets/art/cards/defect/aggregate.webp': '13b60ec4',
+  './assets/art/cards/defect/all_for_one.webp': 'ac65240c',
+  './assets/art/cards/defect/amplify.webp': '6925a680',
+  './assets/art/cards/defect/auto_shields.webp': '14291be3',
+  './assets/art/cards/defect/ball_lightning.webp': '2250b947',
+  './assets/art/cards/defect/barrage.webp': '2a60ed33',
+  './assets/art/cards/defect/beam_cell.webp': 'c099f930',
+  './assets/art/cards/defect/biased_cognition.webp': '1e5fb212',
+  './assets/art/cards/defect/blizzard.webp': '5374bb6b',
+  './assets/art/cards/defect/boot_sequence.webp': '9c5fe6e1',
+  './assets/art/cards/defect/buffer_card.webp': '65dbfa03',
+  './assets/art/cards/defect/bullseye.webp': '55e76f62',
+  './assets/art/cards/defect/capacitor.webp': 'b9222141',
+  './assets/art/cards/defect/chaos.webp': 'da768904',
+  './assets/art/cards/defect/charge_battery.webp': '65bbb5d1',
+  './assets/art/cards/defect/chill.webp': 'c557e72e',
+  './assets/art/cards/defect/claw.webp': '30962be8',
+  './assets/art/cards/defect/cold_snap.webp': '3aa60a70',
+  './assets/art/cards/defect/compile_driver.webp': 'bd4b1146',
+  './assets/art/cards/defect/consume.webp': 'ddd29412',
+  './assets/art/cards/defect/coolheaded.webp': 'a9abd1bd',
+  './assets/art/cards/defect/core_surge.webp': '58dfa33c',
+  './assets/art/cards/defect/creative_ai.webp': 'f412573d',
+  './assets/art/cards/defect/darkness.webp': '1dd574b0',
+  './assets/art/cards/defect/defragment.webp': '120a98c7',
+  './assets/art/cards/defect/doom_and_gloom.webp': 'e48635a9',
+  './assets/art/cards/defect/double_energy.webp': '0d039d0e',
+  './assets/art/cards/defect/echo_form.webp': '0ee71479',
+  './assets/art/cards/defect/electrodynamics.webp': '3a66f4d5',
+  './assets/art/cards/defect/equilibrium.webp': '262a011f',
+  './assets/art/cards/defect/fission.webp': 'e793306d',
+  './assets/art/cards/defect/force_field.webp': 'fa858a87',
+  './assets/art/cards/defect/ftl.webp': 'b7d1d139',
+  './assets/art/cards/defect/fusion.webp': 'd61fe62e',
+  './assets/art/cards/defect/genetic_algorithm.webp': '48213443',
+  './assets/art/cards/defect/glacier.webp': '392131bb',
+  './assets/art/cards/defect/go_for_the_eyes.webp': '7ef442df',
+  './assets/art/cards/defect/heatsinks.webp': 'c065ecd4',
+  './assets/art/cards/defect/hello_world.webp': '197d6579',
+  './assets/art/cards/defect/hologram.webp': '64498288',
+  './assets/art/cards/defect/hyperbeam.webp': '9a799b48',
+  './assets/art/cards/defect/leap.webp': '2934ae15',
+  './assets/art/cards/defect/loop.webp': 'e2d2cca1',
+  './assets/art/cards/defect/machine_learning.webp': 'ce253c39',
+  './assets/art/cards/defect/melter.webp': '9021c068',
+  './assets/art/cards/defect/meteor_strike.webp': '01b8828f',
+  './assets/art/cards/defect/multi_cast.webp': 'fcd3de6b',
+  './assets/art/cards/defect/overclock.webp': '78f31638',
+  './assets/art/cards/defect/rainbow.webp': '79a629c7',
+  './assets/art/cards/defect/reboot.webp': '67f041c8',
+  './assets/art/cards/defect/rebound.webp': '7001de29',
+  './assets/art/cards/defect/recursion.webp': 'af13d75d',
+  './assets/art/cards/defect/recycle.webp': '734c1c84',
+  './assets/art/cards/defect/reinforced_body.webp': 'f34c5874',
+  './assets/art/cards/defect/reprogram.webp': 'ec7f3f5b',
+  './assets/art/cards/defect/rip_and_tear.webp': 'bc345087',
+  './assets/art/cards/defect/scrape.webp': 'a19dc0f1',
+  './assets/art/cards/defect/seek.webp': '65e3e379',
+  './assets/art/cards/defect/self_repair.webp': '830e807a',
+  './assets/art/cards/defect/skim.webp': 'b1c54fc9',
+  './assets/art/cards/defect/stack.webp': '17b6c9ce',
+  './assets/art/cards/defect/static_discharge.webp': '26fa66c4',
+  './assets/art/cards/defect/steam_barrier.webp': 'a423dcbe',
+  './assets/art/cards/defect/storm.webp': 'e6f8dfda',
+  './assets/art/cards/defect/streamline.webp': 'e686d714',
+  './assets/art/cards/defect/sunder.webp': '00665409',
+  './assets/art/cards/defect/sweeping_beam.webp': 'b4105f88',
+  './assets/art/cards/defect/tempest.webp': 'c57d65d7',
+  './assets/art/cards/defect/thunder_strike.webp': '9eaf90f0',
+  './assets/art/cards/defect/turbo.webp': 'ff3aed0a',
+  './assets/art/cards/defect/white_noise.webp': '5f0443cd',
+  './assets/art/cards/hermit/adapt.webp': '00cde0cc',
+  './assets/art/cards/hermit/big_shot.webp': 'e5f6ae80',
+  './assets/art/cards/hermit/black_wind.webp': 'cde43e29',
+  './assets/art/cards/hermit/body_armor.webp': '298a18ee',
+  './assets/art/cards/hermit/brawl.webp': '1080b5d2',
+  './assets/art/cards/hermit/called_shot.webp': 'b46dccfb',
+  './assets/art/cards/hermit/cheat.webp': '37db4c34',
+  './assets/art/cards/hermit/coalescence.webp': 'edccf5a4',
+  './assets/art/cards/hermit/combo.webp': '3c31c2fe',
+  './assets/art/cards/hermit/cursed_weapon.webp': '3cc0bf35',
+  './assets/art/cards/hermit/dead_mans_hand.webp': '91d7f035',
+  './assets/art/cards/hermit/dead_or_alive.webp': 'c39cbd4f',
+  './assets/art/cards/hermit/deadeye.webp': 'bff83231',
+  './assets/art/cards/hermit/desperado.webp': 'aec86102',
+  './assets/art/cards/hermit/determination.webp': '5dfb5433',
+  './assets/art/cards/hermit/dissolve.webp': '499db02a',
+  './assets/art/cards/hermit/dive.webp': '81962ce7',
+  './assets/art/cards/hermit/enervate.webp': '5705a070',
+  './assets/art/cards/hermit/eternal_form.webp': '3c66b028',
+  './assets/art/cards/hermit/eye_of_the_storm.webp': '013a3dc3',
+  './assets/art/cards/hermit/fatal_desire.webp': 'cbf528ad',
+  './assets/art/cards/hermit/feint.webp': 'cc9725c6',
+  './assets/art/cards/hermit/final_canter.webp': 'f010e0fa',
+  './assets/art/cards/hermit/flash_powder.webp': 'a3db895e',
+  './assets/art/cards/hermit/from_beyond.webp': '88fa60a1',
+  './assets/art/cards/hermit/fully_loaded.webp': '19dba986',
+  './assets/art/cards/hermit/gambit.webp': 'b185b602',
+  './assets/art/cards/hermit/gestalt.webp': '8f8115b7',
+  './assets/art/cards/hermit/ghostly_presence.webp': 'e303d391',
+  './assets/art/cards/hermit/glare.webp': '598abdae',
+  './assets/art/cards/hermit/golden_bullet.webp': '0368226b',
+  './assets/art/cards/hermit/grudge.webp': '95123049',
+  './assets/art/cards/hermit/headshot.webp': 'db21b645',
+  './assets/art/cards/hermit/heroic_bravado.webp': '32a7274f',
+  './assets/art/cards/hermit/high_caliber.webp': '6af46c69',
+  './assets/art/cards/hermit/high_noon.webp': '728419b9',
+  './assets/art/cards/hermit/hole_up.webp': '15c5a587',
+  './assets/art/cards/hermit/horror.webp': '68009c09',
+  './assets/art/cards/hermit/impending_doom.webp': '478767ee',
+  './assets/art/cards/hermit/itchy_trigger.webp': '03c78f8a',
+  './assets/art/cards/hermit/lone_wolf.webp': '13609fe1',
+  './assets/art/cards/hermit/low_profile.webp': 'f321b55e',
+  './assets/art/cards/hermit/luck_of_the_draw.webp': 'dbf03ac8',
+  './assets/art/cards/hermit/magnum.webp': '9d791bd4',
+  './assets/art/cards/hermit/maintenance.webp': '4c2d5026',
+  './assets/art/cards/hermit/malice.webp': '1ed5ed73',
+  './assets/art/cards/hermit/manifest.webp': 'e57bcea4',
+  './assets/art/cards/hermit/memento_curse.webp': '6e7bf8a6',
+  './assets/art/cards/hermit/midnight.webp': '3ad60272',
+  './assets/art/cards/hermit/misfire.webp': 'd6ce83c3',
+  './assets/art/cards/hermit/no_holds_barred.webp': '84f90353',
+  './assets/art/cards/hermit/overwhelming_power.webp': '237a6548',
+  './assets/art/cards/hermit/pistol_whip.webp': '786a373b',
+  './assets/art/cards/hermit/purgatory.webp': '8fc0d6ed',
+  './assets/art/cards/hermit/quickdraw.webp': 'da9616fb',
+  './assets/art/cards/hermit/reprieve.webp': '88a36445',
+  './assets/art/cards/hermit/ricochet.webp': 'cd95bda4',
+  './assets/art/cards/hermit/roughhouse.webp': 'bc7ba8e1',
+  './assets/art/cards/hermit/roulette.webp': '79377323',
+  './assets/art/cards/hermit/roundhouse_kick.webp': '0d05a48b',
+  './assets/art/cards/hermit/scavenge.webp': 'e4e721d0',
+  './assets/art/cards/hermit/shadow_cloak.webp': 'cdf9cb51',
+  './assets/art/cards/hermit/shortfuse.webp': 'ecfebd77',
+  './assets/art/cards/hermit/showdown.webp': '7f8b9617',
+  './assets/art/cards/hermit/snipe.webp': '257c49a1',
+  './assets/art/cards/hermit/spite.webp': '66e25942',
+  './assets/art/cards/hermit/spray_and_pray.webp': 'dde23946',
+  './assets/art/cards/hermit/take_aim.webp': '4bacca3f',
+  './assets/art/cards/hermit/take_cover.webp': '3e42d79d',
+  './assets/art/cards/hermit/tracking_shot.webp': 'f0d31618',
+  './assets/art/cards/hermit/vantage.webp': '1a617b48',
+  './assets/art/cards/hermit/virtue.webp': 'f888f77a',
+  './assets/art/cards/hermit/wide_open.webp': '13678ac0',
+  './assets/art/cards/ironclad/anger.webp': '91c628a1',
+  './assets/art/cards/ironclad/armaments.webp': '1216f1d3',
+  './assets/art/cards/ironclad/barricade.webp': 'f859a26c',
+  './assets/art/cards/ironclad/battle_trance.webp': 'ad24ebd9',
+  './assets/art/cards/ironclad/berserk.webp': '2a4f3d50',
+  './assets/art/cards/ironclad/blood_for_blood.webp': '424d12bc',
+  './assets/art/cards/ironclad/bloodletting.webp': '8d4a68ea',
+  './assets/art/cards/ironclad/bludgeon.webp': '5f39e377',
+  './assets/art/cards/ironclad/body_slam.webp': '3c87d7a2',
+  './assets/art/cards/ironclad/brutality.webp': 'c38e02ad',
+  './assets/art/cards/ironclad/burning_pact.webp': '829d7ac5',
+  './assets/art/cards/ironclad/carnage.webp': '6b806b0e',
+  './assets/art/cards/ironclad/clash.webp': '78007a37',
+  './assets/art/cards/ironclad/cleave.webp': '7cbf5c04',
+  './assets/art/cards/ironclad/clothesline.webp': 'e98c7497',
+  './assets/art/cards/ironclad/combust.webp': '4e0cbf26',
+  './assets/art/cards/ironclad/corruption.webp': 'c281ed21',
+  './assets/art/cards/ironclad/dark_embrace.webp': '1a427ce7',
+  './assets/art/cards/ironclad/demon_form.webp': '6e8e716c',
+  './assets/art/cards/ironclad/disarm.webp': 'aa1595c7',
+  './assets/art/cards/ironclad/double_tap.webp': '501ee1c8',
+  './assets/art/cards/ironclad/dropkick.webp': '9ea557f1',
+  './assets/art/cards/ironclad/dual_wield.webp': 'dec390cf',
+  './assets/art/cards/ironclad/entrench.webp': 'da499ab5',
+  './assets/art/cards/ironclad/evolve.webp': '96bdada0',
+  './assets/art/cards/ironclad/exhume.webp': '80a23894',
+  './assets/art/cards/ironclad/feed.webp': '6444560c',
+  './assets/art/cards/ironclad/feel_no_pain.webp': 'fba8bbee',
+  './assets/art/cards/ironclad/fiend_fire.webp': 'b6369075',
+  './assets/art/cards/ironclad/fire_breathing.webp': 'be74780a',
+  './assets/art/cards/ironclad/flame_barrier.webp': '3c2780dc',
+  './assets/art/cards/ironclad/flex.webp': '05277699',
+  './assets/art/cards/ironclad/ghostly_armor.webp': '8419adaa',
+  './assets/art/cards/ironclad/havoc.webp': 'd28efb23',
+  './assets/art/cards/ironclad/headbutt.webp': '9e087172',
+  './assets/art/cards/ironclad/heavy_blade.webp': 'b8507782',
+  './assets/art/cards/ironclad/hemokinesis.webp': '066e2645',
+  './assets/art/cards/ironclad/immolate.webp': '188e7bc6',
+  './assets/art/cards/ironclad/impervious.webp': '2d4ac298',
+  './assets/art/cards/ironclad/infernal_blade.webp': '982a890f',
+  './assets/art/cards/ironclad/inflame.webp': '1730fcf3',
+  './assets/art/cards/ironclad/intimidate.webp': '61cc93ba',
+  './assets/art/cards/ironclad/iron_wave.webp': 'd51bfdf4',
+  './assets/art/cards/ironclad/juggernaut.webp': '0512b0bf',
+  './assets/art/cards/ironclad/limit_break.webp': '51e2c628',
+  './assets/art/cards/ironclad/metallicize.webp': '1e9eabfc',
+  './assets/art/cards/ironclad/offering.webp': '28edf0d9',
+  './assets/art/cards/ironclad/perfected_strike.webp': '995271d0',
+  './assets/art/cards/ironclad/pommel_strike.webp': '517dd098',
+  './assets/art/cards/ironclad/power_through.webp': 'f6adca55',
+  './assets/art/cards/ironclad/pummel.webp': '3e715142',
+  './assets/art/cards/ironclad/rage.webp': 'c4df533a',
+  './assets/art/cards/ironclad/rampage.webp': '0b4f2e6b',
+  './assets/art/cards/ironclad/reaper.webp': 'f9d05719',
+  './assets/art/cards/ironclad/reckless_charge.webp': '74c2b145',
+  './assets/art/cards/ironclad/rupture.webp': '105e3d5e',
+  './assets/art/cards/ironclad/searing_blow.webp': '6a2f5c1d',
+  './assets/art/cards/ironclad/second_wind.webp': '2f4d9559',
+  './assets/art/cards/ironclad/seeing_red.webp': '59df5af7',
+  './assets/art/cards/ironclad/sentinel.webp': 'ac21b8cc',
+  './assets/art/cards/ironclad/sever_soul.webp': '193b9f30',
+  './assets/art/cards/ironclad/shockwave.webp': '6e3325ea',
+  './assets/art/cards/ironclad/shrug_it_off.webp': '6271e5f7',
+  './assets/art/cards/ironclad/spot_weakness.webp': '08a96a28',
+  './assets/art/cards/ironclad/sword_boomerang.webp': '688a49c6',
+  './assets/art/cards/ironclad/thunderclap.webp': 'ee0fadee',
+  './assets/art/cards/ironclad/true_grit.webp': 'ca473e4b',
+  './assets/art/cards/ironclad/twin_strike.webp': '4395c0b4',
+  './assets/art/cards/ironclad/uppercut.webp': '0291107a',
+  './assets/art/cards/ironclad/warcry.webp': '75dbc0c6',
+  './assets/art/cards/ironclad/whirlwind.webp': 'e958bdac',
+  './assets/art/cards/ironclad/wild_strike.webp': '46f09e5c',
+  './assets/art/cards/silent/a_thousand_cuts.webp': '31d76e4d',
+  './assets/art/cards/silent/accuracy.webp': 'e2ea4b23',
+  './assets/art/cards/silent/acrobatics.webp': '97c153b0',
+  './assets/art/cards/silent/adrenaline.webp': '97ef8ae6',
+  './assets/art/cards/silent/after_image.webp': '57ee47c9',
+  './assets/art/cards/silent/alchemize.webp': '197ce672',
+  './assets/art/cards/silent/all_out_attack.webp': 'be133279',
+  './assets/art/cards/silent/backflip.webp': 'a6e24f6c',
+  './assets/art/cards/silent/backstab.webp': 'ef0e6daf',
+  './assets/art/cards/silent/bane.webp': '73f30187',
+  './assets/art/cards/silent/blade_dance.webp': '0e1571db',
+  './assets/art/cards/silent/blur.webp': 'fe116655',
+  './assets/art/cards/silent/bouncing_flask.webp': '5b3ca6b5',
+  './assets/art/cards/silent/bullet_time.webp': '3fd0ccb9',
+  './assets/art/cards/silent/burst.webp': '768cff50',
+  './assets/art/cards/silent/calculated_gamble.webp': 'f8422fbf',
+  './assets/art/cards/silent/caltrops.webp': '2412ac93',
+  './assets/art/cards/silent/catalyst.webp': '028729ba',
+  './assets/art/cards/silent/choke.webp': '325fc6d1',
+  './assets/art/cards/silent/cloak_and_dagger.webp': '64bdf18d',
+  './assets/art/cards/silent/concentrate.webp': '37c53ed0',
+  './assets/art/cards/silent/corpse_explosion.webp': '7141870b',
+  './assets/art/cards/silent/crippling_cloud.webp': 'd2372580',
+  './assets/art/cards/silent/dagger_spray.webp': '35def23d',
+  './assets/art/cards/silent/dagger_throw.webp': '050a5385',
+  './assets/art/cards/silent/dash.webp': '3f4d1b2b',
+  './assets/art/cards/silent/deadly_poison.webp': '1f5541e0',
+  './assets/art/cards/silent/deflect.webp': 'ba6940bd',
+  './assets/art/cards/silent/die_die_die.webp': 'ef11699b',
+  './assets/art/cards/silent/distraction.webp': '577be9c1',
+  './assets/art/cards/silent/dodge_and_roll.webp': '0f01c03b',
+  './assets/art/cards/silent/doppelganger.webp': 'c36c0e82',
+  './assets/art/cards/silent/endless_agony.webp': '59a34fbc',
+  './assets/art/cards/silent/envenom.webp': 'f88ba261',
+  './assets/art/cards/silent/escape_plan.webp': 'fd36fd4f',
+  './assets/art/cards/silent/eviscerate.webp': '48b5f840',
+  './assets/art/cards/silent/expertise.webp': '6424f709',
+  './assets/art/cards/silent/finisher.webp': '327f1c79',
+  './assets/art/cards/silent/flechettes.webp': 'e466e5ad',
+  './assets/art/cards/silent/flying_knee.webp': 'f1cd7e1a',
+  './assets/art/cards/silent/footwork.webp': '1183100f',
+  './assets/art/cards/silent/glass_knife.webp': 'aa8a571a',
+  './assets/art/cards/silent/grand_finale.webp': '4ba30c52',
+  './assets/art/cards/silent/heel_hook.webp': '2a559000',
+  './assets/art/cards/silent/infinite_blades.webp': '23a056a2',
+  './assets/art/cards/silent/leg_sweep.webp': '4dedb7ea',
+  './assets/art/cards/silent/malaise.webp': '89246f5c',
+  './assets/art/cards/silent/masterful_stab.webp': 'e795bb31',
+  './assets/art/cards/silent/nightmare.webp': 'fb673f90',
+  './assets/art/cards/silent/noxious_fumes.webp': '087115b5',
+  './assets/art/cards/silent/outmaneuver.webp': 'e70293a5',
+  './assets/art/cards/silent/phantasmal_killer.webp': 'dcf71608',
+  './assets/art/cards/silent/piercing_wail.webp': '999538e6',
+  './assets/art/cards/silent/poisoned_stab.webp': '35a6b045',
+  './assets/art/cards/silent/predator.webp': 'f8a3e7be',
+  './assets/art/cards/silent/prepared.webp': '72975d14',
+  './assets/art/cards/silent/quick_slash.webp': '8f10858c',
+  './assets/art/cards/silent/reflex.webp': 'c38e84e4',
+  './assets/art/cards/silent/riddle_with_holes.webp': '57b39df0',
+  './assets/art/cards/silent/setup.webp': '3563bd88',
+  './assets/art/cards/silent/shiv.webp': '6c72da03',
+  './assets/art/cards/silent/skewer.webp': '9b9214ed',
+  './assets/art/cards/silent/slice.webp': 'ba56d36a',
+  './assets/art/cards/silent/sneaky_strike.webp': '68c4ba06',
+  './assets/art/cards/silent/storm_of_steel.webp': 'a18d7a54',
+  './assets/art/cards/silent/sucker_punch.webp': '31d1fe15',
+  './assets/art/cards/silent/tactician.webp': 'b78c4fb0',
+  './assets/art/cards/silent/terror.webp': '9f4f4cb7',
+  './assets/art/cards/silent/tools_of_the_trade.webp': 'e951c134',
+  './assets/art/cards/silent/unload.webp': 'd9a38119',
+  './assets/art/cards/silent/well_laid_plans.webp': '19451f02',
+  './assets/art/cards/silent/wraith_form.webp': '165eb2b1',
+  './assets/art/cards/watcher/alpha.webp': '6aacc7f6',
+  './assets/art/cards/watcher/battle_hymn.webp': '8f529643',
+  './assets/art/cards/watcher/beta.webp': 'a53bfd95',
+  './assets/art/cards/watcher/blasphemy.webp': 'c5254556',
+  './assets/art/cards/watcher/bowling_bash.webp': 'e62ec4d9',
+  './assets/art/cards/watcher/brilliance.webp': 'cd8693b7',
+  './assets/art/cards/watcher/carve_reality.webp': 'd2c5c93a',
+  './assets/art/cards/watcher/collect.webp': 'c1097b25',
+  './assets/art/cards/watcher/conclude.webp': '6ccd8135',
+  './assets/art/cards/watcher/conjure_blade.webp': 'b754bb68',
+  './assets/art/cards/watcher/consecrate.webp': '92cfda15',
+  './assets/art/cards/watcher/crescendo.webp': 'f956c2cb',
+  './assets/art/cards/watcher/crush_joints.webp': 'd0b16f7f',
+  './assets/art/cards/watcher/cut_through_fate.webp': 'cf0aa3a4',
+  './assets/art/cards/watcher/deceive_reality.webp': '02397a8d',
+  './assets/art/cards/watcher/deus_ex_machina.webp': '3e8cf530',
+  './assets/art/cards/watcher/deva_form.webp': 'cde2843a',
+  './assets/art/cards/watcher/devotion.webp': '9418810a',
+  './assets/art/cards/watcher/empty_body.webp': 'd53286e5',
+  './assets/art/cards/watcher/empty_fist.webp': 'e5a2b490',
+  './assets/art/cards/watcher/empty_mind.webp': '417a6a17',
+  './assets/art/cards/watcher/establishment.webp': '224ecd00',
+  './assets/art/cards/watcher/evaluate.webp': '8900b60f',
+  './assets/art/cards/watcher/fasting.webp': '4ab132dc',
+  './assets/art/cards/watcher/fear_no_evil.webp': '8e32abe3',
+  './assets/art/cards/watcher/flurry_of_blows.webp': '449cccd7',
+  './assets/art/cards/watcher/flying_sleeves.webp': '769f34b5',
+  './assets/art/cards/watcher/follow_up.webp': '9a5a43fb',
+  './assets/art/cards/watcher/foreign_influence.webp': '734513d4',
+  './assets/art/cards/watcher/foresight.webp': '65c298c3',
+  './assets/art/cards/watcher/halt.webp': 'c65ea349',
+  './assets/art/cards/watcher/indignation.webp': 'f19576e4',
+  './assets/art/cards/watcher/inner_peace.webp': '971417bd',
+  './assets/art/cards/watcher/insight.webp': '7a7b7daf',
+  './assets/art/cards/watcher/judgment.webp': 'f89bb785',
+  './assets/art/cards/watcher/just_lucky.webp': '7562dd38',
+  './assets/art/cards/watcher/lesson_learned.webp': '68335b0c',
+  './assets/art/cards/watcher/like_water.webp': '41ada264',
+  './assets/art/cards/watcher/master_reality.webp': '74a4b2b2',
+  './assets/art/cards/watcher/meditate.webp': 'eeb7ed57',
+  './assets/art/cards/watcher/mental_fortress.webp': 'e56ce599',
+  './assets/art/cards/watcher/miracle.webp': '23c3ccf3',
+  './assets/art/cards/watcher/nirvana.webp': '0f8a8bf2',
+  './assets/art/cards/watcher/omega.webp': 'ebf1bcdb',
+  './assets/art/cards/watcher/omniscience.webp': 'abda253a',
+  './assets/art/cards/watcher/perseverance.webp': '24e461f3',
+  './assets/art/cards/watcher/pray.webp': '80173a7c',
+  './assets/art/cards/watcher/pressure_points.webp': '591e1e95',
+  './assets/art/cards/watcher/prostrate.webp': '08b5e308',
+  './assets/art/cards/watcher/protect.webp': '4acb95cd',
+  './assets/art/cards/watcher/ragnarok.webp': '36366c17',
+  './assets/art/cards/watcher/reach_heaven.webp': 'afff99e3',
+  './assets/art/cards/watcher/rushdown.webp': 'a66cbc56',
+  './assets/art/cards/watcher/safety.webp': '00ae02a4',
+  './assets/art/cards/watcher/sanctity.webp': 'e5bd1a3d',
+  './assets/art/cards/watcher/sands_of_time.webp': 'fcb3f749',
+  './assets/art/cards/watcher/sash_whip.webp': 'b4199c11',
+  './assets/art/cards/watcher/scrawl.webp': '6111fa0e',
+  './assets/art/cards/watcher/signature_move.webp': '19fc32f9',
+  './assets/art/cards/watcher/simmering_fury.webp': '76dc06ef',
+  './assets/art/cards/watcher/smite.webp': '498daf3f',
+  './assets/art/cards/watcher/spirit_shield.webp': 'ef68b87d',
+  './assets/art/cards/watcher/study.webp': '7e778646',
+  './assets/art/cards/watcher/swivel.webp': '7cee0b64',
+  './assets/art/cards/watcher/talk_to_the_hand.webp': '4aba288b',
+  './assets/art/cards/watcher/tantrum.webp': 'e63f19fc',
+  './assets/art/cards/watcher/third_eye.webp': '0fd34b96',
+  './assets/art/cards/watcher/through_violence.webp': '143a1242',
+  './assets/art/cards/watcher/tranquility.webp': '8c224222',
+  './assets/art/cards/watcher/vault.webp': 'a824e9e2',
+  './assets/art/cards/watcher/wallop.webp': 'bd0a23d3',
+  './assets/art/cards/watcher/wave_of_the_hand.webp': '5a53c7cb',
+  './assets/art/cards/watcher/weave.webp': '8d580777',
+  './assets/art/cards/watcher/wheel_kick.webp': '6d63d665',
+  './assets/art/cards/watcher/windmill_strike.webp': 'c83b01fc',
+  './assets/art/cards/watcher/wish.webp': 'fe86a68c',
+  './assets/art/cards/watcher/worship.webp': '2684f1ec',
+  './assets/art/cards/watcher/wreath_of_flame.webp': '38cfc39a',
+  './assets/art/enemies/acid_slime_l.webp': 'd5eac021',
+  './assets/art/enemies/acid_slime_s.webp': 'c8f0dcd2',
+  './assets/art/enemies/acid_slime.webp': 'a0f20d54',
+  './assets/art/enemies/awakened_one.webp': '0ab7fff3',
+  './assets/art/enemies/bandit_bear.webp': '47aa525a',
+  './assets/art/enemies/bandit_pointy.webp': 'd7650a9d',
+  './assets/art/enemies/bandit_romeo.webp': 'f9518b28',
+  './assets/art/enemies/book_of_stabbing.webp': '833d545e',
+  './assets/art/enemies/bronze_automaton.webp': 'a16e59f0',
+  './assets/art/enemies/bronze_orb.webp': '8751f6ef',
+  './assets/art/enemies/byrd.webp': '6a96cbb0',
+  './assets/art/enemies/centurion.webp': 'cd38c682',
+  './assets/art/enemies/chosen.webp': '3e6b31cd',
+  './assets/art/enemies/corrupt_heart.webp': '68869a83',
+  './assets/art/enemies/cultist.webp': '7497d742',
+  './assets/art/enemies/dagger.webp': '4fcff0a5',
+  './assets/art/enemies/darkling.webp': '3b2f1cf5',
+  './assets/art/enemies/deca.webp': '3622f433',
+  './assets/art/enemies/donu.webp': '8269402e',
+  './assets/art/enemies/exploder.webp': '1da1145e',
+  './assets/art/enemies/fat_gremlin.webp': 'c82b213e',
+  './assets/art/enemies/fungi_beast.webp': 'a2c34935',
+  './assets/art/enemies/giant_head.webp': '6495b24c',
+  './assets/art/enemies/green_louse.webp': '5ba8a7e5',
+  './assets/art/enemies/gremlin_leader.webp': '54ecec3e',
+  './assets/art/enemies/gremlin_nob.webp': 'e990bd0a',
+  './assets/art/enemies/gremlin_wizard.webp': '31a1d01d',
+  './assets/art/enemies/hexaghost.webp': '36f65a23',
+  './assets/art/enemies/jaw_worm.webp': '62153807',
+  './assets/art/enemies/lagavulin.webp': '17bd357b',
+  './assets/art/enemies/looter.webp': '3641d250',
+  './assets/art/enemies/mad_gremlin.webp': '38c48a7f',
+  './assets/art/enemies/maw.webp': '276086d0',
+  './assets/art/enemies/mystic.webp': 'b530c96d',
+  './assets/art/enemies/nemesis.webp': '54a1bcb2',
+  './assets/art/enemies/orb_walker.webp': '3cbd9f81',
+  './assets/art/enemies/red_louse.webp': '59adfe46',
+  './assets/art/enemies/reptomancer.webp': 'b1411951',
+  './assets/art/enemies/repulsor.webp': '2861934b',
+  './assets/art/enemies/sentry.webp': '3485f537',
+  './assets/art/enemies/shelled_parasite.webp': '47c9b8ba',
+  './assets/art/enemies/shield_gremlin.webp': '9beda9d2',
+  './assets/art/enemies/slaver_blue.webp': 'bf03511f',
+  './assets/art/enemies/slaver_red.webp': 'f9011447',
+  './assets/art/enemies/slaver_taskmaster.webp': '19c6dd99',
+  './assets/art/enemies/slime_boss.webp': 'a62c456d',
+  './assets/art/enemies/snake_plant.webp': '278ebeea',
+  './assets/art/enemies/sneaky_gremlin.webp': '40bb5527',
+  './assets/art/enemies/snecko.webp': '994c912c',
+  './assets/art/enemies/spheric_guardian.webp': '7f63d0c0',
+  './assets/art/enemies/spike_slime_l.webp': 'ca41281b',
+  './assets/art/enemies/spike_slime_s.webp': '0ba2c76b',
+  './assets/art/enemies/spike_slime.webp': '86e360cf',
+  './assets/art/enemies/spiker.webp': 'f4d26587',
+  './assets/art/enemies/spire_growth.webp': 'de56e637',
+  './assets/art/enemies/spire_shield.webp': 'c60d766e',
+  './assets/art/enemies/spire_spear.webp': '5cbc8bcc',
+  './assets/art/enemies/the_champ.webp': 'd47432a2',
+  './assets/art/enemies/the_collector.webp': '67f97284',
+  './assets/art/enemies/the_guardian__defensive.webp': 'a2e141d7',
+  './assets/art/enemies/the_guardian.webp': '9b34e2ba',
+  './assets/art/enemies/time_eater.webp': 'bc8653ff',
+  './assets/art/enemies/torch_head.webp': '26fb1970',
+  './assets/art/enemies/transient.webp': 'afa02a68',
+  './assets/art/enemies/writhing_mass.webp': '25e03cc4',
+  './assets/art/events/ancient_forge.webp': 'ec87ebd3',
+  './assets/art/events/ancient_shrine.webp': 'c3b9161a',
+  './assets/art/events/augmenter.webp': 'fcac05ea',
+  './assets/art/events/beggar_shrine.webp': 'a99e4bf8',
+  './assets/art/events/big_fish.webp': 'a1f17296',
+  './assets/art/events/cleric.webp': '31ec0e68',
+  './assets/art/events/colosseum_trial.webp': 'cbd794b1',
+  './assets/art/events/council_of_ghosts.webp': '43996b14',
+  './assets/art/events/cursed_tome.webp': '1225fb2d',
+  './assets/art/events/dead_adventurer.webp': '657100ce',
+  './assets/art/events/falling_abyss.webp': '33a2611d',
+  './assets/art/events/forgotten_altar.webp': '219f8ee1',
+  './assets/art/events/golden_idol.webp': '28831e65',
+  './assets/art/events/library_sanctum.webp': 'a83d03ae',
+  './assets/art/events/living_wall.webp': 'd4bf7a06',
+  './assets/art/events/masked_bandits.webp': '5b872688',
+  './assets/art/events/mind_bloom.webp': '89e71e49',
+  './assets/art/events/moai_head.webp': 'd5d58110',
+  './assets/art/events/mushroom_grotto.webp': '3b112c0d',
+  './assets/art/events/mysterious_sphere.webp': '9d4f815b',
+  './assets/art/events/potion_alchemist.webp': 'ae8d9a4a',
+  './assets/art/events/scrap_ooze.webp': '04d48146',
+  './assets/art/events/secret_portal.webp': '7dc347f2',
+  './assets/art/events/sensory_stone.webp': '5faee45e',
+  './assets/art/events/shining_light.webp': '7eafd1af',
+  './assets/art/events/spire_forge_altar.webp': '57f7b28e',
+  './assets/art/events/sssserpent.webp': 'edb97c0f',
+  './assets/art/events/the_joust.webp': '2e2f6d6b',
+  './assets/art/events/the_mausoleum.webp': 'e5440b78',
+  './assets/art/events/the_nest.webp': '846d8a9e',
+  './assets/art/events/thorn_reliquary.webp': '1dcc7a92',
+  './assets/art/events/tomb_of_red_mask.webp': '4c536a06',
+  './assets/art/events/vampires_den.webp': '8ae342f2',
+  './assets/art/events/winding_halls.webp': '03634e85',
+  './assets/art/events/wing_statue.webp': 'e4ff8a6d',
+  './assets/art/events/world_of_goop.webp': 'd1eeb9e4',
+  './assets/art/scenes/boss_treasure.webp': '9acdfc56',
+  './assets/art/scenes/campfire.webp': 'f92749ea',
+  './assets/art/scenes/defeat.webp': '878762b6',
+  './assets/art/scenes/neow.webp': '354c1113',
+  './assets/art/scenes/shop.webp': '50ea0bab',
+  './assets/art/scenes/title.webp': 'da429a3c',
+  './assets/art/scenes/treasure.webp': '200a1507',
+  './assets/art/scenes/victory.webp': 'aa7b2063',
+  './assets/audio/bgm/boss_clash.mp3': 'c5f894bf',
+  './assets/audio/bgm/campfire_rest.mp3': 'e011f82c',
+  './assets/audio/bgm/exordium_battle.mp3': '569ab242',
+  './assets/audio/bgm/heart_sanctum.mp3': 'c48668e4',
+  './assets/audio/bgm/merchant_shop.mp3': 'b9e63c81',
+  './assets/audio/bgm/spire_explore.mp3': '757b4ebe',
+  './assets/audio/sfx/block_deflect.mp3': '57b998f8',
+  './assets/audio/sfx/block.mp3': '28e0bbfb',
+  './assets/audio/sfx/boss_intro.mp3': 'f21d6b9c',
+  './assets/audio/sfx/buff.mp3': '7fd16d70',
+  './assets/audio/sfx/card_attack.mp3': '0c9243dd',
+  './assets/audio/sfx/card_draw.mp3': '8cffcf56',
+  './assets/audio/sfx/card_power.mp3': '8bafd0bb',
+  './assets/audio/sfx/card_select.mp3': '0fba6e7f',
+  './assets/audio/sfx/card_shuffle.mp3': 'ea394890',
+  './assets/audio/sfx/card_skill.mp3': 'dc9b3316',
+  './assets/audio/sfx/chest_open.mp3': '1b86e630',
+  './assets/audio/sfx/debuff.mp3': 'b0679697',
+  './assets/audio/sfx/defeat.mp3': '9352eba2',
+  './assets/audio/sfx/end_turn.mp3': '3e62b144',
+  './assets/audio/sfx/enemy_kill.mp3': 'dde29e64',
+  './assets/audio/sfx/exhaust.mp3': '7b477547',
+  './assets/audio/sfx/gold.mp3': 'f64844ee',
+  './assets/audio/sfx/gunshot.mp3': 'fa62d764',
+  './assets/audio/sfx/heal.mp3': '52fd5934',
+  './assets/audio/sfx/hit_heavy.mp3': '66bf644b',
+  './assets/audio/sfx/hit_multi.mp3': '9e3d7aed',
+  './assets/audio/sfx/hit.mp3': 'bf80d9ce',
+  './assets/audio/sfx/orb_channel.mp3': '1b4bc881',
+  './assets/audio/sfx/orb_evoke.mp3': '4ff27fa6',
+  './assets/audio/sfx/player_hurt.mp3': '3212d592',
+  './assets/audio/sfx/poison.mp3': 'c2cd28f1',
+  './assets/audio/sfx/potion.mp3': 'e4e0d35a',
+  './assets/audio/sfx/relic_proc.mp3': '2e47a15d',
+  './assets/audio/sfx/reload.mp3': 'fa8d0723',
+  './assets/audio/sfx/shield_break.mp3': '60a2e33e',
+  './assets/audio/sfx/shiv.mp3': '3844f06e',
+  './assets/audio/sfx/smith.mp3': '5373f4ca',
+  './assets/audio/sfx/stance_calm.mp3': '5ff67fd7',
+  './assets/audio/sfx/stance_divinity.mp3': 'd2b7acfa',
+  './assets/audio/sfx/stance_wrath.mp3': '3050b81b',
+  './assets/audio/sfx/ui_click.mp3': '6bb3dc83',
+  './assets/audio/sfx/upgrade.mp3': '3159230e',
+  './assets/audio/sfx/victory.mp3': 'ac662afa',
+};
+
+const ALL_MEDIA_MANIFEST = Object.assign({}, CORE_MEDIA_MANIFEST, LAZY_MEDIA_MANIFEST);
+
+function stripUrlQuery(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl, self.location.href);
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.href;
+  } catch {
+    return rawUrl;
+  }
+}
+
+const MANIFEST_ABS_URL = stripUrlQuery(MEDIA_MANIFEST_KEY);
+const ABS_TO_REL_MEDIA = new Map();
+for (const relUrl of Object.keys(ALL_MEDIA_MANIFEST)) {
+  ABS_TO_REL_MEDIA.set(stripUrlQuery(relUrl), relUrl);
+}
+
+function resolveKnownMediaRelUrl(rawUrl) {
+  return ABS_TO_REL_MEDIA.get(stripUrlQuery(rawUrl)) || null;
+}
+
+function isStaticMediaPathname(pathname) {
+  return (
+    (pathname.includes('/assets/art/') && pathname.endsWith('.webp')) ||
+    (pathname.includes('/assets/audio/') && /\.(mp3|ogg|m4a|webm)$/i.test(pathname))
+  );
+}
+
+function getMediaCardCharacterId(relUrl) {
+  const match = /^\.\/assets\/art\/cards\/([^/]+)\//.exec(relUrl);
+  if (!match) return null;
+  const group = match[1];
+  return group === 'common' ? null : group;
+}
+
+let mediaManifestMutex = Promise.resolve();
+function withMediaManifestLock(task) {
+  const next = mediaManifestMutex.then(task, task);
+  mediaManifestMutex = next.catch(() => {});
+  return next;
+}
+
+async function readStoredMediaManifest(mediaCache) {
+  try {
+    const res = await mediaCache.match(MEDIA_MANIFEST_KEY);
+    if (!res) return {};
+    const parsed = await res.json();
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function writeStoredMediaManifest(mediaCache, manifest) {
+  try {
+    await mediaCache.put(
+      MEDIA_MANIFEST_KEY,
+      new Response(JSON.stringify(manifest), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+  } catch {
+    // Ignore storage quota errors on manifest bookkeeping
+  }
+}
+
+function commitMediaManifestUpdates(mediaCache, setEntries = [], deleteKeys = []) {
+  if (setEntries.length === 0 && deleteKeys.length === 0) return Promise.resolve();
+  return withMediaManifestLock(async () => {
+    const stored = await readStoredMediaManifest(mediaCache);
+    let dirty = false;
+    for (const [relUrl, hash] of setEntries) {
+      if (stored[relUrl] !== hash) {
+        stored[relUrl] = hash;
+        dirty = true;
+      }
+    }
+    for (const relUrl of deleteKeys) {
+      if (Object.prototype.hasOwnProperty.call(stored, relUrl)) {
+        delete stored[relUrl];
+        dirty = true;
+      }
+    }
+    if (dirty) {
+      await writeStoredMediaManifest(mediaCache, stored);
+    }
+  });
+}
+
+const inflightMediaUrls = new Set();
+
+async function syncMediaEntries(entries, { concurrency = 6, ignoreErrors = true } = {}) {
+  if (!Array.isArray(entries) || entries.length === 0) return 0;
+  const mediaCache = await caches.open(MEDIA_CACHE_NAME);
+  const stored = await withMediaManifestLock(() => readStoredMediaManifest(mediaCache));
+
+  const pending = [];
+  for (const [relUrl, expectedHash] of entries) {
+    if (inflightMediaUrls.has(relUrl)) continue;
+    if (stored[relUrl] === expectedHash) {
+      const existing = await mediaCache.match(relUrl);
+      if (existing) continue;
+    }
+    pending.push([relUrl, expectedHash]);
+  }
+  if (pending.length === 0) return 0;
+
+  for (const [relUrl] of pending) {
+    inflightMediaUrls.add(relUrl);
+  }
+
+  const updated = [];
+  let nextIdx = 0;
+  const workerCount = Math.min(concurrency, pending.length);
+  const runWorker = async () => {
+    while (nextIdx < pending.length) {
+      const [relUrl, expectedHash] = pending[nextIdx];
+      nextIdx += 1;
+      try {
+        const freshReq = new Request(relUrl, { cache: 'reload', credentials: 'same-origin' });
+        const res = await fetch(freshReq);
+        if (res && res.ok && res.status === 200) {
+          await mediaCache.put(relUrl, res);
+          updated.push([relUrl, expectedHash]);
+        }
+      } catch (err) {
+        if (!ignoreErrors) throw err;
+      } finally {
+        inflightMediaUrls.delete(relUrl);
+      }
+    }
+  };
+
+  try {
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  } finally {
+    for (const [relUrl] of pending) {
+      inflightMediaUrls.delete(relUrl);
+    }
+    if (updated.length > 0) {
+      await commitMediaManifestUpdates(mediaCache, updated, []);
+    }
+  }
+  return updated.length;
+}
+
+async function reconcileMediaCache() {
+  const mediaCache = await caches.open(MEDIA_CACHE_NAME);
+  const changedEntries = [];
+  const deletedRelKeys = [];
+
+  await withMediaManifestLock(async () => {
+    const stored = await readStoredMediaManifest(mediaCache);
+    const cachedRequests = await mediaCache.keys();
+    const deletePromises = [];
+
+    for (const cachedReq of cachedRequests) {
+      const absUrl = stripUrlQuery(cachedReq.url);
+      if (absUrl === MANIFEST_ABS_URL) continue;
+      const relUrl = ABS_TO_REL_MEDIA.get(absUrl);
+      if (!relUrl) {
+        deletePromises.push(mediaCache.delete(cachedReq));
+        continue;
+      }
+      const expectedHash = ALL_MEDIA_MANIFEST[relUrl];
+      if (stored[relUrl] !== expectedHash) {
+        deletePromises.push(mediaCache.delete(cachedReq));
+        deletedRelKeys.push(relUrl);
+        if (Object.prototype.hasOwnProperty.call(LAZY_MEDIA_MANIFEST, relUrl)) {
+          changedEntries.push([relUrl, expectedHash]);
+        }
+      }
+    }
+
+    for (const relUrl of Object.keys(stored)) {
+      if (!Object.prototype.hasOwnProperty.call(ALL_MEDIA_MANIFEST, relUrl)) {
+        deletedRelKeys.push(relUrl);
+      }
+    }
+
+    if (deletePromises.length > 0) {
+      await Promise.all(deletePromises);
+    }
+
+    if (deletedRelKeys.length > 0) {
+      let dirty = false;
+      for (const relUrl of deletedRelKeys) {
+        if (Object.prototype.hasOwnProperty.call(stored, relUrl)) {
+          delete stored[relUrl];
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        await writeStoredMediaManifest(mediaCache, stored);
+      }
+    }
+  });
+
+  return { changedEntries };
+}
+
+async function warmSharedLazyMedia(changedEntries = []) {
+  const byUrl = new Map();
+  for (const [relUrl, hash] of Object.entries(LAZY_MEDIA_MANIFEST)) {
+    if (getMediaCardCharacterId(relUrl) === null) {
+      byUrl.set(relUrl, hash);
+    }
+  }
+  for (const [relUrl, hash] of changedEntries) {
+    byUrl.set(relUrl, hash);
+  }
+  return syncMediaEntries([...byUrl.entries()], { concurrency: 4, ignoreErrors: true });
+}
+
+async function warmCharacterMedia(characterId) {
+  if (typeof characterId !== 'string') return 0;
+  const normalized = characterId.trim().toLowerCase();
+  if (!normalized || normalized === 'common' || /[^a-z0-9_-]/.test(normalized)) return 0;
+  const entries = [];
+  for (const [relUrl, hash] of Object.entries(LAZY_MEDIA_MANIFEST)) {
+    if (getMediaCardCharacterId(relUrl) === normalized) {
+      entries.push([relUrl, hash]);
+    }
+  }
+  return syncMediaEntries(entries, { concurrency: 4, ignoreErrors: true });
+}
 
 async function precacheFreshUrls(urls) {
   if (!Array.isArray(urls) || urls.length === 0) return;
@@ -762,13 +1007,25 @@ async function precacheFreshAssets() {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    precacheFreshAssets().then(() => self.skipWaiting())
+    Promise.all([
+      precacheFreshAssets(),
+      syncMediaEntries(Object.entries(CORE_MEDIA_MANIFEST), { concurrency: 8, ignoreErrors: true }),
+    ]).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (data.type === 'WARM_CHARACTER_MEDIA' && typeof data.characterId === 'string') {
+    const task = warmCharacterMedia(data.characterId).catch(() => {});
+    if (typeof event.waitUntil === 'function') {
+      event.waitUntil(task);
+    }
   }
 });
 
@@ -777,12 +1034,18 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(
+          keys
+            .filter((k) => k !== CACHE_NAME && k !== MEDIA_CACHE_NAME)
+            .map((k) => caches.delete(k))
+        )
       )
-      .then(() => self.clients.claim())
-      .then(() => {
-        // Warm lazy per-class card art chunks in background for full offline PWA support
+      .then(() => reconcileMediaCache())
+      .then(async ({ changedEntries }) => {
+        await self.clients.claim();
+        // Warm lazy per-class SVG JS chunks & shared persistent media in background without blocking activation
         precacheFreshUrls(LAZY_PRECACHE_URLS).catch(() => {});
+        warmSharedLazyMedia(changedEntries).catch(() => {});
       })
   );
 });
@@ -804,19 +1067,38 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for static illustrated bitmap art (.webp) & studio audio (.mp3) so battles play instantly & offline
-  const isStaticMedia =
-    (url.pathname.includes('/assets/art/') && url.pathname.endsWith('.webp')) ||
-    (url.pathname.includes('/assets/audio/') && /\.(mp3|ogg|m4a|webm)$/i.test(url.pathname));
-  if (isStaticMedia) {
+  // Cache-first for static illustrated bitmap art (.webp) & studio audio (.mp3) in persistent MEDIA_CACHE_NAME
+  if (isStaticMediaPathname(url.pathname)) {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
+      caches.open(MEDIA_CACHE_NAME).then(async (mediaCache) => {
+        const relUrl = resolveKnownMediaRelUrl(req.url);
+        const cached =
+          (relUrl ? await mediaCache.match(relUrl) : null) ||
+          (await mediaCache.match(req)) ||
+          (await mediaCache.match(req, { ignoreSearch: true }));
         if (cached) return cached;
         try {
-          const res = await fetch(req);
-          if (res && res.ok) {
-            cache.put(req, res.clone()).catch(() => {});
+          const hasRange = Boolean(req.headers && req.headers.has('range'));
+          const netReq = hasRange
+            ? req
+            : new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+          const res = await fetch(netReq);
+          if (res && res.ok && res.status === 200) {
+            const cacheKey = relUrl || req;
+            const clone = res.clone();
+            mediaCache
+              .put(cacheKey, clone)
+              .then(() => {
+                if (relUrl && Object.prototype.hasOwnProperty.call(ALL_MEDIA_MANIFEST, relUrl)) {
+                  return commitMediaManifestUpdates(
+                    mediaCache,
+                    [[relUrl, ALL_MEDIA_MANIFEST[relUrl]]],
+                    []
+                  );
+                }
+                return null;
+              })
+              .catch(() => {});
           }
           return res;
         } catch {

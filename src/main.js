@@ -1,4 +1,5 @@
 import { mountSpireApp } from './ui/app.js';
+import { flushPendingSwCharacterMediaWarm } from './ui/art_manifest.js';
 
 const root = document.getElementById('app');
 if (root) {
@@ -70,6 +71,7 @@ if (
   }
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    flushPendingSwCharacterMediaWarm();
     // Only auto-reload when replacing a previously active SW so fresh visits never double-load
     if (!hadController) return;
     const isBootWindow = Date.now() - pageBootAt < 20000;
@@ -86,6 +88,7 @@ if (
       .register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((registration) => {
         registration.update().catch(() => {});
+        flushPendingSwCharacterMediaWarm();
 
         if (registration.waiting && navigator.serviceWorker.controller) {
           if (Date.now() - pageBootAt < 20000) {

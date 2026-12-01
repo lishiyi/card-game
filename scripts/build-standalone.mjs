@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -154,10 +155,25 @@ export function discoverBitmapArtUrls(repoRoot = REPO_ROOT) {
   return { core, lazy };
 }
 
+function hashFileShort(fullPath) {
+  const bytes = fs.readFileSync(fullPath);
+  return crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+}
+
+function buildMediaManifest(urls, repoRoot = REPO_ROOT) {
+  const manifest = {};
+  for (const url of urls) {
+    const rel = url.replace(/^\.\//, '');
+    manifest[url] = hashFileShort(path.resolve(repoRoot, rel));
+  }
+  return manifest;
+}
+
 /**
- * Computes the critical core PWA precache URLs required for fast first-load install in `sw.js`:
- * static shell/icon assets, core illustrated art (backgrounds, heroes, starter cards),
- * all CSS files linked in `index.html`, and all statically imported ES modules.
+ * Computes the critical core PWA shell precache URLs required for fast first-load install in `sw.js`:
+ * static shell/icon assets, all CSS files linked in `index.html`, and all statically imported ES modules.
+ * Core binary media (backgrounds, heroes, starter cards) is tracked separately in `CORE_MEDIA_MANIFEST`
+ * so unchanged media persists across deploys in the dedicated `sts-lite-media-v1` cache.
  */
 export function computeExpectedPrecacheUrls(repoRoot = REPO_ROOT) {
   const staticUrls = [
@@ -168,15 +184,14 @@ export function computeExpectedPrecacheUrls(repoRoot = REPO_ROOT) {
     './icons/icon-192.png',
     './icons/icon-512.png',
   ];
-  const { core: coreArtUrls } = discoverBitmapArtUrls(repoRoot);
   const cssUrls = discoverStylesheets(repoRoot).map((rel) => `./${rel}`);
   const staticModules = discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: false });
-  return [...staticUrls, ...coreArtUrls, ...cssUrls, ...sortJsUrls(staticModules)];
+  return [...staticUrls, ...cssUrls, ...sortJsUrls(staticModules)];
 }
 
 /**
  * Recursively discovers all compressed audio assets under `assets/audio/` (placed strictly
- * into lazy precache so initial PWA install stays ultra-fast while supporting offline play).
+ * into lazy media manifest so initial PWA install stays ultra-fast while supporting offline play).
  */
 export function discoverAudioAssetUrls(repoRoot = REPO_ROOT) {
   const audioRoot = path.resolve(repoRoot, 'assets', 'audio');
@@ -199,16 +214,33 @@ export function discoverAudioAssetUrls(repoRoot = REPO_ROOT) {
 }
 
 /**
- * Computes the deferred lazy-loaded URLs (per-class card art chunks + non-core bitmap art
- * + Phase 5 studio audio SFX/BGM) that `sw.js` warms in the background after activation.
+ * Computes the deferred lazy-loaded ES module URLs (per-class SVG card art chunks) that `sw.js`
+ * warms into the versioned shell cache after activation.
  */
 export function computeExpectedLazyPrecacheUrls(repoRoot = REPO_ROOT) {
   const staticSet = new Set(discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: false }));
   const allModules = discoverModuleOrder('src/main.js', repoRoot, { includeDynamic: true });
   const lazyModules = allModules.filter((rel) => !staticSet.has(rel));
+  return sortJsUrls(lazyModules);
+}
+
+/**
+ * Computes the content-hashed core media manifest (backgrounds, hero sprites, starter cards)
+ * stored in the persistent cross-deploy media cache during Service Worker install.
+ */
+export function computeExpectedCoreMediaManifest(repoRoot = REPO_ROOT) {
+  const { core: coreArtUrls } = discoverBitmapArtUrls(repoRoot);
+  return buildMediaManifest(coreArtUrls, repoRoot);
+}
+
+/**
+ * Computes the content-hashed lazy media manifest (non-core bitmap art + studio audio SFX/BGM)
+ * stored in the persistent cross-deploy media cache and warmed selectively by shared/active class.
+ */
+export function computeExpectedLazyMediaManifest(repoRoot = REPO_ROOT) {
   const { lazy: lazyArtUrls } = discoverBitmapArtUrls(repoRoot);
   const lazyAudioUrls = discoverAudioAssetUrls(repoRoot);
-  return [...sortJsUrls(lazyModules), ...lazyArtUrls, ...lazyAudioUrls];
+  return buildMediaManifest([...lazyArtUrls, ...lazyAudioUrls], repoRoot);
 }
 
 /**
