@@ -103,7 +103,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
         { instanceId: 'art_df', cardId: 'demon_form', upgraded: false },
         { instanceId: 'art_strike', cardId: 'strike', upgraded: false },
         { instanceId: 'art_madness', cardId: 'madness', upgraded: false },
-        { instanceId: 'art_svg_only', cardId: 'shadow_cloak', upgraded: false },
+        { instanceId: 'art_shadow_cloak', cardId: 'shadow_cloak', upgraded: false },
       ];
       st.player.energy = 8;
       app.render();
@@ -113,7 +113,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
       cdp,
       `(() => {
         const imgs = [...document.querySelectorAll('#combat-arena img, #hand-tray img')];
-        return imgs.length >= 8 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+        return imgs.length >= 9 && imgs.every((i) => i.complete && i.naturalWidth > 0);
       })()`
     );
 
@@ -126,8 +126,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
         w: i.naturalWidth,
         h: i.naturalHeight,
       }));
-      const svgOnlyFallbackSvg = Boolean(document.querySelector('#hand-card-art_svg_only .card-art-svg'));
-      const svgOnlyHasBitmap = Boolean(document.querySelector('#hand-card-art_svg_only img.card-art-bitmap'));
+      const shadowCloakHasFallbackSvg = Boolean(document.querySelector('#hand-card-art_shadow_cloak .card-art-svg'));
       const canvas = document.getElementById('combat-particle-canvas');
       return {
         bgW: bg?.naturalWidth || 0,
@@ -135,8 +134,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
         heroH: hero?.naturalHeight || 0,
         nobH: nob?.naturalHeight || 0,
         cardImgs,
-        svgOnlyFallbackSvg,
-        svgOnlyHasBitmap,
+        shadowCloakHasFallbackSvg,
         canvasHidden: Boolean(canvas?.hidden),
         canvasWidth: canvas?.width || 0,
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
@@ -149,12 +147,11 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
     assert.equal(combatAudit.nobH, 512, 'Gremlin Nob sprite WebP must decode at 512px height');
     assert.deepEqual(
       combatAudit.cardImgs.map((c) => c.key).sort(),
-      ['bash', 'demon_form', 'flame_barrier', 'madness', 'strike'],
-      'Illustrated Ironclad + Common cards including class-scoped Strike must render WebP art overlays'
+      ['bash', 'demon_form', 'flame_barrier', 'madness', 'shadow_cloak', 'strike'],
+      'Illustrated Ironclad + Common + Hermit cards including class-scoped Strike must all render WebP art overlays'
     );
     assert.ok(combatAudit.cardImgs.every((c) => c.w === 400 && c.h === 300), 'Card art must decode at 400x300');
-    assert.equal(combatAudit.svgOnlyFallbackSvg, true, 'Cards without WebP art must seamlessly keep inline SVG');
-    assert.equal(combatAudit.svgOnlyHasBitmap, false, 'Cards without WebP art must not inject broken img tags');
+    assert.equal(combatAudit.shadowCloakHasFallbackSvg, true, 'Illustrated cards must keep inline SVG mounted underneath for instant fallback');
     assert.equal(combatAudit.canvasHidden, false, 'Canvas 2D arena particle layer must be active in illustrated mode');
     assert.ok(combatAudit.canvasWidth > 0, 'Canvas 2D particle layer must be sized to combat arena');
     assert.equal(combatAudit.overflowX, false, 'Desktop combat stage must have zero horizontal overflow');
@@ -229,17 +226,25 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
     assert.equal(mobileAudit.heroLoaded, true);
     assert.equal(mobileAudit.nobLoaded, true);
 
-    // 5. Simulate offline broken image error on enemy sprite -> automatic seamless SVG fallback
+    // 5. Simulate offline broken image errors on enemy sprite + card bitmap -> automatic seamless SVG fallback
     const fallbackAudit = await cdp.evaluate(`(() => {
       const nobImg = document.querySelector('#enemy-unit-e_nob_test img.unit-bitmap');
       nobImg.dispatchEvent(new Event('error'));
+      const cardImg = document.querySelector('#hand-card-art_shadow_cloak img.card-art-bitmap');
+      cardImg?.dispatchEvent(new Event('error'));
       return {
         stillHasImg: Boolean(document.querySelector('#enemy-unit-e_nob_test img.unit-bitmap')),
         swappedToSvg: Boolean(document.querySelector('#enemy-unit-e_nob_test svg.unit-svg')),
+        cardHadImg: Boolean(cardImg),
+        cardStillHasImg: Boolean(document.querySelector('#hand-card-art_shadow_cloak img.card-art-bitmap')),
+        cardKeepsSvg: Boolean(document.querySelector('#hand-card-art_shadow_cloak .card-art-svg')),
       };
     })()`);
     assert.equal(fallbackAudit.stillHasImg, false, 'Failed unit bitmap must be replaced');
     assert.equal(fallbackAudit.swappedToSvg, true, 'Failed unit bitmap must seamlessly fall back to inline SVG');
+    assert.equal(fallbackAudit.cardHadImg, true, 'Hermit Shadow Cloak card must initially render its WebP bitmap');
+    assert.equal(fallbackAudit.cardStillHasImg, false, 'Failed card bitmap must be removed cleanly');
+    assert.equal(fallbackAudit.cardKeepsSvg, true, 'Failed card bitmap must reveal inline SVG seamlessly');
 
     // 6. Verify Guardian normal <-> defensive WebP form switch + Enemy Compendium illustrated entries
     await cdp.evaluate(`(async () => {

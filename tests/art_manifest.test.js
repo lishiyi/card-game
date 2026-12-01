@@ -18,10 +18,12 @@ import {
   setActiveArtStyle,
 } from '../src/ui/art_manifest.js';
 import { ENEMY_TEMPLATES } from '../src/data/enemies.js';
+import { CARD_LIBRARY } from '../src/data/cards.js';
 import { IRONCLAD_CARDS } from '../src/data/cards/ironclad.js';
 import { SILENT_CARDS } from '../src/data/cards/silent.js';
 import { WATCHER_CARDS } from '../src/data/cards/watcher.js';
 import { DEFECT_CARDS } from '../src/data/cards/defect.js';
+import { HERMIT_CARDS } from '../src/data/cards/hermit.js';
 import { COLORLESS_NEUTRAL_CARDS } from '../src/data/cards/colorless_neutral.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 
@@ -36,11 +38,11 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.ok(allUrls.length >= 492, `Expected at least 492 Phase-2+3+4A+4B+4C WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 518, `Expected exact 518 Phase-2+3+4A+4B+4C WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 5, 'Expected all 5 hero sprites');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 65, 'Expected all 64 enemy templates + Guardian defensive');
-  assert.ok(Object.keys(BITMAP_ART_MANIFEST.cards).length >= 418, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 51 Hermit cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 444, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit = 444 cards');
 
   for (const [enemyId, tmpl] of Object.entries(ENEMY_TEMPLATES)) {
     const artKey = tmpl.artKey || enemyId;
@@ -80,9 +82,30 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
 
   assert.ok(BITMAP_ART_MANIFEST.cards.hermit__strike, 'Missing Hermit Strike WebP');
   assert.ok(BITMAP_ART_MANIFEST.cards.hermit__defend, 'Missing Hermit Defend WebP');
+  for (const cardId of Object.keys(HERMIT_CARDS)) {
+    const hasScoped = Boolean(BITMAP_ART_MANIFEST.cards[`hermit__${cardId}`]);
+    const hasDirect = Boolean(BITMAP_ART_MANIFEST.cards[cardId]);
+    assert.ok(hasScoped || hasDirect, `Missing Phase-4C WebP manifest entry for Hermit card ${cardId}`);
+  }
 
   for (const cardId of Object.keys(COLORLESS_NEUTRAL_CARDS)) {
     assert.ok(BITMAP_ART_MANIFEST.cards[cardId], `Missing Phase-4A WebP manifest entry for Common card ${cardId}`);
+  }
+
+  // Enforce 100% coverage of the entire unified CARD_LIBRARY (zero un-illustrated cards remaining)
+  const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit'];
+  for (const [cardId, card] of Object.entries(CARD_LIBRARY)) {
+    if (cardId === 'strike' || cardId === 'defend') {
+      for (const heroId of HERO_IDS) {
+        assert.ok(BITMAP_ART_MANIFEST.cards[`${heroId}__${cardId}`], `Missing class-scoped ${heroId}__${cardId} WebP`);
+      }
+      continue;
+    }
+    const charKey = card.character ? `${card.character}__${cardId}` : null;
+    assert.ok(
+      Boolean(BITMAP_ART_MANIFEST.cards[cardId]) || Boolean(charKey && BITMAP_ART_MANIFEST.cards[charKey]),
+      `Missing WebP manifest entry for CARD_LIBRARY card ${cardId}`
+    );
   }
 
   for (const [group, entries] of Object.entries(BITMAP_ART_MANIFEST)) {
@@ -132,6 +155,8 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('cards', 'strike', 'hermit'), './assets/art/cards/hermit/strike.webp');
   assert.equal(getBitmapArtUrl('cards', 'defend', 'hermit'), './assets/art/cards/hermit/defend.webp');
   assert.equal(getBitmapArtUrl('cards', 'snapshot', 'hermit'), './assets/art/cards/hermit/snapshot.webp');
+  assert.equal(getBitmapArtUrl('cards', 'shadow_cloak', 'hermit'), './assets/art/cards/hermit/shadow_cloak.webp');
+  assert.equal(getBitmapArtUrl('cards', 'impending_doom', 'hermit'), './assets/art/cards/hermit/impending_doom.webp');
   assert.equal(getBitmapArtUrl('cards', 'strike', 'unknown_class'), null, 'Unknown character class must not inherit another class Strike art');
   assert.equal(getBitmapArtUrl('cards', 'nonexistent_card'), null);
 
