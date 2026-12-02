@@ -2290,15 +2290,13 @@ export function mountSpireApp(rootEl) {
     clearActiveTiltCard();
   });
 
-  // Tactile 3D hover tilt & interactive foil glare for desktop fine-pointer cards
+  // Tactile 3D hover tilt for desktop fine-pointer cards
   let activeTiltCard = null;
   function clearActiveTiltCard() {
     if (!activeTiltCard) return;
     activeTiltCard.classList.remove('is-tilting');
     activeTiltCard.style.removeProperty('--tilt-rx');
     activeTiltCard.style.removeProperty('--tilt-ry');
-    activeTiltCard.style.removeProperty('--glare-x');
-    activeTiltCard.style.removeProperty('--glare-y');
     activeTiltCard = null;
   }
 
@@ -2334,8 +2332,6 @@ export function mountSpireApp(rootEl) {
       const ry = ((px - 0.5) * 13).toFixed(2);
       cardEl.style.setProperty('--tilt-rx', `${rx}deg`);
       cardEl.style.setProperty('--tilt-ry', `${ry}deg`);
-      cardEl.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
-      cardEl.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
       if (!cardEl.classList.contains('is-tilting')) {
         cardEl.classList.add('is-tilting');
       }
