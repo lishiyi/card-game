@@ -16,6 +16,7 @@ import {
   renderEventArtMarkup,
   renderSceneArtMarkup,
   renderUnitArtMarkup,
+  resolveEnemyVisualMode,
   resetFailedBitmapArt,
   setActiveArtStyle,
 } from '../src/ui/art_manifest.js';
@@ -44,13 +45,19 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 652, `Expected exact 652 Phase-2+3+4+6+R3 WebP assets in manifest, got ${allUrls.length}`);
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 4, 'Expected all 4 Act backgrounds');
+  assert.equal(allUrls.length, 662, `Expected exact 662 Phase-2+3+4+6+R3+P7 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 6, 'Expected all 6 hero sprites (incl. Regent)');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 65, 'Expected all 64 enemy templates + Guardian defensive');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 533, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent = 533 cards');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
+
+  for (const actNum of [1, 2, 3, 4]) {
+    assert.ok(BITMAP_ART_MANIFEST.bg[`act${actNum}`], `Missing Act ${actNum} normal bg`);
+    assert.ok(BITMAP_ART_MANIFEST.bg[`act${actNum}__elite`], `Missing Act ${actNum} elite bg`);
+    assert.ok(BITMAP_ART_MANIFEST.bg[`act${actNum}__boss`], `Missing Act ${actNum} boss bg`);
+  }
 
   for (const sceneId of ['title', 'campfire', 'shop', 'treasure', 'boss_treasure', 'neow', 'victory', 'defeat']) {
     assert.ok(BITMAP_ART_MANIFEST.scenes[sceneId], `Missing Phase-6 scene manifest entry: ${sceneId}`);
@@ -65,6 +72,8 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(BITMAP_ART_MANIFEST.enemies[artKey], `Missing Phase-3 WebP manifest entry for enemy ${enemyId} (artKey=${artKey})`);
   }
   assert.ok(BITMAP_ART_MANIFEST.enemies.the_guardian__defensive, 'Missing Guardian defensive form WebP');
+  assert.ok(BITMAP_ART_MANIFEST.enemies.awakened_one__phase2, 'Missing Awakened One phase-2 reborn WebP');
+  assert.ok(BITMAP_ART_MANIFEST.enemies.time_eater__phase2, 'Missing Time Eater phase-2 Haste WebP');
 
   for (const cardId of Object.keys(IRONCLAD_CARDS)) {
     const hasScoped = Boolean(BITMAP_ART_MANIFEST.cards[`ironclad__${cardId}`]);
@@ -276,4 +285,35 @@ test('settings persists artStyle preference with safe normalization', () => {
 
   saveSettings({ ...defaults, artStyle: 'invalid_mode' }, mockStorage);
   assert.equal(loadSettings(mockStorage).artStyle, 'illustrated');
+});
+
+test('Phase-7 elite/boss backdrops and multi-phase Boss phase-2 sprites resolve cleanly', () => {
+  resetFailedBitmapArt();
+  setActiveArtStyle('illustrated');
+
+  for (const actNum of [1, 2, 3, 4]) {
+    assert.equal(getBitmapArtUrl('bg', `act${actNum}`, 'normal'), `./assets/art/bg/act${actNum}.webp`);
+    assert.equal(getBitmapArtUrl('bg', `act${actNum}`, 'elite'), `./assets/art/bg/act${actNum}_elite.webp`);
+    assert.equal(getBitmapArtUrl('bg', `act${actNum}`, 'boss'), `./assets/art/bg/act${actNum}_boss.webp`);
+    assert.ok(renderBackdropArtMarkup(actNum, 'boss', '<svg></svg>').includes(`act${actNum}_boss.webp`));
+    assert.ok(renderBackdropArtMarkup(actNum, 'elite', '<svg></svg>').includes(`act${actNum}_elite.webp`));
+  }
+
+  assert.equal(resolveEnemyVisualMode({ templateId: 'awakened_one', unawakened: true, awakenedPhase: 1 }), 'normal');
+  assert.equal(resolveEnemyVisualMode({ templateId: 'awakened_one', unawakened: false, awakenedPhase: 2 }), 'phase2');
+  assert.equal(
+    getBitmapArtUrl('enemies', 'awakened_one', resolveEnemyVisualMode({ templateId: 'awakened_one', awakenedPhase: 2 })),
+    './assets/art/enemies/awakened_one__phase2.webp'
+  );
+
+  assert.equal(resolveEnemyVisualMode({ templateId: 'time_eater', hasteUsed: false, pendingHaste: false }), 'normal');
+  assert.equal(resolveEnemyVisualMode({ templateId: 'time_eater', pendingHaste: true }), 'phase2');
+  assert.equal(resolveEnemyVisualMode({ templateId: 'time_eater', hasteUsed: true }), 'phase2');
+  assert.equal(
+    getBitmapArtUrl('enemies', 'time_eater', resolveEnemyVisualMode({ templateId: 'time_eater', hasteUsed: true })),
+    './assets/art/enemies/time_eater__phase2.webp'
+  );
+
+  assert.equal(resolveEnemyVisualMode({ templateId: 'the_guardian', mode: 'defensive' }), 'defensive');
+  assert.equal(resolveEnemyVisualMode({ templateId: 'jaw_worm' }), 'normal');
 });

@@ -11,9 +11,17 @@
 export const BITMAP_ART_MANIFEST = Object.freeze({
   bg: Object.freeze({
     act1: './assets/art/bg/act1.webp',
+    act1__elite: './assets/art/bg/act1_elite.webp',
+    act1__boss: './assets/art/bg/act1_boss.webp',
     act2: './assets/art/bg/act2.webp',
+    act2__elite: './assets/art/bg/act2_elite.webp',
+    act2__boss: './assets/art/bg/act2_boss.webp',
     act3: './assets/art/bg/act3.webp',
+    act3__elite: './assets/art/bg/act3_elite.webp',
+    act3__boss: './assets/art/bg/act3_boss.webp',
     act4: './assets/art/bg/act4.webp',
+    act4__elite: './assets/art/bg/act4_elite.webp',
+    act4__boss: './assets/art/bg/act4_boss.webp',
   }),
   heroes: Object.freeze({
     ironclad: './assets/art/heroes/ironclad.webp',
@@ -28,6 +36,7 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     acid_slime_l: './assets/art/enemies/acid_slime_l.webp',
     acid_slime_s: './assets/art/enemies/acid_slime_s.webp',
     awakened_one: './assets/art/enemies/awakened_one.webp',
+    awakened_one__phase2: './assets/art/enemies/awakened_one__phase2.webp',
     bandit_bear: './assets/art/enemies/bandit_bear.webp',
     bandit_pointy: './assets/art/enemies/bandit_pointy.webp',
     bandit_romeo: './assets/art/enemies/bandit_romeo.webp',
@@ -86,6 +95,7 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     the_guardian: './assets/art/enemies/the_guardian.webp',
     the_guardian__defensive: './assets/art/enemies/the_guardian__defensive.webp',
     time_eater: './assets/art/enemies/time_eater.webp',
+    time_eater__phase2: './assets/art/enemies/time_eater__phase2.webp',
     torch_head: './assets/art/enemies/torch_head.webp',
     transient: './assets/art/enemies/transient.webp',
     writhing_mass: './assets/art/enemies/writhing_mass.webp',
@@ -765,6 +775,23 @@ export function renderCardArtMarkup(cardId, fallbackSvg, { alt = '', characterId
   const url = getBitmapArtUrl('cards', cardId, characterId || 'normal');
   if (!url) return fallbackSvg;
   return `${fallbackSvg}<img class="card-art-bitmap" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" loading="lazy" decoding="async" draggable="false" data-art-kind="card" data-art-key="${escapeAttr(cardId)}" data-art-url="${escapeAttr(url)}" />`;
+}
+
+/**
+ * Resolves the effective sprite art mode for an enemy instance (e.g. Guardian defensive shell,
+ * Awakened One phase-2 reborn form, Time Eater Haste/overclocked phase-2 form).
+ */
+export function resolveEnemyVisualMode(enemy) {
+  if (!enemy) return 'normal';
+  if (enemy.mode && enemy.mode !== 'normal') return enemy.mode;
+  const tplId = enemy.templateId || enemy.artKey || '';
+  if (tplId === 'awakened_one' && ((enemy.awakenedPhase ?? 1) >= 2 || enemy.unawakened === false)) {
+    return 'phase2';
+  }
+  if (tplId === 'time_eater' && (enemy.hasteUsed || enemy.pendingHaste)) {
+    return 'phase2';
+  }
+  return 'normal';
 }
 
 /**

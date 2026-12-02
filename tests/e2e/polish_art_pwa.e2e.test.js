@@ -1520,7 +1520,7 @@ test('E2E: Service Worker bypasses GitHub Pages max-age=600 HTTP cache and auto-
     const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
     if (
       deployPhase === 'v2' &&
-      (relPath.startsWith('assets/art/bg/') || relPath.startsWith('assets/art/heroes/'))
+      (/^assets\/art\/bg\/act[1-4]\.webp$/.test(relPath) || relPath.startsWith('assets/art/heroes/'))
     ) {
       v2CoreMediaRequests.push(relPath);
     }

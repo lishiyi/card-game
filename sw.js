@@ -162,6 +162,14 @@ const CORE_MEDIA_MANIFEST = {
 };
 
 const LAZY_MEDIA_MANIFEST = {
+  './assets/art/bg/act1_boss.webp': 'da074bfa',
+  './assets/art/bg/act1_elite.webp': 'bbe59ba9',
+  './assets/art/bg/act2_boss.webp': '7ec6dc59',
+  './assets/art/bg/act2_elite.webp': '661dfa31',
+  './assets/art/bg/act3_boss.webp': '8828bae4',
+  './assets/art/bg/act3_elite.webp': 'cabe8e2d',
+  './assets/art/bg/act4_boss.webp': '05063c94',
+  './assets/art/bg/act4_elite.webp': 'ef4e3df2',
   './assets/art/cards/common/apotheosis.webp': '2a3b61c2',
   './assets/art/cards/common/apparition.webp': 'c6fbb47e',
   './assets/art/cards/common/ascenders_bane.webp': 'c0412881',
@@ -675,6 +683,7 @@ const LAZY_MEDIA_MANIFEST = {
   './assets/art/enemies/acid_slime_l.webp': 'd5eac021',
   './assets/art/enemies/acid_slime_s.webp': 'c8f0dcd2',
   './assets/art/enemies/acid_slime.webp': 'a0f20d54',
+  './assets/art/enemies/awakened_one__phase2.webp': 'c41d99a6',
   './assets/art/enemies/awakened_one.webp': '0ab7fff3',
   './assets/art/enemies/bandit_bear.webp': '47aa525a',
   './assets/art/enemies/bandit_pointy.webp': 'd7650a9d',
@@ -733,6 +742,7 @@ const LAZY_MEDIA_MANIFEST = {
   './assets/art/enemies/the_collector.webp': '67f97284',
   './assets/art/enemies/the_guardian__defensive.webp': 'a2e141d7',
   './assets/art/enemies/the_guardian.webp': '9b34e2ba',
+  './assets/art/enemies/time_eater__phase2.webp': 'dd671d80',
   './assets/art/enemies/time_eater.webp': 'bc8653ff',
   './assets/art/enemies/torch_head.webp': '26fb1970',
   './assets/art/enemies/transient.webp': 'afa02a68',

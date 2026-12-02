@@ -17,7 +17,7 @@ import {
 import { getDeadOnRepeatCount, getEnemyIntentPreview, isCardDeadOnInHand } from '../../engine/math.js';
 import { isCardBonusConditionMet } from '../../engine/tactics.js';
 import { detectActiveMechanicTip } from '../glossary.js';
-import { renderBackdropArtMarkup, renderUnitArtMarkup } from '../art_manifest.js';
+import { renderBackdropArtMarkup, renderUnitArtMarkup, resolveEnemyVisualMode } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml, renderStatusesHtml } from '../helpers.js';
 import { getCharacterSvg, getIntentIconSvg, getOrbSvg, getUiIconSvg } from '../icons.js';
 
@@ -229,6 +229,15 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
   const visibleEnemies = combat.enemies.filter(
     (enemy) => enemy.hp > 0 || (enemy.darklingRegrowTurns ?? 0) > 0
   );
+  const playerEffectiveHp = state.player.hp + (state.player.block ?? 0);
+  let teamIncomingDamage = 0;
+  for (const enemy of aliveEnemies) {
+    const p = getEnemyIntentPreview(enemy, state.player);
+    if (p.isAttack && p.totalDamage > 0) {
+      teamIncomingDamage += p.totalDamage;
+    }
+  }
+  const heavyThreshold = Math.max(18, Math.round(state.player.maxHp * 0.28));
 
   const enemiesHtml = visibleEnemies
     .map((enemy) => {
@@ -316,9 +325,34 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
 
       const isBossUnit = !enemy.isMinion && (enemy.role === 'boss' || combat.role === 'boss');
       const isEliteUnit = !isBossUnit && !enemy.isMinion && enemy.role === 'elite';
+      const enemyVisualMode = resolveEnemyVisualMode(enemy);
+      const isLethalThreat =
+        enemy.hp > 0 &&
+        intentPreview.isAttack &&
+        intentPreview.totalDamage > 0 &&
+        (intentPreview.totalDamage >= playerEffectiveHp ||
+          (teamIncomingDamage >= playerEffectiveHp && combat.status === 'ongoing'));
+      const isHeavyCharge =
+        enemy.hp > 0 &&
+        intentPreview.isAttack &&
+        !isLethalThreat &&
+        (intentPreview.totalDamage >= heavyThreshold ||
+          (intentPreview.hits >= 3 && intentPreview.totalDamage >= 14));
+      const isBuffCharge =
+        enemy.hp > 0 &&
+        !intentPreview.isAttack &&
+        (Boolean(enemy.pendingHaste) ||
+          Boolean(enemy.awakenedRebirthing) ||
+          /prepare|charge|activate|haste|anger|rebirth/i.test(enemy.intent?.id || '') ||
+          (isBossUnit && (intentType === 'buff' || intentType === 'debuff')));
+
       const enemyAuraClasses = [
         isBossUnit ? 'is-boss' : '',
         isEliteUnit ? 'is-elite' : '',
+        enemyVisualMode === 'phase2' ? 'is-phase2' : '',
+        isLethalThreat ? 'is-lethal-threat' : '',
+        isHeavyCharge ? 'is-charging-attack' : '',
+        isBuffCharge ? 'is-charging-buff' : '',
         enemy.hp > 0 && enemy.block > 0 ? 'has-block' : '',
         enemy.hp > 0 && (enemy.statuses?.poison ?? 0) > 0 ? 'is-poisoned' : '',
         enemy.hp > 0 && ((enemy.statuses?.strength ?? 0) > 0 || (enemy.statuses?.ritual ?? 0) > 0)
@@ -368,9 +402,10 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           </div>
           <div class="unit-figure-stage">
             <div class="target-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="unit-warning-ring" aria-hidden="true"></div>
             <div class="unit-ground-shadow" aria-hidden="true"></div>
             <div class="unit-figure">
-              ${renderUnitArtMarkup(enemy.artKey, enemy.mode, getCharacterSvg(enemy.artKey, enemy.mode), { alt: enemy.name })}
+              ${renderUnitArtMarkup(enemy.artKey, enemyVisualMode, getCharacterSvg(enemy.artKey, enemyVisualMode), { alt: enemy.name })}
             </div>
             <div class="combat-preview-badges" data-preview-badges="${escapeHtml(enemy.id)}" hidden></div>
           </div>
@@ -1126,8 +1161,9 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         : ''
     }
 
-    <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" data-act="${arenaAct}" data-combat-role="${escapeHtml(arenaRole)}" aria-label="战斗舞台">
+    <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" data-act="${arenaAct}" data-combat-role="${escapeHtml(arenaRole)}" data-arena-stance="${escapeHtml(currentStance)}" data-character="${escapeHtml(state.characterId || '')}" data-regent-stars="${Math.max(0, state.player.stars ?? 0)}" data-orb-count="${playerOrbs.length}" aria-label="战斗舞台">
       <div class="arena-backdrop" aria-hidden="true">${renderBackdropArtMarkup(arenaAct, arenaRole, renderArenaBackdropSvg(arenaAct, arenaRole))}</div>
+      <div class="arena-class-aura" aria-hidden="true"></div>
       <canvas class="arena-particle-canvas" id="combat-particle-canvas" aria-hidden="true"></canvas>
       ${incomingBadgeHtml}
       <div class="synergy-callout-bar" id="synergy-callout-bar" aria-live="polite" hidden></div>

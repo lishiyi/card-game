@@ -227,6 +227,7 @@ export function renderCardHtml(cardInstance, options = {}) {
   const extraClasses = [
     'game-card',
     `rarity-${stats.rarity}`,
+    stats.upgraded ? 'is-upgraded' : '',
     isColorless ? 'card-colorless' : '',
     options.playable ? 'playable' : '',
     options.conditionActive ? 'condition-active' : '',
@@ -471,12 +472,14 @@ export function renderCardHtml(cardInstance, options = {}) {
       data-character="${escapeHtml(stats.character)}"
       data-action="${escapeHtml(actionName)}"
       data-instance-id="${escapeHtml(cardInstance.instanceId)}"
+      ${stats.upgraded ? 'data-upgraded="true"' : ''}
       ${options.conditionActive ? 'data-condition-active="true"' : ''}
       ${options.deadOnActive ? 'data-dead-on-active="true"' : ''}
       ${options.unplayableReason ? `data-unplayable-reason="${escapeHtml(options.unplayableReason)}"` : ''}
       ${options.offerIndex !== undefined ? `data-offer-index="${options.offerIndex}"` : ''}
       ${disabledAttr}
     >
+      <span class="card-foil-layer" aria-hidden="true"></span>
       <div>
         <div class="card-top">
           <span class="card-cost ${costBadgeClass}" ${costTooltipAttrs}>${escapeHtml(desc.displayCost)}</span>

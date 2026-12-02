@@ -2287,7 +2287,62 @@ export function mountSpireApp(rootEl) {
       ui.hoveredEnemyId = null;
       syncCombatTactics();
     }
+    clearActiveTiltCard();
   });
+
+  // Tactile 3D hover tilt & interactive foil glare for desktop fine-pointer cards
+  let activeTiltCard = null;
+  function clearActiveTiltCard() {
+    if (!activeTiltCard) return;
+    activeTiltCard.classList.remove('is-tilting');
+    activeTiltCard.style.removeProperty('--tilt-rx');
+    activeTiltCard.style.removeProperty('--tilt-ry');
+    activeTiltCard.style.removeProperty('--glare-x');
+    activeTiltCard.style.removeProperty('--glare-y');
+    activeTiltCard = null;
+  }
+
+  rootEl.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType !== 'mouse' || dragController.isDragging() || isRecentTouchInteraction()) {
+        clearActiveTiltCard();
+        return;
+      }
+      if (settings.animSpeed === 'off') {
+        clearActiveTiltCard();
+        return;
+      }
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const cardEl = targetEl ? targetEl.closest('.game-card') : null;
+      if (
+        !cardEl ||
+        cardEl.classList.contains('unplayable-dim') ||
+        cardEl.classList.contains('dragging-source')
+      ) {
+        clearActiveTiltCard();
+        return;
+      }
+      if (activeTiltCard && activeTiltCard !== cardEl) {
+        clearActiveTiltCard();
+      }
+      const rect = cardEl.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) return;
+      const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+      const rx = ((0.5 - py) * 11).toFixed(2);
+      const ry = ((px - 0.5) * 13).toFixed(2);
+      cardEl.style.setProperty('--tilt-rx', `${rx}deg`);
+      cardEl.style.setProperty('--tilt-ry', `${ry}deg`);
+      cardEl.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
+      cardEl.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
+      if (!cardEl.classList.contains('is-tilting')) {
+        cardEl.classList.add('is-tilting');
+      }
+      activeTiltCard = cardEl;
+    },
+    { passive: true }
+  );
 
   rootEl.addEventListener('focusin', (event) => {
     const targetEl = event.target instanceof Element ? event.target : null;

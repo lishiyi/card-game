@@ -145,7 +145,7 @@ export function discoverBitmapArtUrls(repoRoot = REPO_ROOT) {
   const lazy = [];
   for (const url of allRel) {
     const isCoreGroup =
-      url.startsWith('./assets/art/bg/') ||
+      /^\.\/assets\/art\/bg\/act[1-4]\.webp$/.test(url) ||
       url.startsWith('./assets/art/heroes/') ||
       (url.startsWith('./assets/art/cards/') && CORE_CARD_ART_BASENAMES.has(path.posix.basename(url)));
     if (isCoreGroup) {

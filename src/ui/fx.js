@@ -189,6 +189,11 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     const enabled = inCombat && isBitmapArtEnabled() && scale > 0;
     arenaParticles.sync(canvas, {
       act: state?.act ?? 1,
+      stance: state?.combat?.stance || state?.player?.stance || 'neutral',
+      characterId: state?.characterId || '',
+      stars: state?.player?.stars ?? 0,
+      orbCount: Array.isArray(state?.player?.orbs) ? state.player.orbs.length : 0,
+      rootEl,
       enabled,
       animScale: scale,
     });
@@ -230,6 +235,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       block: state.player.block,
       stance: state.combat.stance || state.player.stance || 'neutral',
       maxOrbSlots: state.player.maxOrbSlots ?? 0,
+      stars: state.player.stars ?? 0,
       statuses: { ...(state.player.statuses || {}) },
       rect: pRects.rect,
       figRect: pRects.figRect,
@@ -238,6 +244,9 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     for (const enemy of state.combat.enemies) {
       const el = rootEl.querySelector(`#enemy-unit-${CSS.escape(enemy.id)}`);
       const eRects = getRectPair(el);
+      const imgEl = el ? el.querySelector('.unit-bitmap') : null;
+      const isBoss = !enemy.isMinion && (enemy.role === 'boss' || state.combat.role === 'boss');
+      const isElite = !isBoss && !enemy.isMinion && enemy.role === 'elite';
       enemies.set(enemy.id, {
         id: enemy.id,
         name: enemy.name,
@@ -248,6 +257,11 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
         statuses: { ...(enemy.statuses || {}) },
         rect: eRects.rect,
         figRect: eRects.figRect,
+        imgEl,
+        isBoss,
+        isElite,
+        awakenedPhase: enemy.awakenedPhase ?? (enemy.unawakened === false ? 2 : 1),
+        timePhase2: Boolean(enemy.hasteUsed || enemy.pendingHaste),
       });
     }
     const handCardRects = [];
@@ -269,6 +283,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     return {
       player: playerSnap,
       enemies,
+      sovereignBladeBonus: state.combat.sovereignBladeBonus ?? 0,
       exhaustCount: state.combat.exhaustPile?.length ?? 0,
       handCount: state.combat.hand?.length ?? 0,
       handInstanceIds: new Set((state.combat.hand || []).map((c) => String(c.instanceId))),
@@ -560,6 +575,25 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       }
     }
 
+    // Regent Stars gain & Sovereign Blade Forge sparks FX
+    const nextStars = nextState.player.stars ?? 0;
+    const starsDelta = nextStars - (prevSnap.player.stars ?? 0);
+    if (starsDelta > 0) {
+      arenaParticles.burstAtClientRect(playerFigRect, 'star_gain');
+      triggerUnitClass('#star-orb', 'fx-star-pulse', 460);
+    }
+    const nextForgeBonus = nextState.combat?.sovereignBladeBonus ?? 0;
+    const forgeDelta = nextForgeBonus - (prevSnap.sovereignBladeBonus ?? 0);
+    if (forgeDelta > 0) {
+      arenaParticles.burstAtClientRect(playerFigRect, 'forge');
+      spawnFloatingPopup(playerRect, `⚒ 铸造 +${forgeDelta}`, 'heavy', pStack++, {
+        ignoreDamageSetting: true,
+      });
+      triggerUnitClass('#player-unit', 'fx-buff-pulse', 420);
+      triggerUnitClass('#star-orb', 'fx-star-pulse', 520);
+      playedBuff = true;
+    }
+
     // Exhaust pile growth visual wisp
     const nextExhaustCount = nextState.combat?.exhaustPile?.length ?? prevSnap.exhaustCount;
     if ((kind === 'card' || kind === 'potion') && nextExhaustCount > prevSnap.exhaustCount) {
@@ -641,11 +675,35 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
         triggerUnitClass(domSelector, 'fx-hit-flash', 260);
         if (isKo) {
           triggerUnitClass(domSelector, 'fx-enemy-ko', 520);
+          arenaParticles.shatterSpriteAtClientRect(prevEnemy.figRect || figRect, {
+            imgEl: prevEnemy.imgEl,
+            isBoss: prevEnemy.isBoss,
+            isElite: prevEnemy.isElite,
+          });
           playedKill = true;
         }
         playedHit = true;
         if (kind === 'card' || kind === 'potion') {
           playerStruckAnyEnemy = true;
+        }
+      }
+
+      // Boss Phase-2 visual transformation burst (Awakened One rebirth / Time Eater Haste)
+      if (nextEnemy && nextHp > 0) {
+        const nextAwakenedPhase = nextEnemy.awakenedPhase ?? (nextEnemy.unawakened === false ? 2 : 1);
+        const nextTimePhase2 = Boolean(nextEnemy.hasteUsed || nextEnemy.pendingHaste);
+        if (nextEnemy.templateId === 'awakened_one' && prevEnemy.awakenedPhase < 2 && nextAwakenedPhase >= 2) {
+          arenaParticles.burstAtClientRect(figRect, 'boss_phase2');
+          spawnFloatingPopup(rect, '觉醒重生!', 'stance_divinity', eStack++, { ignoreDamageSetting: true });
+          triggerUnitClass(domSelector, 'fx-buff-pulse', 520);
+          triggerUnitClass('.combat-arena', 'fx-stage-shake-lg', 240);
+          playedBuff = true;
+        } else if (nextEnemy.templateId === 'time_eater' && !prevEnemy.timePhase2 && nextTimePhase2) {
+          arenaParticles.burstAtClientRect(figRect, 'boss_phase2');
+          spawnFloatingPopup(rect, '时砂狂潮!', 'stance_divinity', eStack++, { ignoreDamageSetting: true });
+          triggerUnitClass(domSelector, 'fx-buff-pulse', 520);
+          triggerUnitClass('.combat-arena', 'fx-stage-shake-sm', 220);
+          playedBuff = true;
         }
       }
 

@@ -1538,3 +1538,254 @@
     animation: none;
   }
 }
+
+/* === Phase 7: Elite Stage Lighting, Enemy Telegraph Rings, Phase-2 Aura & Class Stage Glow === */
+
+.combat-arena[data-combat-role='elite']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 46% 74% at 72% 48%, hsla(286, 76%, 48%, 0.11), transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Full-arena atmospheric perimeter aura for Watcher Stances, Defect Voltage & Regent Starlight */
+.arena-class-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.3s ease, box-shadow 0.3s ease;
+}
+
+.combat-arena[data-arena-stance='calm'] .arena-class-aura {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 54px hsla(196, 94%, 56%, 0.42),
+    inset 0 0 110px hsla(206, 86%, 44%, 0.2);
+  background: radial-gradient(ellipse 75% 70% at 24% 55%, hsla(196, 92%, 58%, 0.12), transparent 68%);
+  animation: arenaAuraBreathe calc(3200ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.combat-arena[data-arena-stance='wrath'] .arena-class-aura {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 66px hsla(4, 96%, 52%, 0.52),
+    inset 0 0 124px hsla(20, 96%, 44%, 0.24);
+  background: radial-gradient(ellipse 76% 70% at 24% 55%, hsla(6, 96%, 52%, 0.16), transparent 68%);
+  animation: arenaAuraWrathPulse calc(1650ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.combat-arena[data-arena-stance='divinity'] .arena-class-aura {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 68px hsla(46, 100%, 60%, 0.5),
+    inset 0 0 132px hsla(288, 92%, 58%, 0.3);
+  background: radial-gradient(ellipse 78% 72% at 24% 52%, hsla(46, 100%, 64%, 0.16), hsla(288, 88%, 54%, 0.08) 46%, transparent 72%);
+  animation: arenaAuraBreathe calc(2400ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.combat-arena[data-character='defect']:not([data-orb-count='0']):not([data-arena-stance='calm']):not([data-arena-stance='wrath']):not([data-arena-stance='divinity']) .arena-class-aura {
+  opacity: 0.85;
+  box-shadow: inset 24px 0 62px -18px hsla(196, 96%, 58%, 0.32);
+  background: radial-gradient(ellipse 46% 68% at 22% 52%, hsla(196, 92%, 58%, 0.09), transparent 68%);
+}
+
+.combat-arena[data-character='regent']:not([data-regent-stars='0']):not([data-arena-stance='calm']):not([data-arena-stance='wrath']):not([data-arena-stance='divinity']) .arena-class-aura {
+  opacity: 0.9;
+  box-shadow:
+    inset 26px 0 66px -18px hsla(226, 92%, 62%, 0.34),
+    inset 0 0 42px hsla(46, 96%, 58%, 0.14);
+  background: radial-gradient(ellipse 48% 68% at 22% 52%, hsla(46, 96%, 60%, 0.09), hsla(226, 86%, 54%, 0.07) 48%, transparent 72%);
+}
+
+@keyframes arenaAuraBreathe {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes arenaAuraWrathPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Enemy Ground Warning Ring & Heavy Charge / Lethal Threat Telegraph Glow */
+.unit-warning-ring {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 96%;
+  max-width: 158px;
+  height: 28px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  border: 2px solid transparent;
+  transition: opacity 0.2s ease;
+}
+
+.fighter-unit.is-boss .unit-warning-ring {
+  width: 108%;
+  max-width: 184px;
+  height: 32px;
+}
+
+.fighter-unit.is-charging-attack:not(.dead) .unit-warning-ring {
+  opacity: 1;
+  border-color: hsla(24, 98%, 60%, 0.85);
+  background: radial-gradient(ellipse at center, hsla(18, 96%, 52%, 0.24) 0%, hsla(14, 92%, 44%, 0.06) 62%, transparent 78%);
+  box-shadow:
+    0 0 18px hsla(20, 98%, 54%, 0.56),
+    inset 0 0 10px hsla(34, 100%, 66%, 0.42);
+  animation: enemyWarnRingPulse calc(1400ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.fighter-unit.is-charging-attack:not(.dead) .unit-figure-stage::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 88%;
+  height: 82%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, hsla(22, 98%, 56%, 0.28) 0%, hsla(8, 94%, 46%, 0.1) 52%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  animation: enemyChargeAuraPulse calc(1400ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.fighter-unit.is-lethal-threat:not(.dead) .unit-warning-ring {
+  opacity: 1;
+  border: 2.5px solid hsla(4, 98%, 62%, 0.96);
+  background: radial-gradient(ellipse at center, hsla(2, 96%, 50%, 0.34) 0%, hsla(356, 94%, 40%, 0.12) 60%, transparent 78%);
+  box-shadow:
+    0 0 0 3px hsla(40, 100%, 62%, 0.34),
+    0 0 24px hsla(2, 98%, 52%, 0.78),
+    inset 0 0 12px hsla(42, 100%, 68%, 0.48);
+  animation: enemyLethalRingPulse calc(960ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.fighter-unit.is-lethal-threat:not(.dead) .unit-figure-stage::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 96%;
+  height: 88%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, hsla(2, 98%, 54%, 0.36) 0%, hsla(34, 100%, 52%, 0.14) 50%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  animation: enemyChargeAuraPulse calc(960ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.fighter-unit.is-lethal-threat:not(.dead) .intent-badge.attack {
+  box-shadow: 0 0 0 1.5px hsla(42, 100%, 66%, 0.8), 0 0 16px hsla(2, 98%, 52%, 0.78);
+  animation: previewLethalPulse calc(980ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.fighter-unit.is-charging-buff:not(.dead) .unit-warning-ring {
+  opacity: 0.92;
+  border: 2px dashed hsla(284, 90%, 68%, 0.8);
+  background: radial-gradient(ellipse at center, hsla(280, 88%, 56%, 0.22) 0%, transparent 76%);
+  box-shadow:
+    0 0 16px hsla(284, 92%, 58%, 0.46),
+    inset 0 0 10px hsla(46, 98%, 68%, 0.34);
+  animation: enemyWarnRingPulse calc(1850ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+/* Multi-phase Boss Phase-2 Reborn / Overclocked Ambient Radiance */
+.fighter-unit.is-phase2:not(.dead) .unit-ground-shadow {
+  box-shadow:
+    0 0 0 2px hsla(176, 94%, 60%, 0.68),
+    0 0 26px hsla(182, 94%, 50%, 0.52);
+}
+
+@keyframes enemyWarnRingPulse {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(0.96);
+    opacity: 0.76;
+  }
+  50% {
+    transform: translateX(-50%) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes enemyLethalRingPulse {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(0.95);
+    opacity: 0.84;
+  }
+  50% {
+    transform: translateX(-50%) scale(1.09);
+    opacity: 1;
+  }
+}
+
+@keyframes enemyChargeAuraPulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 1;
+  }
+}
+
+/* Regent Star-Orb Forge & Star Gain Pulse */
+#star-orb.fx-star-pulse {
+  animation: regentStarOrbPulse calc(460ms * var(--anim-scale, 1)) cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes regentStarOrbPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 hsla(46, 100%, 66%, 0.85);
+  }
+  40% {
+    transform: scale(1.16);
+    box-shadow: 0 0 22px 4px hsla(46, 100%, 64%, 0.75), 0 0 12px hsla(224, 96%, 64%, 0.6);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 hsla(46, 100%, 66%, 0);
+  }
+}
+
+#app[data-anim-speed='off'] .arena-class-aura,
+#app[data-anim-speed='off'] .unit-warning-ring,
+#app[data-anim-speed='off'] .fighter-unit .unit-figure-stage::before,
+#app[data-anim-speed='off'] #star-orb.fx-star-pulse {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-class-aura,
+  .unit-warning-ring,
+  .fighter-unit .unit-figure-stage::before,
+  #star-orb.fx-star-pulse {
+    animation: none !important;
+  }
+}
