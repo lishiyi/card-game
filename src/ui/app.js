@@ -86,6 +86,7 @@ import { getCharacterSvg } from './icons.js';
 import {
   renderCharacterSelectHeader,
   renderCharacterSelectScreen,
+  renderMenuQuickAudioBar,
 } from './screens/character_select.js';
 import { renderCombatScreen } from './screens/combat.js';
 import { renderEventScreen } from './screens/event.js';
@@ -989,12 +990,19 @@ export function mountSpireApp(rootEl) {
         imgClass: 'title-screen-bg-bitmap',
         vignette: false,
       });
+      const menuEmbersHtml = '<div class="menu-ambient-embers" aria-hidden="true">' + '<i></i>'.repeat(14) + '</div>';
+      const bgmInfo = {
+        musicEnabled: settings.musicEnabled !== false,
+        activeTrackLabel: bgmEngine.getActiveTrackLabel(),
+        previewActive: Boolean(bgmEngine.getMenuPreviewTrackId()),
+      };
       stageRoot.innerHTML = `
         <div class="spire-shell${titleBackdropHtml ? ' has-menu-title-art' : ''}" data-character="${escapeHtml(previewCharId)}" data-menu-view="${escapeHtml(menuView)}">
-          ${titleBackdropHtml ? `<div class="menu-ambient-backdrop" aria-hidden="true">${titleBackdropHtml}<div class="menu-ambient-vignette"></div></div>` : ''}
+          ${titleBackdropHtml ? `<div class="menu-ambient-backdrop" aria-hidden="true">${titleBackdropHtml}${menuEmbersHtml}<div class="menu-ambient-vignette"></div></div>` : ''}
+          ${menuView === 'home' ? renderMenuQuickAudioBar({ settings, bgmInfo }) : ''}
           ${renderCharacterSelectHeader({ hasActiveRun, menuView })}
           <main class="stage-viewport">
-            ${renderCharacterSelectScreen({ state, meta, settings, ui, hasActiveRun })}
+            ${renderCharacterSelectScreen({ state, meta, settings, ui, hasActiveRun, bgmInfo })}
           </main>
         </div>
         ${renderModal({ state, meta, settings, ui, animateEnter: animateModalEnter })}
@@ -2195,6 +2203,38 @@ export function mountSpireApp(rootEl) {
     { capture: true, passive: true }
   );
 
+  let activeMenuPreviewHeroId = null;
+  function syncMainMenuHeroPreview(heroBtn) {
+    const shell = rootEl.querySelector(".spire-shell[data-menu-view='home']");
+    const callout = rootEl.querySelector('#main-menu-hero-callout');
+    if (!shell || !callout) {
+      activeMenuPreviewHeroId = null;
+      return;
+    }
+    const nextHeroId = heroBtn?.dataset?.characterId || null;
+    if (nextHeroId === activeMenuPreviewHeroId) return;
+    activeMenuPreviewHeroId = nextHeroId;
+
+    const name = heroBtn?.dataset?.heroName || callout.dataset.defaultName || '';
+    const tagline = heroBtn?.dataset?.heroTagline || callout.dataset.defaultTagline || '';
+    const stats = heroBtn?.dataset?.heroStats || callout.dataset.defaultStats || '';
+    const theme = heroBtn?.dataset?.heroTheme || callout.dataset.defaultTheme || 'crimson';
+
+    const nameEl = callout.querySelector('.hero-callout-name');
+    const tagEl = callout.querySelector('.hero-callout-tagline');
+    const statsEl = callout.querySelector('.hero-callout-stats');
+    if (nameEl) nameEl.textContent = name;
+    if (tagEl) tagEl.textContent = tagline;
+    if (statsEl) statsEl.textContent = stats;
+    callout.className = `main-menu-hero-callout theme-${theme}${nextHeroId ? ' is-hovered' : ''}`;
+
+    if (nextHeroId) {
+      shell.dataset.hoverHero = nextHeroId;
+    } else {
+      delete shell.dataset.hoverHero;
+    }
+  }
+
   // Instant hover tooltips + map route/type highlight + live combat Lethal/Shield-Break & Synergy previews in-place
   rootEl.addEventListener('mouseover', (event) => {
     if (dragController.isDragging() || isRecentTouchInteraction()) return;
@@ -2208,7 +2248,15 @@ export function mountSpireApp(rootEl) {
       hideTooltip();
     }
 
-    if (!state || ui.showCharacterSelect) return;
+    if (!state || ui.showCharacterSelect) {
+      if ((ui.menuView || 'home') === 'home') {
+        const heroBtn = targetEl
+          ? targetEl.closest('.main-menu-crest-avatar[data-character-id], .main-menu-hero-asc-btn[data-character-id]')
+          : null;
+        syncMainMenuHeroPreview(heroBtn);
+      }
+      return;
+    }
 
     if (state.screen === 'map' || ui.modal === 'map') {
       const filterBtn = targetEl
@@ -2268,10 +2316,23 @@ export function mountSpireApp(rootEl) {
     syncCombatTactics();
   });
 
+  rootEl.addEventListener('focusin', (event) => {
+    if (!state || ui.showCharacterSelect) {
+      if ((ui.menuView || 'home') === 'home') {
+        const targetEl = event.target instanceof Element ? event.target : null;
+        const heroBtn = targetEl
+          ? targetEl.closest('.main-menu-crest-avatar[data-character-id], .main-menu-hero-asc-btn[data-character-id]')
+          : null;
+        syncMainMenuHeroPreview(heroBtn);
+      }
+    }
+  });
+
   rootEl.addEventListener('mouseleave', () => {
     if (!tooltipPinnedByTap) {
       hideTooltip();
     }
+    syncMainMenuHeroPreview(null);
     if (hoveredMapNodeId || hoveredMapTypeFilter) {
       hoveredMapNodeId = null;
       hoveredMapTypeFilter = null;

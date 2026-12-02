@@ -4870,6 +4870,42 @@
   }
 }
 
+@media (max-width: 768px) {
+  .main-menu-hero-callout {
+    display: none;
+  }
+
+  .main-menu-career-badges {
+    gap: 5px;
+  }
+
+  .main-menu-hero-asc-btn {
+    padding: 4px 5px;
+    gap: 4px;
+    font-size: 0.7rem;
+  }
+
+  .menu-quick-audio-bar {
+    top: 90px;
+    right: 20px;
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .menu-audio-btn {
+    height: 24px;
+  }
+
+  .menu-audio-toggle {
+    width: 24px;
+  }
+
+  .menu-audio-track {
+    padding: 0 7px 0 5px;
+    font-size: 0.68rem;
+  }
+}
+
 @media (max-width: 768px) and (max-height: 775px) {
   button.main-menu-crest-avatar {
     width: 42px;
@@ -4884,6 +4920,11 @@
     width: 148px;
     margin: -1px 0 0;
   }
+
+  .menu-quick-audio-bar {
+    top: 72px;
+    right: 16px;
+  }
 }
 
 @media (max-width: 768px) and (max-height: 695px) {
@@ -4894,5 +4935,10 @@
 
   .main-menu-title-ornament {
     display: none;
+  }
+
+  .menu-quick-audio-bar {
+    top: 60px;
+    right: 16px;
   }
 }

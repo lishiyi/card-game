@@ -68,6 +68,56 @@ export function renderCharacterSelectHeader({ menuView = 'home' } = {}) {
   `;
 }
 
+function buildHeroCalloutData(meta, def) {
+  const maxA = getMaxAscensionForCharacter(meta, def.id);
+  const progress = getCharacterProgress(meta, def.id);
+  const statBits = [`A${maxA}`];
+  if ((progress?.victories ?? 0) > 0) statBits.push(`${progress.victories}胜`);
+  if ((progress?.bestFloor ?? 0) > 0) statBits.push(`F${progress.bestFloor}`);
+  return {
+    id: def.id,
+    name: def.name,
+    tagline: def.title || '',
+    stats: statBits.join(' · '),
+    theme: def.accentTheme || 'crimson',
+    maxA,
+    progress,
+  };
+}
+
+export function renderMenuQuickAudioBar({ settings, bgmInfo } = {}) {
+  const musicOn = bgmInfo ? Boolean(bgmInfo.musicEnabled) : settings?.musicEnabled !== false;
+  const activeTrackLabel = bgmInfo?.activeTrackLabel || '尖塔序曲';
+  const previewActive = Boolean(bgmInfo?.previewActive);
+  return `
+    <div class="menu-quick-audio-bar${musicOn ? ' is-playing' : ' is-muted'}${previewActive ? ' is-previewing' : ''}" id="menu-quick-audio-bar" role="group" aria-label="背景音乐快捷控制">
+      <button
+        type="button"
+        id="btn-menu-toggle-bgm"
+        class="menu-audio-btn menu-audio-toggle${musicOn ? ' is-on' : ' is-off'}"
+        data-action="toggle-menu-bgm"
+        aria-pressed="${musicOn ? 'true' : 'false'}"
+        aria-label="${musicOn ? '静音背景音乐' : '开启背景音乐'}"
+        title="${musicOn ? '点击静音背景音乐' : '点击开启背景音乐'}"
+      >
+        <span class="bgm-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <button
+        type="button"
+        id="btn-menu-next-bgm"
+        class="menu-audio-btn menu-audio-track"
+        data-action="cycle-menu-bgm"
+        aria-label="${escapeHtml(`当前原声：${activeTrackLabel}，点击切换试听下一首`)}"
+        title="${escapeHtml(`当前曲目：${activeTrackLabel} · 点击试听全部 11 首原声`)}"
+      >
+        <span class="menu-audio-note" aria-hidden="true">♪</span>
+        <span class="menu-audio-label" id="menu-audio-track-label">${escapeHtml(activeTrackLabel)}</span>
+        <span class="menu-audio-next" aria-hidden="true">›</span>
+      </button>
+    </div>
+  `;
+}
+
 function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
   const enabledCharIds = getEnabledCharacterIds(settings);
   const dailySpec = getDailyChallengeSpec();
@@ -81,9 +131,13 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
   }
 
   const activeHeroId = normalizeEnabledCharacterId(meta?.selectedCharacterId, settings);
+  const activeHeroDef = getCharacterDef(activeHeroId);
+  const activeHeroCallout = buildHeroCalloutData(meta, activeHeroDef);
+
   const trioCrestHtml = enabledCharIds
     .map((charId) => {
       const def = CHARACTER_LIBRARY[charId];
+      const info = buildHeroCalloutData(meta, def);
       const isSelected = def.id === activeHeroId;
       return `
       <button
@@ -91,7 +145,11 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
         class="main-menu-crest-avatar theme-${escapeHtml(def.accentTheme)}${isSelected ? ' is-featured' : ''}"
         data-action="quick-select-hero"
         data-character-id="${escapeHtml(def.id)}"
-        title="${escapeHtml(`${def.name} · 点击直达职业备战`)}"
+        data-hero-name="${escapeHtml(info.name)}"
+        data-hero-tagline="${escapeHtml(info.tagline)}"
+        data-hero-stats="${escapeHtml(info.stats)}"
+        data-hero-theme="${escapeHtml(info.theme)}"
+        title="${escapeHtml(`${def.name} · ${def.title || ''}（点击直达职业备战）`)}"
         aria-label="${escapeHtml(`选择 ${def.name} 进入备战`)}"
       >
         ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}
@@ -103,8 +161,9 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
   const heroAscBadgesHtml = enabledCharIds
     .map((charId) => {
       const def = CHARACTER_LIBRARY[charId];
-      const maxA = getMaxAscensionForCharacter(meta, def.id);
-      const progress = getCharacterProgress(meta, def.id);
+      const info = buildHeroCalloutData(meta, def);
+      const maxA = info.maxA;
+      const progress = info.progress;
       const isSelected = def.id === activeHeroId;
       const tipBits = [`最高进阶 A${maxA}`];
       if ((progress?.victories ?? 0) > 0) tipBits.push(`通关 ${progress.victories} 次`);
@@ -115,6 +174,10 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           class="main-menu-hero-asc-btn theme-${escapeHtml(def.accentTheme)}${isSelected ? ' is-selected' : ''}"
           data-action="quick-select-hero"
           data-character-id="${escapeHtml(def.id)}"
+          data-hero-name="${escapeHtml(info.name)}"
+          data-hero-tagline="${escapeHtml(info.tagline)}"
+          data-hero-stats="${escapeHtml(info.stats)}"
+          data-hero-theme="${escapeHtml(info.theme)}"
           title="${escapeHtml(`${def.name}：${tipBits.join(' · ')}（点击直达备战）`)}"
           aria-label="${escapeHtml(`${def.name} 最高解锁进阶 A${maxA}，点击直达职业选择`)}"
         >
@@ -225,6 +288,22 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
       </div>
       <div class="main-menu-hero">
         <div class="main-menu-crest-row">${trioCrestHtml}</div>
+        <div
+          class="main-menu-hero-callout theme-${escapeHtml(activeHeroCallout.theme)}"
+          id="main-menu-hero-callout"
+          data-default-hero-id="${escapeHtml(activeHeroCallout.id)}"
+          data-default-name="${escapeHtml(activeHeroCallout.name)}"
+          data-default-tagline="${escapeHtml(activeHeroCallout.tagline)}"
+          data-default-stats="${escapeHtml(activeHeroCallout.stats)}"
+          data-default-theme="${escapeHtml(activeHeroCallout.theme)}"
+          aria-live="polite"
+        >
+          <span class="hero-callout-dot" aria-hidden="true"></span>
+          <strong class="hero-callout-name">${escapeHtml(activeHeroCallout.name)}</strong>
+          <span class="hero-callout-sep" aria-hidden="true">·</span>
+          <span class="hero-callout-tagline">${escapeHtml(activeHeroCallout.tagline)}</span>
+          <span class="hero-callout-stats">${escapeHtml(activeHeroCallout.stats)}</span>
+        </div>
         <h1 id="main-menu-heading" class="main-menu-title">杀戮尖塔</h1>
         <div class="main-menu-title-ornament" aria-hidden="true"><span></span><i></i><span></span></div>
         <p class="main-menu-subtitle">构筑专属牌组 · 运筹遗物协同 · 征服尖塔之巅</p>
@@ -789,7 +868,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
   `;
 }
 
-export function renderCharacterSelectScreen({ state, meta, settings, ui, hasActiveRun }) {
+export function renderCharacterSelectScreen({ state, meta, settings, ui, hasActiveRun, bgmInfo }) {
   const menuView = ui.menuView || 'home';
   if (menuView === 'standard') {
     return renderStandardCharacterSelectScreen({ meta, settings, ui });
@@ -797,5 +876,5 @@ export function renderCharacterSelectScreen({ state, meta, settings, ui, hasActi
   if (menuView === 'daily') {
     return renderDailyChallengeScreen({ meta, ui });
   }
-  return renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun });
+  return renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun, bgmInfo });
 }

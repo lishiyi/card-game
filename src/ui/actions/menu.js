@@ -13,8 +13,37 @@ import {
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
 import { formatSeedCode, parseSeedInput } from '../../engine/rng.js';
+import { saveSettings } from '../settings.js';
 
 export const MENU_ACTIONS = {
+  'toggle-menu-bgm'(ctx) {
+    const { settings, soundEngine, bgmEngine } = ctx;
+    settings.musicEnabled = settings.musicEnabled === false;
+    saveSettings(settings);
+    if (bgmEngine) {
+      if (settings.musicEnabled) {
+        bgmEngine.unlock();
+      }
+      bgmEngine.syncSettings();
+    }
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
+  'cycle-menu-bgm'(ctx) {
+    const { settings, soundEngine, bgmEngine } = ctx;
+    if (settings.musicEnabled === false) {
+      settings.musicEnabled = true;
+      saveSettings(settings);
+    }
+    if (bgmEngine) {
+      bgmEngine.unlock();
+      bgmEngine.cycleMenuPreviewTrack();
+    }
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
   'select-character'(ctx, target) {
     const { ui, meta, soundEngine } = ctx;
     const nextChar = normalizeCharacterId(target.dataset.characterId);

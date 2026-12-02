@@ -337,7 +337,7 @@ test('Phase 1 Illustrated Art E2E: WebP assets, Canvas 2D particles, settings st
     assert.equal(phase5AudioAudit.sfxStatus, 200);
     assert.ok(phase5AudioAudit.sfxDuration >= 0.25 && phase5AudioAudit.sfxDuration <= 1.0, `Unexpected hit.mp3 duration: ${phase5AudioAudit.sfxDuration}`);
     assert.equal(phase5AudioAudit.bgmStatus, 200);
-    assert.ok(phase5AudioAudit.bgmDuration >= 45 && phase5AudioAudit.bgmDuration <= 55, `Unexpected boss_clash.mp3 duration: ${phase5AudioAudit.bgmDuration}`);
+    assert.ok(phase5AudioAudit.bgmDuration >= 60 && phase5AudioAudit.bgmDuration <= 95, `Unexpected boss_clash.mp3 duration: ${phase5AudioAudit.bgmDuration}`);
     assert.equal(phase5AudioAudit.bgmChannels, 2, 'Orchestral BGM MP3 must decode as stereo');
     assert.equal(phase5AudioAudit.hasToggleButtons, true);
     assert.equal(phase5AudioAudit.savedAfterSynth, 'synth');

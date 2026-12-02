@@ -8,8 +8,11 @@ import {
   AUDIO_BGM_TRACKS,
   AUDIO_SFX_MANIFEST,
   BGM_MOOD_TO_TRACK,
+  BGM_TRACK_LABELS,
+  BGM_TRACK_ORDER,
   getActiveAudioMode,
   getAllManifestAudioUrls,
+  getBgmTrackById,
   getBgmTrackForMood,
   getSfxAssetUrl,
   isSampledAudioEnabled,
@@ -18,14 +21,14 @@ import {
   setActiveAudioMode,
 } from '../src/ui/audio_manifest.js';
 import { createSoundEngine } from '../src/ui/audio.js';
-import { BGM_MOODS, createBgmEngine } from '../src/ui/bgm.js';
+import { BGM_MOODS, createBgmEngine, resolveCombatIntensity } from '../src/ui/bgm.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 import { createDefaultMeta, exportSaveBackup, validateSaveBackup } from '../src/engine/meta.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const SFX_BUDGET_BYTES = 25 * 1024;
-const BGM_BUDGET_BYTES = 520 * 1024;
+const BGM_BUDGET_BYTES = 1280 * 1024;
 
 function hasValidMp3Header(bytes) {
   if (!bytes || bytes.length < 128) return false;
@@ -35,10 +38,15 @@ function hasValidMp3Header(bytes) {
   return isId3 || isMpegSync;
 }
 
-test('Phase 5 AUDIO manifest: all 38 SFX and 6 orchestral BGM loops exist on disk as valid MP3s within size budgets', () => {
+test('Phase 5 AUDIO manifest: all 38 SFX and 11 orchestral BGM loops exist on disk as valid MP3s within size budgets', () => {
   const allUrls = getAllManifestAudioUrls();
-  assert.equal(allUrls.length, 44, `Expected 38 unique SFX + 6 BGM = 44 audio files, got ${allUrls.length}`);
-  assert.equal(Object.keys(AUDIO_BGM_TRACKS).length, 6, 'Expected 6 seamless orchestral BGM tracks');
+  assert.equal(allUrls.length, 49, `Expected 38 unique SFX + 11 BGM = 49 audio files, got ${allUrls.length}`);
+  assert.equal(Object.keys(AUDIO_BGM_TRACKS).length, 11, 'Expected 11 seamless orchestral BGM tracks');
+  assert.equal(BGM_TRACK_ORDER.length, 11, 'Expected 11 ordered BGM tracks');
+  for (const id of BGM_TRACK_ORDER) {
+    assert.ok(AUDIO_BGM_TRACKS[id], `BGM_TRACK_ORDER entry ${id} missing from AUDIO_BGM_TRACKS`);
+    assert.ok(BGM_TRACK_LABELS[id], `BGM_TRACK_ORDER entry ${id} missing Chinese label`);
+  }
 
   for (const mood of BGM_MOODS) {
     const map = BGM_MOOD_TO_TRACK[mood];
@@ -76,7 +84,7 @@ test('Phase 5 AUDIO manifest: all 38 SFX and 6 orchestral BGM loops exist on dis
     );
     bgmBytes += bytes.length;
   }
-  assert.ok(bgmBytes <= 3.5 * 1024 * 1024, `Total BGM size ${(bgmBytes / 1024 / 1024).toFixed(2)} MB exceeded 3.5 MB budget`);
+  assert.ok(bgmBytes <= 13.5 * 1024 * 1024, `Total BGM size ${(bgmBytes / 1024 / 1024).toFixed(2)} MB exceeded 13.5 MB budget`);
 });
 
 test('Phase 5 audio_manifest mode toggling, offline failure fallback, standalone guard, and settings persistence', () => {
@@ -87,10 +95,17 @@ test('Phase 5 audio_manifest mode toggling, offline failure fallback, standalone
   assert.equal(getSfxAssetUrl('hit'), './assets/audio/sfx/hit.mp3');
   assert.equal(getSfxAssetUrl('gunshot'), './assets/audio/sfx/gunshot.mp3');
   assert.equal(getSfxAssetUrl('test'), './assets/audio/sfx/relic_proc.mp3');
+  assert.equal(getBgmTrackForMood('menu')?.trackId, 'menu_theme');
+  assert.equal(getBgmTrackForMood('combat_act1')?.trackId, 'exordium_battle');
+  assert.equal(getBgmTrackForMood('combat_act2')?.trackId, 'city_battle');
+  assert.equal(getBgmTrackForMood('combat_act3')?.trackId, 'beyond_battle');
+  assert.equal(getBgmTrackForMood('elite')?.trackId, 'elite_ambush');
   assert.equal(getBgmTrackForMood('boss')?.trackId, 'boss_clash');
   assert.equal(getBgmTrackForMood('act4_heart')?.trackId, 'heart_sanctum');
   assert.equal(getBgmTrackForMood('campfire')?.trackId, 'campfire_rest');
   assert.equal(getBgmTrackForMood('shop')?.trackId, 'merchant_shop');
+  assert.equal(getBgmTrackForMood('victory')?.trackId, 'victory_fanfare');
+  assert.equal(getBgmTrackById('city_battle')?.url, './assets/audio/bgm/city_battle.mp3');
 
   // Offline/error failure fallback remembers failed URL without breaking other assets
   markAudioAssetFailed('./assets/audio/sfx/hit.mp3');
@@ -279,4 +294,86 @@ test('Mobile audio recovery: resumes iOS Safari interrupted AudioContext, recove
     globalThis.window = prevWindow;
     setActiveAudioMode('enhanced');
   }
+});
+
+test('B3 dynamic BGM: combat intensity resolver, modal muffle state, and Main Menu 11-track jukebox cycling', () => {
+  // 1. resolveCombatIntensity covers normal, boss/mid-HP (1), low-HP and Boss Phase 2 (2)
+  assert.equal(resolveCombatIntensity({ state: null, ui: { showCharacterSelect: true } }), 0);
+  const baseCombat = {
+    screen: 'combat',
+    act: 1,
+    player: { hp: 70, maxHp: 80 },
+    combat: { status: 'ongoing', encounterRole: 'normal', turn: 1, enemies: [{ hp: 40, templateId: 'jaw_worm' }] },
+  };
+  assert.equal(resolveCombatIntensity({ state: baseCombat, ui: {} }), 0);
+  assert.equal(
+    resolveCombatIntensity({
+      state: { ...baseCombat, combat: { ...baseCombat.combat, encounterRole: 'boss' } },
+      ui: {},
+    }),
+    1
+  );
+  assert.equal(
+    resolveCombatIntensity({
+      state: { ...baseCombat, player: { hp: 34, maxHp: 80 } },
+      ui: {},
+    }),
+    1
+  );
+  assert.equal(
+    resolveCombatIntensity({
+      state: { ...baseCombat, player: { hp: 18, maxHp: 80 } },
+      ui: {},
+    }),
+    2
+  );
+  assert.equal(
+    resolveCombatIntensity({
+      state: {
+        ...baseCombat,
+        combat: {
+          ...baseCombat.combat,
+          encounterRole: 'boss',
+          enemies: [{ hp: 200, templateId: 'awakened_one', awakenedPhase: 2 }],
+        },
+      },
+      ui: {},
+    }),
+    2
+  );
+
+  // 2. Engine tracks modalMuffled, combatIntensity, and menu jukebox preview cycling & auto-reset
+  setActiveAudioMode('enhanced');
+  const settings = { ...createDefaultSettings(), musicEnabled: true, audioMode: 'enhanced' };
+  const bgm = createBgmEngine(() => settings, { getAudioContext: () => null });
+  assert.equal(bgm.getActiveTrackLabel(), '尖塔序曲');
+  assert.equal(bgm.getMenuPreviewTrackId(), null);
+
+  const first = bgm.cycleMenuPreviewTrack();
+  assert.equal(first.trackId, 'spire_explore');
+  assert.equal(first.label, '迷雾攀登');
+  assert.equal(bgm.getMenuPreviewTrackId(), 'spire_explore');
+  assert.equal(bgm.getActiveTrackLabel(), '迷雾攀登');
+
+  // Opening a modal sets modalMuffled; closing restores it
+  bgm.syncScene({ state: null, ui: { showCharacterSelect: true, modal: 'settings' } });
+  assert.equal(bgm.isModalMuffled(), true);
+  bgm.syncScene({ state: null, ui: { showCharacterSelect: true, modal: null } });
+  assert.equal(bgm.isModalMuffled(), false);
+
+  // Leaving menu automatically clears jukebox preview and applies combat intensity
+  bgm.syncScene({
+    state: {
+      ...baseCombat,
+      player: { hp: 16, maxHp: 80 },
+      combat: { ...baseCombat.combat, encounterRole: 'boss' },
+    },
+    ui: { showCharacterSelect: false, modal: null },
+  });
+  assert.equal(bgm.getCurrentMood(), 'boss');
+  assert.equal(bgm.getMenuPreviewTrackId(), null);
+  assert.equal(bgm.getCombatIntensity(), 2);
+  assert.equal(bgm.getActiveTrackLabel(), '首领决战');
+
+  bgm.destroy();
 });

@@ -1,12 +1,20 @@
 /**
  * Dual-track adaptive Dark Fantasy BGM & ambient soundscape engine.
- * Plays 6 seamless looping orchestral MP3 suites (FluidR3_GM + Loop-2 reverb wrap) with smooth
- * crossfades, per-mood EQ/gain sculpting, SFX ducking, and background-tab auto-suspend, while
- * seamlessly falling back to zero-dependency procedural Web Audio synthesis in Classic Synth
- * mode, standalone builds, or while tracks are still buffering/offline.
+ * Plays 11 seamless looping orchestral MP3 suites (FluidR3_GM + stereo concert-hall IR reverb
+ * with Loop-2 seamless tail wrap) featuring smooth crossfades, per-mood EQ/gain sculpting,
+ * modal low-pass muffling, dynamic combat intensity (low HP / Boss Phase 2), Main Menu jukebox
+ * track preview, SFX ducking, and background-tab auto-suspend, while seamlessly falling back to
+ * zero-dependency procedural Web Audio synthesis in Classic Synth mode, standalone builds, or
+ * while tracks are still buffering/offline.
  */
 
-import { getBgmTrackForMood, markAudioAssetFailed } from './audio_manifest.js';
+import {
+  BGM_TRACK_LABELS,
+  BGM_TRACK_ORDER,
+  getBgmTrackById,
+  getBgmTrackForMood,
+  markAudioAssetFailed,
+} from './audio_manifest.js';
 
 export const BGM_MOODS = Object.freeze([
   'menu',
@@ -199,7 +207,7 @@ export function resolveBgmMood({ state, ui } = {}) {
     return state.runOutcome === 'victory' ? 'victory' : 'defeat';
   }
   if (screen === 'combat' && state.combat) {
-    const role = state.combat.encounterRole || 'normal';
+    const role = state.combat.encounterRole || state.combat.role || 'normal';
     const isHeart =
       act >= 4 &&
       (role === 'boss' ||
@@ -220,6 +228,35 @@ export function resolveBgmMood({ state, ui } = {}) {
   return 'map_act1';
 }
 
+/**
+ * Computes combat tension level (0 = normal, 1 = elevated/boss, 2 = desperate/Boss Phase 2)
+ * used to subtly brighten orchestral EQ, swell presence, and lift tempo in high-stakes moments.
+ */
+export function resolveCombatIntensity({ state, ui } = {}) {
+  if (!state || ui?.showCharacterSelect) return 0;
+  if (state.screen !== 'combat' || !state.combat || state.combat.status !== 'ongoing') return 0;
+  const role = state.combat.encounterRole || state.combat.role || 'normal';
+  const enemies = Array.isArray(state.combat.enemies) ? state.combat.enemies : [];
+  const aliveEnemies = enemies.filter((e) => e && Number(e.hp) > 0);
+  const bossPhase2 = aliveEnemies.some(
+    (e) =>
+      Number(e.awakenedPhase) >= 2 ||
+      Boolean(e.hasteUsed) ||
+      Boolean(e.pendingHaste) ||
+      Number(e.champPhase) >= 2 ||
+      (e.templateId === 'corrupt_heart' && Number(state.combat.turn) >= 5)
+  );
+  const maxHp = Math.max(1, Number(state.player?.maxHp) || 80);
+  const hp = Math.max(0, Number(state.player?.hp) || 0);
+  if (bossPhase2 || hp <= Math.max(12, Math.floor(maxHp * 0.28))) {
+    return 2;
+  }
+  if (role === 'boss' || hp <= Math.floor(maxHp * 0.48)) {
+    return 1;
+  }
+  return 0;
+}
+
 export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   let ctx = null;
   let masterGain = null;
@@ -232,6 +269,9 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   let unlocked = false;
   let pageHidden = false;
   let active = false;
+  let modalMuffled = false;
+  let combatIntensity = 0;
+  let menuPreviewTrackId = null;
 
   let droneNodes = null;
   let sampledTrackNode = null;
@@ -686,6 +726,100 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     return p;
   }
 
+  function resolveTargetTrackSpec(mood) {
+    if (mood === 'menu' && menuPreviewTrackId) {
+      return getBgmTrackById(menuPreviewTrackId) || getBgmTrackForMood(mood);
+    }
+    return getBgmTrackForMood(mood);
+  }
+
+  function computeDynamicAudioParams(baseFilterHz = 11800, baseGainScale = 1.0) {
+    let filterHz = baseFilterHz || 11800;
+    let gainScale = baseGainScale || 1.0;
+    let playbackRate = 1.0;
+    if (modalMuffled) {
+      filterHz = Math.min(filterHz, 1850);
+      gainScale *= 0.78;
+    } else if (combatIntensity >= 2) {
+      filterHz = Math.min(18000, filterHz + 1800);
+      gainScale = Math.min(1.16, gainScale * 1.06);
+      playbackRate = 1.032;
+    } else if (combatIntensity === 1) {
+      filterHz = Math.min(17000, filterHz + 1000);
+      gainScale = Math.min(1.12, gainScale * 1.03);
+      playbackRate = 1.016;
+    }
+    return {
+      filterHz: Math.max(400, filterHz),
+      gainScale: Math.max(0.05, gainScale),
+      playbackRate,
+    };
+  }
+
+  function applyDynamicSampledParams(rampSec = 0.45) {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const safeRamp = Math.max(0.08, rampSec);
+    if (sampledTrackNode) {
+      const dyn = computeDynamicAudioParams(
+        sampledTrackNode.baseFilterHz,
+        sampledTrackNode.baseGainScale
+      );
+      try {
+        if (sampledTrackNode.filter) {
+          sampledTrackNode.filter.frequency.cancelScheduledValues(now);
+          sampledTrackNode.filter.frequency.setValueAtTime(
+            Math.max(400, sampledTrackNode.filter.frequency.value),
+            now
+          );
+          sampledTrackNode.filter.frequency.exponentialRampToValueAtTime(
+            dyn.filterHz,
+            now + safeRamp
+          );
+        }
+        if (sampledTrackNode.bus) {
+          sampledTrackNode.bus.gain.cancelScheduledValues(now);
+          sampledTrackNode.bus.gain.setValueAtTime(
+            Math.max(0.001, sampledTrackNode.bus.gain.value),
+            now
+          );
+          sampledTrackNode.bus.gain.linearRampToValueAtTime(dyn.gainScale, now + safeRamp);
+        }
+        if (
+          sampledTrackNode.src &&
+          sampledTrackNode.src.playbackRate &&
+          typeof sampledTrackNode.src.playbackRate.linearRampToValueAtTime === 'function'
+        ) {
+          sampledTrackNode.src.playbackRate.cancelScheduledValues(now);
+          sampledTrackNode.src.playbackRate.setValueAtTime(
+            Math.max(0.5, sampledTrackNode.src.playbackRate.value || 1),
+            now
+          );
+          sampledTrackNode.src.playbackRate.linearRampToValueAtTime(
+            dyn.playbackRate,
+            now + Math.max(0.6, safeRamp)
+          );
+        }
+      } catch {
+        // Ignore dynamic parameter ramp race
+      }
+      return;
+    }
+    // Procedural synth fallback: gently muffle master filter when modal is open
+    if (mainFilter && mainFilter.frequency) {
+      try {
+        mainFilter.frequency.cancelScheduledValues(now);
+        mainFilter.frequency.setValueAtTime(Math.max(400, mainFilter.frequency.value || 2400), now);
+        mainFilter.frequency.exponentialRampToValueAtTime(
+          modalMuffled ? 1100 : 2400,
+          now + safeRamp
+        );
+      } catch {
+        // Ignore synth filter ramp race
+      }
+    }
+  }
+
   function startDecodedSampledTrack(audioCtx, mood, trackSpec, buffer, fadeOutSec = 1.4, fadeInSec = 1.4) {
     if (!audioCtx || !duckGain || !buffer) return false;
     try {
@@ -693,17 +827,24 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       stopDrone(Math.min(1.4, fadeOutSec));
       stopSampledTrack(fadeOutSec);
 
+      const baseFilterHz = trackSpec.filterHz || 11500;
+      const baseGainScale = trackSpec.gainScale || 1.0;
+      const dyn = computeDynamicAudioParams(baseFilterHz, baseGainScale);
+
       const now = audioCtx.currentTime;
       const src = audioCtx.createBufferSource();
       src.buffer = buffer;
       src.loop = true;
+      if (src.playbackRate && typeof src.playbackRate.setValueAtTime === 'function') {
+        src.playbackRate.setValueAtTime(dyn.playbackRate, now);
+      }
 
       let chain = src;
       let filter = null;
       if (typeof audioCtx.createBiquadFilter === 'function') {
         filter = audioCtx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(trackSpec.filterHz || 11500, now);
+        filter.frequency.setValueAtTime(dyn.filterHz, now);
         filter.Q.value = 0.55;
         chain.connect(filter);
         chain = filter;
@@ -711,7 +852,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
 
       const bus = audioCtx.createGain();
       bus.gain.setValueAtTime(0.0001, now);
-      bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + Math.max(0.15, fadeInSec));
+      bus.gain.linearRampToValueAtTime(dyn.gainScale, now + Math.max(0.15, fadeInSec));
       chain.connect(bus);
       bus.connect(duckGain);
 
@@ -720,6 +861,8 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
         trackId: trackSpec.trackId,
         mood,
         url: trackSpec.url,
+        baseFilterHz,
+        baseGainScale,
         src,
         filter,
         bus,
@@ -739,6 +882,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     scheduleNextStep();
     scheduleAmbience();
     applyGainNow(0.6);
+    applyDynamicSampledParams(0.35);
   }
 
   function activateMoodPlayback(mood) {
@@ -757,7 +901,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       }
     }
 
-    const trackSpec = getBgmTrackForMood(mood);
+    const trackSpec = resolveTargetTrackSpec(mood);
     const canDecodeSamples =
       Boolean(trackSpec) &&
       typeof fetch === 'function' &&
@@ -771,34 +915,16 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     }
 
     const exitingBattle = Boolean(sampledTrackNode && BATTLE_MOODS.has(sampledTrackNode.mood) && !BATTLE_MOODS.has(mood));
-    const fadeOutSec = exitingBattle ? 2.2 : 1.4;
-    const fadeInSec = exitingBattle ? 2.0 : 1.3;
+    const isMenuJukebox = mood === 'menu' && Boolean(menuPreviewTrackId);
+    const fadeOutSec = isMenuJukebox ? 0.55 : exitingBattle ? 2.2 : 1.4;
+    const fadeInSec = isMenuJukebox ? 0.65 : exitingBattle ? 2.0 : 1.3;
 
     // Same orchestral suite already playing -> smoothly morph EQ/gain with zero seam!
     if (sampledTrackNode && sampledTrackNode.trackId === trackSpec.trackId) {
       sampledTrackNode.mood = mood;
-      const now = audioCtx.currentTime;
-      try {
-        if (sampledTrackNode.filter) {
-          sampledTrackNode.filter.frequency.cancelScheduledValues(now);
-          sampledTrackNode.filter.frequency.setValueAtTime(
-            Math.max(400, sampledTrackNode.filter.frequency.value),
-            now
-          );
-          sampledTrackNode.filter.frequency.exponentialRampToValueAtTime(
-            Math.max(400, trackSpec.filterHz || 11500),
-            now + 1.2
-          );
-        }
-        sampledTrackNode.bus.gain.cancelScheduledValues(now);
-        sampledTrackNode.bus.gain.setValueAtTime(
-          Math.max(0.001, sampledTrackNode.bus.gain.value),
-          now
-        );
-        sampledTrackNode.bus.gain.linearRampToValueAtTime(trackSpec.gainScale || 1.0, now + 1.2);
-      } catch {
-        // Ignore transition ramp error
-      }
+      sampledTrackNode.baseFilterHz = trackSpec.filterHz || 11500;
+      sampledTrackNode.baseGainScale = trackSpec.gainScale || 1.0;
+      applyDynamicSampledParams(1.1);
       applyGainNow(0.45);
       return;
     }
@@ -819,6 +945,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       startProceduralMood(mood);
     }
     const token = ++bgmLoadToken;
+    const delayMs = isMenuJukebox ? 40 : 350;
     setTimeout(() => {
       if (
         token !== bgmLoadToken ||
@@ -840,11 +967,11 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
         ) {
           return;
         }
-        const freshSpec = getBgmTrackForMood(mood);
+        const freshSpec = resolveTargetTrackSpec(mood);
         if (!freshSpec || freshSpec.trackId !== trackSpec.trackId) return;
         startDecodedSampledTrack(audioCtx, mood, freshSpec, decoded, fadeOutSec, fadeInSec);
       });
-    }, 350);
+    }, delayMs);
   }
 
   function syncSettings() {
@@ -867,6 +994,9 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     const safeMood = MOOD_PROFILES[nextMood] ? nextMood : 'menu';
     const changed = safeMood !== currentMood;
     currentMood = safeMood;
+    if (safeMood !== 'menu' && menuPreviewTrackId) {
+      menuPreviewTrackId = null;
+    }
     if (!changed && active) return;
     if (unlocked && getTargetMasterGain() > 0.0002) {
       active = true;
@@ -875,7 +1005,48 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   }
 
   function syncScene({ state, ui } = {}) {
-    setMood(resolveBgmMood({ state, ui }));
+    const nextMood = resolveBgmMood({ state, ui });
+    const nextMuffled = Boolean(ui?.modal);
+    const nextIntensity = resolveCombatIntensity({ state, ui });
+    const dynChanged = nextMuffled !== modalMuffled || nextIntensity !== combatIntensity;
+    modalMuffled = nextMuffled;
+    combatIntensity = nextIntensity;
+    setMood(nextMood);
+    if (dynChanged && active) {
+      applyDynamicSampledParams(0.45);
+    }
+  }
+
+  function cycleMenuPreviewTrack() {
+    const currentId = menuPreviewTrackId || sampledTrackNode?.trackId || 'menu_theme';
+    const idx = BGM_TRACK_ORDER.indexOf(currentId);
+    const nextId = BGM_TRACK_ORDER[(idx + 1) % BGM_TRACK_ORDER.length];
+    menuPreviewTrackId = nextId;
+    if (currentMood === 'menu' && unlocked && getTargetMasterGain() > 0.0002) {
+      active = true;
+      activateMoodPlayback('menu');
+    }
+    return {
+      trackId: nextId,
+      label: BGM_TRACK_LABELS[nextId] || nextId,
+    };
+  }
+
+  function clearMenuPreviewTrack() {
+    if (!menuPreviewTrackId) return;
+    menuPreviewTrackId = null;
+    if (currentMood === 'menu' && active && unlocked && getTargetMasterGain() > 0.0002) {
+      activateMoodPlayback('menu');
+    }
+  }
+
+  function getActiveTrackLabel() {
+    const resolvedId =
+      (currentMood === 'menu' && menuPreviewTrackId) ||
+      sampledTrackNode?.trackId ||
+      resolveTargetTrackSpec(currentMood)?.trackId ||
+      'menu_theme';
+    return BGM_TRACK_LABELS[resolvedId] || '尖塔原声';
   }
 
   function unlock() {
@@ -929,7 +1100,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     if (!unlocked || pageHidden || getTargetMasterGain() <= 0.0002) return false;
     if (!ctx || ctx.state !== 'running') return true;
     if (!active) return true;
-    const trackSpec = getBgmTrackForMood(currentMood);
+    const trackSpec = resolveTargetTrackSpec(currentMood);
     if (trackSpec && typeof fetch === 'function' && typeof ctx.decodeAudioData === 'function') {
       if (!sampledTrackNode && pendingBgmLoads.size === 0) return true;
     } else if (!droneNodes) {
@@ -975,6 +1146,8 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     setMood,
     syncScene,
     syncSettings,
+    cycleMenuPreviewTrack,
+    clearMenuPreviewTrack,
     duck,
     setPageHidden,
     recoverPlayback,
@@ -982,6 +1155,10 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     destroy,
     getCurrentMood: () => currentMood,
     getActiveTrackId: () => sampledTrackNode?.trackId || null,
+    getMenuPreviewTrackId: () => menuPreviewTrackId,
+    getActiveTrackLabel,
+    isModalMuffled: () => modalMuffled,
+    getCombatIntensity: () => combatIntensity,
     isUsingSampledTrack: () => Boolean(sampledTrackNode),
     isPlaying: () => Boolean(active && !pageHidden && getTargetMasterGain() > 0.0002),
     isUnlocked: () => unlocked,

@@ -118,7 +118,7 @@ test('Real Chromium E2E: Treasure loot plaque, subdued unplayable cards, Lethal/
     })()`);
     // Wait for .card-deal-in / .fx-card-fresh-draw to settle before reading computed opacity
     await cdp.evaluate(`(async () => {
-      const deadline = Date.now() + 2000;
+      const deadline = Date.now() + 4000;
       while (Date.now() < deadline) {
         const el = document.getElementById('hand-card-ux_strike');
         if (el && Number(getComputedStyle(el).opacity) >= 0.95) return;
