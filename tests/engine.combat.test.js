@@ -2153,9 +2153,28 @@ test('Act 3 Enemies, Elites, and Bosses: Spiker Thorns, Exploder, Repulsor, Gian
   assert.equal(awState.combat.status, 'ongoing', 'Combat continues into Phase 2 after Rebirth');
   assert.equal(aw.statuses.curiosity, undefined, 'Curiosity is removed in Phase 2');
   assert.ok((aw.statuses.regenerating ?? 0) > 0, 'Phase 2 gains Regenerating');
+  const awRegenBefore = aw.statuses.regenerating;
   aw.hp = 100;
   endPlayerTurn(awState);
   assert.ok(aw.hp > 100, 'Regenerating heals Awakened One at end of enemy turn');
+  assert.equal(aw.statuses.regenerating, awRegenBefore, 'Enemy Regenerate (RegenerateMonsterPower) must NOT decay by 1 per turn in authentic StS1');
+
+  // Authentic StS1 player RegenPower: heals at player turn end (before Combust) and decreases by 1 each turn
+  awState.player.maxHp = 80;
+  awState.player.hp = 50;
+  awState.player.statuses.regenerating = 3;
+  aw.intent = { id: 'idle_buff', name: '蓄力', type: 'buff', block: 0 };
+  endPlayerTurn(awState);
+  assert.equal(awState.player.hp, 53, 'Player Regen 3 must heal 3 HP at end of player turn');
+  assert.equal(awState.player.statuses.regenerating, 2, 'Player Regen must decrease by 1 (3 -> 2)');
+  aw.intent = { id: 'idle_buff', name: '蓄力', type: 'buff', block: 0 };
+  endPlayerTurn(awState);
+  assert.equal(awState.player.hp, 55, 'Player Regen 2 must heal 2 HP');
+  assert.equal(awState.player.statuses.regenerating, 1, 'Player Regen must decrease by 1 (2 -> 1)');
+  aw.intent = { id: 'idle_buff', name: '蓄力', type: 'buff', block: 0 };
+  endPlayerTurn(awState);
+  assert.equal(awState.player.hp, 56, 'Player Regen 1 must heal 1 HP');
+  assert.equal(awState.player.statuses.regenerating, undefined, 'Player Regen must clear after reaching 0');
 
   // 5. Donu & Deca dual boss team buff & team block
   const ddState = createNewRun({ seed: 7205, skipNeow: true });

@@ -2493,9 +2493,14 @@ test('Regent R1/R2 E2E: Royal theme select, #star-orb (辉星), Galactic Dust co
       st.player.energy = 8;
       app.render();
 
-      const starOrbBefore = document.getElementById('star-orb')?.textContent?.replace(/\\s+/g, '') || '';
-      const starOrbHasStars = Boolean(document.getElementById('star-orb')?.classList.contains('has-stars'));
-      const fsStarBadge = document.querySelector('#hand-card-' + fs.instanceId + ' .card-star-cost')?.textContent?.trim() || '';
+      const starOrbEl = document.getElementById('star-orb');
+      const starOrbBefore = starOrbEl?.textContent?.replace(/\\s+/g, '') || '';
+      const starOrbHasSvg = Boolean(starOrbEl?.querySelector('.star-orb-svg'));
+      const starOrbHasStars = Boolean(starOrbEl?.classList.contains('has-stars'));
+      const fsStarEl = document.querySelector('#hand-card-' + fs.instanceId + ' .card-star-cost');
+      const fsStarBadge = fsStarEl?.textContent?.trim() || '';
+      const fsStarInTop = Boolean(document.querySelector('#hand-card-' + fs.instanceId + ' .card-top .card-star-cost'));
+      const fsStarWidth = fsStarEl?.getBoundingClientRect()?.width || 0;
       const dustCounterBefore = document.querySelector('.relic-badge[data-relic-id="galactic_dust"] .relic-counter-full')?.textContent?.trim() || '';
 
       // Play Falling Star (0E 2★) -> Stars 3 -> 1, Galactic Dust 0/10 -> 2/10
@@ -2569,8 +2574,11 @@ test('Regent R1/R2 E2E: Royal theme select, #star-orb (辉星), Galactic Dust co
 
       return {
         starOrbBefore,
+        starOrbHasSvg,
         starOrbHasStars,
         fsStarBadge,
+        fsStarInTop,
+        fsStarWidth,
         dustCounterBefore,
         starsAfterFs,
         starOrbAfterFs,
@@ -2593,12 +2601,15 @@ test('Regent R1/R2 E2E: Royal theme select, #star-orb (辉星), Galactic Dust co
         overflowDesktop: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
-    assert.ok(desktopCombat.starOrbBefore.includes('★3') && desktopCombat.starOrbBefore.includes('辉星'), `Expected ★3辉星 in #star-orb, got: ${desktopCombat.starOrbBefore}`);
+    assert.ok(desktopCombat.starOrbBefore.includes('3') && desktopCombat.starOrbBefore.includes('辉星'), `Expected 3辉星 in #star-orb, got: ${desktopCombat.starOrbBefore}`);
+    assert.equal(desktopCombat.starOrbHasSvg, true, '#star-orb must render celestial SVG star icon');
     assert.equal(desktopCombat.starOrbHasStars, true);
-    assert.equal(desktopCombat.fsStarBadge, '★2');
+    assert.equal(desktopCombat.fsStarBadge, '2', 'Card star cost badge must show compact numeral inside SVG star crest');
+    assert.equal(desktopCombat.fsStarInTop, false, 'Card star cost must not steal horizontal space from .card-top');
+    assert.ok(desktopCombat.fsStarWidth > 0 && desktopCombat.fsStarWidth <= 28, `Compact star crest width must be <=28px, got ${desktopCombat.fsStarWidth}`);
     assert.equal(desktopCombat.dustCounterBefore, '0/10');
     assert.equal(desktopCombat.starsAfterFs, 1);
-    assert.ok(desktopCombat.starOrbAfterFs.includes('★1'));
+    assert.ok(desktopCombat.starOrbAfterFs.includes('1'));
     assert.equal(desktopCombat.dustCounterAfter, '2/10', 'Galactic Dust HUD counter must update to 2/10 after spending 2 Stars');
     assert.equal(desktopCombat.starsAfterVen, 3);
     assert.equal(desktopCombat.hasSovereignBlade, true, 'Wrought in War Forge 7 must create Sovereign Blade');
@@ -2631,14 +2642,20 @@ test('Regent R1/R2 E2E: Royal theme select, #star-orb (辉星), Galactic Dust co
       const energyOrb = document.getElementById('energy-orb');
       const sr = starOrb?.getBoundingClientRect();
       const er = energyOrb?.getBoundingClientRect();
+      const labelEl = starOrb?.querySelector('.star-orb-label');
+      const labelHidden = labelEl ? getComputedStyle(labelEl).display === 'none' : true;
       return {
         hasStarOrb: Boolean(starOrb && sr && sr.width > 0 && sr.height > 0),
-        sameDockRow: Boolean(sr && er && Math.abs(sr.top - er.top) <= 6),
+        sameDockRow: Boolean(sr && er && Math.abs((sr.top + sr.height / 2) - (er.top + er.height / 2)) <= 6),
+        cleanGap: Boolean(sr && er && sr.left - er.right >= 4),
+        labelHidden,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
     assert.equal(mobileCombat.hasStarOrb, true, '390px mobile combat must display #star-orb');
-    assert.equal(mobileCombat.sameDockRow, true, '390px mobile #star-orb must align on the same dock row as #energy-orb');
+    assert.equal(mobileCombat.sameDockRow, true, '390px mobile #star-orb must align vertically centered on the same dock row as #energy-orb');
+    assert.equal(mobileCombat.cleanGap, true, '390px mobile #star-orb must have clean spacing beside #energy-orb');
+    assert.equal(mobileCombat.labelHidden, true, '390px mobile #star-orb must hide text micro-label to avoid crowding');
     assert.ok(mobileCombat.overflowX <= 1, `390px mobile Regent combat must not overflow horizontally: ${mobileCombat.overflowX}`);
 
     const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');

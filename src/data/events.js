@@ -34,7 +34,8 @@ export const BURNING_ELITE_BUFF_META = deepFreeze({
   regenerating: {
     id: 'regenerating',
     label: '生命再生',
-    describe: (act = 1) => `全体敌人开场获得 ${Math.max(1, Math.min(3, act)) * 2 + 1} 层【再生】。`,
+    describe: (act = 1) =>
+      `全体敌人开场获得 ${Math.max(1, Math.min(3, act)) * 2 + 1} 层【再生】（每回合回血，层数不衰减）。`,
   },
 });
 

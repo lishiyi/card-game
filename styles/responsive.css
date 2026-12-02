@@ -402,9 +402,13 @@
     display: none;
   }
 
+  .card-art-wrap {
+    margin-bottom: 6px;
+  }
+
   .card-art-frame {
     height: 68px;
-    margin-bottom: 6px;
+    margin-bottom: 0;
   }
 
   .spire-shell {
@@ -2385,16 +2389,25 @@
   }
 
   .star-orb {
-    width: 38px;
-    height: 38px;
+    height: 30px;
+    min-width: 44px;
+    padding: 0 9px 0 7px;
+    margin-left: 2px;
+    margin-right: 4px;
+    gap: 4px;
+  }
+
+  .star-orb-svg {
+    width: 14px;
+    height: 14px;
   }
 
   .star-orb-val {
-    font-size: 0.76rem;
+    font-size: 0.88rem;
   }
 
   .star-orb-label {
-    font-size: 0.52rem;
+    display: none;
   }
 
   .pile-group {
@@ -2562,9 +2575,24 @@
     letter-spacing: -0.02em;
   }
 
+  .hand-tray .game-card .card-art-wrap {
+    margin-bottom: 3px;
+  }
+
   .hand-tray .game-card .card-art-frame {
     height: 52px;
-    margin-bottom: 3px;
+    margin-bottom: 0;
+  }
+
+  .hand-tray .game-card .card-star-cost {
+    top: 2px;
+    left: 2px;
+    width: 23px;
+    height: 23px;
+  }
+
+  .hand-tray .game-card .card-star-cost-num {
+    font-size: 0.68rem;
   }
 
   .hand-tray .game-card .dead-on-reticle-badge {
@@ -3386,16 +3414,25 @@
   }
 
   .star-orb {
-    width: 35px;
-    height: 35px;
+    height: 28px;
+    min-width: 40px;
+    padding: 0 8px 0 6px;
+    margin-left: 1px;
+    margin-right: 3px;
+    gap: 3px;
+  }
+
+  .star-orb-svg {
+    width: 13px;
+    height: 13px;
   }
 
   .star-orb-val {
-    font-size: 0.72rem;
+    font-size: 0.82rem;
   }
 
   .star-orb-label {
-    font-size: 0.48rem;
+    display: none;
   }
 
   .dock-controls .pile-btn {

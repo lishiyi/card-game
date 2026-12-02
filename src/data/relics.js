@@ -2110,7 +2110,7 @@ export const STATUS_METADATA = deepFreeze({
     id: 'regenerating',
     name: '再生',
     polarity: 'buff',
-    describe: (v) => `每回合结束时，回复 ${v} 点生命值。`,
+    describe: (v) => `每回合结束时，回复 ${v} 点生命值（敌方再生层数不会随回合减少）。`,
   },
   flight: {
     id: 'flight',

@@ -1755,6 +1755,23 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
       'info'
     );
   }
+  if ((state.player.statuses.regenerating ?? 0) > 0 && state.player.hp > 0) {
+    const regen = state.player.statuses.regenerating;
+    const healed = healPlayerInCombat(state, regen);
+    const nextRegen = regen - 1;
+    if (nextRegen <= 0) {
+      delete state.player.statuses.regenerating;
+    } else {
+      state.player.statuses.regenerating = nextRegen;
+    }
+    pushCombatLog(
+      combat,
+      healed > 0
+        ? `【再生】生效：回复 ${healed} 点生命（剩余 ${nextRegen} 层）。`
+        : `【再生】触发（剩余 ${nextRegen} 层）。`,
+      'status'
+    );
+  }
   if ((state.player.statuses.combust ?? 0) > 0 && state.player.hp > 0) {
     const combustDmg = state.player.statuses.combust;
     losePlayerHp(state, 1, '自燃', { fromCard: true });

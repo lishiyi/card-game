@@ -454,10 +454,11 @@ export function renderCardHtml(cardInstance, options = {}) {
     starCostDisplay > 0 &&
     combatCtx?.player &&
     (combatCtx.player.stars ?? 0) < starCostDisplay;
+  const starCostSvg = `<svg class="card-star-cost-svg" viewBox="0 0 28 28" aria-hidden="true"><path class="card-star-cost-shape" d="M14 1.2 L19.4 8.6 L26.8 14 L19.4 19.4 L14 26.8 L8.6 19.4 L1.2 14 L8.6 8.6 Z"/></svg>`;
   const starCostBadgeHtml = isXStar
-    ? `<span class="card-star-cost" data-star-cost="X" data-tooltip-title="辉星费用 (X)" data-tooltip-tag="储君星术" data-tooltip-desc="打出本牌将消耗你当前拥有的全部【辉星】并按点数触发效果。" data-tooltip-tone="buff">★X</span>`
+    ? `<span class="card-star-cost" data-star-cost="X" aria-label="辉星费用 X" data-tooltip-title="辉星费用 (X)" data-tooltip-tag="储君星术" data-tooltip-desc="打出本牌将消耗你当前拥有的全部【辉星】并按点数触发效果。" data-tooltip-tone="buff">${starCostSvg}<span class="card-star-cost-num">X</span></span>`
     : typeof rawStarCost === 'number' && rawStarCost > 0
-      ? `<span class="card-star-cost${starCostShort ? ' is-short' : ''}${voidFormFree ? ' upgraded' : ''}" data-star-cost="${escapeHtml(starCostDisplay)}" data-tooltip-title="辉星费用" data-tooltip-tag="储君星术" data-tooltip-desc="${escapeHtml(`打出本牌除能量外还需消耗 ${starCostDisplay} 点【辉星】${voidFormFree ? '（受【虚空形态】影响本张免辉星！）' : ''}。`)}" data-tooltip-tone="${starCostShort ? 'debuff' : 'buff'}">★${escapeHtml(starCostDisplay)}</span>`
+      ? `<span class="card-star-cost${starCostShort ? ' is-short' : ''}${voidFormFree ? ' upgraded' : ''}" data-star-cost="${escapeHtml(starCostDisplay)}" aria-label="${escapeHtml(`辉星费用 ${starCostDisplay}`)}" data-tooltip-title="辉星费用" data-tooltip-tag="储君星术" data-tooltip-desc="${escapeHtml(`打出本牌除能量外还需消耗 ${starCostDisplay} 点【辉星】${voidFormFree ? '（受【虚空形态】影响本张免辉星！）' : ''}。`)}" data-tooltip-tone="${starCostShort ? 'debuff' : 'buff'}">${starCostSvg}<span class="card-star-cost-num">${escapeHtml(starCostDisplay)}</span></span>`
       : '';
 
   return `
@@ -480,7 +481,6 @@ export function renderCardHtml(cardInstance, options = {}) {
       <div>
         <div class="card-top">
           <span class="card-cost ${costBadgeClass}" ${costTooltipAttrs}>${escapeHtml(desc.displayCost)}</span>
-          ${starCostBadgeHtml}
           <span class="card-name ${stats.upgraded ? 'upgraded' : ''} ${nameLenClass}">${escapeHtml(stats.name)}</span>
           ${
             typeof options.stackCount === 'number' && options.stackCount > 1
@@ -497,7 +497,10 @@ export function renderCardHtml(cardInstance, options = {}) {
           </span>
           <span class="rarity-badge rarity-${escapeHtml(stats.rarity)} ${isColorless ? 'badge-colorless' : ''}">${escapeHtml(rarityText)}</span>
         </div>
-        <div class="card-art-frame char-${escapeHtml(stats.character)} type-${escapeHtml(stats.type)}" data-card-art-id="${escapeHtml(cardInstance.cardId)}" aria-hidden="true">${renderCardArtMarkup(cardInstance.cardId, getCardArtSvg(cardInstance.cardId, stats, combatCtx?.player?.artKey || options.characterId || null), { alt: stats.name, characterId: combatCtx?.player?.artKey || options.characterId || null })}${deadOnBadgeHtml}</div>
+        <div class="card-art-wrap">
+          <div class="card-art-frame char-${escapeHtml(stats.character)} type-${escapeHtml(stats.type)}" data-card-art-id="${escapeHtml(cardInstance.cardId)}" aria-hidden="true">${renderCardArtMarkup(cardInstance.cardId, getCardArtSvg(cardInstance.cardId, stats, combatCtx?.player?.artKey || options.characterId || null), { alt: stats.name, characterId: combatCtx?.player?.artKey || options.characterId || null })}${deadOnBadgeHtml}</div>
+          ${starCostBadgeHtml}
+        </div>
         <div class="card-desc ${descToneClass}">${formatCardDescHtml(desc.text)}</div>
       </div>
       ${upgradePreviewNote}
@@ -535,6 +538,9 @@ export function renderStatusesHtml(entity, ownerLabel = '状态') {
       const polarityLabel = polarity === 'debuff' ? '负面状态' : '正面状态';
       const displayVal = key === 'slow' ? `+${(entity?.slowStacks ?? 0) * 10}%` : `${val}`;
       let descText = metaInfo.describe(val, entity?.slowStacks ?? 0);
+      if (key === 'regenerating' && ownerLabel === '自身') {
+        descText = `你的回合结束时回复 ${val} 点生命值，随后【再生】层数减 1。`;
+      }
       if (key === 'stasis' && entity?.stasisCard) {
         const stolenName = getCardStats(entity.stasisCard)?.name || entity.stasisCard.cardId;
         descText = `已封印你的卡牌【${stolenName}】：击败该单位后立即归还至你的手牌！`;

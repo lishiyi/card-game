@@ -1295,9 +1295,9 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                     data-stars="${escapeHtml(starsNow)}"
                     data-tooltip-title="辉星 (Stars)"
                     data-tooltip-tag="储君第二资源"
-                    data-tooltip-desc="${escapeHtml(`当前拥有 ${starsNow} 点【辉星】。回合结束不会清零且无上限，用于支付带 ★ 标志的星术卡牌。${bladeNote}`)}"
+                    data-tooltip-desc="${escapeHtml(`当前拥有 ${starsNow} 点【辉星】。回合结束不会清零且无上限，用于支付带星徽标志的星术卡牌。${bladeNote}`)}"
                     data-tooltip-tone="buff"
-                  ><span class="star-orb-val">★${escapeHtml(starsNow)}</span><span class="star-orb-label">辉星</span></div>`;
+                  ><svg class="star-orb-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6 L14.9 9.1 L22.4 12 L14.9 14.9 L12 22.4 L9.1 14.9 L1.6 12 L9.1 9.1 Z"/></svg><span class="star-orb-val">${escapeHtml(starsNow)}</span><span class="star-orb-label">辉星</span></div>`;
                 })()
               : ''
           }
