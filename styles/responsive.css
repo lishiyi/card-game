@@ -4817,27 +4817,19 @@
     line-height: 1.55;
   }
 
-  /* Compact medallions on mobile */
-  .boss-relic-art.relic-medallion {
-    width: 56px;
-    height: 56px;
-  }
-
-  .boss-relic-art.relic-medallion .relic-svg {
-    width: 42px;
-    height: 42px;
-  }
-
+  /* Compact medallions on mobile (unified via shared tokens) */
+  .boss-relic-art.relic-medallion,
   .loot-icon-badge.relic-medallion,
   .loot-icon-badge.potion-medallion {
-    width: 54px;
-    height: 54px;
+    width: var(--medallion-lg-mobile);
+    height: var(--medallion-lg-mobile);
   }
 
+  .boss-relic-art.relic-medallion .relic-svg,
   .loot-icon-badge.relic-medallion .relic-svg,
   .loot-icon-badge.potion-medallion .potion-icon-svg {
-    width: 40px;
-    height: 40px;
+    width: var(--medallion-lg-icon-mobile);
+    height: var(--medallion-lg-icon-mobile);
   }
 
   .choice-btn.shop-shelf-card {
@@ -4845,34 +4837,133 @@
     padding: 10px 12px;
   }
 
-  .shop-shelf-medallion {
-    width: 46px;
-    height: 46px;
+  .shop-shelf-medallion,
+  .comp-medallion {
+    width: var(--medallion-md-mobile);
+    height: var(--medallion-md-mobile);
     border-radius: 50%;
   }
 
   .shop-shelf-medallion .relic-svg,
-  .shop-shelf-medallion .potion-icon-svg {
-    width: 32px;
-    height: 32px;
-  }
-
-  .comp-medallion {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-  }
-
+  .shop-shelf-medallion .potion-icon-svg,
   .comp-medallion .relic-svg,
   .comp-medallion .potion-icon-svg {
-    width: 30px;
-    height: 30px;
+    width: var(--medallion-md-icon-mobile);
+    height: var(--medallion-md-icon-mobile);
   }
 }
 
 @media (max-width: 768px) {
   .main-menu-hero-callout {
     display: none;
+  }
+
+  .main-menu-mobile-spotlight {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: auto 0;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid rgba(226, 187, 114, 0.34);
+    background: linear-gradient(135deg, rgba(24, 29, 42, 0.86), rgba(15, 19, 29, 0.92));
+    box-shadow:
+      0 8px 20px rgba(0, 0, 0, 0.36),
+      inset 0 1px 0 rgba(255, 232, 182, 0.14);
+    text-align: left;
+  }
+
+  .main-menu-mobile-spotlight.theme-crimson { border-color: rgba(230, 97, 90, 0.45); }
+  .main-menu-mobile-spotlight.theme-emerald { border-color: rgba(84, 201, 139, 0.45); }
+  .main-menu-mobile-spotlight.theme-amethyst { border-color: rgba(183, 133, 245, 0.48); }
+  .main-menu-mobile-spotlight.theme-azure { border-color: rgba(92, 181, 240, 0.46); }
+  .main-menu-mobile-spotlight.theme-amber { border-color: rgba(233, 168, 76, 0.48); }
+  .main-menu-mobile-spotlight.theme-royal { border-color: rgba(244, 211, 110, 0.52); }
+
+  .mobile-spotlight-portrait {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 42%, rgba(242, 201, 125, 0.16), rgba(11, 14, 22, 0.88));
+    border: 1px solid rgba(242, 201, 125, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .mobile-spotlight-portrait img,
+  .mobile-spotlight-portrait svg {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+  }
+
+  .mobile-spotlight-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-spotlight-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .mobile-spotlight-name {
+    font-size: 0.84rem;
+    color: #f6e7c6;
+    white-space: nowrap;
+  }
+
+  .mobile-spotlight-pill {
+    font-size: 0.63rem;
+    line-height: 1.1;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: rgba(229, 184, 105, 0.18);
+    border: 1px solid rgba(229, 184, 105, 0.34);
+    color: #f3d28e;
+    white-space: nowrap;
+  }
+
+  .mobile-spotlight-stats {
+    font-size: 0.66rem;
+    color: rgba(215, 224, 240, 0.72);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-spotlight-headline {
+    font-size: 0.72rem;
+    color: rgba(235, 240, 248, 0.9);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-spotlight-sub {
+    font-size: 0.64rem;
+    color: rgba(196, 207, 226, 0.68);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-spotlight-cta {
+    padding: 6px 9px;
+    font-size: 0.72rem;
+    min-height: 32px;
+    white-space: nowrap;
+    border-color: rgba(229, 184, 105, 0.42);
+    color: #f6dfad;
   }
 
   .main-menu-career-badges {
@@ -4907,6 +4998,27 @@
 }
 
 @media (max-width: 768px) and (max-height: 775px) {
+  .main-menu-mobile-spotlight {
+    padding: 7px 9px;
+    gap: 8px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+  }
+
+  .mobile-spotlight-portrait {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mobile-spotlight-portrait img,
+  .mobile-spotlight-portrait svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mobile-spotlight-sub {
+    display: none;
+  }
+
   button.main-menu-crest-avatar {
     width: 42px;
     height: 46px;
@@ -4928,6 +5040,10 @@
 }
 
 @media (max-width: 768px) and (max-height: 695px) {
+  .main-menu-mobile-spotlight:not(.is-hero-preview) {
+    display: none;
+  }
+
   button.main-menu-crest-avatar {
     width: 36px;
     height: 39px;

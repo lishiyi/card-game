@@ -28,6 +28,11 @@ export function createDefaultSettings() {
     volume: 65,
     musicEnabled: true,
     musicVolume: 32,
+    musicCategoryVolumes: {
+      map: 100,
+      combat: 100,
+      boss: 100,
+    },
     audioMode: 'enhanced',
     animSpeed: 'normal',
     artStyle: 'illustrated',
@@ -40,6 +45,10 @@ export function createDefaultSettings() {
     seenMechanicTips: [],
     enableExpansionCharacters: true,
   };
+}
+
+function clampCategoryVol(rawVal, fallback = 100) {
+  return Number.isFinite(rawVal) ? Math.max(0, Math.min(100, Math.round(rawVal))) : fallback;
 }
 
 export function loadSettings(storage = globalThis?.window?.localStorage) {
@@ -65,6 +74,15 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
     const musicVolume = Number.isFinite(parsed.musicVolume)
       ? Math.max(0, Math.min(100, Math.round(parsed.musicVolume)))
       : base.musicVolume;
+    const rawCats =
+      parsed.musicCategoryVolumes && typeof parsed.musicCategoryVolumes === 'object'
+        ? parsed.musicCategoryVolumes
+        : {};
+    const musicCategoryVolumes = {
+      map: clampCategoryVol(rawCats.map, 100),
+      combat: clampCategoryVol(rawCats.combat, 100),
+      boss: clampCategoryVol(rawCats.boss, 100),
+    };
     const seenMechanicTips = Array.isArray(parsed.seenMechanicTips)
       ? [...new Set(parsed.seenMechanicTips.filter((id) => typeof id === 'string' && id.length > 0))]
       : [];
@@ -86,6 +104,7 @@ export function loadSettings(storage = globalThis?.window?.localStorage) {
       musicEnabled:
         typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : base.musicEnabled,
       musicVolume,
+      musicCategoryVolumes,
       audioMode: validAudioMode,
       animSpeed: validSpeed,
       artStyle: validArtStyle,

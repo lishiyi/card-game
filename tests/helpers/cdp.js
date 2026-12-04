@@ -348,7 +348,9 @@ export async function createCdpClient(pageWsUrl) {
     }
   });
 
-  function sendRaw(method, params = {}, timeoutMs = 25000) {
+  const DEFAULT_CDP_TIMEOUT_MS = Math.max(10000, Number(process.env.CDP_TIMEOUT_MS) || 35000);
+
+  function sendRaw(method, params = {}, timeoutMs = DEFAULT_CDP_TIMEOUT_MS) {
     const id = nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -391,10 +393,10 @@ export async function createCdpClient(pageWsUrl) {
       for (let attempt = 0; attempt < 8; attempt += 1) {
         const navOutcomePromise = waitForAnyEvent(
           ['Page.loadEventFired', 'Inspector.targetCrashed'],
-          6000
+          8000
         );
         try {
-          lastRes = await sendRaw(method, params, 6000);
+          lastRes = await sendRaw(method, params, 8000);
         } catch {
           await new Promise((r) => setTimeout(r, 120));
           continue;
@@ -403,10 +405,10 @@ export async function createCdpClient(pageWsUrl) {
         if (outcome.event === 'Inspector.targetCrashed') {
           await new Promise((r) => setTimeout(r, 120));
           try {
-            await sendRaw('Runtime.enable', {}, 2000);
-            await sendRaw('Page.enable', {}, 2000);
+            await sendRaw('Runtime.enable', {}, 2500);
+            await sendRaw('Page.enable', {}, 2500);
             if (lastEmulationParams) {
-              await sendRaw('Emulation.setDeviceMetricsOverride', lastEmulationParams, 2000);
+              await sendRaw('Emulation.setDeviceMetricsOverride', lastEmulationParams, 2500);
             }
           } catch {
             // Re-enable domains best-effort before retrying navigation.
@@ -420,7 +422,7 @@ export async function createCdpClient(pageWsUrl) {
           continue;
         }
         let committed = false;
-        const readyDeadline = Date.now() + 6500;
+        const readyDeadline = Date.now() + 8000;
         while (Date.now() < readyDeadline) {
           try {
             const check = await sendRaw(
@@ -429,7 +431,7 @@ export async function createCdpClient(pageWsUrl) {
                 expression: `location.href.startsWith('http://127.0.0.1:') && Boolean(window.__SPIRE_APP__) && document.readyState === 'complete' && window.__CDP_NAV_TOKEN__ !== ${JSON.stringify(navToken)}`,
                 returnByValue: true,
               },
-              2000
+              2500
             );
             if (check?.result?.value === true) {
               committed = true;
@@ -442,7 +444,7 @@ export async function createCdpClient(pageWsUrl) {
         }
         if (committed) {
           try {
-            await sendRaw('Page.bringToFront', {}, 2000);
+            await sendRaw('Page.bringToFront', {}, 2500);
           } catch {
             // Best-effort unthrottle for headless tabs.
           }
@@ -454,28 +456,90 @@ export async function createCdpClient(pageWsUrl) {
     return sendRaw(method, params);
   }
 
-  async function evaluate(expression) {
-    const res = await send('Runtime.evaluate', {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-    });
-    if (res.exceptionDetails) {
-      throw new Error(`Page evaluation error: ${JSON.stringify(res.exceptionDetails)}`);
+  async function evaluate(expression, { retries = 1 } = {}) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        const res = await send('Runtime.evaluate', {
+          expression,
+          returnByValue: true,
+          awaitPromise: true,
+        });
+        if (res.exceptionDetails) {
+          throw new Error(`Page evaluation error: ${JSON.stringify(res.exceptionDetails)}`);
+        }
+        return res.result.value;
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || '');
+        const isTransient =
+          msg.includes('Execution context was destroyed') ||
+          msg.includes('Cannot find context with specified id') ||
+          msg.includes('CDP call timed out');
+        if (!isTransient || attempt >= retries || ws.readyState !== WebSocket.OPEN) {
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, 120));
+      }
     }
-    return res.result.value;
+    throw lastErr;
   }
 
-  return { ws, send, evaluate, events };
+  async function waitForCondition(expression, { timeoutMs = 8000, pollMs = 45, label = '' } = {}) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      try {
+        const val = await evaluate(`Boolean(${expression})`, { retries: 0 });
+        if (val) return true;
+      } catch {
+        // Keep polling through transient DOM/navigation transitions
+      }
+      await new Promise((r) => setTimeout(r, pollMs));
+    }
+    throw new Error(`Timed out after ${timeoutMs}ms waiting for condition${label ? ` (${label})` : ''}: ${expression}`);
+  }
+
+  async function waitForSelector(selector, { timeoutMs = 8000, pollMs = 40 } = {}) {
+    return waitForCondition(`document.querySelector(${JSON.stringify(selector)})`, {
+      timeoutMs,
+      pollMs,
+      label: `selector ${selector}`,
+    });
+  }
+
+  async function waitForIdle({ rafFrames = 2, timeoutMs = 4000 } = {}) {
+    const frames = Math.max(1, Math.min(6, Math.floor(Number(rafFrames) || 2)));
+    const deadline = Date.now() + timeoutMs;
+    try {
+      await Promise.race([
+        evaluate(
+          `new Promise((resolve) => {
+            let left = ${frames};
+            const step = () => {
+              left -= 1;
+              if (left <= 0) resolve(true);
+              else requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          })`,
+          { retries: 0 }
+        ),
+        new Promise((resolve) => setTimeout(resolve, Math.max(100, deadline - Date.now()))),
+      ]);
+    } catch {
+      // Best-effort idle wait
+    }
+  }
+
+  return { ws, send, evaluate, waitForCondition, waitForSelector, waitForIdle, events };
 }
 
 export async function launchHeroFromCharacterSelect(cdp, characterId = 'ironclad') {
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline) {
-    const ready = await cdp.evaluate(`Boolean(window.__SPIRE_APP__)`);
-    if (ready) break;
-    await new Promise((r) => setTimeout(r, 30));
-  }
+  await cdp.waitForCondition(`Boolean(window.__SPIRE_APP__)`, {
+    timeoutMs: 8000,
+    pollMs: 30,
+    label: 'window.__SPIRE_APP__ ready',
+  });
   const launched = await cdp.evaluate(`(() => {
     if (document.getElementById('main-menu-screen')) {
       document.getElementById('btn-menu-standard')?.click();
@@ -491,7 +555,11 @@ export async function launchHeroFromCharacterSelect(cdp, characterId = 'ironclad
     return true;
   })()`);
   if (launched) {
-    await new Promise((r) => setTimeout(r, 80));
+    await cdp.waitForCondition(
+      `Boolean(window.__SPIRE_APP__?.getState?.() && !document.getElementById('character-select-screen'))`,
+      { timeoutMs: 5000, pollMs: 35, label: 'run launched' }
+    );
+    await cdp.waitForIdle({ rafFrames: 2 });
   }
 }
 
@@ -521,7 +589,8 @@ export function createSharedBrowserSuite() {
   }
 
   async function openIsolatedPage() {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    const maxAttempts = 3;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       await ensureStarted();
       try {
         const { browserContextId } = await browserCdp.send('Target.createBrowserContext', {});
@@ -531,11 +600,11 @@ export function createSharedBrowserSuite() {
         });
         const debugPort = new URL(browser.browserWsUrl).port;
         let pageTarget = null;
-        for (let i = 0; i < 25; i += 1) {
+        for (let i = 0; i < 30; i += 1) {
           const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
           pageTarget = targets.find((x) => x.id === targetId && x.webSocketDebuggerUrl);
           if (pageTarget) break;
-          await new Promise((r) => setTimeout(r, 30));
+          await new Promise((r) => setTimeout(r, 35));
         }
         if (!pageTarget) {
           throw new Error(`Failed to resolve WebSocket URL for target ${targetId}`);
@@ -544,7 +613,7 @@ export function createSharedBrowserSuite() {
         // Probe fresh tab renderer is responsive before handing it to the test
         const probe = await Promise.race([
           cdp.send('Runtime.evaluate', { expression: '1', returnByValue: true }),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('Tab probe timeout')), 3000)),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('Tab probe timeout')), 5000)),
         ]);
         if (probe?.result?.value !== 1) {
           throw new Error('Tab renderer probe returned unexpected value');
@@ -587,7 +656,7 @@ export function createSharedBrowserSuite() {
 
         return { cdp, port, server, browser, close };
       } catch (err) {
-        if (attempt === 1) throw err;
+        if (attempt === maxAttempts - 1) throw err;
         await teardownSession({ server: null, browser, cdp: browserCdp });
         browser = null;
         browserCdp = null;

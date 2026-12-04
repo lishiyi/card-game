@@ -4089,3 +4089,98 @@ test('E2E: Gilded UI SVG Icons, Clean Unlocked Ascension Pills, Adaptive BGM & S
     await session?.close();
   }
 });
+
+test('Real Chromium E2E: Wave 1+2 mobile spotlight & tap-to-preview hero crest, Settings Music Room (11 tracks + 3-channel mixer), and boot splash dismissal', async (t) => {
+  if (!resolveBrowserBinary()) {
+    t.skip('Chromium/Chrome binary not available');
+    return;
+  }
+
+  let session = null;
+  try {
+    session = await suite.openIsolatedPage();
+    const { cdp, port } = session;
+    await cdp.send('Runtime.enable');
+    await cdp.send('Page.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
+    await cdp.waitForSelector('#main-menu-mobile-spotlight');
+    await cdp.waitForIdle({ rafFrames: 2 });
+
+    // 1. Mobile spotlight is visible, fills middle band cleanly, and boot splash is dismissed
+    const initialAudit = await cdp.evaluate(`(() => {
+      const spot = document.getElementById('main-menu-mobile-spotlight');
+      const rect = spot?.getBoundingClientRect();
+      const splash = document.getElementById('boot-splash');
+      return {
+        hasSpotlight: Boolean(spot && rect && rect.height >= 50),
+        fitsOneScreen: document.documentElement.scrollHeight <= window.innerHeight + 2,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        splashDismissed: !splash || splash.classList.contains('is-ready'),
+      };
+    })()`);
+    assert.equal(initialAudit.hasSpotlight, true, 'Mobile 390x844 main menu must render spotlight card');
+    assert.equal(initialAudit.fitsOneScreen, true, 'Mobile 390x844 main menu with spotlight must fit one screen');
+    assert.equal(initialAudit.overflowX, false, 'Mobile 390x844 main menu must not overflow horizontally');
+    assert.equal(initialAudit.splashDismissed, true, 'Boot splash must be dismissed once app mounts');
+
+    // 2. Mobile single-tap on hero crest switches spotlight to hero preview without leaving main menu
+    const previewAudit = await cdp.evaluate(`(() => {
+      const watcherBtn = document.querySelector('.main-menu-crest-avatar[data-character-id="watcher"]');
+      watcherBtn?.click();
+      const spot = document.getElementById('main-menu-mobile-spotlight');
+      return {
+        stillOnMainMenu: Boolean(document.getElementById('main-menu-screen')),
+        heroId: spot?.dataset?.heroId || null,
+        isHeroPreview: Boolean(spot?.classList.contains('is-hero-preview')),
+        hasEnterBtn: Boolean(document.getElementById('btn-mobile-spotlight-enter')),
+      };
+    })()`);
+    assert.equal(previewAudit.stillOnMainMenu, true, 'Single tap on mobile hero crest should stay on main menu to show preview');
+    assert.equal(previewAudit.heroId, 'watcher', 'Spotlight preview should switch to tapped hero (watcher)');
+    assert.equal(previewAudit.isHeroPreview, true, 'Spotlight should enter hero preview mode');
+    assert.equal(previewAudit.hasEnterBtn, true, 'Spotlight preview should provide direct Enter button');
+
+    // 3. Clicking Enter CTA inside spotlight enters Character Select with watcher selected
+    const enterAudit = await cdp.evaluate(`(() => {
+      document.getElementById('btn-mobile-spotlight-enter')?.click();
+      return {
+        onCharSelect: Boolean(document.getElementById('character-select-screen')),
+        watcherSelected: Boolean(document.getElementById('char-card-watcher')?.classList.contains('selected')),
+      };
+    })()`);
+    assert.equal(enterAudit.onCharSelect, true, 'Spotlight CTA must enter Character Select');
+    assert.equal(enterAudit.watcherSelected, true, 'Character Select must pre-select previewed hero');
+
+    // 4. Settings Music Room lists all 11 BGM tracks and 3-channel category volume sliders
+    const musicRoomAudit = await cdp.evaluate(`(() => {
+      document.getElementById('btn-open-settings')?.click();
+      const tracks = [...document.querySelectorAll('#settings-music-room .music-room-track-btn')];
+      const mapSlider = document.getElementById('input-music-vol-map');
+      const combatSlider = document.getElementById('input-music-vol-combat');
+      const bossSlider = document.getElementById('input-music-vol-boss');
+      tracks[0]?.click();
+      const firstPlaying = Boolean(
+        document.querySelector('#settings-music-room .music-room-track-btn.is-playing')
+      );
+      return {
+        trackCount: tracks.length,
+        hasAllSliders: Boolean(mapSlider && combatSlider && bossSlider),
+        firstPlaying,
+      };
+    })()`);
+    assert.equal(musicRoomAudit.trackCount, 11, 'Music Room must list all 11 BGM suites');
+    assert.equal(musicRoomAudit.hasAllSliders, true, 'Settings must render map/combat/boss BGM volume sliders');
+    assert.equal(musicRoomAudit.firstPlaying, true, 'Clicking a Music Room track must toggle playing state');
+
+    const exceptions = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    assert.equal(exceptions.length, 0, `Uncaught exceptions: ${JSON.stringify(exceptions)}`);
+  } finally {
+    await session?.close();
+  }
+});

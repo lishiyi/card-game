@@ -589,6 +589,8 @@ export function mountSpireApp(rootEl) {
     debugMode: initialDebugMode,
     showCharacterSelect: initialShowCharacterSelect,
     menuView: 'home',
+    menuPreviewHeroId: state?.characterId || meta.selectedCharacterId || 'ironclad',
+    menuPreviewHeroOpen: false,
     selectedCharacterId: state?.characterId || meta.selectedCharacterId || 'ironclad',
     selectedCardId: null,
     inspectedCardId: null,
@@ -2141,6 +2143,28 @@ export function mountSpireApp(rootEl) {
       if (labelEl) labelEl.textContent = `${vol}%`;
       bgmEngine.unlock();
       bgmEngine.syncSettings();
+    } else if (
+      (target.id === 'input-music-vol-map' ||
+        target.id === 'input-music-vol-combat' ||
+        target.id === 'input-music-vol-boss') &&
+      target instanceof HTMLInputElement
+    ) {
+      const cat = target.dataset.musicCategory;
+      if (cat === 'map' || cat === 'combat' || cat === 'boss') {
+        const vol = Math.max(0, Math.min(100, Math.round(Number(target.value) || 0)));
+        settings.musicCategoryVolumes = {
+          map: 100,
+          combat: 100,
+          boss: 100,
+          ...(settings.musicCategoryVolumes || {}),
+          [cat]: vol,
+        };
+        saveSettings(settings);
+        const labelEl = rootEl.querySelector(`#settings-music-vol-${cat}-label`);
+        if (labelEl) labelEl.textContent = `${vol}%`;
+        bgmEngine.unlock();
+        bgmEngine.syncSettings();
+      }
     } else if (target.id === 'input-glossary-search' && target instanceof HTMLInputElement) {
       ui.glossaryQuery = target.value;
       const resultsEl = rootEl.querySelector('#glossary-results-container');
@@ -2234,6 +2258,74 @@ export function mountSpireApp(rootEl) {
       delete shell.dataset.hoverHero;
     }
   }
+
+  // Mobile hero crest long-press (>= 420ms) jumps straight into Character Select
+  let crestLongPressTimer = null;
+  let crestLongPressTarget = null;
+  let suppressCrestClickUntil = 0;
+
+  function clearCrestLongPress() {
+    if (crestLongPressTimer) {
+      clearTimeout(crestLongPressTimer);
+      crestLongPressTimer = null;
+    }
+    if (crestLongPressTarget) {
+      crestLongPressTarget.classList.remove('is-long-pressing');
+      crestLongPressTarget = null;
+    }
+  }
+
+  rootEl.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (state && !ui.showCharacterSelect) return;
+      if ((ui.menuView || 'home') !== 'home') return;
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const heroBtn = targetEl
+        ? targetEl.closest('.main-menu-crest-avatar[data-character-id], .main-menu-hero-asc-btn[data-character-id]')
+        : null;
+      if (!heroBtn) return;
+      const isMobileLike =
+        event.pointerType === 'touch' ||
+        event.pointerType === 'pen' ||
+        isCoarseTouchDevice() ||
+        window.innerWidth <= 768;
+      if (!isMobileLike) return;
+
+      clearCrestLongPress();
+      crestLongPressTarget = heroBtn;
+      heroBtn.classList.add('is-long-pressing');
+      const heroId = heroBtn.dataset.characterId;
+      crestLongPressTimer = setTimeout(() => {
+        clearCrestLongPress();
+        if (!heroId || (ui.menuView || 'home') !== 'home') return;
+        suppressCrestClickUntil = Date.now() + 500;
+        const syntheticBtn = {
+          dataset: { characterId: heroId, forceEnter: '1' },
+          closest: () => heroBtn,
+        };
+        dispatchUiAction('quick-select-hero', actionCtx, syntheticBtn);
+      }, 420);
+    },
+    { passive: true }
+  );
+
+  rootEl.addEventListener('pointerup', clearCrestLongPress, { passive: true });
+  rootEl.addEventListener('pointercancel', clearCrestLongPress, { passive: true });
+  rootEl.addEventListener('pointerleave', clearCrestLongPress, { passive: true });
+  rootEl.addEventListener(
+    'click',
+    (event) => {
+      if (Date.now() < suppressCrestClickUntil) {
+        const targetEl = event.target instanceof Element ? event.target : null;
+        if (targetEl?.closest('.main-menu-crest-avatar, .main-menu-hero-asc-btn')) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }
+    },
+    true
+  );
 
   // Instant hover tooltips + map route/type highlight + live combat Lethal/Shield-Break & Synergy previews in-place
   rootEl.addEventListener('mouseover', (event) => {

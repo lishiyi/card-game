@@ -5493,3 +5493,20 @@ html[data-anim-speed='off'] .bgm-eq-bars i {
     padding: 6px 6px 5px;
   }
 }
+
+/* Mobile-only Main Menu Spotlight / Hero Preview Card (hidden on desktop > 768px) */
+.main-menu-mobile-spotlight {
+  display: none;
+}
+
+button.main-menu-crest-avatar.is-previewed {
+  transform: translateY(-2px) scale(1.06);
+  filter: drop-shadow(0 0 8px rgba(242, 201, 125, 0.72));
+}
+
+button.main-menu-crest-avatar.is-long-pressing,
+.main-menu-hero-asc-btn.is-long-pressing {
+  transform: scale(0.95);
+  filter: drop-shadow(0 0 12px rgba(242, 201, 125, 0.92));
+  transition: transform 0.14s ease, filter 0.14s ease;
+}

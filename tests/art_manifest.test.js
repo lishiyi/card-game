@@ -208,6 +208,10 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.ok(cardHtml.includes('class="card-art-svg"') && cardHtml.includes('class="card-art-bitmap"'));
   const ironcladStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'ironclad' });
   assert.ok(ironcladStrikeHtml.includes('./assets/art/cards/ironclad/strike.webp'));
+  assert.ok(
+    ironcladStrikeHtml.includes('./assets/art/cards_sm/ironclad/strike.webp 240w'),
+    'renderCardArtMarkup must include responsive 240w cards_sm srcset entry'
+  );
   const silentStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'silent' });
   assert.ok(silentStrikeHtml.includes('./assets/art/cards/silent/strike.webp'));
   const watcherStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'watcher' });

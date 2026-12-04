@@ -150,6 +150,29 @@ export const MODAL_ACTIONS = {
     }
   },
 
+  'preview-music-track'(ctx, target) {
+    const { ui, settings, soundEngine, bgmEngine } = ctx;
+    const trackId = target.dataset.trackId;
+    if (!trackId || !bgmEngine) return;
+    if (settings.musicEnabled === false) {
+      settings.musicEnabled = true;
+      saveSettings(settings);
+    }
+    bgmEngine.unlock();
+    const res = bgmEngine.playJukeboxTrack?.(trackId);
+    ui.jukeboxTrackId = res?.playing ? res.trackId : null;
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
+  'stop-music-preview'(ctx) {
+    const { ui, soundEngine, bgmEngine } = ctx;
+    bgmEngine?.stopJukeboxPreview?.();
+    ui.jukeboxTrackId = null;
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
   'toggle-damage-numbers'(ctx) {
     const { settings, soundEngine } = ctx;
     settings.showDamageNumbers = !settings.showDamageNumbers;

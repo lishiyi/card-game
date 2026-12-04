@@ -13,6 +13,7 @@ import {
   BGM_TRACK_ORDER,
   getBgmTrackById,
   getBgmTrackForMood,
+  getStingerAssetUrl,
   markAudioAssetFailed,
 } from './audio_manifest.js';
 
@@ -283,13 +284,33 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   let beatIndex = 0;
   let noteIndex = 2;
 
+  let jukeboxTrackId = null;
+  let lastSceneScreen = null;
+  let lastSceneAct = null;
+  let lastSceneEncounterRole = null;
+  let lastStingerPlayedAt = 0;
+  const prefetchedBgmUrls = new Set();
+
+  function getMoodVolumeCategory(mood) {
+    if (mood === 'boss' || mood === 'act4_heart') return 'boss';
+    if (mood === 'combat_act1' || mood === 'combat_act2' || mood === 'combat_act3' || mood === 'elite') {
+      return 'combat';
+    }
+    return 'map';
+  }
+
   function getTargetMasterGain() {
     if (pageHidden) return 0;
     const settings = getSettings ? getSettings() : null;
     if (!settings || settings.musicEnabled === false) return 0;
     const vol = Math.max(0, Math.min(100, settings.musicVolume ?? 32));
+    const cat = getMoodVolumeCategory(currentMood);
+    const catVol = jukeboxTrackId
+      ? 100
+      : Math.max(0, Math.min(100, settings.musicCategoryVolumes?.[cat] ?? 100));
+    const effectiveVol = (vol * catVol) / 100;
     // Soft restrained gain curve so BGM stays comfortably underneath SFX
-    return Math.pow(vol / 100, 1.35) * (sampledTrackNode ? 0.42 : 0.16);
+    return Math.pow(effectiveVol / 100, 1.35) * (sampledTrackNode ? 0.42 : 0.16);
   }
 
   function ensureGraph() {
@@ -727,6 +748,9 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
   }
 
   function resolveTargetTrackSpec(mood) {
+    if (jukeboxTrackId) {
+      return getBgmTrackById(jukeboxTrackId) || getBgmTrackForMood(mood);
+    }
     if (mood === 'menu' && menuPreviewTrackId) {
       return getBgmTrackById(menuPreviewTrackId) || getBgmTrackForMood(mood);
     }
@@ -737,7 +761,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     let filterHz = baseFilterHz || 11800;
     let gainScale = baseGainScale || 1.0;
     let playbackRate = 1.0;
-    if (modalMuffled) {
+    if (modalMuffled && !jukeboxTrackId) {
       filterHz = Math.min(filterHz, 1850);
       gainScale *= 0.78;
     } else if (combatIntensity >= 2) {
@@ -1004,16 +1028,196 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     }
   }
 
+  function preloadNextSceneBgm({ state } = {}) {
+    if (!state || typeof fetch !== 'function') return;
+    const screen = state.screen || 'map';
+    if (screen !== 'map') return;
+    const act = Math.max(1, Math.min(4, Number(state.act) || 1));
+    const floor = Math.max(0, Number(state.floor) || 0);
+    const candidateMoods = [];
+    if (act === 1) candidateMoods.push('combat_act1');
+    else if (act === 2) candidateMoods.push('combat_act2');
+    else if (act === 3) candidateMoods.push('combat_act3');
+    else candidateMoods.push('act4_heart');
+    if (floor >= 11 || act >= 4) {
+      candidateMoods.push(act >= 4 ? 'act4_heart' : 'boss');
+    }
+
+    const scheduleIdle =
+      typeof globalThis.requestIdleCallback === 'function'
+        ? (fn) => globalThis.requestIdleCallback(fn, { timeout: 2500 })
+        : (fn) => setTimeout(fn, 600);
+
+    for (const mood of candidateMoods) {
+      const spec = getBgmTrackForMood(mood);
+      if (!spec?.url || prefetchedBgmUrls.has(spec.url) || bgmBufferCache.has(spec.url)) continue;
+      prefetchedBgmUrls.add(spec.url);
+      scheduleIdle(() => {
+        if (pageHidden) return;
+        fetch(spec.url)
+          .then((res) => (res && res.ok ? res.arrayBuffer() : null))
+          .then((ab) => {
+            if (!ab || !ctx || typeof ctx.decodeAudioData !== 'function') return;
+            if (bgmBufferCache.has(spec.url)) return;
+            return ctx.decodeAudioData(ab.slice(0)).then((decoded) => {
+              if (decoded) bgmBufferCache.set(spec.url, decoded);
+            });
+          })
+          .catch(() => {
+            prefetchedBgmUrls.delete(spec.url);
+          });
+      });
+    }
+  }
+
+  function playTransitionStinger(stingerId) {
+    if (!stingerId || pageHidden || !unlocked) return false;
+    const settings = getSettings ? getSettings() : null;
+    if (!settings || settings.musicEnabled === false) return false;
+    const masterVol = Math.max(0, Math.min(100, settings.musicVolume ?? 32));
+    if (masterVol <= 0) return false;
+    const nowMs = Date.now();
+    if (nowMs - lastStingerPlayedAt < 1800) return false;
+    lastStingerPlayedAt = nowMs;
+
+    const audioCtx = ensureGraph();
+    if (!audioCtx || audioCtx.state !== 'running') return false;
+
+    // Smoothly duck background BGM so stinger breathes and crossfades cleanly
+    duck(0.24, 2.2, 0.95);
+
+    const url = getStingerAssetUrl(stingerId);
+    const targetStingerGain = Math.min(0.55, Math.pow(masterVol / 100, 1.25) * 0.56);
+
+    const playDecoded = (decoded) => {
+      if (!decoded || pageHidden || !ctx || ctx.state !== 'running') return;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        const g = ctx.createGain();
+        const t0 = ctx.currentTime;
+        const dur = Math.max(0.5, decoded.duration || 2.8);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(targetStingerGain, t0 + 0.08);
+        g.gain.setValueAtTime(targetStingerGain, t0 + Math.max(0.2, dur - 0.55));
+        g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(g);
+        g.connect(ctx.destination);
+        src.start(t0);
+      } catch {
+        // Ignore stinger playback race
+      }
+    };
+
+    if (url && typeof fetch === 'function' && typeof audioCtx.decodeAudioData === 'function') {
+      const cached = bgmBufferCache.get(url);
+      if (cached) {
+        playDecoded(cached);
+        return true;
+      }
+      loadBgmBuffer(audioCtx, url)?.then((decoded) => {
+        if (decoded) playDecoded(decoded);
+      });
+      return true;
+    }
+
+    // Lightweight Web Audio chord fallback for synth / standalone mode
+    try {
+      const freqs =
+        stingerId === 'boss_intro'
+          ? [110, 164.81, 220]
+          : stingerId === 'act_transition'
+            ? [220, 261.63, 329.63, 440]
+            : [293.66, 369.99, 440, 587.33];
+      const t0 = audioCtx.currentTime;
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = stingerId === 'boss_intro' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(f, t0 + idx * 0.09);
+        g.gain.setValueAtTime(0.0001, t0 + idx * 0.09);
+        g.gain.linearRampToValueAtTime(targetStingerGain * 0.22, t0 + idx * 0.09 + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + idx * 0.09 + 1.35);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t0 + idx * 0.09);
+        osc.stop(t0 + idx * 0.09 + 1.4);
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function syncScene({ state, ui } = {}) {
+    if (ui?.modal !== 'settings' && jukeboxTrackId) {
+      jukeboxTrackId = null;
+    }
     const nextMood = resolveBgmMood({ state, ui });
     const nextMuffled = Boolean(ui?.modal);
     const nextIntensity = resolveCombatIntensity({ state, ui });
     const dynChanged = nextMuffled !== modalMuffled || nextIntensity !== combatIntensity;
     modalMuffled = nextMuffled;
     combatIntensity = nextIntensity;
+
+    const nextScreen = state && !ui?.showCharacterSelect ? state.screen || 'map' : 'menu';
+    const nextAct = state && !ui?.showCharacterSelect ? Math.max(1, Number(state.act) || 1) : null;
+    const nextRole =
+      nextScreen === 'combat' && state?.combat
+        ? state.combat.encounterRole || state.combat.role || 'normal'
+        : null;
+
+    let stingerToPlay = null;
+    if (lastSceneScreen !== null && unlocked && !jukeboxTrackId) {
+      if (nextScreen === 'combat' && lastSceneScreen !== 'combat' && (nextRole === 'boss' || nextMood === 'act4_heart')) {
+        stingerToPlay = 'boss_intro';
+      } else if (lastSceneScreen === 'combat' && (nextScreen === 'reward' || nextScreen === 'boss_relic')) {
+        stingerToPlay = 'combat_victory';
+      } else if (lastSceneAct !== null && nextAct !== null && nextAct > lastSceneAct) {
+        stingerToPlay = 'act_transition';
+      }
+    }
+    lastSceneScreen = nextScreen;
+    lastSceneAct = nextAct;
+    lastSceneEncounterRole = nextRole;
+
     setMood(nextMood);
     if (dynChanged && active) {
       applyDynamicSampledParams(0.45);
+    }
+    if (stingerToPlay) {
+      playTransitionStinger(stingerToPlay);
+    }
+    if (state && !ui?.showCharacterSelect) {
+      preloadNextSceneBgm({ state });
+    }
+  }
+
+  function playJukeboxTrack(trackId) {
+    if (!trackId || !BGM_TRACK_ORDER.includes(trackId)) return null;
+    if (jukeboxTrackId === trackId) {
+      stopJukeboxPreview();
+      return { trackId: null, playing: false };
+    }
+    jukeboxTrackId = trackId;
+    unlocked = true;
+    active = true;
+    activateMoodPlayback(currentMood);
+    applyDynamicSampledParams(0.2);
+    return {
+      trackId,
+      label: BGM_TRACK_LABELS[trackId] || trackId,
+      playing: true,
+    };
+  }
+
+  function stopJukeboxPreview() {
+    if (!jukeboxTrackId) return;
+    jukeboxTrackId = null;
+    if (unlocked && getTargetMasterGain() > 0.0002) {
+      active = true;
+      activateMoodPlayback(currentMood);
+      applyDynamicSampledParams(0.35);
     }
   }
 
@@ -1042,6 +1246,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
 
   function getActiveTrackLabel() {
     const resolvedId =
+      jukeboxTrackId ||
       (currentMood === 'menu' && menuPreviewTrackId) ||
       sampledTrackNode?.trackId ||
       resolveTargetTrackSpec(currentMood)?.trackId ||
@@ -1134,6 +1339,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
 
   function destroy() {
     bgmLoadToken += 1;
+    jukeboxTrackId = null;
     clearLoops();
     stopDrone(0.1);
     stopSampledTrack(0.1);
@@ -1148,6 +1354,10 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     syncSettings,
     cycleMenuPreviewTrack,
     clearMenuPreviewTrack,
+    playJukeboxTrack,
+    stopJukeboxPreview,
+    playTransitionStinger,
+    preloadNextSceneBgm,
     duck,
     setPageHidden,
     recoverPlayback,
@@ -1156,6 +1366,7 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     getCurrentMood: () => currentMood,
     getActiveTrackId: () => sampledTrackNode?.trackId || null,
     getMenuPreviewTrackId: () => menuPreviewTrackId,
+    getJukeboxTrackId: () => jukeboxTrackId,
     getActiveTrackLabel,
     isModalMuffled: () => modalMuffled,
     getCombatIntensity: () => combatIntensity,

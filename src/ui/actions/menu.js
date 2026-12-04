@@ -77,7 +77,28 @@ export const MENU_ACTIONS = {
   'quick-select-hero'(ctx, target) {
     const { ui, meta, soundEngine } = ctx;
     const nextChar = normalizeCharacterId(target.dataset.characterId);
+    const forceEnter = target.dataset.forceEnter === '1';
+    const isCrestTrigger = Boolean(
+      target.closest('.main-menu-crest-avatar, .main-menu-hero-asc-btn')
+    );
+    const isMobileViewport =
+      typeof window !== 'undefined' && Number(window.innerWidth) > 0 && window.innerWidth <= 768;
+    const isMobilePreviewTap =
+      !forceEnter &&
+      isCrestTrigger &&
+      (ctx.isTouchClick?.() || ctx.isCoarseTouchDevice?.() || isMobileViewport);
+
+    if (isMobilePreviewTap) {
+      ui.menuPreviewHeroId = nextChar;
+      ui.menuPreviewHeroOpen = true;
+      soundEngine.play('ui_click');
+      ctx.render();
+      return;
+    }
+
     ui.selectedCharacterId = nextChar;
+    ui.menuPreviewHeroId = nextChar;
+    ui.menuPreviewHeroOpen = false;
     meta.selectedCharacterId = nextChar;
     const maxForChar = getMaxAscensionForCharacter(meta, nextChar);
     if ((meta.selectedAscension ?? 0) > maxForChar) {

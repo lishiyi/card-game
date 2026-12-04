@@ -31,6 +31,18 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
+  /* Unified Gilded Medallion Scale & Rarity Halo Tokens (HUD / Treasure / Shop / Compendium) */
+  --medallion-lg-mobile: 56px;
+  --medallion-lg-icon-mobile: 40px;
+  --medallion-md-mobile: 46px;
+  --medallion-md-icon-mobile: 32px;
+  --medallion-ring-gold: hsla(38, 56%, 54%, 0.66);
+  --medallion-ring-uncommon: hsla(198, 82%, 60%, 0.84);
+  --medallion-ring-rare: hsla(44, 92%, 62%, 0.9);
+  --medallion-ring-boss: hsla(24, 92%, 62%, 0.92);
+  --medallion-ring-shop: hsla(174, 78%, 56%, 0.86);
+  --medallion-ring-event: hsla(282, 76%, 64%, 0.86);
+
   --font-display: 'Noto Serif SC', 'Songti SC', 'Georgia', serif;
   --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;

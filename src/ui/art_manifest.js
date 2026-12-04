@@ -771,10 +771,17 @@ export function getHeroOrEnemyBitmapUrl(artKey, mode = 'normal') {
  * - Overlays the opaque standard-tier WebP `<img class="card-art-bitmap">` when available.
  * - Supports character-scoped shared cards (`${characterId}__${cardId}`) before global `${cardId}`.
  */
-export function renderCardArtMarkup(cardId, fallbackSvg, { alt = '', characterId = null } = {}) {
+export function renderCardArtMarkup(cardId, fallbackSvg, { alt = '', characterId = null, fullRes = false } = {}) {
   const url = getBitmapArtUrl('cards', cardId, characterId || 'normal');
   if (!url) return fallbackSvg;
-  return `${fallbackSvg}<img class="card-art-bitmap" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" loading="lazy" decoding="async" draggable="false" data-art-kind="card" data-art-key="${escapeAttr(cardId)}" data-art-url="${escapeAttr(url)}" />`;
+  const smUrl = url.startsWith('./assets/art/cards/')
+    ? url.replace('./assets/art/cards/', './assets/art/cards_sm/')
+    : null;
+  const srcsetAttr =
+    !fullRes && smUrl
+      ? ` srcset="${escapeAttr(smUrl)} 240w, ${escapeAttr(url)} 400w" sizes="(max-width: 768px) 150px, 400px"`
+      : '';
+  return `${fallbackSvg}<img class="card-art-bitmap" src="${escapeAttr(url)}"${srcsetAttr} alt="${escapeAttr(alt)}" loading="lazy" decoding="async" draggable="false" data-art-kind="card" data-art-key="${escapeAttr(cardId)}" data-art-url="${escapeAttr(url)}" />`;
 }
 
 /**
@@ -887,7 +894,12 @@ export function requestSwCharacterMediaWarm(characterId) {
   if (warmedSet.has(normalized)) return false;
   warmedSet.add(normalized);
   try {
-    controller.postMessage({ type: 'WARM_CHARACTER_MEDIA', characterId: normalized });
+    const compact =
+      typeof window !== 'undefined' && Number(window.innerWidth) > 0 && window.innerWidth <= 768;
+    const payload = compact
+      ? { type: 'WARM_CHARACTER_MEDIA', characterId: normalized, compact: true }
+      : { type: 'WARM_CHARACTER_MEDIA', characterId: normalized };
+    controller.postMessage(payload);
     return true;
   } catch {
     warmedSet.delete(normalized);

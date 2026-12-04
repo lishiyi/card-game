@@ -28,9 +28,94 @@
     <link rel="stylesheet" href="./styles/modals.css" />
     <link rel="stylesheet" href="./styles/fx.css" />
     <link rel="stylesheet" href="./styles/responsive.css" />
+    <style>
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(circle at 50% 38%, #212636 0%, #10131c 62%, #090b11 100%);
+        color: #f3e2be;
+        font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        transition: opacity 0.28s ease;
+      }
+      #boot-splash.is-ready {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-splash-crest {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(229, 184, 105, 0.58);
+        box-shadow: 0 0 26px rgba(229, 184, 105, 0.26), inset 0 0 14px rgba(229, 184, 105, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .boot-splash-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #f6e0ae;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+      }
+      .boot-splash-ornament {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 170px;
+      }
+      .boot-splash-ornament span {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(229, 184, 105, 0.72), transparent);
+      }
+      .boot-splash-ornament i {
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+        background: #e5b869;
+      }
+      .boot-splash-bar {
+        width: min(260px, 72vw);
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(229, 184, 105, 0.36);
+        overflow: hidden;
+      }
+      .boot-splash-fill {
+        width: 24%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #b68438, #f4d28b, #d59e49);
+        transition: width 0.22s ease;
+      }
+      .boot-splash-status {
+        font-size: 0.78rem;
+        color: rgba(224, 212, 186, 0.76);
+        letter-spacing: 0.04em;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="boot-splash" role="status" aria-live="polite" aria-label="游戏加载进度">
+      <div class="boot-splash-crest" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="34" height="34">
+          <path d="M32 8 L46 34 L38 34 L42 56 L22 30 L30 30 Z" fill="#e5b869" />
+        </svg>
+      </div>
+      <div class="boot-splash-title">杀戮尖塔</div>
+      <div class="boot-splash-ornament" aria-hidden="true"><span></span><i></i><span></span></div>
+      <div class="boot-splash-bar"><div class="boot-splash-fill" id="boot-splash-fill"></div></div>
+      <div class="boot-splash-status" id="boot-splash-status">正在唤醒尖塔资源…</div>
+    </div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

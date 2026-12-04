@@ -66,6 +66,26 @@ export const AUDIO_BGM_TRACKS = Object.freeze({
   victory_fanfare: './assets/audio/bgm/victory_fanfare.mp3',
 });
 
+export const AUDIO_BGM_MOBILE_TRACKS = Object.freeze({
+  menu_theme: './assets/audio/bgm_mobile/menu_theme.ogg',
+  spire_explore: './assets/audio/bgm_mobile/spire_explore.ogg',
+  exordium_battle: './assets/audio/bgm_mobile/exordium_battle.ogg',
+  city_battle: './assets/audio/bgm_mobile/city_battle.ogg',
+  beyond_battle: './assets/audio/bgm_mobile/beyond_battle.ogg',
+  elite_ambush: './assets/audio/bgm_mobile/elite_ambush.ogg',
+  boss_clash: './assets/audio/bgm_mobile/boss_clash.ogg',
+  heart_sanctum: './assets/audio/bgm_mobile/heart_sanctum.ogg',
+  campfire_rest: './assets/audio/bgm_mobile/campfire_rest.ogg',
+  merchant_shop: './assets/audio/bgm_mobile/merchant_shop.ogg',
+  victory_fanfare: './assets/audio/bgm_mobile/victory_fanfare.ogg',
+});
+
+export const AUDIO_STINGER_TRACKS = Object.freeze({
+  boss_intro: './assets/audio/bgm/stinger_boss_intro.mp3',
+  combat_victory: './assets/audio/bgm/stinger_combat_victory.mp3',
+  act_transition: './assets/audio/bgm/stinger_act_transition.mp3',
+});
+
 export const BGM_TRACK_ORDER = Object.freeze([
   'menu_theme',
   'spire_explore',
@@ -94,6 +114,20 @@ export const BGM_TRACK_LABELS = Object.freeze({
   victory_fanfare: '尖塔凯旋',
 });
 
+export const BGM_TRACK_CATEGORIES = Object.freeze({
+  menu_theme: '地图/大厅',
+  spire_explore: '地图/探索',
+  exordium_battle: '常规战斗',
+  city_battle: '常规战斗',
+  beyond_battle: '常规战斗',
+  elite_ambush: '精英战斗',
+  boss_clash: '首领决战',
+  heart_sanctum: '终末首领',
+  campfire_rest: '营火休整',
+  merchant_shop: '神秘商铺',
+  victory_fanfare: '凯旋终章',
+});
+
 export const BGM_MOOD_TO_TRACK = Object.freeze({
   menu: { trackId: 'menu_theme', gainScale: 0.94, filterHz: 11800 },
   map_act1: { trackId: 'spire_explore', gainScale: 0.88, filterHz: 9600 },
@@ -113,6 +147,49 @@ export const BGM_MOOD_TO_TRACK = Object.freeze({
 
 let activeAudioMode = 'enhanced';
 const failedAudioUrls = new Set();
+let cachedOpusSupport = null;
+
+export function canPlayOpusBgm() {
+  if (cachedOpusSupport !== null) return cachedOpusSupport;
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+    cachedOpusSupport = false;
+    return false;
+  }
+  try {
+    const audio = document.createElement('audio');
+    const support =
+      typeof audio?.canPlayType === 'function'
+        ? audio.canPlayType('audio/ogg; codecs="opus"')
+        : '';
+    cachedOpusSupport = support === 'probably' || support === 'maybe';
+  } catch {
+    cachedOpusSupport = false;
+  }
+  return cachedOpusSupport;
+}
+
+export function shouldUseMobileOpusBgm() {
+  if (!canPlayOpusBgm()) return false;
+  if (typeof window === 'undefined') return false;
+  const saveData = Boolean(globalThis.navigator?.connection?.saveData);
+  const narrow = Number(window.innerWidth) > 0 && window.innerWidth <= 768;
+  const coarse =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return saveData || narrow || coarse;
+}
+
+function resolveBgmUrlForTrack(trackId) {
+  if (!trackId) return null;
+  if (shouldUseMobileOpusBgm()) {
+    const mobileUrl = AUDIO_BGM_MOBILE_TRACKS[trackId];
+    if (mobileUrl && !failedAudioUrls.has(mobileUrl)) {
+      return mobileUrl;
+    }
+  }
+  const mp3Url = AUDIO_BGM_TRACKS[trackId];
+  if (!mp3Url || failedAudioUrls.has(mp3Url)) return null;
+  return mp3Url;
+}
 
 export function setActiveAudioMode(mode) {
   activeAudioMode = mode === 'synth' ? 'synth' : 'enhanced';
@@ -137,6 +214,7 @@ export function markAudioAssetFailed(url) {
 
 export function resetFailedAudioAssets() {
   failedAudioUrls.clear();
+  cachedOpusSupport = null;
 }
 
 export function getSfxAssetUrl(cue) {
@@ -146,18 +224,25 @@ export function getSfxAssetUrl(cue) {
   return url;
 }
 
+export function getStingerAssetUrl(stingerId) {
+  if (!isSampledAudioEnabled() || !stingerId) return null;
+  const url = AUDIO_STINGER_TRACKS[stingerId];
+  if (!url || failedAudioUrls.has(url)) return null;
+  return url;
+}
+
 export function getBgmTrackForMood(mood) {
   if (!isSampledAudioEnabled()) return null;
   const spec = BGM_MOOD_TO_TRACK[mood] || BGM_MOOD_TO_TRACK.menu;
-  const url = AUDIO_BGM_TRACKS[spec.trackId];
-  if (!url || failedAudioUrls.has(url)) return null;
+  const url = resolveBgmUrlForTrack(spec.trackId);
+  if (!url) return null;
   return { ...spec, url };
 }
 
 export function getBgmTrackById(trackId) {
   if (!isSampledAudioEnabled() || !trackId) return null;
-  const url = AUDIO_BGM_TRACKS[trackId];
-  if (!url || failedAudioUrls.has(url)) return null;
+  const url = resolveBgmUrlForTrack(trackId);
+  if (!url) return null;
   return { trackId, url, gainScale: 0.95, filterHz: 12500 };
 }
 
@@ -170,4 +255,12 @@ export function getAllManifestAudioUrls() {
     if (!urls.includes(url)) urls.push(url);
   }
   return urls;
+}
+
+export function getAllExtendedAudioUrls() {
+  return [
+    ...getAllManifestAudioUrls(),
+    ...Object.values(AUDIO_STINGER_TRACKS),
+    ...Object.values(AUDIO_BGM_MOBILE_TRACKS),
+  ];
 }

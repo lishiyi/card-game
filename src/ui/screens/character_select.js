@@ -133,16 +133,21 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
   const activeHeroId = normalizeEnabledCharacterId(meta?.selectedCharacterId, settings);
   const activeHeroDef = getCharacterDef(activeHeroId);
   const activeHeroCallout = buildHeroCalloutData(meta, activeHeroDef);
+  const previewHeroId = normalizeEnabledCharacterId(ui?.menuPreviewHeroId || activeHeroId, settings);
+  const previewHeroDef = getCharacterDef(previewHeroId);
+  const previewHeroCallout = buildHeroCalloutData(meta, previewHeroDef);
+  const previewStarterRelic = RELIC_LIBRARY[previewHeroDef.starterRelic] || null;
 
   const trioCrestHtml = enabledCharIds
     .map((charId) => {
       const def = CHARACTER_LIBRARY[charId];
       const info = buildHeroCalloutData(meta, def);
       const isSelected = def.id === activeHeroId;
+      const isPreviewed = Boolean(ui?.menuPreviewHeroOpen) && def.id === previewHeroId;
       return `
       <button
         type="button"
-        class="main-menu-crest-avatar theme-${escapeHtml(def.accentTheme)}${isSelected ? ' is-featured' : ''}"
+        class="main-menu-crest-avatar theme-${escapeHtml(def.accentTheme)}${isSelected ? ' is-featured' : ''}${isPreviewed ? ' is-previewed' : ''}"
         data-action="quick-select-hero"
         data-character-id="${escapeHtml(def.id)}"
         data-hero-name="${escapeHtml(info.name)}"
@@ -413,6 +418,56 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           `;
         })()}
       </div>
+
+      ${(() => {
+        const showSpotlight = !hasActiveRun || Boolean(ui?.menuPreviewHeroOpen);
+        if (!showSpotlight) return '';
+        const isHeroPreview = Boolean(ui?.menuPreviewHeroOpen);
+        const dailyHeroDef = getCharacterDef(dailySpec.characterId);
+        const spotHeroDef = isHeroPreview ? previewHeroDef : dailyHeroDef;
+        const spotCallout = buildHeroCalloutData(meta, spotHeroDef);
+        const spotRelic = RELIC_LIBRARY[spotHeroDef.starterRelic] || null;
+        const spotBadge = isHeroPreview ? '职业预览' : `今日挑战 · A${dailySpec.ascension}`;
+        const spotHeadline = isHeroPreview
+          ? `${spotHeroDef.title || ''}`
+          : `${dailySpec.modifiers?.slice(0, 2).map((m) => m.name).join(' · ') || '全网同图竞速'}`;
+        const spotSub = isHeroPreview
+          ? `初始遗物：${spotRelic?.name || '专属遗物'} · 长按徽章直达选人`
+          : `轻点上方徽章预览职业 · 长按直达选人`;
+        const ctaAction = isHeroPreview ? 'quick-select-hero' : 'open-menu-view';
+        const ctaAttrs = isHeroPreview
+          ? `data-character-id="${escapeHtml(spotHeroDef.id)}" data-force-enter="1"`
+          : `data-menu-view="daily"`;
+        const ctaLabel = isHeroPreview ? '进入备战' : '查看挑战';
+        return `
+          <aside
+            class="main-menu-mobile-spotlight theme-${escapeHtml(spotHeroDef.accentTheme)}${isHeroPreview ? ' is-hero-preview' : ' is-daily-spotlight'}${hasActiveRun ? ' is-compact-resume' : ''}"
+            id="main-menu-mobile-spotlight"
+            data-hero-id="${escapeHtml(spotHeroDef.id)}"
+            aria-live="polite"
+          >
+            <div class="mobile-spotlight-portrait" aria-hidden="true">
+              ${renderUnitArtMarkup(spotHeroDef.artKey, 'normal', getCharacterSvg(spotHeroDef.artKey, 'normal', 'tab'), { alt: spotHeroDef.name })}
+            </div>
+            <div class="mobile-spotlight-body">
+              <div class="mobile-spotlight-top">
+                <strong class="mobile-spotlight-name">${escapeHtml(spotHeroDef.name)}</strong>
+                <span class="mobile-spotlight-pill">${escapeHtml(spotBadge)}</span>
+                <span class="mobile-spotlight-stats">${escapeHtml(spotCallout.stats)}</span>
+              </div>
+              <div class="mobile-spotlight-headline">${escapeHtml(spotHeadline)}</div>
+              <div class="mobile-spotlight-sub">${escapeHtml(spotSub)}</div>
+            </div>
+            <button
+              type="button"
+              id="btn-mobile-spotlight-enter"
+              class="btn-stone mobile-spotlight-cta"
+              data-action="${ctaAction}"
+              ${ctaAttrs}
+            >${ctaLabel} →</button>
+          </aside>
+        `;
+      })()}
 
       <div class="main-menu-utility-grid" aria-label="系统入口">
         <button type="button" id="btn-open-meta" class="btn-stone menu-util-tile" data-action="open-modal" data-modal="meta">

@@ -153,17 +153,80 @@ def mix_at(dst, src, start_sec, gain=1.0):
         dst[i0:i1] += src[:i1 - i0] * gain
 
 
+SFX_CATEGORIES = {
+    'ui_click': ('ui', 0.04, 0.11),
+    'card_select': ('ui', 0.05, 0.12),
+    'card_draw': ('card', 0.08, 0.15),
+    'card_shuffle': ('card', 0.10, 0.16),
+    'card_attack': ('card', 0.12, 0.19),
+    'card_skill': ('card', 0.12, 0.17),
+    'card_power': ('magic', 0.18, 0.20),
+    'end_turn': ('ui', 0.10, 0.15),
+    'hit': ('impact', 0.14, 0.21),
+    'hit_heavy': ('impact', 0.16, 0.23),
+    'hit_multi': ('impact', 0.14, 0.20),
+    'player_hurt': ('impact', 0.15, 0.21),
+    'block': ('defense', 0.14, 0.18),
+    'block_deflect': ('defense', 0.14, 0.19),
+    'shield_break': ('impact', 0.16, 0.21),
+    'enemy_kill': ('impact', 0.18, 0.21),
+    'shiv': ('card', 0.10, 0.17),
+    'poison': ('magic', 0.14, 0.17),
+    'exhaust': ('magic', 0.15, 0.17),
+    'buff': ('magic', 0.16, 0.18),
+    'debuff': ('magic', 0.16, 0.18),
+    'stance_calm': ('magic', 0.18, 0.17),
+    'stance_wrath': ('impact', 0.16, 0.20),
+    'stance_divinity': ('fanfare', 0.20, 0.20),
+    'orb_channel': ('magic', 0.16, 0.18),
+    'orb_evoke': ('magic', 0.16, 0.19),
+    'gunshot': ('impact', 0.15, 0.22),
+    'reload': ('card', 0.10, 0.16),
+    'heal': ('magic', 0.18, 0.17),
+    'potion': ('magic', 0.14, 0.17),
+    'gold': ('card', 0.12, 0.16),
+    'relic_proc': ('magic', 0.18, 0.18),
+    'upgrade': ('fanfare', 0.18, 0.19),
+    'smith': ('impact', 0.16, 0.20),
+    'chest_open': ('fanfare', 0.20, 0.20),
+    'boss_intro': ('fanfare', 0.20, 0.22),
+    'victory': ('fanfare', 0.20, 0.20),
+    'defeat': ('fanfare', 0.20, 0.19),
+}
+
+
+def master_sfx_for_mix(name, mono, peak_target=0.88):
+    _, hall_wet, target_rms = SFX_CATEGORIES.get(name, ('card', 0.12, 0.17))
+    # Match orchestral BGM hall warmth (gentle 14.5 kHz roll-off + prime-tap hall ambience)
+    x = hp(mono, 28.0)
+    x = lp(x, 14500.0)
+    if hall_wet > 0.0:
+        x = add_room_tail(x, wet=hall_wet)
+    # Active-energy RMS loudness normalization (ignore trailing silence below -36 dB)
+    peak_raw = float(np.max(np.abs(x))) + 1e-9
+    active = x[np.abs(x) > peak_raw * 0.04]
+    cur_rms = float(np.sqrt(np.mean(active ** 2))) if len(active) > 16 else float(np.sqrt(np.mean(x ** 2)))
+    if cur_rms > 1e-6:
+        gain = min(3.2, target_rms / cur_rms)
+        x = x * gain
+    # Soft-knee limiter to keep true peak cleanly under peak_target without harsh clipping
+    x = peak_target * np.tanh(x / max(0.2, peak_target * 1.04))
+    return x.astype(np.float32)
+
+
 def save_sfx_mp3(name, mono, bitrate='64k', peak_target=0.88, tail_fade_sec=0.025):
     os.makedirs(OUT_DIR, exist_ok=True)
-    # Clean DC, smooth raised-cosine fade out at tail, normalize peak
-    mono = hp(mono, 26.0)
+    # Apply unified studio loudness & hall reverb mastering, then smooth raised-cosine tail fade
+    mono = master_sfx_for_mix(name, mono, peak_target=peak_target)
     fade_n = min(int(tail_fade_sec * SR), len(mono) // 2)
     if fade_n > 0:
         x = np.linspace(0.0, np.pi, fade_n, dtype=np.float32)
         cosine_fade = 0.5 * (1.0 + np.cos(x))
         mono[-fade_n:] *= cosine_fade
     peak = float(np.max(np.abs(mono))) + 1e-9
-    mono = np.clip(mono * (peak_target / peak), -0.98, 0.98)
+    if peak > peak_target:
+        mono = mono * (peak_target / peak)
+    mono = np.clip(mono, -0.96, 0.96)
 
     out_mp3 = os.path.join(OUT_DIR, f'{name}.mp3')
     with tempfile.TemporaryDirectory() as tmp:

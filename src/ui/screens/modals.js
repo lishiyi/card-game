@@ -40,6 +40,7 @@ import {
 } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { renderUnitArtMarkup } from '../art_manifest.js';
+import { BGM_TRACK_CATEGORIES, BGM_TRACK_LABELS, BGM_TRACK_ORDER } from '../audio_manifest.js';
 import { getEnemySvg } from '../enemy_art.js';
 import { getGlossaryEntries, TUTORIAL_STEPS } from '../glossary.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
@@ -1011,12 +1012,75 @@ function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label">音效与配乐引擎</div>
-                    <div class="settings-desc">「管弦实录」启用 6 首交响循环配乐与 38 条拟音采样（离线未缓存或加载瞬间自动无缝回退合成）；「经典合成」切换回纯 Web Audio 零素材合成音色。</div>
+                    <div class="settings-desc">「管弦实录」启用 11 首交响循环配乐与 38 条拟音采样（离线未缓存或加载瞬间自动无缝回退合成）；「经典合成」切换回纯 Web Audio 零素材合成音色。</div>
                   </div>
                   <div class="segmented-group">
                     ${audioModeButtonsHtml}
                   </div>
                 </div>
+
+                ${(() => {
+                  const catVols = {
+                    map: settings.musicCategoryVolumes?.map ?? 100,
+                    combat: settings.musicCategoryVolumes?.combat ?? 100,
+                    boss: settings.musicCategoryVolumes?.boss ?? 100,
+                  };
+                  const activePreviewId = ui.jukeboxTrackId || null;
+                  const disabledAttr = settings.musicEnabled === false ? 'disabled' : '';
+                  const trackButtonsHtml = BGM_TRACK_ORDER.map((trackId) => {
+                    const isPlaying = activePreviewId === trackId;
+                    const label = BGM_TRACK_LABELS[trackId] || trackId;
+                    const cat = BGM_TRACK_CATEGORIES[trackId] || '原声';
+                    return `
+                      <button
+                        type="button"
+                        class="music-room-track-btn${isPlaying ? ' is-playing' : ''}"
+                        data-action="preview-music-track"
+                        data-track-id="${escapeHtml(trackId)}"
+                        aria-pressed="${isPlaying ? 'true' : 'false'}"
+                      >
+                        <span class="music-room-play-icon" aria-hidden="true">${isPlaying ? '■' : '▶'}</span>
+                        <span class="music-room-track-meta">
+                          <span class="music-room-track-name">${escapeHtml(label)}</span>
+                          <span class="music-room-track-cat">${escapeHtml(cat)}</span>
+                        </span>
+                      </button>
+                    `;
+                  }).join('');
+                  return `
+                    <div class="settings-row" style="display:block;">
+                      <div class="settings-label">分场景配乐平衡</div>
+                      <div class="settings-desc">在总音乐音量基础上，分别微调地图探索、常规战斗与首领战配乐比例。</div>
+                      <div class="music-room-mixer" id="settings-music-mixer">
+                        <label class="music-mixer-channel">
+                          <div class="music-mixer-head"><strong>地图 / 休整</strong><span id="settings-music-vol-map-label">${escapeHtml(catVols.map)}%</span></div>
+                          <input type="range" id="input-music-vol-map" data-music-category="map" min="0" max="100" step="5" value="${escapeHtml(catVols.map)}" aria-label="地图配乐音量比例" ${disabledAttr} />
+                        </label>
+                        <label class="music-mixer-channel">
+                          <div class="music-mixer-head"><strong>常规 / 精英战</strong><span id="settings-music-vol-combat-label">${escapeHtml(catVols.combat)}%</span></div>
+                          <input type="range" id="input-music-vol-combat" data-music-category="combat" min="0" max="100" step="5" value="${escapeHtml(catVols.combat)}" aria-label="战斗配乐音量比例" ${disabledAttr} />
+                        </label>
+                        <label class="music-mixer-channel">
+                          <div class="music-mixer-head"><strong>首领 / 心脏战</strong><span id="settings-music-vol-boss-label">${escapeHtml(catVols.boss)}%</span></div>
+                          <input type="range" id="input-music-vol-boss" data-music-category="boss" min="0" max="100" step="5" value="${escapeHtml(catVols.boss)}" aria-label="首领配乐音量比例" ${disabledAttr} />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="music-room-box" id="settings-music-room">
+                      <div class="music-room-header">
+                        <div>
+                          <div class="settings-label">♪ 尖塔音乐室（11 首交响原声试听）</div>
+                          <div class="settings-desc">${activePreviewId ? `正在试听：${escapeHtml(BGM_TRACK_LABELS[activePreviewId] || activePreviewId)}` : '点击任意曲目即可全频段试听，关闭设置自动恢复当前场景配乐。'}</div>
+                        </div>
+                        ${activePreviewId ? `<button type="button" id="btn-stop-music-preview" class="btn-stone" data-action="stop-music-preview">停止试听</button>` : ''}
+                      </div>
+                      <div class="music-room-grid">
+                        ${trackButtonsHtml}
+                      </div>
+                    </div>
+                  `;
+                })()}
               </div>
             </section>
 

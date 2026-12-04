@@ -377,3 +377,73 @@ test('B3 dynamic BGM: combat intensity resolver, modal muffle state, and Main Me
 
   bgm.destroy();
 });
+
+test('Wave 1+2 Audio: 3 transition stingers, 11 mobile Opus 64k BGM tracks, 3-channel category volumes, and Music Room jukebox', async () => {
+  const manifestMod = await import('../src/ui/audio_manifest.js');
+  const { AUDIO_STINGER_TRACKS, AUDIO_BGM_MOBILE_TRACKS, getStingerAssetUrl } = manifestMod;
+
+  // 1. All 3 orchestral transition stingers exist as valid MP3s <= 50 KB
+  assert.equal(Object.keys(AUDIO_STINGER_TRACKS).length, 3);
+  for (const [id, relUrl] of Object.entries(AUDIO_STINGER_TRACKS)) {
+    const full = path.resolve(REPO_ROOT, relUrl.slice(2));
+    assert.ok(fs.existsSync(full), `Missing transition stinger on disk: ${relUrl}`);
+    const bytes = fs.readFileSync(full);
+    assert.equal(hasValidMp3Header(bytes), true, `Invalid MP3 header for stinger ${id}`);
+    assert.ok(bytes.length <= 50 * 1024, `Stinger ${id} exceeds 50 KB budget`);
+  }
+
+  // 2. All 11 mobile Opus 64k BGM tracks exist with OggS header and total < 7.5 MB
+  assert.equal(Object.keys(AUDIO_BGM_MOBILE_TRACKS).length, 11);
+  let mobileBgmBytes = 0;
+  for (const [trackId, relUrl] of Object.entries(AUDIO_BGM_MOBILE_TRACKS)) {
+    const full = path.resolve(REPO_ROOT, relUrl.slice(2));
+    assert.ok(fs.existsSync(full), `Missing mobile Opus BGM on disk: ${relUrl}`);
+    const bytes = fs.readFileSync(full);
+    assert.equal(
+      bytes.subarray(0, 4).toString('ascii'),
+      'OggS',
+      `Mobile BGM ${trackId} must have valid OggS container header`
+    );
+    mobileBgmBytes += bytes.length;
+  }
+  assert.ok(
+    mobileBgmBytes <= 7.5 * 1024 * 1024,
+    `Mobile Opus BGM total ${(mobileBgmBytes / 1024 / 1024).toFixed(2)} MB exceeded 7.5 MB budget`
+  );
+
+  // 3. Stinger URL resolution respects audio mode
+  setActiveAudioMode('enhanced');
+  assert.equal(getStingerAssetUrl('boss_intro'), './assets/audio/bgm/stinger_boss_intro.mp3');
+  setActiveAudioMode('synth');
+  assert.equal(getStingerAssetUrl('boss_intro'), null);
+  setActiveAudioMode('enhanced');
+
+  // 4. 3-channel musicCategoryVolumes persistence & clamping
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  const custom = createDefaultSettings();
+  custom.musicCategoryVolumes = { map: 75, combat: 90, boss: 100 };
+  saveSettings(custom, fakeStorage);
+  const loaded = loadSettings(fakeStorage);
+  assert.deepEqual(loaded.musicCategoryVolumes, { map: 75, combat: 90, boss: 100 });
+
+  // 5. Music Room jukebox play/stop & auto-clear when closing settings
+  const bgm = createBgmEngine(() => loaded, { getAudioContext: () => null });
+  const started = bgm.playJukeboxTrack('boss_clash');
+  assert.equal(started?.playing, true);
+  assert.equal(bgm.getJukeboxTrackId(), 'boss_clash');
+  assert.equal(bgm.getActiveTrackLabel(), '首领决战');
+  // Tapping same track stops preview
+  const stopped = bgm.playJukeboxTrack('boss_clash');
+  assert.equal(stopped?.playing, false);
+  assert.equal(bgm.getJukeboxTrackId(), null);
+  // Closing settings modal auto-clears active jukebox preview
+  bgm.playJukeboxTrack('campfire_rest');
+  assert.equal(bgm.getJukeboxTrackId(), 'campfire_rest');
+  bgm.syncScene({ state: null, ui: { showCharacterSelect: true, modal: null } });
+  assert.equal(bgm.getJukeboxTrackId(), null);
+  bgm.destroy();
+});

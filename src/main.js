@@ -1,9 +1,45 @@
 import { mountSpireApp } from './ui/app.js';
 import { flushPendingSwCharacterMediaWarm } from './ui/art_manifest.js';
 
+function updateBootSplash(pct, label) {
+  if (typeof document === 'undefined') return;
+  const fill = document.getElementById('boot-splash-fill');
+  const status = document.getElementById('boot-splash-status');
+  if (fill) fill.style.width = `${Math.max(8, Math.min(100, Math.round(pct)))}%`;
+  if (status && label) status.textContent = label;
+}
+
+function dismissBootSplash() {
+  if (typeof document === 'undefined') return;
+  const splash = document.getElementById('boot-splash');
+  if (!splash || splash.dataset.dismissed === '1') return;
+  splash.dataset.dismissed = '1';
+  updateBootSplash(100, '准备就绪');
+  splash.classList.add('is-ready');
+  setTimeout(() => {
+    try {
+      splash.remove();
+    } catch {
+      // Ignore already-removed splash
+    }
+  }, 260);
+}
+
 const root = document.getElementById('app');
 if (root) {
+  updateBootSplash(68, '初始化尖塔引擎…');
   window.__SPIRE_APP__ = mountSpireApp(root);
+  dismissBootSplash();
+}
+
+if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener?.('message', (event) => {
+    const data = event?.data;
+    if (data && data.type === 'PRECACHE_PROGRESS' && Number(data.total) > 0) {
+      const pct = 25 + Math.round((Number(data.loaded) / Number(data.total)) * 75);
+      updateBootSplash(pct, `预热核心资源 (${data.loaded}/${data.total})…`);
+    }
+  });
 }
 
 function showSwUpdateBanner(waitingWorker) {
