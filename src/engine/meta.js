@@ -14,6 +14,7 @@ import {
 import { ENEMY_TEMPLATES } from '../data/enemies.js';
 import { POTION_LIBRARY, RELIC_LIBRARY } from '../data/relics.js';
 import { getDailyModifierDefs, hasDailyModifier } from './daily.js';
+import { ensureAchievementsMap, evaluateAchievements } from './achievements.js';
 import { formatSeedCode } from './rng.js';
 
 export const MAX_ASCENSION = 10;
@@ -452,6 +453,7 @@ export function createDefaultMeta() {
     runHistory: [],
     cardStats: {},
     compendium: createDefaultCompendium(),
+    achievements: {},
   };
 }
 
@@ -1065,11 +1067,27 @@ export function recordCompletedRun(meta, state) {
     }
   }
 
+  const compactTelemetry = state.runTelemetry
+    ? {
+        floorSnapshots: Array.isArray(state.runTelemetry.floorSnapshots)
+          ? state.runTelemetry.floorSnapshots.slice(-60)
+          : [],
+        damageBySource: {
+          attack: Math.max(0, Math.round(state.runTelemetry.damageBySource?.attack || 0)),
+          poison: Math.max(0, Math.round(state.runTelemetry.damageBySource?.poison || 0)),
+          orb: Math.max(0, Math.round(state.runTelemetry.damageBySource?.orb || 0)),
+          other: Math.max(0, Math.round(state.runTelemetry.damageBySource?.other || 0)),
+        },
+        cardPlayCounts: { ...(state.runTelemetry.cardPlayCounts || {}) },
+      }
+    : null;
+
   const historyEntry = {
     id: runKey,
     timestamp: Date.now(),
     ...report,
     xpGained,
+    ...(compactTelemetry ? { telemetry: compactTelemetry } : {}),
   };
   meta.runHistory.unshift(historyEntry);
   if (meta.runHistory.length > MAX_RUN_HISTORY) {
@@ -1082,9 +1100,16 @@ export function recordCompletedRun(meta, state) {
     report.outcome === 'victory'
   );
 
+  const newlyUnlockedAchievements = evaluateAchievements({
+    meta,
+    state,
+    grade: report.grade,
+  });
+
   return {
     xpGained,
     newlyUnlockedTiers,
+    newlyUnlockedAchievements,
     unlockedAscension,
     alreadyRecorded: false,
     historyEntry,
@@ -1210,8 +1235,13 @@ export function normalizeMetaData(parsed) {
     runHistory,
     cardStats: normalizedCardStats,
     compendium: parsed.compendium,
+    achievements:
+      parsed.achievements && typeof parsed.achievements === 'object' && !Array.isArray(parsed.achievements)
+        ? { ...parsed.achievements }
+        : {},
   };
   ensureCompendium(loaded);
+  ensureAchievementsMap(loaded);
   for (const rec of runHistory) {
     migrateCardList(rec?.deckSnapshot);
     migrateCardList(rec?.deckSummary);

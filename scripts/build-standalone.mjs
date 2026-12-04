@@ -256,6 +256,7 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
     throw new Error('Could not find any local ./styles/*.css stylesheet links in index.html');
   }
   const chunks = [];
+  const chunkSizes = [];
 
   for (const rel of modules) {
     const full = path.resolve(repoRoot, rel);
@@ -328,29 +329,33 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
     }
 
     code = code.replace(/<\/script/gi, '<\\/script');
+    const compactedCode = compactStandaloneJs(code, rel.startsWith('src/ui/card_art/'));
 
-    let chunkCode = `// --- Module: ${rel} ---\nconst ${modVar(rel)} = (() => {\n${code}\n  return { ${exportedNames.join(', ')} };\n})();`;
+    let chunkCode = `const ${modVar(rel)}=(()=>{${compactedCode}\nreturn{${exportedNames.join(',')}};})();`;
     if (rel === 'src/ui/card_art.js') {
       const regLines = [
-        `  ${modVar(rel)}.registerCardArtChunk('ironclad', { ...${modVar('src/ui/card_art/ironclad.js')}.IRONCLAD_CARD_ART, ...${modVar('src/ui/card_art/exp_iron_silent.js')}.EXP_IRON_SILENT_ART });`,
-        `  ${modVar(rel)}.registerCardArtChunk('silent', { ...${modVar('src/ui/card_art/silent.js')}.SILENT_CARD_ART, ...${modVar('src/ui/card_art/exp_iron_silent.js')}.EXP_IRON_SILENT_ART });`,
-        `  ${modVar(rel)}.registerCardArtChunk('watcher', { ...${modVar('src/ui/card_art/watcher.js')}.WATCHER_CARD_ART, ...${modVar('src/ui/card_art/exp_watcher_colorless.js')}.EXP_WATCHER_COLORLESS_ART });`,
-        `  ${modVar(rel)}.registerCardArtChunk('defect', ${modVar('src/ui/card_art/defect.js')}.DEFECT_CARD_ART);`,
-        `  ${modVar(rel)}.registerCardArtChunk('hermit', ${modVar('src/ui/card_art/hermit.js')}.HERMIT_CARD_ART);`,
-        `  ${modVar(rel)}.registerCardArtChunk('colorless', { ...${modVar('src/ui/card_art/colorless_special.js')}.COLORLESS_SPECIAL_CARD_ART, ...${modVar('src/ui/card_art/exp_colorless_curses.js')}.EXP_COLORLESS_CURSES_ART, ...${modVar('src/ui/card_art/exp_watcher_colorless.js')}.EXP_WATCHER_COLORLESS_ART });`,
+        `${modVar(rel)}.registerCardArtChunk('ironclad',{...${modVar('src/ui/card_art/ironclad.js')}.IRONCLAD_CARD_ART,...${modVar('src/ui/card_art/exp_iron_silent.js')}.EXP_IRON_SILENT_ART});`,
+        `${modVar(rel)}.registerCardArtChunk('silent',{...${modVar('src/ui/card_art/silent.js')}.SILENT_CARD_ART,...${modVar('src/ui/card_art/exp_iron_silent.js')}.EXP_IRON_SILENT_ART});`,
+        `${modVar(rel)}.registerCardArtChunk('watcher',{...${modVar('src/ui/card_art/watcher.js')}.WATCHER_CARD_ART,...${modVar('src/ui/card_art/exp_watcher_colorless.js')}.EXP_WATCHER_COLORLESS_ART});`,
+        `${modVar(rel)}.registerCardArtChunk('defect',${modVar('src/ui/card_art/defect.js')}.DEFECT_CARD_ART);`,
+        `${modVar(rel)}.registerCardArtChunk('hermit',${modVar('src/ui/card_art/hermit.js')}.HERMIT_CARD_ART);`,
+        `${modVar(rel)}.registerCardArtChunk('colorless',{...${modVar('src/ui/card_art/colorless_special.js')}.COLORLESS_SPECIAL_CARD_ART,...${modVar('src/ui/card_art/exp_colorless_curses.js')}.EXP_COLORLESS_CURSES_ART,...${modVar('src/ui/card_art/exp_watcher_colorless.js')}.EXP_WATCHER_COLORLESS_ART});`,
       ];
-      chunkCode += `\n(() => {\n${regLines.join('\n')}\n})();`;
+      chunkCode += `\n(()=>{${regLines.join('')}})();`;
     }
+    chunkSizes.push({ name: rel, bytes: Buffer.byteLength(chunkCode, 'utf8') });
     chunks.push(chunkCode);
   }
 
+  const cssSizes = [];
   const css = stylesheets
     .map((rel) => {
       const fullCss = path.resolve(repoRoot, rel);
-      const content = fs.readFileSync(fullCss, 'utf8');
-      return `/* === Stylesheet: ${rel} === */\n${content}`;
+      const minified = minifyStandaloneCss(fs.readFileSync(fullCss, 'utf8'));
+      cssSizes.push({ name: rel, bytes: Buffer.byteLength(minified, 'utf8') });
+      return minified;
     })
-    .join('\n\n');
+    .join('\n');
   let html = fs.readFileSync(path.resolve(repoRoot, 'index.html'), 'utf8');
 
   if (!html.includes('<script type="module" src="./src/main.js"></script>')) {
@@ -375,10 +380,66 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
   }
   html = html.replace(
     '<script type="module" src="./src/main.js"></script>',
-    () => `<script>\nwindow.__SPIRE_STANDALONE__ = true;\n${chunks.join('\n\n')}\n    </script>`
+    () => `<script>\nwindow.__SPIRE_STANDALONE__ = true;\n${chunks.join('\n')}\n    </script>`
   );
 
-  return { html, modules, stylesheets };
+  return { html, modules, stylesheets, chunkSizes, cssSizes };
+}
+
+function minifyStandaloneCss(cssText) {
+  return cssText
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s*\n\s*/g, '')
+    .replace(/\s*([{}:;,>~])\s*/g, '$1')
+    .replace(/;}/g, '}')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function compactStandaloneJs(source, isSvgArtModule = false) {
+  // Strip pure comment lines and leading indentation safely without touching string/regex internals
+  const out = [];
+  let inBlockComment = false;
+  let inTemplateDepth = 0;
+  for (const rawLine of source.split('\n')) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    if (inTemplateDepth === 0) {
+      if (inBlockComment) {
+        if (trimmed.includes('*/')) {
+          inBlockComment = false;
+        }
+        continue;
+      }
+      if (trimmed.startsWith('/*') && !trimmed.includes('*/')) {
+        inBlockComment = true;
+        continue;
+      }
+      if (trimmed.startsWith('/*') && trimmed.endsWith('*/')) {
+        continue;
+      }
+      if (trimmed.startsWith('//')) {
+        continue;
+      }
+    }
+    // Track template literal backticks (outside escaped backticks) so multi-line template strings keep safe content
+    let line = trimmed;
+    if (isSvgArtModule && inTemplateDepth > 0) {
+      line = line.replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ');
+    }
+    for (let i = 0; i < rawLine.length; i += 1) {
+      const ch = rawLine[i];
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === '`') {
+        inTemplateDepth = inTemplateDepth === 0 ? 1 : 0;
+      }
+    }
+    out.push(line);
+  }
+  return out.join('\n');
 }
 
 export function writeStandaloneBundle(
@@ -386,7 +447,7 @@ export function writeStandaloneBundle(
   repoRoot = REPO_ROOT
 ) {
   const resolvedOut = path.resolve(outPath);
-  const { html, modules, stylesheets } = buildStandaloneHtml(repoRoot);
+  const { html, modules, stylesheets, chunkSizes, cssSizes } = buildStandaloneHtml(repoRoot);
   fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
   fs.writeFileSync(resolvedOut, html, 'utf8');
   return {
@@ -395,6 +456,8 @@ export function writeStandaloneBundle(
     chars: html.length,
     modules,
     stylesheets,
+    chunkSizes,
+    cssSizes,
   };
 }
 
@@ -402,11 +465,24 @@ const isDirectCli =
   process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 
 if (isDirectCli) {
-  const targetOut = process.argv[2]
-    ? path.resolve(process.argv[2])
+  const args = process.argv.slice(2);
+  const analyze = args.includes('--analyze');
+  const posArg = args.find((a) => !a.startsWith('--'));
+  const targetOut = posArg
+    ? path.resolve(posArg)
     : path.join(REPO_ROOT, 'dist/slay_the_spire_lite.html');
   const res = writeStandaloneBundle(targetOut, REPO_ROOT);
   console.log(
-    `Built standalone HTML (${res.modules.length} modules, ${res.stylesheets.length} stylesheets bundled): ${res.outPath} (${res.chars} chars)`
+    `Built standalone HTML (${res.modules.length} modules, ${res.stylesheets.length} stylesheets bundled): ${res.outPath} (${(res.bytes / 1024).toFixed(1)} KB)`
   );
+  if (analyze) {
+    const topJs = [...res.chunkSizes].sort((a, b) => b.bytes - a.bytes).slice(0, 12);
+    const totalJs = res.chunkSizes.reduce((s, x) => s + x.bytes, 0);
+    const totalCss = res.cssSizes.reduce((s, x) => s + x.bytes, 0);
+    console.log(`Bundle breakdown: JS ${(totalJs / 1024).toFixed(1)} KB | CSS ${(totalCss / 1024).toFixed(1)} KB`);
+    console.log('Top 12 JS modules:');
+    for (const item of topJs) {
+      console.log(`  ${(item.bytes / 1024).toFixed(1).padStart(7)} KB  ${item.name}`);
+    }
+  }
 }

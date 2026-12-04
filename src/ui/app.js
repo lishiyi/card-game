@@ -102,103 +102,12 @@ import {
   renderTreasureScreen,
 } from './screens/outpost.js';
 import { loadSettings, saveSettings } from './settings.js';
-
-const STORAGE_KEY = 'sts_lite_saved_run_v2';
-
-function loadSavedRun() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const validMapLen = (parsed?.act ?? 1) === 4 ? ACT4_TOTAL_FLOORS : TOTAL_FLOORS;
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      parsed.player &&
-      Array.isArray(parsed.player.deck) &&
-      Array.isArray(parsed.map) &&
-      parsed.map.length === validMapLen &&
-      typeof parsed.screen === 'string'
-    ) {
-      const charId = normalizeCharacterId(parsed.characterId);
-      const charDef = getCharacterDef(charId);
-      parsed.characterId = charId;
-      ensureRunKeys(parsed);
-      migrateLegacyRunCards(parsed);
-      if (!parsed.player.artKey) {
-        parsed.player.artKey = charDef.artKey;
-      }
-      const targetPotionSlots = getStarterPotionSlotCount(parsed.ascension ?? 0);
-      if (!Array.isArray(parsed.player.potions)) {
-        parsed.player.potions = [
-          charDef.starterPotion,
-          ...Array(Math.max(0, targetPotionSlots - 1)).fill(null),
-        ];
-      } else {
-        while (parsed.player.potions.length < targetPotionSlots) {
-          parsed.player.potions.push(null);
-        }
-      }
-      if (!Array.isArray(parsed.visitedEdges)) {
-        parsed.visitedEdges = [];
-      }
-      return parsed;
-    }
-  } catch {
-    // Ignore storage access or parse errors
-  }
-  return null;
-}
-
-function persistRun(state) {
-  if (!state) return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function readIncomingChallengeFromLocation() {
-  try {
-    const search = window.location?.search || '';
-    if (!search || (!search.includes('seed=') && !search.includes('daily='))) return null;
-    const parsed = parseChallengeInput(search, MAX_ASCENSION);
-    if (!parsed || !parsed.isUrlLike) return null;
-    if (parsed.isDaily && parsed.dailyDateKey) {
-      const spec = getDailyChallengeSpec(parsed.dailyDateKey);
-      return {
-        seed: spec.seed,
-        seedCode: spec.seedCode,
-        ascension: spec.ascension,
-        characterId: spec.characterId,
-        isDaily: true,
-        dailyDateKey: spec.dateKey,
-      };
-    }
-    return {
-      seed: parsed.seed,
-      seedCode: parsed.seedCode,
-      ascension: parsed.ascension ?? 0,
-      characterId: normalizeCharacterId(parsed.characterId),
-      isDaily: false,
-      dailyDateKey: null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function clearChallengeQueryFromLocation() {
-  try {
-    if (window.history?.replaceState && window.location?.search) {
-      const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
-      window.history.replaceState(null, '', cleanUrl);
-    }
-  } catch {
-    // Ignore history API restrictions in sandboxed/file contexts
-  }
-}
+import {
+  clearChallengeQueryFromLocation,
+  loadSavedRun,
+  persistRun,
+  readIncomingChallengeFromLocation,
+} from './app/storage.js';
 
 export function mountSpireApp(rootEl) {
   let meta = loadSavedMeta();
@@ -1250,7 +1159,47 @@ export function mountSpireApp(rootEl) {
     }
 
     const prevGold = state.player?.gold ?? 0;
+    const prevDmgTotal = state.stats?.totalDamageDealt ?? 0;
     const res = runPlayCard(state, instanceId, targetEnemyId);
+    if (res.ok && card?.cardId) {
+      if (!state.runTelemetry || typeof state.runTelemetry !== 'object') {
+        state.runTelemetry = {
+          floorSnapshots: [],
+          damageBySource: { attack: 0, poison: 0, orb: 0, other: 0 },
+          cardPlayCounts: {},
+          combatsWon: 0,
+          flawlessBosses: 0,
+          flawlessElites: 0,
+          oneTurnKills: 0,
+          maxTurnDamage: 0,
+          maxSingleHit: 0,
+          maxBlockReached: 0,
+        };
+      }
+      const tel = state.runTelemetry;
+      tel.cardPlayCounts[card.cardId] = (tel.cardPlayCounts[card.cardId] || 0) + 1;
+      const dmgDelta = Math.max(0, (state.stats?.totalDamageDealt ?? 0) - prevDmgTotal);
+      if (dmgDelta > 0) {
+        const srcKey =
+          stats?.type === 'attack'
+            ? 'attack'
+            : (stats?.applyEnemyStatuses?.poison ?? 0) > 0 || (stats?.applyAllEnemiesStatuses?.poison ?? 0) > 0
+              ? 'poison'
+              : (stats?.channelOrbs?.length ?? 0) > 0 || stats?.evokeOrb
+                ? 'orb'
+                : 'other';
+        tel.damageBySource[srcKey] = (tel.damageBySource[srcKey] || 0) + dmgDelta;
+        tel.maxSingleHit = Math.max(tel.maxSingleHit || 0, dmgDelta);
+        const turnKey = `${state.floor || 1}_${state.combat?.turn || 1}`;
+        if (tel._lastTurnKey !== turnKey) {
+          tel._lastTurnKey = turnKey;
+          tel._curTurnDmg = 0;
+        }
+        tel._curTurnDmg = (tel._curTurnDmg || 0) + dmgDelta;
+        tel.maxTurnDamage = Math.max(tel.maxTurnDamage || 0, tel._curTurnDmg);
+      }
+      tel.maxBlockReached = Math.max(tel.maxBlockReached || 0, Number(state.player?.block || 0));
+    }
     clearCombatSelection();
     const revealNotice = res.ok ? formatCardRevealNotice(res) : '';
     setNotice(res.ok ? revealNotice : res.reason, res.ok ? 'normal' : 'warn');

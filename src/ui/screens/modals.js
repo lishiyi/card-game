@@ -38,9 +38,15 @@ import {
   MAX_ASCENSION,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
+import {
+  ACHIEVEMENT_DEFS,
+  ensureAchievementsMap,
+  getAchievementProgress,
+} from '../../engine/achievements.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { renderUnitArtMarkup } from '../art_manifest.js';
 import { BGM_TRACK_CATEGORIES, BGM_TRACK_LABELS, BGM_TRACK_ORDER } from '../audio_manifest.js';
+import { renderRunTelemetryPanelHtml } from '../charts.js';
 import { getEnemySvg } from '../enemy_art.js';
 import { getGlossaryEntries, TUTORIAL_STEPS } from '../glossary.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
@@ -549,6 +555,29 @@ function renderMetaModal({ state, meta, settings, ui }) {
             ${cardStatsHtml}
           </div>
 
+          <div class="meta-section" id="meta-achievements-section">
+            ${(() => {
+              const achProg = getAchievementProgress(meta);
+              const unlockedMap = ensureAchievementsMap(meta);
+              const badgesHtml = ACHIEVEMENT_DEFS.map((ach) => {
+                const isUnlocked = Boolean(unlockedMap[ach.id]);
+                return `
+                  <div class="achievement-badge-card tier-${escapeHtml(ach.tier)}${isUnlocked ? ' is-unlocked' : ''}" data-achievement-id="${escapeHtml(ach.id)}">
+                    <span class="achievement-badge-icon" aria-hidden="true">${isUnlocked ? escapeHtml(ach.icon) : '🔒'}</span>
+                    <div class="achievement-badge-body">
+                      <span class="achievement-badge-name">${escapeHtml(ach.name)}</span>
+                      <span class="achievement-badge-desc">${escapeHtml(ach.desc)}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+              return `
+                <h3>🏆 尖塔鎏金成就墙（已解锁 ${achProg.unlockedCount} / ${achProg.totalCount}）</h3>
+                <div class="achievement-wall-grid">${badgesHtml}</div>
+              `;
+            })()}
+          </div>
+
           <div class="meta-section" id="meta-history-section">
             <h3>历史战绩编年史（已筛选 ${escapeHtml(indexedHistory.length)} / ${escapeHtml(historyList.length)} 场 · 点击“复盘”查看完整构筑）</h3>
             ${
@@ -764,6 +793,7 @@ function renderHistoryDetailModal({ meta, settings, ui }) {
               <div class="report-subhead">最终遗物（${escapeHtml(rec.relicIds?.length ?? rec.relicCount ?? 0)} 件）</div>
               <div class="report-relics-strip">${relicsHtml || '<span class="stage-subtitle">未记录遗物详情</span>'}</div>
             </div>
+            ${renderRunTelemetryPanelHtml(rec.telemetry)}
           </div>
 
           <div class="history-detail-actions">

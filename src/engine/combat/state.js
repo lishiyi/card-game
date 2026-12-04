@@ -1170,6 +1170,47 @@ export function finalizeCombatVictory(state, onVictoryCallback = null) {
     state.stats.perfectCombats = (state.stats.perfectCombats ?? 0) + 1;
   }
 
+  if (!state.runTelemetry || typeof state.runTelemetry !== 'object') {
+    state.runTelemetry = {
+      floorSnapshots: [],
+      damageBySource: { attack: 0, poison: 0, orb: 0, other: 0 },
+      cardPlayCounts: {},
+      combatsWon: 0,
+      flawlessBosses: 0,
+      flawlessElites: 0,
+      oneTurnKills: 0,
+      maxTurnDamage: 0,
+      maxSingleHit: 0,
+      maxBlockReached: 0,
+    };
+  }
+  state.runTelemetry.combatsWon = (state.runTelemetry.combatsWon ?? 0) + 1;
+  if ((combat.turn ?? 1) <= 1) {
+    state.runTelemetry.oneTurnKills = (state.runTelemetry.oneTurnKills ?? 0) + 1;
+  }
+  if ((combat.hpLostThisCombat ?? 0) === 0) {
+    if (combat.role === 'boss') {
+      state.runTelemetry.flawlessBosses = (state.runTelemetry.flawlessBosses ?? 0) + 1;
+    } else if (combat.role === 'elite') {
+      state.runTelemetry.flawlessElites = (state.runTelemetry.flawlessElites ?? 0) + 1;
+    }
+  }
+  if (Array.isArray(state.runTelemetry.floorSnapshots)) {
+    const snapFloor = Math.max(1, Number(state.floor || 1));
+    const snapAct = Math.max(1, Number(state.act || 1));
+    const lastSnap = state.runTelemetry.floorSnapshots[state.runTelemetry.floorSnapshots.length - 1];
+    if (!lastSnap || lastSnap.floor !== snapFloor || lastSnap.act !== snapAct) {
+      state.runTelemetry.floorSnapshots.push({
+        floor: snapFloor,
+        act: snapAct,
+        hp: Math.max(0, Math.round(state.player.hp ?? 0)),
+        maxHp: Math.max(1, Math.round(state.player.maxHp ?? 80)),
+        gold: Math.max(0, Math.round(state.player.gold ?? 0)),
+        nodeType: combat.role || 'monster',
+      });
+    }
+  }
+
   if (state.player.hp > 0 && royaltiesGold > 0) {
     state.player.gold = (state.player.gold ?? 0) + royaltiesGold;
     if (state.stats) {

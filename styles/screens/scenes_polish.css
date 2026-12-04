@@ -1,0 +1,994 @@
+/* ==========================================================================
+   Phase 6: World, Hall & UI Polish
+   - Full-viewport illustrated Title Hall + Frosted Dark-Gold Glass
+   - Hero Mood Ambient Lighting on Character Select
+   - 6 Core + 2 Finale Atmospheric Scene Banners
+   - Neow Illustrated Portrait Medallion
+   - 2-Column Unknown Event Storybook Layout
+   - Shop Shelf Medallion Cards & Act 1-4 Map Parchment Atmosphere
+   ========================================================================== */
+
+/* --- Full-Viewport Title Backdrop & Frosted Hall --- */
+
+.spire-shell.has-menu-title-art {
+  position: relative;
+  isolation: isolate;
+}
+
+.spire-shell.has-menu-title-art > .top-hud,
+.spire-shell.has-menu-title-art > .stage-viewport {
+  position: relative;
+  z-index: 1;
+}
+
+.spire-shell.has-menu-title-art > .top-hud {
+  background: linear-gradient(180deg, hsla(236, 22%, 14%, 0.78), hsla(26, 18%, 10%, 0.86));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: hsla(40, 56%, 52%, 0.36);
+}
+
+.menu-ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: hsl(236, 28%, 8%);
+}
+
+.title-screen-bg-bitmap {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 18%;
+  filter: saturate(1.06) brightness(0.84);
+  transform: scale(1.01);
+  transition: filter 0.32s ease, transform 0.32s ease;
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'] .title-screen-bg-bitmap,
+.spire-shell.has-menu-title-art[data-menu-view='daily'] .title-screen-bg-bitmap {
+  filter: saturate(0.86) brightness(0.46) blur(2px);
+  transform: scale(1.04);
+}
+
+.menu-ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, transparent 22%, rgba(8, 7, 12, 0.62) 100%),
+    linear-gradient(180deg, rgba(10, 9, 16, 0.24) 0%, rgba(12, 10, 14, 0.14) 38%, rgba(10, 8, 9, 0.72) 100%);
+  transition: background 0.32s ease;
+}
+
+/* Character Select & Daily Challenge hero-mood ambient tint over twilight Spire */
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='ironclad'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(8, 80%, 38%, 0.28), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(10, 8, 12, 0.28), rgba(8, 6, 8, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='silent'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(152, 72%, 34%, 0.26), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(8, 12, 10, 0.28), rgba(6, 9, 8, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='defect'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(200, 82%, 40%, 0.28), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(8, 11, 16, 0.28), rgba(6, 8, 12, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='watcher'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(284, 72%, 42%, 0.28), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(11, 8, 16, 0.28), rgba(8, 6, 12, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='hermit'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(34, 82%, 40%, 0.28), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(14, 10, 8, 0.28), rgba(10, 7, 6, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='standard'][data-character='regent'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 65% 58% at 28% 36%, hsla(230, 84%, 44%, 0.3), transparent 68%),
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(9, 11, 20, 0.28), rgba(6, 7, 14, 0.78) 100%);
+}
+
+.spire-shell.has-menu-title-art .character-select-stage,
+.spire-shell.has-menu-title-art .daily-screen-stage {
+  background: linear-gradient(180deg, hsla(26, 18%, 14%, 0.86), hsla(22, 16%, 9%, 0.92));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: hsla(40, 56%, 52%, 0.36);
+}
+
+.main-menu-stage.has-title-art {
+  max-width: 604px;
+  padding: 22px 26px 18px;
+  background:
+    radial-gradient(ellipse 80% 46% at 50% 0%, hsla(40, 72%, 44%, 0.14), transparent 72%),
+    linear-gradient(180deg, hsla(236, 26%, 12%, 0.70) 0%, hsla(24, 20%, 10%, 0.82) 54%, hsla(22, 22%, 8%, 0.88) 100%);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border-color: hsla(40, 66%, 56%, 0.44);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.68),
+    0 0 0 1px hsla(44, 82%, 72%, 0.08),
+    inset 0 1px 0 hsla(44, 88%, 82%, 0.2);
+}
+
+.main-menu-stage.has-title-art .main-menu-backdrop {
+  opacity: 0;
+}
+
+.main-menu-stage.has-title-art .menu-action-card {
+  background: linear-gradient(155deg, hsla(26, 20%, 18%, 0.86), hsla(22, 18%, 11%, 0.92));
+}
+
+.main-menu-stage.has-title-art .menu-action-card.menu-card-resume,
+.main-menu-stage.has-title-art .menu-action-card.menu-card-featured {
+  background: linear-gradient(150deg, hsla(34, 42%, 22%, 0.90), hsla(24, 24%, 12%, 0.94));
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.48),
+    0 0 18px hsla(40, 86%, 52%, 0.14),
+    inset 0 1px 0 hsla(44, 92%, 84%, 0.22);
+}
+
+button.main-menu-crest-avatar {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  width: 68px;
+  height: 74px;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.18s ease;
+}
+
+button.main-menu-crest-avatar:hover,
+button.main-menu-crest-avatar:focus-visible {
+  transform: translateY(-5px) scale(1.09);
+  filter: brightness(1.12) drop-shadow(0 6px 12px hsla(42, 88%, 56%, 0.34));
+  outline: none;
+  z-index: 3;
+}
+
+button.main-menu-crest-avatar.is-featured::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, hsl(43, 94%, 66%), transparent);
+  box-shadow: 0 0 10px hsla(43, 94%, 62%, 0.72);
+  pointer-events: none;
+}
+
+.main-menu-stage.has-title-art .main-menu-title {
+  font-size: 1.92rem;
+  letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #fff6d9 0%, #ecc372 52%, #bd8434 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.78));
+}
+
+.main-menu-title-ornament {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(210px, 64%);
+  margin: -2px 0 1px;
+}
+
+.main-menu-title-ornament span {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsla(42, 84%, 64%, 0.78));
+}
+
+.main-menu-title-ornament span:last-child {
+  background: linear-gradient(270deg, transparent, hsla(42, 84%, 64%, 0.78));
+}
+
+.main-menu-title-ornament i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fff0ba, #d89b3c);
+  border: 1px solid hsla(46, 95%, 86%, 0.8);
+  box-shadow: 0 0 10px hsla(42, 96%, 62%, 0.7);
+}
+
+/* --- Non-Combat Atmospheric Scene Banners (Campfire / Shop / Treasure / Boss Altar / Finale) --- */
+
+.outpost-scene-banner.has-scene-art,
+.outpost-scene-banner.scene-bitmap-only {
+  height: 148px;
+  margin-bottom: 14px;
+  border: 1px solid hsla(38, 60%, 52%, 0.5);
+  background: hsl(24, 18%, 10%);
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.62),
+    0 8px 22px rgba(0, 0, 0, 0.44);
+}
+
+.campfire-scene-banner.has-scene-art {
+  height: 152px;
+  border-color: hsla(28, 74%, 52%, 0.54);
+}
+
+.shop-scene-banner.has-scene-art {
+  height: 146px;
+  border-color: hsla(40, 68%, 52%, 0.52);
+}
+
+.treasure-scene-banner {
+  height: 148px;
+  border-color: hsla(44, 80%, 56%, 0.56);
+}
+
+.boss-treasure-scene-banner {
+  height: 154px;
+  border-color: hsla(16, 78%, 56%, 0.58);
+}
+
+.gameover-scene-banner {
+  height: 158px;
+  border-color: hsla(42, 74%, 56%, 0.52);
+}
+
+.gameover-scene-banner.is-victory {
+  border-color: hsla(44, 90%, 62%, 0.64);
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.5),
+    0 8px 26px hsla(42, 76%, 30%, 0.34);
+}
+
+.gameover-scene-banner.is-defeat {
+  border-color: hsla(8, 56%, 44%, 0.52);
+}
+
+.outpost-scene-bitmap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  display: block;
+  z-index: 1;
+}
+
+.campfire-scene-banner .outpost-scene-bitmap {
+  object-position: center 62%;
+}
+
+.shop-scene-banner .outpost-scene-bitmap {
+  object-position: center 34%;
+}
+
+.treasure-scene-banner .outpost-scene-bitmap {
+  object-position: center 42%;
+}
+
+.boss-treasure-scene-banner .outpost-scene-bitmap {
+  object-position: center 50%;
+}
+
+.gameover-scene-banner.is-victory .outpost-scene-bitmap {
+  object-position: center 44%;
+}
+
+.gameover-scene-banner.is-defeat .outpost-scene-bitmap {
+  object-position: center 78%;
+}
+
+.scene-art-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 84% 92% at 50% 45%, transparent 46%, rgba(10, 8, 8, 0.58) 100%),
+    linear-gradient(180deg, rgba(12, 10, 9, 0.2) 0%, transparent 26%, rgba(12, 10, 9, 0.58) 100%);
+  box-shadow: inset 0 1px 0 hsla(44, 86%, 82%, 0.22);
+}
+
+/* --- Neow Illustrated Portrait Medallion --- */
+
+.neow-panel.has-neow-art {
+  background:
+    radial-gradient(ellipse 68% 85% at 14% 0%, hsla(194, 62%, 28%, 0.44), transparent 72%),
+    linear-gradient(180deg, hsla(212, 22%, 16%, 0.96), hsla(24, 15%, 11%, 0.98));
+  border-color: hsla(192, 62%, 52%, 0.55);
+}
+
+.neow-crest.has-portrait {
+  position: relative;
+  width: 72px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid hsla(190, 74%, 64%, 0.68);
+  box-shadow:
+    0 0 14px hsla(192, 84%, 52%, 0.32),
+    inset 0 0 10px rgba(0, 0, 0, 0.55);
+}
+
+.neow-portrait-bitmap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  display: block;
+  z-index: 1;
+}
+
+/* --- Tier 2: Unknown Event Storybook 2-Column Layout --- */
+
+.event-stage.has-event-art .stage-header {
+  margin-bottom: 16px;
+}
+
+.event-storybook-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 348px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.event-art-plate {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1.5px solid hsla(40, 62%, 54%, 0.58);
+  background: hsl(24, 16%, 10%);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.56),
+    0 0 0 1px hsla(44, 88%, 80%, 0.12);
+}
+
+.event-art-bitmap {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.event-art-frame-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 26px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 hsla(44, 88%, 84%, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.52);
+}
+
+.event-storybook-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.event-story-prose {
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, hsla(28, 22%, 14%, 0.84), hsla(24, 18%, 10%, 0.78));
+  border: 1px solid hsla(38, 34%, 44%, 0.3);
+  border-left: 3px solid hsla(40, 74%, 56%, 0.76);
+  color: var(--text-ivory);
+  font-size: 0.91rem;
+  line-height: 1.65;
+}
+
+.event-storybook-body .choice-stack {
+  max-width: none;
+}
+
+/* --- Shop Shelf Medallion Cards --- */
+
+.shop-shelf-stack {
+  max-width: 680px;
+}
+
+.choice-btn.shop-shelf-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 15px;
+  background: linear-gradient(135deg, hsla(28, 20%, 17%, 0.95), hsla(24, 16%, 11%, 0.97));
+  border-color: hsla(36, 36%, 44%, 0.52);
+}
+
+.choice-btn.shop-shelf-card.tier-shop {
+  border-color: hsla(176, 56%, 46%, 0.55);
+}
+
+.choice-btn.shop-shelf-card.tier-rare {
+  border-color: hsla(43, 72%, 52%, 0.58);
+}
+
+.choice-btn.shop-shelf-card.tier-uncommon {
+  border-color: hsla(198, 60%, 50%, 0.55);
+}
+
+.shop-shelf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* --- Tier 3: Map Act 1-4 Subtle Parchment & Atmospheric Tint --- */
+
+.panel-stage.map-stage {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 236, 200, 0.014) 0px,
+      rgba(255, 236, 200, 0.014) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse 75% 40% at 50% 0%, hsla(38, 42%, 30%, 0.14), transparent 70%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+}
+
+.panel-stage.map-stage[data-act='1'] {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(210, 245, 235, 0.016) 0px,
+      rgba(210, 245, 235, 0.016) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(172, 46%, 28%, 0.22), transparent 72%),
+    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(188, 36%, 20%, 0.18), transparent 74%),
+    linear-gradient(180deg, hsl(26, 15%, 15%), hsl(24, 14%, 11%));
+  border-color: hsla(172, 34%, 40%, 0.44);
+}
+
+.panel-stage.map-stage[data-act='2'] {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 224, 170, 0.018) 0px,
+      rgba(255, 224, 170, 0.018) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(36, 62%, 34%, 0.24), transparent 72%),
+    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(24, 48%, 22%, 0.2), transparent 74%),
+    linear-gradient(180deg, hsl(28, 18%, 15%), hsl(24, 16%, 11%));
+  border-color: hsla(38, 48%, 44%, 0.48);
+}
+
+.panel-stage.map-stage[data-act='3'] {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(220, 200, 255, 0.018) 0px,
+      rgba(220, 200, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(274, 52%, 34%, 0.26), transparent 72%),
+    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(252, 42%, 22%, 0.2), transparent 74%),
+    linear-gradient(180deg, hsl(264, 16%, 15%), hsl(256, 16%, 10%));
+  border-color: hsla(276, 44%, 48%, 0.48);
+}
+
+.panel-stage.map-stage[data-act='4'] {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 175, 175, 0.018) 0px,
+      rgba(255, 175, 175, 0.018) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(354, 62%, 32%, 0.28), transparent 72%),
+    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(340, 48%, 20%, 0.22), transparent 74%),
+    linear-gradient(180deg, hsl(350, 18%, 14%), hsl(346, 18%, 10%));
+  border-color: hsla(354, 52%, 46%, 0.52);
+}
+
+/* ==========================================================================
+   Main Menu M1–M4 Enhancements:
+   - M1: Desktop (>= 960px) Open-Vista Left-Anchored Command Hall
+   - M3: Living Atmosphere (CSS Embers, Slow Title Breath, Dynamic Hero Callout)
+   - M4: Quick Audio & Jukebox Control Bar
+   ========================================================================== */
+
+/* --- M3: Slow Ken-Burns Breath & Rising Embers over Painted Spire --- */
+
+@keyframes menuTitleBreath {
+  0% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.055) translate3d(-0.8%, -0.8%, 0);
+  }
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='home'] .title-screen-bg-bitmap {
+  will-change: transform;
+  animation: menuTitleBreath 28s ease-in-out infinite alternate;
+}
+
+.menu-ambient-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+@keyframes menuEmberRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  72% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(var(--ember-dx, 18px), -82vh, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.menu-ambient-embers i {
+  position: absolute;
+  bottom: -14px;
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0%, #f2b44f 58%, transparent 100%);
+  box-shadow: 0 0 8px hsla(40, 96%, 64%, 0.72);
+  opacity: 0;
+  animation: menuEmberRise var(--ember-dur, 13s) linear infinite;
+  animation-delay: var(--ember-delay, 0s);
+}
+
+.menu-ambient-embers i:nth-child(1) { left: 8%; width: 2.5px; height: 2.5px; --ember-dur: 14s; --ember-delay: -2s; --ember-dx: 16px; }
+.menu-ambient-embers i:nth-child(2) { left: 19%; width: 3.5px; height: 3.5px; --ember-dur: 11.5s; --ember-delay: -6s; --ember-dx: -14px; }
+.menu-ambient-embers i:nth-child(3) { left: 31%; width: 2px; height: 2px; --ember-dur: 16s; --ember-delay: -9s; --ember-dx: 22px; }
+.menu-ambient-embers i:nth-child(4) { left: 43%; width: 3px; height: 3px; --ember-dur: 12.5s; --ember-delay: -4s; --ember-dx: -18px; }
+.menu-ambient-embers i:nth-child(5) { left: 54%; width: 4px; height: 4px; --ember-dur: 10.8s; --ember-delay: -7.5s; --ember-dx: 24px; }
+.menu-ambient-embers i:nth-child(6) { left: 61%; width: 2.5px; height: 2.5px; --ember-dur: 15s; --ember-delay: -1.5s; --ember-dx: -12px; }
+.menu-ambient-embers i:nth-child(7) { left: 68%; width: 3.5px; height: 3.5px; --ember-dur: 11.8s; --ember-delay: -10s; --ember-dx: 19px; background: radial-gradient(circle, #dff4ff 0%, #7cc4fa 60%, transparent 100%); box-shadow: 0 0 9px hsla(204, 92%, 68%, 0.72); }
+.menu-ambient-embers i:nth-child(8) { left: 74%; width: 3px; height: 3px; --ember-dur: 13.5s; --ember-delay: -3.2s; --ember-dx: -20px; }
+.menu-ambient-embers i:nth-child(9) { left: 79%; width: 4.2px; height: 4.2px; --ember-dur: 9.8s; --ember-delay: -5.4s; --ember-dx: 15px; }
+.menu-ambient-embers i:nth-child(10) { left: 85%; width: 2.5px; height: 2.5px; --ember-dur: 16.5s; --ember-delay: -11s; --ember-dx: -16px; background: radial-gradient(circle, #efe3ff 0%, #b584f6 62%, transparent 100%); box-shadow: 0 0 8px hsla(276, 86%, 72%, 0.72); }
+.menu-ambient-embers i:nth-child(11) { left: 91%; width: 3.2px; height: 3.2px; --ember-dur: 12.2s; --ember-delay: -8.3s; --ember-dx: -10px; }
+.menu-ambient-embers i:nth-child(12) { left: 57%; width: 2.2px; height: 2.2px; --ember-dur: 17s; --ember-delay: -12.4s; --ember-dx: 28px; }
+.menu-ambient-embers i:nth-child(13) { left: 71%; width: 2.8px; height: 2.8px; --ember-dur: 10.4s; --ember-delay: -0.8s; --ember-dx: -15px; }
+.menu-ambient-embers i:nth-child(14) { left: 82%; width: 3.4px; height: 3.4px; --ember-dur: 14.2s; --ember-delay: -6.8s; --ember-dx: 20px; }
+
+html[data-anim-speed='off'] .spire-shell.has-menu-title-art[data-menu-view='home'] .title-screen-bg-bitmap,
+html[data-anim-speed='off'] .menu-ambient-embers i {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .title-screen-bg-bitmap,
+  .menu-ambient-embers i {
+    animation: none !important;
+  }
+}
+
+/* Ensure vignette stays layered above embers */
+.menu-ambient-vignette {
+  z-index: 2;
+}
+
+/* M3: Subtle hero-colored ambient halo over the Spire vista when hovering hero crests/badges */
+.spire-shell.has-menu-title-art[data-menu-view='home'][data-hover-hero='ironclad'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 56% 52% at 72% 44%, hsla(8, 84%, 44%, 0.24), transparent 68%),
+    linear-gradient(90deg, rgba(10, 9, 14, 0.56) 0%, rgba(10, 9, 14, 0.28) 46%, rgba(8, 7, 12, 0.14) 76%, rgba(8, 7, 12, 0.42) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='home'][data-hover-hero='silent'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 56% 52% at 72% 44%, hsla(152, 76%, 38%, 0.24), transparent 68%),
+    linear-gradient(90deg, rgba(10, 9, 14, 0.56) 0%, rgba(10, 9, 14, 0.28) 46%, rgba(8, 7, 12, 0.14) 76%, rgba(8, 7, 12, 0.42) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='home'][data-hover-hero='watcher'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 56% 52% at 72% 44%, hsla(284, 76%, 48%, 0.25), transparent 68%),
+    linear-gradient(90deg, rgba(10, 9, 14, 0.56) 0%, rgba(10, 9, 14, 0.28) 46%, rgba(8, 7, 12, 0.14) 76%, rgba(8, 7, 12, 0.42) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='home'][data-hover-hero='defect'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 56% 52% at 72% 44%, hsla(200, 86%, 46%, 0.25), transparent 68%),
+    linear-gradient(90deg, rgba(10, 9, 14, 0.56) 0%, rgba(10, 9, 14, 0.28) 46%, rgba(8, 7, 12, 0.14) 76%, rgba(8, 7, 12, 0.42) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='home'][data-hover-hero='hermit'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 56% 52% at 72% 44%, hsla(34, 86%, 44%, 0.25), transparent 68%),
+    linear-gradient(90deg, rgba(10, 9, 14, 0.56) 0%, rgba(10, 9, 14, 0.28) 46%, rgba(8, 7, 12, 0.14) 76%, rgba(8, 7, 12, 0.42) 100%);
+}
+
+.spire-shell.has-menu-title-art[data-menu-view='home'][data-hover-hero='regent'] .menu-ambient-vignette {
+  background:
+    radial-gradient(ellipse 56% 52% at 72% 44%, hsla(230, 86%, 50%, 0.26), transparent 68%),
+    linear-gradient(90deg, rgba(10, 9, 14, 0.56) 0%, rgba(10, 9, 14, 0.28) 46%, rgba(8, 7, 12, 0.14) 76%, rgba(8, 7, 12, 0.42) 100%);
+}
+
+/* --- M3: Height-Locked Dynamic Hero Callout Ribbon --- */
+
+.main-menu-hero-callout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 25px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid hsla(40, 48%, 54%, 0.26);
+  background: linear-gradient(180deg, rgba(22, 26, 38, 0.66), rgba(13, 16, 24, 0.78));
+  font-size: 0.73rem;
+  line-height: 1;
+  color: var(--text-sand);
+  white-space: nowrap;
+  overflow: hidden;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.main-menu-hero-callout.is-hovered {
+  border-color: hsla(42, 80%, 64%, 0.62);
+  background: linear-gradient(180deg, rgba(32, 36, 52, 0.86), rgba(16, 20, 30, 0.92));
+  box-shadow: 0 0 14px hsla(40, 74%, 52%, 0.18);
+}
+
+.hero-callout-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: #e6615a;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.main-menu-hero-callout.theme-crimson .hero-callout-dot { background: #e6615a; color: #e6615a; }
+.main-menu-hero-callout.theme-emerald .hero-callout-dot { background: #54c98b; color: #54c98b; }
+.main-menu-hero-callout.theme-amethyst .hero-callout-dot { background: #b785f5; color: #b785f5; }
+.main-menu-hero-callout.theme-azure .hero-callout-dot { background: #5cb5f0; color: #5cb5f0; }
+.main-menu-hero-callout.theme-amber .hero-callout-dot { background: #e9a84c; color: #e9a84c; }
+.main-menu-hero-callout.theme-royal .hero-callout-dot { background: #f4d36e; color: #f4d36e; }
+
+.hero-callout-name {
+  color: var(--text-ivory);
+  font-weight: 700;
+  flex: none;
+}
+
+.hero-callout-sep {
+  opacity: 0.5;
+  flex: none;
+}
+
+.hero-callout-tagline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-sand);
+}
+
+.hero-callout-stats {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: hsla(40, 54%, 34%, 0.34);
+  border: 1px solid hsla(42, 72%, 58%, 0.36);
+  color: hsl(43, 92%, 78%);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+/* --- M4: Quick Audio & Jukebox Control Bar --- */
+
+.menu-quick-audio-bar {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(20, 24, 36, 0.78), rgba(12, 15, 23, 0.88));
+  border: 1px solid hsla(40, 56%, 56%, 0.38);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.44), inset 0 1px 0 hsla(44, 86%, 82%, 0.14);
+}
+
+.menu-quick-audio-bar.is-previewing {
+  border-color: hsla(43, 86%, 64%, 0.72);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48), 0 0 14px hsla(42, 84%, 56%, 0.22);
+}
+
+.menu-audio-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-ivory);
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  border-radius: 999px;
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.menu-audio-btn:hover,
+.menu-audio-btn:focus-visible {
+  background: hsla(40, 62%, 50%, 0.2);
+  outline: none;
+}
+
+.menu-audio-toggle {
+  width: 28px;
+  padding: 0;
+  position: relative;
+}
+
+.bgm-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 12px;
+}
+
+@keyframes bgmEqDance {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.bgm-eq-bars i {
+  display: block;
+  width: 2.5px;
+  height: 12px;
+  border-radius: 2px;
+  background: hsl(43, 92%, 72%);
+  transform-origin: bottom center;
+  animation: bgmEqDance 0.95s ease-in-out infinite;
+}
+
+.bgm-eq-bars i:nth-child(2) {
+  animation-delay: 0.22s;
+  animation-duration: 0.78s;
+}
+
+.bgm-eq-bars i:nth-child(3) {
+  animation-delay: 0.44s;
+  animation-duration: 1.08s;
+}
+
+.menu-audio-toggle.is-off .bgm-eq-bars i {
+  animation: none;
+  transform: scaleY(0.32);
+  background: hsla(220, 14%, 64%, 0.62);
+}
+
+.menu-audio-toggle.is-off::after {
+  content: '';
+  position: absolute;
+  width: 17px;
+  height: 1.8px;
+  border-radius: 2px;
+  background: #e56b64;
+  transform: rotate(-42deg);
+  pointer-events: none;
+}
+
+html[data-anim-speed='off'] .bgm-eq-bars i {
+  animation: none !important;
+  transform: scaleY(0.75);
+}
+
+.menu-audio-track {
+  padding: 0 10px 0 7px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: hsl(42, 72%, 84%);
+  white-space: nowrap;
+}
+
+.menu-quick-audio-bar.is-muted .menu-audio-track {
+  color: var(--text-ash, #8e97a8);
+}
+
+.menu-audio-note {
+  color: hsl(43, 92%, 68%);
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.menu-quick-audio-bar.is-muted .menu-audio-note {
+  opacity: 0.55;
+}
+
+.menu-audio-next {
+  opacity: 0.72;
+  font-size: 0.96rem;
+  line-height: 1;
+  margin-left: 1px;
+}
+
+/* --- M1: Desktop (>= 960px) Open-Vista Main Menu Hall --- */
+
+@media (min-width: 960px) {
+  .spire-shell.has-menu-title-art[data-menu-view='home'] {
+    max-width: none;
+    min-height: 100vh;
+    padding: 14px clamp(28px, 4.8vw, 76px);
+    justify-content: center;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] > .stage-viewport {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: calc(100vh - 28px);
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .title-screen-bg-bitmap {
+    object-position: 62% 20%;
+    filter: saturate(1.08) brightness(0.9);
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .menu-ambient-vignette {
+    background:
+      radial-gradient(ellipse 56% 62% at 72% 44%, transparent 18%, rgba(8, 7, 13, 0.36) 100%),
+      linear-gradient(
+        90deg,
+        rgba(10, 9, 15, 0.62) 0%,
+        rgba(10, 9, 15, 0.34) 44%,
+        rgba(10, 9, 14, 0.08) 72%,
+        rgba(8, 7, 12, 0.38) 100%
+      );
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-stage.has-title-art {
+    max-width: 520px;
+    width: 100%;
+    margin: 0;
+    padding: 15px 22px 13px;
+    gap: 10px;
+    background:
+      radial-gradient(ellipse 84% 48% at 50% 0%, hsla(40, 74%, 46%, 0.14), transparent 72%),
+      linear-gradient(
+        165deg,
+        hsla(236, 28%, 11%, 0.54) 0%,
+        hsla(24, 22%, 9%, 0.7) 55%,
+        hsla(22, 24%, 7%, 0.8) 100%
+      );
+    backdrop-filter: blur(11px) saturate(1.12);
+    -webkit-backdrop-filter: blur(11px) saturate(1.12);
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.64),
+      0 0 0 1px hsla(44, 82%, 72%, 0.1),
+      inset 0 1px 0 hsla(44, 88%, 84%, 0.22);
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] > .menu-quick-audio-bar,
+  .spire-shell[data-menu-view='home'] > .menu-quick-audio-bar {
+    position: fixed;
+    top: 20px;
+    right: 28px;
+    z-index: 12;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-hero {
+    gap: 5px;
+    padding: 0;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] button.main-menu-crest-avatar {
+    width: 60px;
+    height: 64px;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-stage.has-title-art .main-menu-title {
+    font-size: 1.72rem;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-primary-stack {
+    gap: 8px;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .menu-action-card {
+    min-height: 58px;
+    padding: 9px 14px;
+    gap: 12px;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .menu-card-icon {
+    width: 39px;
+    height: 39px;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-utility-grid {
+    margin-top: 4px;
+    gap: 7px;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .menu-util-tile {
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-ledger {
+    padding-top: 9px;
+    gap: 7px;
+  }
+
+  .spire-shell.has-menu-title-art[data-menu-view='home'] .main-menu-stat-pill {
+    padding: 6px 6px 5px;
+  }
+}
+
+/* Mobile-only Main Menu Spotlight / Hero Preview Card (hidden on desktop > 768px) */
+.main-menu-mobile-spotlight {
+  display: none;
+}
+
+button.main-menu-crest-avatar.is-previewed {
+  transform: translateY(-2px) scale(1.06);
+  filter: drop-shadow(0 0 8px rgba(242, 201, 125, 0.72));
+}
+
+button.main-menu-crest-avatar.is-long-pressing,
+.main-menu-hero-asc-btn.is-long-pressing {
+  transform: scale(0.95);
+  filter: drop-shadow(0 0 12px rgba(242, 201, 125, 0.92));
+  transition: transform 0.14s ease, filter 0.14s ease;
+}

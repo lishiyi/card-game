@@ -1463,3 +1463,201 @@ button.loot-reward-card:hover:not(:disabled) .potion-medallion {
     grid-template-columns: 1fr;
   }
 }
+
+/* Wave 4: Gilded Achievement Badge Wall (#14) */
+.achievement-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.achievement-badge-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(180, 165, 138, 0.2);
+  background: rgba(14, 17, 25, 0.64);
+  opacity: 0.62;
+  transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.achievement-badge-card.is-unlocked {
+  opacity: 1;
+  border-color: rgba(235, 194, 114, 0.56);
+  background: linear-gradient(135deg, rgba(46, 36, 19, 0.72), rgba(18, 22, 32, 0.88));
+  box-shadow: 0 0 14px rgba(235, 194, 114, 0.16), inset 0 1px 0 rgba(255, 236, 186, 0.16);
+}
+
+.achievement-badge-card.is-unlocked.tier-boss {
+  border-color: rgba(242, 146, 86, 0.68);
+  box-shadow: 0 0 16px rgba(242, 130, 68, 0.22);
+}
+
+.achievement-badge-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  border: 1px solid rgba(226, 187, 114, 0.34);
+  background: radial-gradient(circle at 38% 30%, rgba(238, 196, 116, 0.22), rgba(11, 14, 21, 0.92));
+}
+
+.achievement-badge-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.achievement-badge-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f6e4bc;
+}
+
+.achievement-badge-desc {
+  font-size: 0.7rem;
+  color: rgba(212, 220, 235, 0.76);
+  line-height: 1.3;
+}
+
+/* Wave 4: Pure-SVG Run Telemetry Charts (#15) */
+.run-telemetry-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.telemetry-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 187, 114, 0.28);
+  background: linear-gradient(160deg, rgba(20, 25, 36, 0.82), rgba(12, 15, 22, 0.92));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.telemetry-card-wide {
+  grid-column: 1 / -1;
+}
+
+.telemetry-card-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f2cf88;
+  letter-spacing: 0.04em;
+}
+
+.telemetry-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.damage-pie-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.damage-pie-svg {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+
+.pie-legend-list {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pie-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+}
+
+.pie-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pie-legend-label {
+  color: var(--text-ivory);
+  flex: 1 1 auto;
+}
+
+.pie-legend-val {
+  font-family: var(--font-mono);
+  color: var(--accent-brass);
+  white-space: nowrap;
+}
+
+.top-cards-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.top-card-bar-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+}
+
+.top-card-bar-name {
+  color: var(--text-ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-card-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.top-card-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b88437, #f4d28b);
+}
+
+.top-card-bar-count {
+  text-align: right;
+  font-family: var(--font-mono);
+  color: var(--accent-brass);
+}
+
+.chart-empty {
+  font-size: 0.74rem;
+  color: rgba(196, 206, 224, 0.62);
+  padding: 10px 0;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .achievement-wall-grid,
+  .run-telemetry-panel {
+    grid-template-columns: 1fr;
+  }
+}

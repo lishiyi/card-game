@@ -19,6 +19,7 @@ import {
 } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { renderSceneArtMarkup } from '../art_manifest.js';
+import { renderRunTelemetryPanelHtml } from '../charts.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import {
   getCampfireSceneSvg,
@@ -1317,6 +1318,7 @@ export function renderGameOverScreen({ state, ui, ensureRunRecorded }) {
           <div class="report-subhead">最终遗物（共 ${escapeHtml(state.player.relics.length)} 件）</div>
           <div class="report-relics-strip">${relicsHtml || '<span class="stage-subtitle">无</span>'}</div>
         </div>
+        ${renderRunTelemetryPanelHtml(state.runTelemetry)}
       </div>
 
       <div class="deck-composition-header">
