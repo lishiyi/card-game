@@ -686,4 +686,3 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
     </div>
   `;
 }
-}
