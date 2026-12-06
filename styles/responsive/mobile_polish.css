@@ -1182,8 +1182,8 @@
   }
 
   .menu-quick-audio-bar {
-    top: 90px;
-    right: 20px;
+    top: calc(var(--safe-top) + 90px);
+    right: calc(var(--safe-right) + 20px);
     gap: 2px;
     padding: 2px;
   }
@@ -1239,8 +1239,8 @@
   }
 
   .menu-quick-audio-bar {
-    top: 72px;
-    right: 16px;
+    top: calc(var(--safe-top) + 72px);
+    right: calc(var(--safe-right) + 16px);
   }
 }
 
@@ -1259,7 +1259,7 @@
   }
 
   .menu-quick-audio-bar {
-    top: 60px;
-    right: 16px;
+    top: calc(var(--safe-top) + 60px);
+    right: calc(var(--safe-right) + 16px);
   }
 }

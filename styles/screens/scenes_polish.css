@@ -724,8 +724,8 @@ html[data-anim-speed='off'] .menu-ambient-embers i {
 
 .menu-quick-audio-bar {
   position: absolute;
-  top: 12px;
-  right: 14px;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 14px);
   z-index: 6;
   display: inline-flex;
   align-items: center;

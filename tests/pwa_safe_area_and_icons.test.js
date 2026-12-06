@@ -68,6 +68,16 @@ test('PWA sticky/fixed top overlays offset by --safe-top', () => {
   const modalsCss = readText('styles/modals.css');
   assert.match(modalsCss, /\.modal-backdrop\s*\{[\s\S]*?calc\(var\(--safe-top\)/);
   assert.match(modalsCss, /\.sw-update-banner\s*\{[\s\S]*?bottom:\s*calc\(var\(--safe-bottom\)/);
+
+  const mobilePolishCss = readText('styles/responsive/mobile_polish.css');
+  const audioBarMatches = [...mobilePolishCss.matchAll(/\.menu-quick-audio-bar\s*\{([^}]*)\}/g)];
+  assert.equal(audioBarMatches.length, 3);
+  for (const m of audioBarMatches) {
+    assert.match(m[1], /top:\s*calc\(var\(--safe-top\)/);
+  }
+
+  const scenesPolishCss = readText('styles/screens/scenes_polish.css');
+  assert.match(scenesPolishCss, /\.menu-quick-audio-bar\s*\{[\s\S]*?top:\s*calc\(var\(--safe-top\)\s*\+\s*12px\)/);
 });
 
 test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions and manifest/HTML wiring', () => {
