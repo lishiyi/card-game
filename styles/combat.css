@@ -1948,8 +1948,8 @@ body.spire-dragging {
 
 .mechanic-tip-toast {
   position: fixed;
-  top: 64px;
-  right: 16px;
+  top: calc(var(--safe-top) + 64px);
+  right: calc(var(--safe-right) + 16px);
   z-index: 42;
   width: min(332px, calc(100vw - 24px));
   padding: 10px 12px;
@@ -1996,9 +1996,9 @@ body.spire-dragging {
 
 @media (max-width: 768px) {
   .mechanic-tip-toast {
-    top: 96px;
-    left: 10px;
-    right: 10px;
+    top: calc(var(--safe-top) + 96px);
+    left: calc(var(--safe-left) + 10px);
+    right: calc(var(--safe-right) + 10px);
     bottom: auto;
     width: auto;
     padding: 8px 10px;

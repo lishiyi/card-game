@@ -921,8 +921,8 @@ html[data-anim-speed='off'] .bgm-eq-bars i {
   .spire-shell.has-menu-title-art[data-menu-view='home'] > .menu-quick-audio-bar,
   .spire-shell[data-menu-view='home'] > .menu-quick-audio-bar {
     position: fixed;
-    top: 20px;
-    right: 28px;
+    top: calc(var(--safe-top) + 20px);
+    right: calc(var(--safe-right) + 28px);
     z-index: 12;
   }
 

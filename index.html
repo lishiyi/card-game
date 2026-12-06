@@ -14,11 +14,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="杀戮尖塔" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="./icons/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161412'/%3E%3Cpath d='M32 10 L46 34 L38 34 L42 54 L22 30 L30 30 Z' fill='%23d4a359'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23110f15'/%3E%3Cpath d='M32 5 C34 13 38 15 36 20 C39 18 41 23 38 27 C36 30 34 31 32 31 C30 31 28 30 26 27 C23 23 25 18 28 20 C26 15 30 13 32 5 Z' fill='%23e5394b'/%3E%3Cpath d='M32 11 C33.5 16 35 19 34 24 C33.5 27 32.8 29 32 29.5 C31.2 29 30.5 27 30 24 C29 19 30.5 16 32 11 Z' fill='%23ffd97a'/%3E%3Cpath d='M32 18 L36 30 L40 42 L48 58 L16 58 L24 42 L28 30 Z' fill='%231e222d' stroke='%23e5b869' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M30.5 31 L32.5 31 L30.5 42 L36 40 L28 53 L26 53 L32 42 L28.5 43.5 Z' fill='%23f3c969'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="./styles/tokens.css" />
     <link rel="stylesheet" href="./styles/hud.css" />
@@ -44,6 +45,7 @@
         align-items: center;
         justify-content: center;
         gap: 14px;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
         background: radial-gradient(circle at 50% 38%, #212636 0%, #10131c 62%, #090b11 100%);
         color: #f3e2be;
         font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -113,8 +115,11 @@
     <div id="app"></div>
     <div id="boot-splash" role="status" aria-live="polite" aria-label="游戏加载进度">
       <div class="boot-splash-crest" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="34" height="34">
-          <path d="M32 8 L46 34 L38 34 L42 56 L22 30 L30 30 Z" fill="#e5b869" />
+        <svg viewBox="0 0 64 64" width="36" height="36">
+          <path d="M32 5 C34 13 38 15 36 20 C39 18 41 23 38 27 C36 30 34 31 32 31 C30 31 28 30 26 27 C23 23 25 18 28 20 C26 15 30 13 32 5 Z" fill="#e5394b" />
+          <path d="M32 11 C33.5 16 35 19 34 24 C33.5 27 32.8 29 32 29.5 C31.2 29 30.5 27 30 24 C29 19 30.5 16 32 11 Z" fill="#ffd97a" />
+          <path d="M32 18 L36 30 L40 42 L48 58 L16 58 L24 42 L28 30 Z" fill="#1e222d" stroke="#e5b869" stroke-width="2" stroke-linejoin="round" />
+          <path d="M30.5 31 L32.5 31 L30.5 42 L36 40 L28 53 L26 53 L32 42 L28.5 43.5 Z" fill="#f3c969" />
         </svg>
       </div>
       <div class="boot-splash-title">杀戮尖塔</div>

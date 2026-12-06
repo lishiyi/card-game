@@ -46,6 +46,12 @@
   --font-display: 'Noto Serif SC', 'Songti SC', 'Georgia', serif;
   --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Safe-area insets for mobile "Add to Home Screen" (PWA standalone / notch / Dynamic Island) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 *,
@@ -73,6 +79,19 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.45s ease;
+}
+
+/* Status-bar scrim in standalone PWA mode so scrolled content never collides with clock/battery */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  z-index: 48;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(16, 14, 12, 0.96) 0%, rgba(16, 14, 12, 0.84) 76%, rgba(16, 14, 12, 0) 100%);
 }
 
 body[data-act='2'] {
@@ -115,11 +134,16 @@ button:disabled {
 
 .spire-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   max-width: 1240px;
   min-width: 0;
   margin: 0 auto;
-  padding: 12px 18px 20px;
+  padding:
+    calc(var(--safe-top) + 12px)
+    calc(var(--safe-right) + 18px)
+    calc(var(--safe-bottom) + 20px)
+    calc(var(--safe-left) + 18px);
   display: flex;
   flex-direction: column;
   gap: 14px;

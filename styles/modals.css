@@ -15,7 +15,11 @@ body.spire-modal-open {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+  padding:
+    calc(var(--safe-top) + 16px)
+    calc(var(--safe-right) + 20px)
+    calc(var(--safe-bottom) + 16px)
+    calc(var(--safe-left) + 20px);
   z-index: 50;
   overflow: hidden;
   overscroll-behavior: none;
@@ -907,7 +911,7 @@ body.spire-modal-open {
 .sw-update-banner {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: calc(var(--safe-bottom) + 16px);
   transform: translateX(-50%);
   z-index: 9500;
   display: flex;

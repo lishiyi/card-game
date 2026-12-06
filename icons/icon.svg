@@ -1,22 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#221d19"/>
-      <stop offset="100%" stop-color="#110f0d"/>
-    </linearGradient>
-    <linearGradient id="spire" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f3d285"/>
-      <stop offset="55%" stop-color="#d4a359"/>
-      <stop offset="100%" stop-color="#8c5f27"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="46%" r="44%">
-      <stop offset="0%" stop-color="#d4a359" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#d4a359" stop-opacity="0"/>
+    <radialGradient id="skyGlow" cx="50%" cy="32%" r="58%">
+      <stop offset="0%" stop-color="#f2b857" stop-opacity="0.62"/>
+      <stop offset="42%" stop-color="#6b3e1f" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0b0a0e" stop-opacity="1"/>
     </radialGradient>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#151219"/>
+      <stop offset="55%" stop-color="#111015"/>
+      <stop offset="100%" stop-color="#09080c"/>
+    </linearGradient>
+    <linearGradient id="flameOuter" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#ff6b2b"/>
+      <stop offset="52%" stop-color="#e52d4b"/>
+      <stop offset="100%" stop-color="#b81b3a"/>
+    </linearGradient>
+    <linearGradient id="flameInner" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#fff8d6"/>
+      <stop offset="55%" stop-color="#ffd15c"/>
+      <stop offset="100%" stop-color="#ff7a2e"/>
+    </linearGradient>
+    <linearGradient id="spireStone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#353945"/>
+      <stop offset="48%" stop-color="#1b1e27"/>
+      <stop offset="100%" stop-color="#0f1118"/>
+    </linearGradient>
+    <linearGradient id="runeGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe79e"/>
+      <stop offset="55%" stop-color="#e5a943"/>
+      <stop offset="100%" stop-color="#a8681f"/>
+    </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
-  <rect x="20" y="20" width="472" height="472" rx="92" fill="none" stroke="#d4a359" stroke-opacity="0.38" stroke-width="8"/>
-  <circle cx="256" cy="240" r="196" fill="url(#glow)"/>
-  <path d="M256 76 L372 270 L306 270 L338 436 L140 242 L206 242 Z" fill="url(#spire)" stroke="#fff0c4" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M256 116 L326 244 L276 244 L298 370 L188 264 L236 264 Z" fill="#fff3cf" fill-opacity="0.22"/>
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="176" r="240" fill="url(#skyGlow)"/>
+  <!-- Arcane wisps (emerald & crimson) -->
+  <path d="M24 220 C110 264 166 254 236 226 C164 274 102 288 18 252 Z" fill="#2aa876" fill-opacity="0.46"/>
+  <path d="M488 214 C402 258 346 250 278 224 C348 270 410 284 494 248 Z" fill="#2aa876" fill-opacity="0.42"/>
+  <path d="M18 308 C108 326 168 304 224 276 C162 326 98 348 16 334 Z" fill="#c92d46" fill-opacity="0.44"/>
+  <path d="M494 298 C406 320 344 302 290 274 C350 322 414 344 496 326 Z" fill="#c92d46" fill-opacity="0.46"/>
+  <!-- Summit flame beacon -->
+  <path d="M256 26 C268 78 294 94 282 128 C306 112 316 146 296 176 C284 194 268 202 256 204 C244 202 228 194 216 176 C196 146 206 112 230 128 C218 94 244 78 256 26 Z" fill="url(#flameOuter)"/>
+  <path d="M256 72 C266 106 280 126 274 156 C270 176 262 188 256 192 C250 188 242 176 238 156 C232 126 246 106 256 72 Z" fill="url(#flameInner)"/>
+  <!-- Obsidian gothic Spire silhouette -->
+  <path d="M256 124 L274 202 L292 214 L306 298 L334 266 L342 368 L382 396 L422 486 L90 486 L132 394 L168 358 L184 266 L208 296 L220 214 L238 202 Z" fill="url(#spireStone)" stroke="#e8b85a" stroke-opacity="0.52" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Spire highlight facets -->
+  <path d="M256 124 L272 204 L256 218 L240 204 Z" fill="#464b5b" fill-opacity="0.72"/>
+  <path d="M236 226 L254 234 L244 334 L220 356 Z" fill="#0d0e14" fill-opacity="0.65"/>
+  <!-- Molten-gold rune ribbon -->
+  <path d="M242 232 L252 232 L242 316 L286 300 L292 312 L226 376 L208 456 L192 456 L210 368 L268 314 L228 326 Z" fill="url(#runeGold)"/>
+  <path d="M266 232 L274 234 L280 282 L272 284 Z" fill="url(#runeGold)" fill-opacity="0.88"/>
+  <path d="M312 318 L322 322 L332 414 L322 416 Z" fill="url(#runeGold)" fill-opacity="0.82"/>
+  <!-- Glowing embers -->
+  <circle cx="192" cy="112" r="4" fill="#ffd97a"/>
+  <circle cx="322" cy="108" r="3.5" fill="#ffd97a"/>
+  <circle cx="152" cy="166" r="3" fill="#ffae42"/>
+  <circle cx="364" cy="170" r="3.5" fill="#ffae42"/>
+  <circle cx="122" cy="348" r="4" fill="#ffd97a"/>
+  <circle cx="394" cy="344" r="4" fill="#ffd97a"/>
 </svg>
