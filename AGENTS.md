@@ -43,5 +43,6 @@ Unless a task explicitly allow-lists a specific file, **NEVER** read, scan, or g
 - **Small new tests:** Never append to `tests/engine.combat.test.js` or `tests/engine.run.test.js`; create small focused test files (`< 10 KB`).
 - **SW sync rule:** Whenever JS/CSS module paths are added, moved, or deleted, run `npm run sync:sw` and verify `node --test tests/sw_cache.test.js`.
 - **Clean build artifacts:** Do not commit untracked build outputs (e.g., `dist/`).
+- **JS syntax check:** 任何 JS 改动提交前必跑 `node --check <changed-js-files>`。
 - **Default commit & push:** 单任务测试通过后直接 `git commit` 并 `git push origin main`（无需等待确认）；若任何验证失败则不要 push。
 - **Maintain `AGENTS.md`:** Only update when directory layout, entry points, or commands change; keep strictly `<= 95` lines.
