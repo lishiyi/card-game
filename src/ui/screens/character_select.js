@@ -382,7 +382,9 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
             <span class="menu-card-desc">${
               dailyBest
                 ? `今日最高 ${escapeHtml(dailyBest.bestScore.toLocaleString())} (${escapeHtml(dailyBest.bestGrade)}) · 同日同图冲分`
-                : `${escapeHtml(dailySpec.dateKey)} · 全网同图同词条竞速`
+                : `${escapeHtml(dailySpec.dateKey)} · ${escapeHtml(
+                    dailySpec.modifiers?.slice(0, 2).map((m) => m.name).join(' · ') || '全网同图同词条竞速'
+                  )}`
             }</span>
           </span>
           <span class="menu-card-arrow" aria-hidden="true">→</span>
@@ -420,28 +422,13 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
       </div>
 
       ${(() => {
-        const showSpotlight = !hasActiveRun || Boolean(ui?.menuPreviewHeroOpen);
-        if (!showSpotlight) return '';
-        const isHeroPreview = Boolean(ui?.menuPreviewHeroOpen);
-        const dailyHeroDef = getCharacterDef(dailySpec.characterId);
-        const spotHeroDef = isHeroPreview ? previewHeroDef : dailyHeroDef;
+        if (!ui?.menuPreviewHeroOpen) return '';
+        const spotHeroDef = previewHeroDef;
         const spotCallout = buildHeroCalloutData(meta, spotHeroDef);
         const spotRelic = RELIC_LIBRARY[spotHeroDef.starterRelic] || null;
-        const spotBadge = isHeroPreview ? '职业预览' : `今日挑战 · A${dailySpec.ascension}`;
-        const spotHeadline = isHeroPreview
-          ? `${spotHeroDef.title || ''}`
-          : `${dailySpec.modifiers?.slice(0, 2).map((m) => m.name).join(' · ') || '全网同图竞速'}`;
-        const spotSub = isHeroPreview
-          ? `初始遗物：${spotRelic?.name || '专属遗物'} · 长按徽章直达选人`
-          : `轻点上方徽章预览职业 · 长按直达选人`;
-        const ctaAction = isHeroPreview ? 'quick-select-hero' : 'open-menu-view';
-        const ctaAttrs = isHeroPreview
-          ? `data-character-id="${escapeHtml(spotHeroDef.id)}" data-force-enter="1"`
-          : `data-menu-view="daily"`;
-        const ctaLabel = isHeroPreview ? '进入备战' : '查看挑战';
         return `
           <aside
-            class="main-menu-mobile-spotlight theme-${escapeHtml(spotHeroDef.accentTheme)}${isHeroPreview ? ' is-hero-preview' : ' is-daily-spotlight'}${hasActiveRun ? ' is-compact-resume' : ''}"
+            class="main-menu-mobile-spotlight theme-${escapeHtml(spotHeroDef.accentTheme)} is-hero-preview${hasActiveRun ? ' is-compact-resume' : ''}"
             id="main-menu-mobile-spotlight"
             data-hero-id="${escapeHtml(spotHeroDef.id)}"
             aria-live="polite"
@@ -452,19 +439,20 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
             <div class="mobile-spotlight-body">
               <div class="mobile-spotlight-top">
                 <strong class="mobile-spotlight-name">${escapeHtml(spotHeroDef.name)}</strong>
-                <span class="mobile-spotlight-pill">${escapeHtml(spotBadge)}</span>
+                <span class="mobile-spotlight-pill">职业预览</span>
                 <span class="mobile-spotlight-stats">${escapeHtml(spotCallout.stats)}</span>
               </div>
-              <div class="mobile-spotlight-headline">${escapeHtml(spotHeadline)}</div>
-              <div class="mobile-spotlight-sub">${escapeHtml(spotSub)}</div>
+              <div class="mobile-spotlight-headline">${escapeHtml(spotHeroDef.title || '')}</div>
+              <div class="mobile-spotlight-sub">${escapeHtml(`初始遗物：${spotRelic?.name || '专属遗物'} · 长按徽章直达选人`)}</div>
             </div>
             <button
               type="button"
               id="btn-mobile-spotlight-enter"
               class="btn-stone mobile-spotlight-cta"
-              data-action="${ctaAction}"
-              ${ctaAttrs}
-            >${ctaLabel} →</button>
+              data-action="quick-select-hero"
+              data-character-id="${escapeHtml(spotHeroDef.id)}"
+              data-force-enter="1"
+            >进入备战 →</button>
           </aside>
         `;
       })()}

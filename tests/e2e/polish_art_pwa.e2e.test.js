@@ -4109,39 +4109,46 @@ test('Real Chromium E2E: Wave 1+2 mobile spotlight & tap-to-preview hero crest, 
       mobile: true,
     });
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
-    await cdp.waitForSelector('#main-menu-mobile-spotlight');
+    await cdp.waitForSelector('#main-menu-screen');
     await cdp.waitForIdle({ rafFrames: 2 });
 
-    // 1. Mobile spotlight is visible, fills middle band cleanly, and boot splash is dismissed
+    // 1. Initial mobile main menu has a single daily entry (no duplicate daily spotlight) and boot splash is dismissed
     const initialAudit = await cdp.evaluate(`(() => {
       const spot = document.getElementById('main-menu-mobile-spotlight');
-      const rect = spot?.getBoundingClientRect();
+      const dailyEntries = document.querySelectorAll('[data-menu-view="daily"]').length;
       const splash = document.getElementById('boot-splash');
       return {
-        hasSpotlight: Boolean(spot && rect && rect.height >= 50),
+        hasSpotlight: Boolean(spot),
+        dailyEntries,
         fitsOneScreen: document.documentElement.scrollHeight <= window.innerHeight + 2,
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
         splashDismissed: !splash || splash.classList.contains('is-ready'),
       };
     })()`);
-    assert.equal(initialAudit.hasSpotlight, true, 'Mobile 390x844 main menu must render spotlight card');
-    assert.equal(initialAudit.fitsOneScreen, true, 'Mobile 390x844 main menu with spotlight must fit one screen');
+    assert.equal(initialAudit.hasSpotlight, false, 'Initial mobile main menu must not render duplicate daily spotlight');
+    assert.equal(initialAudit.dailyEntries, 1, 'Mobile main menu must only have one daily challenge entry');
+    assert.equal(initialAudit.fitsOneScreen, true, 'Mobile 390x844 main menu must fit one screen');
     assert.equal(initialAudit.overflowX, false, 'Mobile 390x844 main menu must not overflow horizontally');
     assert.equal(initialAudit.splashDismissed, true, 'Boot splash must be dismissed once app mounts');
 
-    // 2. Mobile single-tap on hero crest switches spotlight to hero preview without leaving main menu
+    // 2. Mobile single-tap on hero crest reveals spotlight hero preview without leaving main menu
     const previewAudit = await cdp.evaluate(`(() => {
       const watcherBtn = document.querySelector('.main-menu-crest-avatar[data-character-id="watcher"]');
       watcherBtn?.click();
       const spot = document.getElementById('main-menu-mobile-spotlight');
+      const rect = spot?.getBoundingClientRect();
       return {
         stillOnMainMenu: Boolean(document.getElementById('main-menu-screen')),
+        hasSpotlight: Boolean(spot && rect && rect.height >= 50),
+        fitsOneScreen: document.documentElement.scrollHeight <= window.innerHeight + 2,
         heroId: spot?.dataset?.heroId || null,
         isHeroPreview: Boolean(spot?.classList.contains('is-hero-preview')),
         hasEnterBtn: Boolean(document.getElementById('btn-mobile-spotlight-enter')),
       };
     })()`);
     assert.equal(previewAudit.stillOnMainMenu, true, 'Single tap on mobile hero crest should stay on main menu to show preview');
+    assert.equal(previewAudit.hasSpotlight, true, 'Tapping mobile hero crest must reveal spotlight preview card');
+    assert.equal(previewAudit.fitsOneScreen, true, 'Mobile 390x844 main menu with preview spotlight must fit one screen');
     assert.equal(previewAudit.heroId, 'watcher', 'Spotlight preview should switch to tapped hero (watcher)');
     assert.equal(previewAudit.isHeroPreview, true, 'Spotlight should enter hero preview mode');
     assert.equal(previewAudit.hasEnterBtn, true, 'Spotlight preview should provide direct Enter button');
