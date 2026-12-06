@@ -175,13 +175,19 @@ export function bindAppDomEvents({
         const clickedInsideCombatLog = Boolean(targetEl?.closest('#combat-log, #btn-toggle-mobile-log'));
         const hadCombatFocus =
           state?.screen === 'combat' &&
-          (ui.selectedCardId || ui.inspectedCardId || (ui.mobileLogExpanded && !clickedInsideCombatLog));
+          (ui.selectedCardId ||
+            ui.inspectedCardId ||
+            ui.selectedPotionSlot !== null ||
+            (ui.mobileLogExpanded && !clickedInsideCombatLog));
         if (hadCombatFocus) {
-          ui.selectedCardId = null;
-          ui.inspectedCardId = null;
+          combatBridge.clearCombatSelection();
+          ui.hoveredCardId = null;
+          ui.hoveredEnemyId = null;
+          ui.hoveredPotionSlot = null;
           if (ui.mobileLogExpanded && !clickedInsideCombatLog) {
             ui.mobileLogExpanded = false;
           }
+          combatBridge.syncCombatTactics({ activeCardId: null, hoveredEnemyId: null });
           render();
         }
       }
@@ -511,6 +517,47 @@ export function bindAppDomEvents({
     activeTiltCard = null;
   }
 
+  function cancelCombatTargeting({ clearHover = true, reRender = true } = {}) {
+    const state = getState();
+    const ui = getUi();
+    const wasDragging = Boolean(dragController.isDragging() || dragController.isGestureActive?.());
+    const hadSelection = Boolean(
+      ui.selectedCardId || ui.inspectedCardId || ui.selectedPotionSlot !== null
+    );
+    const hadHover = Boolean(
+      ui.hoveredCardId !== null || ui.hoveredEnemyId !== null || ui.hoveredPotionSlot !== null
+    );
+    if (wasDragging) {
+      dragController.cancel();
+    }
+    if (hadSelection) {
+      combatBridge.clearCombatSelection();
+    }
+    if (clearHover && hadHover) {
+      ui.hoveredCardId = null;
+      ui.hoveredEnemyId = null;
+      ui.hoveredPotionSlot = null;
+    }
+    clearActiveTiltCard();
+    tooltip.hideTooltip();
+    if (state?.screen === 'combat') {
+      combatBridge.syncCombatTactics({ activeCardId: null, hoveredEnemyId: null });
+    }
+    if (reRender && (hadSelection || wasDragging)) {
+      render();
+    }
+    return wasDragging || hadSelection;
+  }
+
+  rootEl.addEventListener('contextmenu', (event) => {
+    const state = getState();
+    const ui = getUi();
+    if (!state || ui.showCharacterSelect || ui.modal || state.screen !== 'combat') return;
+    if (cancelCombatTargeting({ clearHover: true, reRender: true })) {
+      event.preventDefault();
+    }
+  });
+
   rootEl.addEventListener('mouseleave', () => {
     const ui = getUi();
     if (!tooltip.isTooltipPinned()) {
@@ -678,8 +725,8 @@ export function bindAppDomEvents({
     }
 
     if (event.key === 'Escape') {
-      if (dragController.isDragging()) {
-        dragController.cancel();
+      if (dragController.isDragging() || dragController.isGestureActive?.()) {
+        cancelCombatTargeting({ clearHover: true, reRender: true });
         return;
       }
       if (ui.mapHelpOpen) {
@@ -702,8 +749,8 @@ export function bindAppDomEvents({
         ui.activePotionPopoverSlot = null;
         render();
       } else if (ui.selectedCardId || ui.inspectedCardId || ui.selectedPotionSlot !== null || ui.mobileLogExpanded) {
-        combatBridge.clearCombatSelection();
         ui.mobileLogExpanded = false;
+        cancelCombatTargeting({ clearHover: true, reRender: false });
         render();
       } else if ((ui.showCharacterSelect || !state) && ui.menuView && ui.menuView !== 'home') {
         ui.menuView = 'home';

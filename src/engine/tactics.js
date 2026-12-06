@@ -33,33 +33,39 @@ import {
   isMinionCard,
 } from './math.js';
 
-function simulateSequentialHits(enemy, perHitDamage, hits, options = {}) {
+function simulateDamageEvents(enemy, events) {
   const initialBlock = Math.max(0, enemy.block ?? 0);
   const initialHp = Math.max(0, enemy.hp ?? 0);
   let remBlock = initialBlock;
   let remHp = initialHp;
-  const isAttack = options.isAttack !== false;
-  let curlUpAvailable = isAttack ? (enemy.statuses?.curlUp ?? 0) : 0;
-  let flightRemaining = isAttack ? (enemy.statuses?.flight ?? 0) : 0;
-  let malleableStacks = isAttack ? (enemy.statuses?.malleable ?? 0) : 0;
+  let curlUpAvailable = enemy.statuses?.curlUp ?? 0;
+  let flightRemaining = enemy.statuses?.flight ?? 0;
+  let malleableStacks = enemy.statuses?.malleable ?? 0;
   const hasInvincible = (enemy.invincibleMax ?? 0) > 0 || enemy.statuses?.invincible !== undefined;
   let invincibleRemaining = hasInvincible ? Math.max(0, enemy.statuses?.invincible ?? 0) : Infinity;
   let totalDealt = 0;
   let initialBlockRemaining = initialBlock;
   let unblockedHits = 0;
-  let firstHitEffective = Math.max(0, Math.floor(perHitDamage));
+  let attackHits = 0;
+  let firstHitEffective = 0;
+  let recordedFirst = false;
 
-  for (let i = 0; i < hits; i += 1) {
+  for (const ev of events) {
     if (remHp <= 0) break;
-    let dmg = Math.max(0, Math.floor(perHitDamage));
-    if (isAttack && flightRemaining > 0) {
-      dmg = Math.floor(dmg * 0.5);
+    const isAttack = ev.isAttack !== false;
+    let dmg = Math.max(0, Math.floor(ev.damage ?? 0));
+    if (isAttack) {
+      attackHits += 1;
+      if (flightRemaining > 0) {
+        dmg = Math.floor(dmg * 0.5);
+      }
     }
     if (dmg > 1 && (enemy.statuses?.intangible ?? 0) > 0) {
       dmg = 1;
     }
-    if (i === 0) {
+    if (!recordedFirst) {
       firstHitEffective = dmg;
+      recordedFirst = true;
     }
     totalDealt += dmg;
 
@@ -75,16 +81,18 @@ function simulateSequentialHits(enemy, perHitDamage, hits, options = {}) {
       invincibleRemaining = Math.max(0, invincibleRemaining - hpLoss);
     }
     if (hpLoss > 0) {
-      unblockedHits += 1;
+      if (isAttack) {
+        unblockedHits += 1;
+      }
       remHp = Math.max(0, remHp - hpLoss);
-      if (remHp > 0 && curlUpAvailable > 0) {
+      if (isAttack && remHp > 0 && curlUpAvailable > 0) {
         remBlock += curlUpAvailable;
         curlUpAvailable = 0;
       }
-      if (remHp > 0 && flightRemaining > 0) {
+      if (isAttack && remHp > 0 && flightRemaining > 0) {
         flightRemaining -= 1;
       }
-      if (remHp > 0 && malleableStacks > 0) {
+      if (isAttack && remHp > 0 && malleableStacks > 0) {
         remBlock += malleableStacks;
         malleableStacks += 1;
       }
@@ -96,7 +104,7 @@ function simulateSequentialHits(enemy, perHitDamage, hits, options = {}) {
   const isLethal = initialHp > 0 && remHp <= 0;
 
   return {
-    hits,
+    hits: attackHits > 0 ? attackHits : events.length,
     perHitDamage: firstHitEffective,
     totalDamage: totalDealt,
     hpLoss: totalHpLoss,
@@ -110,6 +118,20 @@ function simulateSequentialHits(enemy, perHitDamage, hits, options = {}) {
     projectedPoison: enemy.statuses?.poison ?? 0,
     isPoisonLethal: false,
   };
+}
+
+function simulateSequentialHits(enemy, perHitDamage, hits, options = {}) {
+  const isAttack = options.isAttack !== false;
+  const events = [];
+  for (let i = 0; i < hits; i += 1) {
+    events.push({ damage: perHitDamage, isAttack });
+  }
+  const res = simulateDamageEvents(enemy, events);
+  res.hits = hits;
+  if (hits === 0) {
+    res.perHitDamage = Math.max(0, Math.floor(perHitDamage));
+  }
+  return res;
 }
 
 function computeDeterministicOrbEvokeHits(state, stats, enemy) {
@@ -192,9 +214,25 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
   const orbEvokeHits = computeDeterministicOrbEvokeHits(state, stats, enemy);
   const effTarget = getEffectiveCardTarget(stats, state.player);
   const canTargetEnemy = effTarget === 'enemy' || effTarget === 'all_enemies';
-  if (!canTargetEnemy && orbEvokeHits.length === 0) return null;
+  const blackHoleDmg = Math.max(0, state.player?.statuses?.blackHole ?? 0);
+  const rawStarCost =
+    stats.starCost === 'X'
+      ? Math.max(0, state.player?.stars ?? 0)
+      : Math.max(0, Number(stats.starCost ?? 0));
+  const spendsStarsForBlackHole = blackHoleDmg > 0 && rawStarCost > 0;
+  const gainsStarsPerPass = (stats.gainStars ?? 0) > 0;
+  const gainsStarsForBlackHole = blackHoleDmg > 0 && gainsStarsPerPass;
+  const hasBlackHolePreview = spendsStarsForBlackHole || gainsStarsForBlackHole;
 
-  if (canTargetEnemy && stats.randomEnemyHits && getAliveEnemies(combat).length > 1 && orbEvokeHits.length === 0) {
+  if (!canTargetEnemy && orbEvokeHits.length === 0 && !hasBlackHolePreview) return null;
+
+  if (
+    canTargetEnemy &&
+    stats.randomEnemyHits &&
+    getAliveEnemies(combat).length > 1 &&
+    orbEvokeHits.length === 0 &&
+    !hasBlackHolePreview
+  ) {
     return null;
   }
 
@@ -224,7 +262,7 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     if (typeof stats.judgmentThreshold === 'number') {
       if (enemy.hp <= stats.judgmentThreshold) {
         directHpLossOverride = enemy.hp;
-      } else if (orbEvokeHits.length === 0) {
+      } else if (orbEvokeHits.length === 0 && !hasBlackHolePreview) {
         return null;
       }
     } else if (typeof stats.applyMarkAndTrigger === 'number') {
@@ -237,7 +275,7 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
           enemy.hp,
           stats.fromBeyondHpLossPerExhaust * exhaustCount * totalPasses
         );
-      } else if (orbEvokeHits.length === 0) {
+      } else if (orbEvokeHits.length === 0 && !hasBlackHolePreview) {
         return null;
       }
     } else if (stats.useBlockAsDamage) {
@@ -363,20 +401,97 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       projectedPoison: enemy.statuses?.poison ?? 0,
       isPoisonLethal: false,
     };
-  } else if (basePerHit !== null) {
-    const flatBonus = getCardAttackFlatBonus(stats, state.player, combat);
-    const perHitDamage = calculateAttackDamage(basePerHit, state.player, enemy, {
-      strengthMultiplier: stats.strengthMultiplier ?? 1,
-      flatBonus,
-      deadOnMultiplier,
-      minionDouble,
-      conquerorDouble,
-      ignoreFlight: true,
-    });
+  } else if (basePerHit !== null || hasBlackHolePreview) {
     const simEnemy = stats.removeEnemyBlockBeforeDamage ? { ...enemy, block: 0 } : enemy;
-    const effectiveHits =
-      stats.exhaustAllHandDamageEach || stats.magnumDiscardCount ? hits : hits * totalPasses;
-    sim = simulateSequentialHits(simEnemy, perHitDamage, effectiveHits, { isAttack: true });
+    const effectivePasses =
+      stats.exhaustAllHandDamageEach || stats.magnumDiscardCount ? 1 : totalPasses;
+    const damageEvents = [];
+    if (spendsStarsForBlackHole) {
+      damageEvents.push({ damage: blackHoleDmg, isAttack: false });
+    }
+
+    let passStance = state.player?.stance || combat.stance || 'neutral';
+    let passVigor = Math.max(0, state.player?.statuses?.vigor ?? 0);
+    let passEnemyVuln = Math.max(0, enemy.statuses?.vulnerable ?? 0);
+    let passEnemyArtifact = Math.max(0, enemy.statuses?.artifact ?? 0);
+    const enemyAttacking = isEnemyIntendingAttack(enemy);
+    let firstAttackPerHit = 0;
+
+    for (let passIdx = 0; passIdx < effectivePasses; passIdx += 1) {
+      if (basePerHit !== null && hits > 0) {
+        const passPlayer = {
+          ...state.player,
+          stance: passStance,
+          statuses: { ...(state.player?.statuses || {}), vigor: passVigor },
+        };
+        const passEnemy = {
+          ...simEnemy,
+          statuses: { ...(simEnemy.statuses || {}), vulnerable: passEnemyVuln },
+        };
+        const flatBonus = getCardAttackFlatBonus(stats, passPlayer, combat);
+        const perHitDamage = calculateAttackDamage(basePerHit, passPlayer, passEnemy, {
+          strengthMultiplier: stats.strengthMultiplier ?? 1,
+          flatBonus,
+          deadOnMultiplier,
+          minionDouble,
+          conquerorDouble,
+          ignoreFlight: true,
+        });
+        if (passIdx === 0) {
+          firstAttackPerHit = perHitDamage;
+        }
+        for (let h = 0; h < hits; h += 1) {
+          damageEvents.push({ damage: perHitDamage, isAttack: true });
+        }
+        // Vigor is consumed after the first pass of an attack card
+        if (stats.type === 'attack' && passVigor > 0) {
+          passVigor = 0;
+        }
+      }
+
+      if (gainsStarsForBlackHole) {
+        damageEvents.push({ damage: blackHoleDmg, isAttack: false });
+      }
+
+      // Apply deterministic between-pass state changes (stance transitions & enemy Vulnerable)
+      if (passIdx + 1 < effectivePasses) {
+        if (stats.enterStance) {
+          passStance = stats.enterStance;
+        } else if (stats.exitStance) {
+          passStance = 'neutral';
+        } else if (stats.ifTargetAttackingEnterStance && enemyAttacking) {
+          passStance = stats.ifTargetAttackingEnterStance;
+        }
+
+        const applyStatuses = stats.applyEnemyStatuses || {};
+        for (const [sKey, sVal] of Object.entries(applyStatuses)) {
+          if (sVal > 0 || (sKey === 'strength' && sVal < 0)) {
+            if (passEnemyArtifact > 0) {
+              passEnemyArtifact -= 1;
+            } else if (sKey === 'vulnerable') {
+              passEnemyVuln += sVal;
+            }
+          }
+        }
+        if (
+          passIdx === 0 &&
+          stats.ifLastCardType?.applyEnemyStatuses?.vulnerable > 0 &&
+          combat.lastCardTypePlayed === stats.ifLastCardType.type
+        ) {
+          if (passEnemyArtifact > 0) {
+            passEnemyArtifact -= 1;
+          } else {
+            passEnemyVuln += stats.ifLastCardType.applyEnemyStatuses.vulnerable;
+          }
+        }
+      }
+    }
+
+    sim = simulateDamageEvents(simEnemy, damageEvents);
+    if (basePerHit !== null && hits === 0 && !hasBlackHolePreview) {
+      sim.hits = 0;
+      sim.perHitDamage = firstAttackPerHit;
+    }
     if (stats.removeEnemyBlockBeforeDamage && (enemy.block ?? 0) > 0) {
       sim.initialBlock = enemy.block;
       sim.isShieldBreak = true;
@@ -518,6 +633,7 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     deadOnMultiplier,
     goldOnKill: fatalEligible ? (stats.goldOnKill ?? 0) + bountyGold : 0,
     maxHpOnKill: fatalEligible ? (stats.maxHpOnKill ?? 0) : 0,
+    starsOnKill: stats.gainStarsOnKill ?? 0,
     fatalPermanentUpgrade: fatalEligible && Boolean(stats.fatalPermanentUpgrade),
     fatalPermanentCostReduction: fatalEligible ? (stats.fatalPermanentCostReduction ?? 0) : 0,
     hasFatalEffect,
@@ -578,6 +694,7 @@ export function computeCardSynergies(state, cardInstance, targetEnemyId = null) 
     relicHighlights: [], // { relicId, tone: 'buff' | 'warn' }
     playerStatusHighlights: [], // { key, tone: 'buff' | 'warn' }
     highlightPlayerBlock: false,
+    highlightPlayerStars: false,
     enemyTriggers: [], // { enemyId, statusKey, tone: 'buff' | 'warn' }
     affectedHandCards: [], // { instanceId, tone: 'exhaust' | 'upgrade' | 'discard' }
     callouts: [], // { tone: 'buff' | 'warn', text }
@@ -593,10 +710,11 @@ export function computeCardSynergies(state, cardInstance, targetEnemyId = null) 
   const player = state.player;
   const combat = state.combat;
   const aliveEnemies = getAliveEnemies(combat);
+  const effTarget = getEffectiveCardTarget(stats, player);
   const targetedEnemies =
-    stats.target === 'all_enemies'
+    effTarget === 'all_enemies'
       ? aliveEnemies
-      : stats.target === 'enemy'
+      : effTarget === 'enemy'
         ? targetEnemyId
           ? aliveEnemies.filter((e) => e.id === targetEnemyId)
           : aliveEnemies
@@ -1523,6 +1641,95 @@ export function computeCardSynergies(state, cardInstance, targetEnemyId = null) 
     }
   }
 
+  // Regent synergies: Stars, Forge, Sovereign Blade, Seeking Edge, Sword Sage, Conqueror, Parry, Black Hole, Child of the Stars
+  const rawStarCost =
+    stats.starCost === 'X'
+      ? Math.max(0, player.stars ?? 0)
+      : Math.max(0, Number(stats.starCost ?? 0));
+  const gainsStars = (stats.gainStars ?? 0) > 0;
+  if (rawStarCost > 0 || gainsStars || stats.xStarHits || stats.hitsPerStarGainedThisTurn) {
+    result.highlightPlayerStars = true;
+  }
+  if (stats.isSovereignBlade) {
+    const bladeBonus = Math.max(0, combat.sovereignBladeBonus ?? 0);
+    if (bladeBonus > 0) {
+      pushCallout('君王之剑', `已铸造 +${bladeBonus}（基础伤害 ${stats.damage + bladeBonus}）`, 'buff');
+    }
+    if ((player.statuses?.seekingEdge ?? 0) > 0) {
+      pushPlayerStatus('seekingEdge', 'buff');
+      pushCallout('追踪之刃', '【君王之剑】将攻击全体敌人！', 'buff');
+    }
+    if ((player.statuses?.swordSage ?? 0) > 0) {
+      pushPlayerStatus('swordSage', 'buff');
+      pushCallout('剑圣', `【君王之剑】将连续斩击 ${1 + player.statuses.swordSage} 次！`, 'buff');
+    }
+    if ((player.statuses?.parry ?? 0) > 0) {
+      pushPlayerStatus('parry', 'buff');
+      pushCallout('招架', `打出【君王之剑】将获得 +${player.statuses.parry} 格挡`, 'buff');
+    }
+    const conqueredTargets = targetedEnemies.filter((e) => (e.statuses?.conqueror ?? 0) > 0);
+    if (conqueredTargets.length > 0) {
+      for (const e of conqueredTargets) {
+        result.enemyTriggers.push({ enemyId: e.id, statusKey: 'conqueror', tone: 'buff' });
+      }
+      pushCallout('征服者', '【君王之剑】对标记目标造成双倍伤害！', 'buff');
+    }
+  }
+  if ((stats.forge ?? 0) > 0) {
+    const nextBladeBase = 10 + Math.max(0, combat.sovereignBladeBonus ?? 0) + stats.forge;
+    pushCallout('铸造', `提升 +${stats.forge} 伤害（【君王之剑】基础伤害 → ${nextBladeBase}）`, 'buff');
+  }
+  if ((player.statuses?.blackHole ?? 0) > 0 && (rawStarCost > 0 || gainsStars)) {
+    pushPlayerStatus('blackHole', 'buff');
+    const triggers = (rawStarCost > 0 ? 1 : 0) + (gainsStars ? 1 : 0);
+    const totalBh = player.statuses.blackHole * triggers;
+    pushCallout('黑洞', `辉星变动触发全体 ${totalBh} 点伤害！`, 'buff');
+  }
+  if ((player.statuses?.childOfTheStars ?? 0) > 0 && rawStarCost > 0) {
+    pushPlayerStatus('childOfTheStars', 'buff');
+    pushCallout(
+      '群星之子',
+      `消耗 ${rawStarCost} 辉星获得 +${rawStarCost * player.statuses.childOfTheStars} 格挡`,
+      'buff'
+    );
+  }
+  if (stats.hitsPerSkillPlayedThisTurn) {
+    const skills = combat.skillsPlayedThisTurn ?? 0;
+    result.callouts.push({
+      tone: skills > 0 ? 'buff' : 'warn',
+      text:
+        skills > 0
+          ? `✦ 【月面射击】本回合已打 ${skills} 张技能牌，将连击 ${skills} 次！`
+          : '⚠ 本回合尚未打出过技能牌，【月面射击】当前为 0 段伤害',
+    });
+  }
+  if (stats.hitsPerStarGainedThisTurn) {
+    const gained = combat.starsGainedThisTurn ?? 0;
+    result.callouts.push({
+      tone: gained > 0 ? 'buff' : 'warn',
+      text:
+        gained > 0
+          ? `✦ 【辐射】本回合已获得 ${gained} 点辉星，将对全体连击 ${gained} 次！`
+          : '⚠ 本回合尚未获得过辉星，【辐射】当前为 0 段伤害',
+    });
+  }
+  if (stats.xStarHits) {
+    const starsNow = Math.max(0, player.stars ?? 0);
+    result.callouts.push({
+      tone: starsNow > 0 ? 'buff' : 'warn',
+      text:
+        starsNow > 0
+          ? `✦ 【星尘】将消耗全部 ${starsNow} 点辉星，随机连击 ${starsNow} 次！`
+          : '⚠ 当前没有辉星，【星尘】当前为 0 段伤害',
+    });
+  }
+  if (stats.xDoubleIfAtLeast) {
+    const rawX = Math.max(0, (player.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));
+    if (rawX >= stats.xDoubleIfAtLeast) {
+      pushCallout('天际钻头', `能量 X=${rawX} ≥ ${stats.xDoubleIfAtLeast}，触发双倍连击（${rawX * 2} 段）！`, 'buff');
+    }
+  }
+
   return result;
 }
 
@@ -1591,7 +1798,7 @@ export function isCardBonusConditionMet(state, cardInstance) {
     return aliveEnemies.some((e) => (e.block ?? 0) > 0);
   }
 
-  // Stance / turn-state / hand-composition / Defect combos
+  // Stance / turn-state / hand-composition / Defect / Regent combos
   const curStance = combat.stance ?? state?.player?.stance ?? 'neutral';
   if (stats.wrathBonusBlock) {
     return curStance === 'wrath';
@@ -1618,6 +1825,19 @@ export function isCardBonusConditionMet(state, cardInstance) {
     return (combat.discardPile || []).some(
       (c) => getEffectiveCardCost(getCardStats(c), state.player, combat) === 0
     );
+  }
+  if (stats.hitsPerSkillPlayedThisTurn) {
+    return (combat.skillsPlayedThisTurn ?? 0) > 0;
+  }
+  if (stats.hitsPerStarGainedThisTurn) {
+    return (combat.starsGainedThisTurn ?? 0) > 0;
+  }
+  if (stats.xStarHits) {
+    return (state.player?.stars ?? 0) > 0;
+  }
+  if (stats.xDoubleIfAtLeast) {
+    const rawX = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));
+    return rawX >= stats.xDoubleIfAtLeast;
   }
 
   return false;

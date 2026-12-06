@@ -881,7 +881,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         ? `已选中【${itemName}】，再次点击该牌或点击敌人即可打出`
         : `请点击一名敌人作为【${itemName}】的目标`;
     if (!(selectedCardStats && aliveEnemies.length === 1 && (settings?.mobileTapConfirm || handLayout === 'fan'))) {
-      bannerDesktopHint = '（再次点击卡牌或按 Esc 取消）';
+      bannerDesktopHint = '（再次点击卡牌、右键或按 Esc 取消）';
     }
     bannerClass = 'targeting';
   } else if (isConfirmingSelfCard) {

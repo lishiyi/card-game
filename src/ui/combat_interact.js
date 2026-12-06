@@ -104,6 +104,7 @@ function renderEnemyPreviewBadge(rootEl, enemy, preview, isFocused) {
     const bonusParts = [];
     if (preview.goldOnKill > 0) bonusParts.push(`+${preview.goldOnKill}金`);
     if (preview.maxHpOnKill > 0) bonusParts.push(`+${preview.maxHpOnKill}上限`);
+    if (preview.starsOnKill > 0) bonusParts.push(`+${preview.starsOnKill}辉星`);
     if (preview.fatalPermanentUpgrade) bonusParts.push('+永久升级');
     const bonusNote = bonusParts.length > 0 ? ` ${bonusParts.join(' ')}` : '';
     let label;
@@ -204,13 +205,12 @@ export function applyCombatTacticsUI(
   const effectiveTarget = getEffectiveCardTarget(stats, state.player);
 
   // 1. Apply Lethal / Poison-Lethal / Shield-Break / Damage previews on targeted enemies
-  if (effectiveTarget === 'all_enemies' || effectiveTarget === 'enemy') {
+  //    (also covers self-target cards with deterministic AoE/evoke damage like Black Hole or Dualcast)
+  if (effectiveTarget === 'all_enemies' || effectiveTarget === 'enemy' || effectiveTarget === 'self') {
     const targets =
-      effectiveTarget === 'all_enemies'
-        ? aliveEnemies
-        : hoveredEnemyId && aliveEnemies.some((e) => e.id === hoveredEnemyId)
-          ? aliveEnemies.filter((e) => e.id === hoveredEnemyId)
-          : aliveEnemies;
+      effectiveTarget === 'enemy' && hoveredEnemyId && aliveEnemies.some((e) => e.id === hoveredEnemyId)
+        ? aliveEnemies.filter((e) => e.id === hoveredEnemyId)
+        : aliveEnemies;
 
     for (const enemy of targets) {
       const preview = previewCardDamageOnEnemy(state, cardInstance, enemy);
@@ -219,7 +219,7 @@ export function applyCombatTacticsUI(
           rootEl,
           enemy,
           preview,
-          effectiveTarget === 'all_enemies' || hoveredEnemyId === enemy.id
+          effectiveTarget === 'all_enemies' || (effectiveTarget === 'enemy' && hoveredEnemyId === enemy.id)
         );
       }
     }
@@ -248,6 +248,13 @@ export function applyCombatTacticsUI(
     const blockPill = rootEl.querySelector('#player-block-pill');
     if (blockPill) {
       blockPill.classList.add('synergy-glow-buff');
+    }
+  }
+
+  if (synergies.highlightPlayerStars) {
+    const starOrb = rootEl.querySelector('#star-orb');
+    if (starOrb) {
+      starOrb.classList.add('synergy-glow-buff');
     }
   }
 
@@ -408,11 +415,26 @@ export function createCombatDragController({
     `;
   }
 
+  function clearHoverUiState(clearSelection = false) {
+    const ui = typeof getUi === 'function' ? getUi() : null;
+    if (!ui) return;
+    ui.hoveredEnemyId = null;
+    ui.hoveredCardId = null;
+    ui.hoveredPotionSlot = null;
+    if (clearSelection) {
+      ui.selectedCardId = null;
+      ui.inspectedCardId = null;
+      ui.selectedPotionSlot = null;
+    }
+  }
+
   function cleanupDrag({ restoreTactics = true } = {}) {
     if (!drag) return;
     clearScrubHighlight();
     if (drag.cardEl) {
-      drag.cardEl.classList.remove('is-dragging-source', 'is-aiming-source');
+      drag.cardEl.classList.remove('is-dragging-source', 'is-aiming-source', 'is-tilting');
+      drag.cardEl.style.removeProperty('--tilt-rx');
+      drag.cardEl.style.removeProperty('--tilt-ry');
     }
     rootEl.querySelectorAll('.drag-target-hover, .drag-enemy-candidate').forEach((el) => {
       el.classList.remove('drag-target-hover', 'drag-enemy-candidate');
@@ -424,6 +446,7 @@ export function createCombatDragController({
     }
     dragLayerEl.innerHTML = '';
     document.body.classList.remove('spire-dragging');
+    clearCombatTacticsUI(rootEl);
     drag = null;
     if (restoreTactics) {
       onSyncTactics();
@@ -753,13 +776,21 @@ export function createCombatDragController({
     if (!wasActive) {
       clearScrubHighlight();
       drag = null;
+      if (cancelled) {
+        clearHoverUiState(true);
+        clearCombatTacticsUI(rootEl);
+        onSyncTactics({ activeCardId: null, hoveredEnemyId: null });
+        return;
+      }
       if (wasScrubbing) {
         suppressNextClickUntil = Date.now() + 260;
         suppressScope = 'hand';
-        if (!cancelled && scrubId && typeof onFocusCard === 'function') {
+        if (scrubId && typeof onFocusCard === 'function') {
           onFocusCard(scrubId);
         } else {
-          onSyncTactics();
+          clearHoverUiState(false);
+          clearCombatTacticsUI(rootEl);
+          onSyncTactics({ activeCardId: null, hoveredEnemyId: null });
         }
       }
       return;
@@ -770,28 +801,44 @@ export function createCombatDragController({
     cleanupDrag({ restoreTactics: false });
 
     if (cancelled) {
-      onSyncTactics();
+      clearHoverUiState(true);
+      onSyncTactics({ activeCardId: null, hoveredEnemyId: null });
       return;
     }
 
     if (targetType === 'enemy') {
       if (hoveredEnemyId) {
+        clearHoverUiState(false);
         onPlayCard(instanceId, hoveredEnemyId);
         return;
       }
     } else if (dropReady) {
+      clearHoverUiState(false);
       onPlayCard(instanceId, null);
       return;
     }
 
-    onSyncTactics();
+    clearHoverUiState(false);
+    onSyncTactics({ activeCardId: null, hoveredEnemyId: null });
   }
 
   window.addEventListener('pointerup', (event) => finishDrag(event, false));
   window.addEventListener('pointercancel', (event) => finishDrag(event, true));
+  window.addEventListener('contextmenu', (event) => {
+    if (drag && (drag.active || drag.scrubbing)) {
+      event.preventDefault();
+      finishDrag(null, true);
+    }
+  });
+  window.addEventListener('blur', () => {
+    if (drag && (drag.active || drag.scrubbing)) {
+      finishDrag(null, true);
+    }
+  });
 
   return {
     isDragging: () => Boolean(drag && drag.active),
+    isGestureActive: () => Boolean(drag && (drag.active || drag.scrubbing)),
     cancel: () => finishDrag(null, true),
     shouldSuppressClick: (targetEl = null) => {
       if (Date.now() >= suppressNextClickUntil) return false;
