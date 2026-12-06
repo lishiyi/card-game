@@ -10,7 +10,7 @@ import {
   normalizeEnabledCharacterId,
 } from '../../data/characters.js';
 import { TOTAL_FLOORS } from '../../data/events.js';
-import { getDailyChallengeSpec, getLocalDateKey } from '../../engine/daily.js';
+import { getDailyChallengeSpec, getDailyModifierDefs, getLocalDateKey } from '../../engine/daily.js';
 import { createNewRun, hasPendingNeowBlessing, runReconcileCombat } from '../../engine/game.js';
 import {
   formatShareableBattleReport,
@@ -254,16 +254,19 @@ export function createRunLifecycle({
       saveSettings(settings);
       autoEnabledExpansion = true;
     }
+    const modDefs = Array.isArray(spec?.modifierIds) ? getDailyModifierDefs(spec.modifierIds) : [];
     launchRunForCharacter(targetChar, {
       seed: spec.seed,
       ascension: targetAsc,
       unlockAllOverride: true,
       isChallengeRun: true,
+      ...(modDefs.length > 0 ? { customModifierIds: modDefs.map((m) => m.id) } : {}),
     });
     const nextState = getState();
     soundEngine.play('upgrade');
+    const modSuffix = modDefs.length > 0 ? ` · 词条：${modDefs.map((m) => m.name).join(' / ')}` : '';
     setNotice(
-      `已进入好友种子挑战【${targetCharDef.name} · ${formatSeedCode(nextState.seed)} · 进阶 ${nextState.ascension}】（全图鉴临时对齐，不修改生涯解锁进度${autoEnabledExpansion ? '；已自动开启拓展角色' : ''}）！`
+      `已进入好友种子挑战【${targetCharDef.name} · ${formatSeedCode(nextState.seed)} · 进阶 ${nextState.ascension}${modSuffix}】（全图鉴临时对齐，不修改生涯解锁进度${autoEnabledExpansion ? '；已自动开启拓展角色' : ''}）！`
     );
     render();
   }
@@ -357,11 +360,12 @@ export function createRunLifecycle({
         ? ui.selectedCharacterId
         : state?.characterId || ui.selectedCharacterId || meta.selectedCharacterId
     );
-    if (parsed.isUrlLike) {
+    if (parsed.isUrlLike || parsed.isShareCode) {
       startChallengeRun({
         seed: parsed.seed,
         ascension: parsed.ascension ?? meta.selectedAscension ?? 0,
         characterId: parsed.characterId || fallbackChar,
+        modifierIds: parsed.modifierIds,
       });
       return true;
     }

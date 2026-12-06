@@ -181,3 +181,87 @@ export function renderRunTelemetryPanelHtml(telemetry) {
     </section>
   `;
 }
+
+const CLASS_ASCENSION_COLORS = {
+  ironclad: '#e05d52',
+  silent: '#54c98b',
+  watcher: '#b37df2',
+  defect: '#5cb5f0',
+  hermit: '#e5b869',
+  regent: '#f09a4e',
+};
+
+/**
+ * Pure-SVG per-class Ascension progress & win-rate summary strip for Hall of Records.
+ */
+export function renderClassAscensionTelemetrySvg(classRows = [], maxAscension = 10) {
+  const rows = Array.isArray(classRows)
+    ? classRows.filter((r) => r && (r.characterId || r.name))
+    : [];
+  if (rows.length === 0) {
+    return `<div class="chart-empty" id="class-ascension-chart-empty">暂无分职业进阶统计数据</div>`;
+  }
+
+  const safeMaxAsc = Math.max(1, Math.floor(Number(maxAscension) || 10));
+  const w = 480;
+  const headerH = 22;
+  const rowH = 28;
+  const padB = 8;
+  const h = headerH + rows.length * rowH + padB;
+
+  const ascBarX = 96;
+  const ascBarW = 152;
+  const ascLblX = ascBarX + ascBarW + 6;
+  const wrBarX = 312;
+  const wrBarW = 86;
+  const wrLblX = wrBarX + wrBarW + 6;
+
+  const hasActivity = rows.some(
+    (r) => (Number(r.runsPlayed) || 0) > 0 || (Number(r.maxAscensionUnlocked) || 0) > 0
+  );
+
+  const rowNodes = rows
+    .map((r, idx) => {
+      const yTop = headerH + idx * rowH;
+      const cy = yTop + rowH / 2;
+      const cid = String(r.characterId || 'ironclad').toLowerCase();
+      const name = String(r.name || cid);
+      const color = r.accentColor || CLASS_ASCENSION_COLORS[cid] || '#e5b869';
+      const asc = Math.max(0, Math.min(safeMaxAsc, Math.floor(Number(r.maxAscensionUnlocked) || 0)));
+      const runs = Math.max(0, Math.floor(Number(r.runsPlayed) || 0));
+      const wins = Math.max(0, Math.min(runs, Math.floor(Number(r.victories) || 0)));
+      const winRate = runs > 0 ? Math.round((wins / runs) * 100) : 0;
+      const bestFloor = Math.max(0, Math.floor(Number(r.bestFloor) || 0));
+      const bestScore = Math.max(0, Math.floor(Number(r.bestScore) || 0));
+
+      const ascFillW = asc > 0 ? Math.max(4, (asc / safeMaxAsc) * ascBarW) : 0;
+      const wrFillW = winRate > 0 ? Math.max(4, (winRate / 100) * wrBarW) : 0;
+      const wrColor = winRate >= 50 ? '#54c98b' : winRate >= 25 ? '#e5b869' : '#e05d52';
+      const tipText = `${name}：最高进阶 A${asc}/A${safeMaxAsc} · 胜率 ${winRate}% (${wins}/${runs}) · 最高层 F${bestFloor} · 最高分 ${bestScore}`;
+
+      return `
+        <g class="class-asc-row" data-character-id="${escapeHtml(cid)}">
+          <title>${escapeHtml(tipText)}</title>
+          <circle cx="12" cy="${cy}" r="3.6" fill="${escapeHtml(color)}" />
+          <text x="21" y="${cy + 3.5}" fill="#f3e2be" font-size="10.5" font-weight="600">${escapeHtml(name)}</text>
+          <rect x="${ascBarX}" y="${cy - 5}" width="${ascBarW}" height="10" rx="4" fill="rgba(255,255,255,0.08)" />
+          ${ascFillW > 0 ? `<rect x="${ascBarX}" y="${cy - 5}" width="${ascFillW.toFixed(1)}" height="10" rx="4" fill="${escapeHtml(color)}" />` : ''}
+          <text x="${ascLblX}" y="${cy + 3.5}" fill="rgba(243,226,190,0.86)" font-size="9.5" font-family="monospace">A${asc}/A${safeMaxAsc}</text>
+          <rect x="${wrBarX}" y="${cy - 5}" width="${wrBarW}" height="10" rx="4" fill="rgba(255,255,255,0.08)" />
+          ${wrFillW > 0 ? `<rect x="${wrBarX}" y="${cy - 5}" width="${wrFillW.toFixed(1)}" height="10" rx="4" fill="${wrColor}" />` : ''}
+          <text x="${wrLblX}" y="${cy + 3.5}" fill="rgba(224,212,186,0.78)" font-size="9.2" font-family="monospace">${runs > 0 ? `${winRate}% (${wins}/${runs})` : '— (0/0)'}</text>
+        </g>
+      `;
+    })
+    .join('');
+
+  return `
+    <svg class="telemetry-svg class-ascension-svg" id="meta-class-ascension-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="分职业进阶与胜率可视化统计条" data-has-activity="${hasActivity ? 'true' : 'false'}" style="width:100%;height:auto;display:block;">
+      <text x="8" y="13" fill="rgba(224,212,186,0.68)" font-size="9.2">职业</text>
+      <text x="${ascBarX}" y="13" fill="rgba(224,212,186,0.68)" font-size="9.2">进阶进度 (A0–A${safeMaxAsc})</text>
+      <text x="${wrBarX}" y="13" fill="rgba(224,212,186,0.68)" font-size="9.2">胜率 (胜/场)</text>
+      <line x1="8" y1="18" x2="${w - 8}" y2="18" stroke="rgba(229,184,105,0.22)" stroke-width="1" />
+      ${rowNodes}
+    </svg>
+  `;
+}

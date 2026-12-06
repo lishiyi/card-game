@@ -5,7 +5,14 @@
  */
 
 import { getCharacterDef, VANILLA_CHARACTER_IDS } from '../data/characters.js';
-import { formatSeedCode, parseSeedInput, pickRandom, randomInt } from './rng.js';
+import {
+  decodeChallengeCode,
+  encodeChallengeCode,
+  formatSeedCode,
+  parseSeedInput,
+  pickRandom,
+  randomInt,
+} from './rng.js';
 
 export const DAILY_MIN_ASCENSION = 0;
 export const DAILY_MAX_ASCENSION = 6;
@@ -185,4 +192,44 @@ export function hasDailyModifier(state, modifierId) {
 export function getDailyModifierDefs(modifierIds) {
   if (!Array.isArray(modifierIds)) return [];
   return modifierIds.map((id) => DAILY_MODIFIERS[id]).filter(Boolean);
+}
+
+/**
+ * Encodes a run seed + character + ascension + optional modifiers into a compact
+ * shareable short code (e.g. `C1-2N9C-SL-A5-MEP`).
+ */
+export function encodeShareChallengeCode(spec = {}, maxAscension = 10) {
+  const charDef = getCharacterDef(spec?.characterId);
+  const rawMods = Array.isArray(spec?.modifierIds)
+    ? spec.modifierIds
+    : Array.isArray(spec?.dailyModifierIds)
+      ? spec.dailyModifierIds
+      : [];
+  const validMods = rawMods.filter((id) => Boolean(DAILY_MODIFIERS[id]));
+  return encodeChallengeCode(
+    {
+      seed: spec?.seed ?? spec?.seedCode,
+      characterId: charDef.id,
+      ascension: spec?.ascension ?? 0,
+      modifierIds: validMods,
+    },
+    maxAscension
+  );
+}
+
+/**
+ * Decodes a compact shareable short code back into seed, character, ascension,
+ * and resolved modifier definitions. Returns null for non-matching inputs.
+ */
+export function decodeShareChallengeCode(rawCode, maxAscension = 10) {
+  const decoded = decodeChallengeCode(rawCode, maxAscension);
+  if (!decoded) return null;
+  const charDef = getCharacterDef(decoded.characterId);
+  const modifiers = getDailyModifierDefs(decoded.modifierIds);
+  return {
+    ...decoded,
+    characterId: charDef.id,
+    characterName: charDef.name,
+    modifiers,
+  };
 }

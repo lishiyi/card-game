@@ -39,6 +39,113 @@ export function parseSeedInput(rawInput) {
   return h || 0x9e3779b9;
 }
 
+export const SHARE_CODE_MODIFIER_ORDER = Object.freeze([
+  'all_star',
+  'shiny',
+  'heirloom',
+  'specialized',
+  'lethality',
+  'hoarder_gold',
+  'midas',
+  'time_dilation',
+  'big_game_hunter',
+  'cursed_run',
+]);
+
+const CHAR_ID_TO_SHORT = Object.freeze({
+  ironclad: 'IC',
+  silent: 'SL',
+  watcher: 'WT',
+  defect: 'DF',
+  hermit: 'HM',
+  regent: 'RG',
+});
+
+const SHORT_TO_CHAR_ID = Object.freeze(
+  Object.fromEntries(Object.entries(CHAR_ID_TO_SHORT).map(([id, short]) => [short, id]))
+);
+
+export function encodeChallengeCode(
+  { seed, characterId = 'ironclad', ascension = 0, modifierIds = [] } = {},
+  maxAscension = 10
+) {
+  const safeMaxAsc = Number.isFinite(Number(maxAscension))
+    ? Math.max(0, Math.floor(Number(maxAscension)))
+    : 10;
+  const parsedSeed = parseSeedInput(seed);
+  const normalizedSeed = parsedSeed !== null ? parsedSeed : 0x9e3779b9;
+  const seed36 = normalizedSeed.toString(36).toUpperCase();
+
+  const rawChar =
+    typeof characterId === 'string' && characterId.trim()
+      ? characterId.trim().toLowerCase()
+      : 'ironclad';
+  const charToken =
+    CHAR_ID_TO_SHORT[rawChar] ||
+    rawChar.replace(/[^a-z0-9_]/g, '').toUpperCase() ||
+    'IC';
+
+  const safeAsc = Number.isFinite(Number(ascension))
+    ? Math.max(0, Math.min(safeMaxAsc, Math.floor(Number(ascension))))
+    : 0;
+
+  let modMask = 0;
+  if (Array.isArray(modifierIds)) {
+    for (const modId of modifierIds) {
+      const bit = SHARE_CODE_MODIFIER_ORDER.indexOf(modId);
+      if (bit >= 0) {
+        modMask |= 1 << bit;
+      }
+    }
+  }
+
+  return modMask > 0
+    ? `C1-${seed36}-${charToken}-A${safeAsc}-M${modMask.toString(36).toUpperCase()}`
+    : `C1-${seed36}-${charToken}-A${safeAsc}`;
+}
+
+export function decodeChallengeCode(rawInput, maxAscension = 10) {
+  if (typeof rawInput !== 'string') return null;
+  const trimmed = rawInput.trim().toUpperCase();
+  if (!trimmed) return null;
+  const match = /^C1-([0-9A-Z]+)-([A-Z0-9_]+)-A(\d+)(?:-M([0-9A-Z]+))?$/.exec(trimmed);
+  if (!match) return null;
+
+  const safeMaxAsc = Number.isFinite(Number(maxAscension))
+    ? Math.max(0, Math.floor(Number(maxAscension)))
+    : 10;
+  const parsed36 = Number.parseInt(match[1], 36);
+  if (!Number.isFinite(parsed36)) return null;
+  const seed = (parsed36 >>> 0) || 0x9e3779b9;
+
+  const charToken = match[2];
+  const characterId = SHORT_TO_CHAR_ID[charToken] || charToken.toLowerCase();
+
+  const parsedAsc = Number.parseInt(match[3], 10);
+  if (!Number.isFinite(parsedAsc)) return null;
+  const ascension = Math.max(0, Math.min(safeMaxAsc, parsedAsc));
+
+  const modifierIds = [];
+  if (match[4]) {
+    const modMask = Number.parseInt(match[4], 36);
+    if (!Number.isFinite(modMask) || modMask < 0) return null;
+    for (let bit = 0; bit < SHARE_CODE_MODIFIER_ORDER.length; bit += 1) {
+      if ((modMask & (1 << bit)) !== 0) {
+        modifierIds.push(SHARE_CODE_MODIFIER_ORDER[bit]);
+      }
+    }
+  }
+
+  return {
+    seed,
+    seedCode: formatSeedCode(seed),
+    characterId,
+    ascension,
+    modifierIds,
+    shareCode: encodeChallengeCode({ seed, characterId, ascension, modifierIds }, safeMaxAsc),
+  };
+}
+
 export function parseChallengeInput(rawInput, maxAscension = 10) {
   if (typeof rawInput === 'number' && Number.isFinite(rawInput)) {
     const seed = parseSeedInput(rawInput);
@@ -107,7 +214,15 @@ export function parseChallengeInput(rawInput, maxAscension = 10) {
       typeof charRaw === 'string' && charRaw.trim()
         ? charRaw.trim().toLowerCase()
         : null;
-    return {
+    const modsRaw = params.get('mods');
+    const parsedMods =
+      typeof modsRaw === 'string' && modsRaw.trim()
+        ? modsRaw
+            .split(',')
+            .map((m) => m.trim().toLowerCase())
+            .filter((m, idx, arr) => SHARE_CODE_MODIFIER_ORDER.includes(m) && arr.indexOf(m) === idx)
+        : null;
+    const result = {
       seed,
       seedCode: formatSeedCode(seed),
       ascension,
@@ -116,10 +231,30 @@ export function parseChallengeInput(rawInput, maxAscension = 10) {
       dailyDateKey: null,
       isUrlLike: true,
     };
+    if (parsedMods && parsedMods.length > 0) {
+      result.modifierIds = parsedMods;
+    }
+    return result;
   }
 
   if (isUrlLike) {
     return null;
+  }
+
+  const decodedShort = decodeChallengeCode(trimmed, maxAscension);
+  if (decodedShort) {
+    return {
+      seed: decodedShort.seed,
+      seedCode: decodedShort.seedCode,
+      ascension: decodedShort.ascension,
+      characterId: decodedShort.characterId,
+      modifierIds: decodedShort.modifierIds,
+      shareCode: decodedShort.shareCode,
+      isDaily: false,
+      dailyDateKey: null,
+      isUrlLike: false,
+      isShareCode: true,
+    };
   }
 
   const seed = parseSeedInput(trimmed);

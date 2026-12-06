@@ -1,12 +1,12 @@
 import { CARD_LIBRARY, getCardStats } from '../../../data/cards.js';
 import { CHARACTER_LIBRARY, getCharacterDef, getEnabledCharacterIds, normalizeEnabledCharacterId } from '../../../data/characters.js';
 import { RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../../data/relics.js';
-import { getDailyChallengeSpec, getDailyModifierDefs } from '../../../engine/daily.js';
+import { encodeShareChallengeCode, getDailyChallengeSpec, getDailyModifierDefs } from '../../../engine/daily.js';
 import { getActTotalFloors } from '../../../engine/game.js';
 import { ASCENSION_DEFS, computeCardWinRateRows, getCharacterProgress, getMaxAscensionForCharacter, getScoreGrade, getScoreGradeInfo, getScoreGradeInfoByGrade, MAX_ASCENSION, UNLOCK_TIERS } from '../../../engine/meta.js';
 import { ACHIEVEMENT_DEFS, ensureAchievementsMap, getAchievementProgress } from '../../../engine/achievements.js';
 import { formatSeedCode } from '../../../engine/rng.js';
-import { renderRunTelemetryPanelHtml } from '../../charts.js';
+import { renderClassAscensionTelemetrySvg, renderRunTelemetryPanelHtml } from '../../charts.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
 import { getRelicSvg } from '../../lazy_art.js';
@@ -23,6 +23,17 @@ export function renderMetaModal({ state, meta, settings, ui }) {
   const currentSeedCode = state ? formatSeedCode(state.seed) : '';
   const activeCharId = state?.characterId || ui.selectedCharacterId || meta.selectedCharacterId || 'ironclad';
   const activeCharDef = getCharacterDef(activeCharId);
+  const currentShareCode = state
+    ? encodeShareChallengeCode(
+        {
+          seed: state.seed,
+          characterId: activeCharId,
+          ascension: state.ascension ?? 0,
+          modifierIds: state.dailyChallenge?.modifierIds || [],
+        },
+        MAX_ASCENSION
+      )
+    : '';
   const maxAscAllowed = getMaxAscensionForCharacter(meta, activeCharId);
   const effectiveSelectedAsc = Math.min(maxAscAllowed, meta.selectedAscension ?? 0);
   const archiveCharIds =
@@ -30,10 +41,20 @@ export function renderMetaModal({ state, meta, settings, ui }) {
       ? [...enabledCharIds, state.characterId]
       : enabledCharIds;
 
+  const classAscensionRows = [];
   const charArchiveHtml = archiveCharIds.map((cid) => {
     const cDef = CHARACTER_LIBRARY[cid];
     const prog = getCharacterProgress(meta, cid);
     const cMaxAsc = getMaxAscensionForCharacter(meta, cid);
+    classAscensionRows.push({
+      characterId: cid,
+      name: cDef.name,
+      maxAscensionUnlocked: cMaxAsc,
+      runsPlayed: prog.runsPlayed ?? 0,
+      victories: prog.victories ?? 0,
+      bestFloor: prog.bestFloor ?? 0,
+      bestScore: prog.bestScore ?? 0,
+    });
     const winRate =
       prog.runsPlayed > 0 ? Math.round((prog.victories / prog.runsPlayed) * 100) : 0;
     const isActive = cid === activeCharId;
@@ -51,6 +72,7 @@ export function renderMetaModal({ state, meta, settings, ui }) {
       </div>
     `;
   }).join('');
+  const classAscensionChartSvg = renderClassAscensionTelemetrySvg(classAscensionRows, MAX_ASCENSION);
 
   const dailySpec = getDailyChallengeSpec();
   const dailyBest = meta.dailyRecords?.[dailySpec.dateKey] || null;
@@ -323,6 +345,10 @@ export function renderMetaModal({ state, meta, settings, ui }) {
           <div class="meta-section">
             <h3 style="margin:0 0 8px;">分角色攀登档案（独立进阶进度）</h3>
             <div class="meta-char-grid" id="meta-char-archive">${charArchiveHtml}</div>
+            <div class="telemetry-card" id="meta-class-ascension-chart" style="margin-top:10px;">
+              <div class="telemetry-card-title">分职业进阶与胜率可视化条</div>
+              ${classAscensionChartSvg}
+            </div>
           </div>
 
           <div class="meta-section">
@@ -361,21 +387,24 @@ export function renderMetaModal({ state, meta, settings, ui }) {
 
           <div class="meta-section">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 style="margin:0;">用种子或挑战链接开局（当前角色：${escapeHtml(activeCharDef.name)}${currentSeedCode ? ` · 本局种子：${escapeHtml(currentSeedCode)}` : ''}）</h3>
+              <h3 style="margin:0;">用种子、短码或挑战链接开局（当前角色：${escapeHtml(activeCharDef.name)}${currentSeedCode ? ` · 本局种子：${escapeHtml(currentSeedCode)}` : ''}）</h3>
               ${
                 currentSeedCode
-                  ? `<button
-                      type="button"
-                      id="btn-copy-active-seed"
-                      class="btn-stone btn-compact"
-                      data-action="copy-seed"
-                      data-seed-code="${escapeHtml(currentSeedCode)}"
-                      data-ascension="${escapeHtml(state.ascension ?? 0)}"
-                      data-character-id="${escapeHtml(activeCharId)}"
-                      data-daily-date="${escapeHtml(state.dailyChallenge?.dateKey || '')}"
-                    >
-                      复制挑战链接
-                    </button>`
+                  ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <code class="seed-code-tag" id="active-share-code" title="紧凑分享短码（含种子/职业/进阶/词条）">${escapeHtml(currentShareCode)}</code>
+                      <button
+                        type="button"
+                        id="btn-copy-active-seed"
+                        class="btn-stone btn-compact"
+                        data-action="copy-seed"
+                        data-seed-code="${escapeHtml(currentSeedCode)}"
+                        data-ascension="${escapeHtml(state.ascension ?? 0)}"
+                        data-character-id="${escapeHtml(activeCharId)}"
+                        data-daily-date="${escapeHtml(state.dailyChallenge?.dateKey || '')}"
+                      >
+                        复制挑战链接
+                      </button>
+                    </div>`
                   : ''
               }
             </div>
@@ -384,10 +413,10 @@ export function renderMetaModal({ state, meta, settings, ui }) {
                 type="text"
                 id="seed-input-box"
                 class="spire-input"
-                placeholder="输入种子代码（如 S-16）或粘贴挑战链接（?seed=... / ?daily=YYYY-MM-DD）"
+                placeholder="输入种子（S-16）、分享短码（C1-16-IC-A0）或粘贴链接（?seed=... / ?daily=YYYY-MM-DD）"
                 value="${escapeHtml(ui.seedInput || '')}"
                 maxlength="240"
-                aria-label="指定种子代码或挑战链接"
+                aria-label="指定种子代码、分享短码或挑战链接"
               />
               <button type="button" id="btn-start-seeded-run" class="btn-brass" data-action="start-seeded-run">
                 以此种子开启【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】
@@ -770,8 +799,8 @@ export function renderSeedChallengeModal({ meta, settings, ui }) {
               type="text"
               id="home-seed-input"
               class="spire-input seed-modal-input"
-              aria-label="种子或挑战链接"
-              placeholder="输入种子码（如 S-16）或粘贴挑战 / 每日链接"
+              aria-label="种子、分享短码或挑战链接"
+              placeholder="输入种子（S-16）、短码（C1-16-IC-A0）或粘贴挑战 / 每日链接"
               value="${escapeHtml(ui.seedInput || '')}"
               maxlength="240"
             />
@@ -794,7 +823,7 @@ export function renderSeedChallengeModal({ meta, settings, ui }) {
           </div>
 
           <p class="seed-modal-note">
-            粘贴好友挑战链接（<code>?seed=</code>）或每日链接（<code>?daily=</code>）时，将自动对齐链接中的职业与进阶难度。
+            粘贴好友挑战链接（<code>?seed=</code>）、每日链接（<code>?daily=</code>）或紧凑短码（<code>C1-...</code>）时，将自动对齐职业、进阶与词条。
           </p>
         </div>
       </div>

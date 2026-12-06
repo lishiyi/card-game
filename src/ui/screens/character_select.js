@@ -19,7 +19,7 @@ import {
 } from '../../data/characters.js';
 import { ENEMY_TEMPLATES } from '../../data/enemies.js';
 import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
-import { getDailyChallengeSpec } from '../../engine/daily.js';
+import { encodeShareChallengeCode, getDailyChallengeSpec } from '../../engine/daily.js';
 import {
   ASCENSION_DEFS,
   ensureCompendium,
@@ -807,6 +807,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
 
 function renderDailyChallengeScreen({ meta, ui }) {
   const dailySpec = getDailyChallengeSpec();
+  const dailyShareCode = encodeShareChallengeCode(dailySpec);
   const dailyHeroDef = getCharacterDef(dailySpec.characterId);
   const dailyAscDef = ASCENSION_DEFS[dailySpec.ascension] || ASCENSION_DEFS[0];
   const dailyBest = meta.dailyRecords?.[dailySpec.dateKey] || null;
@@ -880,6 +881,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
                 data-tooltip-tone="${dailySpec.ascension > 0 ? 'debuff' : 'buff'}"
               >进阶 ${escapeHtml(dailySpec.ascension)}</span>
               <code class="seed-code-tag daily-page-seed">${escapeHtml(dailySpec.seedCode)}</code>
+              <code class="seed-code-tag daily-share-code" id="daily-share-code" title="紧凑分享短码（种子+职业+进阶+词条）">${escapeHtml(dailyShareCode)}</code>
               ${
                 dailyBest
                   ? `<span class="daily-best-pill">今日最高 ${escapeHtml(dailyBest.bestScore.toLocaleString())} (${escapeHtml(dailyBest.bestGrade)})</span>`
