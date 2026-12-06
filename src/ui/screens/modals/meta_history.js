@@ -480,7 +480,7 @@ export function renderMetaModal({ state, meta, settings, ui }) {
                 ${
                   currentSeedCode
                     ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <code class="seed-code-tag" id="active-share-code" title="紧凑分享短码（含种子/职业/进阶/词条）">${escapeHtml(currentShareCode)}</code>
+                        <code class="seed-code-tag" id="active-share-code" title="分享短码">${escapeHtml(currentShareCode)}</code>
                         <button
                           type="button"
                           id="btn-copy-active-seed"
@@ -502,7 +502,7 @@ export function renderMetaModal({ state, meta, settings, ui }) {
                   type="text"
                   id="seed-input-box"
                   class="spire-input"
-                  placeholder="输入种子（S-16）、分享短码（C1-16-IC-A0）或粘贴链接（?seed=... / ?daily=YYYY-MM-DD）"
+                  placeholder="输入种子码、分享短码或粘贴好友挑战链接"
                   value="${escapeHtml(ui.seedInput || '')}"
                   maxlength="240"
                   aria-label="指定种子代码、分享短码或挑战链接"
@@ -543,7 +543,7 @@ export function renderMetaModal({ state, meta, settings, ui }) {
                   meta.unlockAllOverride && maxAscAllowed >= MAX_ASCENSION
                     ? `<span style="font-size:0.8rem;color:var(--jade-upgrade);font-weight:700;">已开启全图鉴与全进阶</span>`
                     : ui.debugMode
-                      ? `<button type="button" id="btn-unlock-all-meta" class="btn-stone" data-action="toggle-unlock-all">一键解锁全部进阶与图鉴（调试）</button>`
+                      ? `<button type="button" id="btn-unlock-all-meta" class="btn-stone" data-action="toggle-unlock-all">一键解锁全部进阶与图鉴</button>`
                       : ''
                 }
               </div>
@@ -677,7 +677,7 @@ export function renderHistoryDetailModal({ meta, settings, ui }) {
             );
           })
           .join('')
-      : '<p class="stage-subtitle">该早期战绩未保存详细牌组快照。</p>';
+      : '<p class="stage-subtitle">该场战绩未记录详细牌组。</p>';
 
   const dailyModsHtml = dailyMods
     .map(
@@ -831,7 +831,7 @@ export function renderHistoryDetailModal({ meta, settings, ui }) {
           </div>
 
           <h3 style="margin:14px 0 8px;font-size:0.95rem;color:var(--text-sand);">
-            最终牌组快照（共 ${escapeHtml(rec.deckSize ?? 0)} 张 · 相同牌自动合并展示数量）
+            最终牌组（共 ${escapeHtml(rec.deckSize ?? 0)} 张）
           </h3>
           <div class="card-showcase">${deckCardsHtml}</div>
         </div>
@@ -896,7 +896,7 @@ export function renderSeedChallengeModal({ meta, settings, ui }) {
               id="home-seed-input"
               class="spire-input seed-modal-input"
               aria-label="种子、分享短码或挑战链接"
-              placeholder="输入种子（S-16）、短码（C1-16-IC-A0）或粘贴挑战 / 每日链接"
+              placeholder="输入种子码、分享短码或粘贴挑战链接"
               value="${escapeHtml(ui.seedInput || '')}"
               maxlength="240"
             />
@@ -919,7 +919,7 @@ export function renderSeedChallengeModal({ meta, settings, ui }) {
           </div>
 
           <p class="seed-modal-note">
-            粘贴好友挑战链接（<code>?seed=</code>）、每日链接（<code>?daily=</code>）或紧凑短码（<code>C1-...</code>）时，将自动对齐职业、进阶与词条。
+            粘贴好友挑战链接、每日链接或分享短码时，将自动匹配职业、进阶与词条。
           </p>
         </div>
       </div>

@@ -280,7 +280,7 @@ export function renderTopHud({ state, ui }) {
         }
         ${
           state.isChallengeRun && !daily
-            ? `<span class="challenge-pill" id="hud-challenge-pill" tabindex="0" data-tooltip-title="好友种子挑战模式" data-tooltip-tag="全图鉴临时对齐" data-tooltip-desc="本局通过挑战链接开启，已临时对齐全图鉴卡池与目标进阶难度，确保与好友 100% 同图同掉落；不会覆盖你的本地生涯解锁进度。" data-tooltip-tone="buff">挑战</span>`
+            ? `<span class="challenge-pill" id="hud-challenge-pill" tabindex="0" data-tooltip-title="好友种子挑战模式" data-tooltip-tag="同图挑战" data-tooltip-desc="本局通过好友挑战链接开启，与好友共享相同地图、卡池与掉落，不影响你的生涯解锁进度。" data-tooltip-tone="buff">挑战</span>`
             : ''
         }
       </div>
@@ -383,7 +383,7 @@ export function renderTopHud({ state, ui }) {
               data-tooltip-tag="点击一键复制链接"
               data-tooltip-desc="${
                 daily
-                  ? `点击直接复制今日每日挑战直连链接（?daily=${escapeHtml(daily.dateKey)}）。好友点开即可体验完全相同的角色、词条、地图与掉落！`
+                  ? '点击复制今日每日挑战链接，好友点开即可体验完全相同的角色、词条、地图与掉落！'
                   : `点击直接复制完整挑战链接（含角色【${escapeHtml(charName)}】、本局种子与进阶 ${escapeHtml(asc)}）。好友点开链接即可体验 100% 相同的地图、鲸鱼赐福与掉落！`
               }"
             >

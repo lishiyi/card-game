@@ -86,7 +86,7 @@ export function resolveInitialRunSession({ meta, settings }) {
           isChallengeRun: true,
         })
       );
-      initialNotice = `已通过挑战链接开启同图对局【${chCharDef.name} · ${incomingChallenge.seedCode} · 进阶 ${incomingChallenge.ascension}】（全图鉴临时对齐，不影响生涯解锁）！`;
+      initialNotice = `已通过挑战链接开启同图对局【${chCharDef.name} · ${incomingChallenge.seedCode} · 进阶 ${incomingChallenge.ascension}】（不影响你的生涯解锁进度）！`;
     }
   } else if (hasActiveSave) {
     state = savedRun;
@@ -197,7 +197,7 @@ export function createRunLifecycle({
     lastGameOverSummary = null;
     clearCombatSelection();
     ui.backupJsonDraft = '';
-    ui.backupFeedback = `✓ 校验通过并已导入存档：累计 ${summary.runsPlayed} 场（胜 ${summary.victories} 场）· ${summary.xp} XP · 图鉴 ${summary.compendiumCount} 项${summary.hasActiveRun ? '（含进行中对局）' : ''}。`;
+    ui.backupFeedback = `✓ 已导入存档：累计 ${summary.runsPlayed} 场（胜 ${summary.victories} 场）· ${summary.xp} XP · 图鉴 ${summary.compendiumCount} 项${summary.hasActiveRun ? '（含进行中对局）' : ''}。`;
     ui.backupFeedbackTone = 'ok';
     soundEngine.play('upgrade');
     render();
@@ -266,7 +266,7 @@ export function createRunLifecycle({
     soundEngine.play('upgrade');
     const modSuffix = modDefs.length > 0 ? ` · 词条：${modDefs.map((m) => m.name).join(' / ')}` : '';
     setNotice(
-      `已进入好友种子挑战【${targetCharDef.name} · ${formatSeedCode(nextState.seed)} · 进阶 ${nextState.ascension}${modSuffix}】（全图鉴临时对齐，不修改生涯解锁进度${autoEnabledExpansion ? '；已自动开启拓展角色' : ''}）！`
+      `已进入好友种子挑战【${targetCharDef.name} · ${formatSeedCode(nextState.seed)} · 进阶 ${nextState.ascension}${modSuffix}】（不影响你的生涯解锁进度${autoEnabledExpansion ? '；已自动开启拓展角色' : ''}）！`
     );
     render();
   }

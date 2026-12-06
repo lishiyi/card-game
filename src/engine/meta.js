@@ -885,7 +885,7 @@ export function formatShareableBattleReport(report, shareUrl = '') {
     ? getScoreGradeInfoByGrade(report.grade, report.score ?? 0)
     : getScoreGradeInfo(report.score ?? 0);
   const lines = [
-    `【杀戮尖塔 · 简明版】${modeHeader} 战绩卡`,
+    `【杀戮尖塔】${modeHeader} 战绩卡`,
     `${outcomeTitle}（第 ${report.act ?? 1} 幕 · F${report.floor ?? 1}）| 总分：${(report.score ?? 0).toLocaleString()} 分 (${gradeInfo.grade} · ${gradeInfo.title})`,
     `🧙 角色：${report.characterName || '铁甲战士'} | 种子：${report.seedCode || formatSeedCode(report.seed)}`,
   ];
@@ -1316,22 +1316,22 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
   if (typeof rawInput === 'string') {
     const trimmed = rawInput.trim();
     if (!trimmed) {
-      return { ok: false, reason: '存档内容为空，请粘贴或选择有效的 JSON 存档文件。' };
+      return { ok: false, reason: '存档内容为空，请粘贴或选择有效的存档文件。' };
     }
     try {
       obj = JSON.parse(trimmed);
     } catch {
-      return { ok: false, reason: 'JSON 格式解析失败，请确认粘贴了完整的导出内容。' };
+      return { ok: false, reason: '存档内容解析失败，请确认粘贴了完整的导出内容。' };
     }
   }
 
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    return { ok: false, reason: '存档结构无效：顶层必须为 JSON 对象。' };
+    return { ok: false, reason: '存档内容格式无效。' };
   }
   if (obj.app !== SAVE_BACKUP_APP_ID) {
     return {
       ok: false,
-      reason: '这不是《杀戮尖塔 · 简明版》的存档备份文件（缺少有效应用标识）。',
+      reason: '这不是有效的存档备份文件。',
     };
   }
   if (
@@ -1341,17 +1341,17 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
   ) {
     return {
       ok: false,
-      reason: `不支持的存档格式版本（v${String(obj.schemaVersion ?? '未知')}）。`,
+      reason: '不支持的存档版本，无法导入。',
     };
   }
   if (!obj.meta || typeof obj.meta !== 'object' || Array.isArray(obj.meta)) {
-    return { ok: false, reason: '存档缺少生涯数据字段（meta）。' };
+    return { ok: false, reason: '存档数据不完整，无法导入。' };
   }
   if (obj.meta.xp !== undefined && (!Number.isFinite(obj.meta.xp) || obj.meta.xp < 0)) {
-    return { ok: false, reason: '存档生涯历练（xp）数值无效。' };
+    return { ok: false, reason: '存档生涯数据损坏，无法导入。' };
   }
   if (obj.meta.runHistory !== undefined && !Array.isArray(obj.meta.runHistory)) {
-    return { ok: false, reason: '存档历史记录（runHistory）格式损坏。' };
+    return { ok: false, reason: '存档历史战绩数据损坏，无法导入。' };
   }
 
   let validatedRun = null;
@@ -1370,7 +1370,7 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
       !Number.isFinite(r.player.hp) ||
       !Number.isFinite(r.player.maxHp)
     ) {
-      return { ok: false, reason: '存档中的进行中对局数据（activeRun）结构损坏或不兼容。' };
+      return { ok: false, reason: '存档中的对局进度已损坏或不兼容。' };
     }
     validatedRun = migrateLegacyRunCards(structuredClone(r));
   }
@@ -1378,7 +1378,7 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
   let validatedSettings = null;
   if (obj.settings !== null && obj.settings !== undefined) {
     if (typeof obj.settings !== 'object' || Array.isArray(obj.settings)) {
-      return { ok: false, reason: '存档中的设置项（settings）格式无效。' };
+      return { ok: false, reason: '存档中的设置数据无效。' };
     }
     const s = obj.settings;
     validatedSettings = {

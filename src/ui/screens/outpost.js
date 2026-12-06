@@ -928,8 +928,8 @@ export function renderShopScreen({ state, ui }) {
             class="btn-stone btn-with-icon"
             data-action="reset-shop"
             ${canResetShop ? '' : 'disabled'}
-            data-tooltip-title="重新购买（还原商店）"
-            data-tooltip-tag="防误触回滚"
+            data-tooltip-title="重新购买"
+            data-tooltip-tag="重新选购"
             data-tooltip-desc="撤销本次进店后的所有购买、移牌与弃药水操作，将商品货架、价格、金币、牌组与遗物完整恢复到刚进入商店时的状态。"
           >
             ${getUiIconSvg('restart', { size: 15 })}<span>重新购买</span>

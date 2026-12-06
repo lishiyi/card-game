@@ -871,7 +871,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
                 data-tooltip-tone="${dailySpec.ascension > 0 ? 'debuff' : 'buff'}"
               >进阶 ${escapeHtml(dailySpec.ascension)}</span>
               <code class="seed-code-tag daily-page-seed">${escapeHtml(dailySpec.seedCode)}</code>
-              <code class="seed-code-tag daily-share-code" id="daily-share-code" title="紧凑分享短码（种子+职业+进阶+词条）">${escapeHtml(dailyShareCode)}</code>
+              <code class="seed-code-tag daily-share-code" id="daily-share-code" title="分享短码">${escapeHtml(dailyShareCode)}</code>
               ${
                 dailyBest
                   ? `<span class="daily-best-pill">今日最高 ${escapeHtml(dailyBest.bestScore.toLocaleString())} (${escapeHtml(dailyBest.bestGrade)})</span>`

@@ -253,7 +253,7 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
         isExpansionCharacter(req.characterId) && !settings?.enableExpansionCharacters
           ? '；接受后将自动为你开启「✨ 拓展角色」以便游玩该英雄'
           : '';
-      descHtml = `挑战角色：<strong>${escapeHtml(reqCharDef.name)}</strong> · 目标种子：<strong style="font-family:var(--font-mono);color:var(--accent-brass);">${escapeHtml(req.seedCode)}</strong> · 难度：<strong>${escapeHtml(ascLabel)}</strong>（本局将临时对齐全图鉴卡池与目标进阶，不修改你的本地生涯解锁进度${expansionAutoNote}）。`;
+      descHtml = `挑战角色：<strong>${escapeHtml(reqCharDef.name)}</strong> · 目标种子：<strong style="font-family:var(--font-mono);color:var(--accent-brass);">${escapeHtml(req.seedCode)}</strong> · 难度：<strong>${escapeHtml(ascLabel)}</strong>（本局与好友共享相同卡池与进阶难度，不影响你的生涯解锁进度${expansionAutoNote}）。`;
     }
 
     return `

@@ -714,7 +714,7 @@ export const ACT3_4_ENEMY_AI_HANDLERS = {
           hits: 2,
           skipGenericAscScaling: true,
           addDrawCards: [{ cardId: 'burn', count: 2 }],
-          summary: '意图：造成 6×2 点伤害，并将 2 张【灼伤】洗入你的抽牌堆（高阶强化）',
+          summary: '意图：造成 6×2 点伤害，并将 2 张【灼伤】洗入你的抽牌堆',
         }
       : {
           id: 'spear_burn_strike',

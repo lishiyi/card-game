@@ -114,7 +114,7 @@ export const MENU_ACTIONS = {
   'start-home-seed'(ctx) {
     const ok = ctx.startSeededRunFromInput('#home-seed-input');
     if (!ok) {
-      ctx.setNotice('请输入有效种子代码（如 S-16）或粘贴好友挑战链接（?seed= / ?daily=）。', 'warn');
+      ctx.setNotice('请输入有效种子代码（如 S-16）或粘贴好友挑战链接。', 'warn');
       ctx.render();
     }
   },

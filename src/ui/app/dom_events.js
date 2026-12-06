@@ -676,7 +676,7 @@ export function bindAppDomEvents({
         event.preventDefault();
         const ok = runLifecycle.startSeededRunFromInput('#home-seed-input');
         if (!ok) {
-          setNotice('请输入有效种子代码（如 S-16）或粘贴好友挑战链接（?seed= / ?daily=）。', 'warn');
+          setNotice('请输入有效种子代码（如 S-16）或粘贴好友挑战链接。', 'warn');
           render();
         }
         return;

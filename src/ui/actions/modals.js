@@ -442,11 +442,11 @@ export const MODAL_ACTIONS = {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      ui.backupFeedback = `✓ 已导出存档文件（sts-lite-backup-${getLocalDateKey()}.json）。`;
+      ui.backupFeedback = '✓ 已导出存档文件。';
       ui.backupFeedbackTone = 'ok';
     } catch {
       ui.backupJsonDraft = jsonStr;
-      ui.backupFeedback = '浏览器限制了自动下载，已将完整 JSON 填入下方文本框，可手动复制保存。';
+      ui.backupFeedback = '无法自动下载文件，已将存档内容填入下方文本框，可手动复制保存。';
       ui.backupFeedbackTone = 'warn';
     }
     soundEngine.play('upgrade');
@@ -458,7 +458,7 @@ export const MODAL_ACTIONS = {
     const jsonStr = exportSaveBackup({ meta, settings, activeRun: state });
     ctx.writeTextToClipboard(jsonStr);
     ui.backupJsonDraft = jsonStr;
-    ui.backupFeedback = '✓ 已复制完整存档 JSON 到剪贴板（下方文本框也已填入，可全选备份）。';
+    ui.backupFeedback = '✓ 已复制存档内容到剪贴板。';
     ui.backupFeedbackTone = 'ok';
     soundEngine.play('ui_click');
     ctx.render();

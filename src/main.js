@@ -27,7 +27,7 @@ function dismissBootSplash() {
 
 const root = document.getElementById('app');
 if (root) {
-  updateBootSplash(68, '初始化尖塔引擎…');
+  updateBootSplash(68, '正在进入尖塔…');
   window.__SPIRE_APP__ = mountSpireApp(root);
   dismissBootSplash();
 }
@@ -37,7 +37,7 @@ if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
     const data = event?.data;
     if (data && data.type === 'PRECACHE_PROGRESS' && Number(data.total) > 0) {
       const pct = 25 + Math.round((Number(data.loaded) / Number(data.total)) * 75);
-      updateBootSplash(pct, `预热核心资源 (${data.loaded}/${data.total})…`);
+      updateBootSplash(pct, `正在加载资源 (${data.loaded}/${data.total})…`);
     }
   });
 }

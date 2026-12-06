@@ -144,7 +144,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label">战斗与界面音效</div>
-                    <div class="settings-desc">启用零外部依赖 Web Audio 实时合成音效（斩击、叠盾、破盾、铁砧锻造等）。</div>
+                    <div class="settings-desc">开启斩击、叠盾、破盾、铁砧锻造等战斗与界面音效。</div>
                   </div>
                   <div class="settings-row-actions">
                     <button
@@ -165,7 +165,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label">音效音量大小：<span id="settings-volume-label">${escapeHtml(settings.volume)}%</span></div>
-                    <div class="settings-desc">拖动滑块实时调节合成音效响度。</div>
+                    <div class="settings-desc">拖动滑块调节战斗与界面音效音量。</div>
                   </div>
                   <div class="settings-slider-wrap">
                     <input
@@ -183,7 +183,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label label-with-icon">${getUiIconSvg('music', { size: 15 })}<span>背景氛围音乐（BGM）</span></div>
-                    <div class="settings-desc">自适应暗黑奇幻氛围配乐（随幕数、精英/首领战、篝火与商店平滑转场，切后台自动静音）。</div>
+                    <div class="settings-desc">随幕数、战斗、篝火与商店场景自动切换氛围配乐。</div>
                   </div>
                   <button
                     type="button"
@@ -217,8 +217,8 @@ export function renderSettingsModal({ settings, ui, state }) {
 
                 <div class="settings-row">
                   <div>
-                    <div class="settings-label">音效与配乐引擎</div>
-                    <div class="settings-desc">「管弦实录」启用 11 首交响循环配乐与 38 条拟音采样（离线未缓存或加载瞬间自动无缝回退合成）；「经典合成」切换回纯 Web Audio 零素材合成音色。</div>
+                    <div class="settings-label">音效与配乐风格</div>
+                    <div class="settings-desc">「管弦实录」采用交响原声配乐与实录拟音；「经典合成」切换为复古电子合成音色。</div>
                   </div>
                   <div class="segmented-group">
                     ${audioModeButtonsHtml}
@@ -299,7 +299,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label">画面风格</div>
-                    <div class="settings-desc">「简化手绘」启用手绘 WebP 立绘、卡图、场景与战斗粒子（未覆写或离线未缓存时自动回退矢量）；「经典矢量」切换回纯 SVG 轻量化画面。</div>
+                    <div class="settings-desc">「简化手绘」展示手绘立绘、卡图、场景与特效；「经典矢量」切换为简约轻快的矢量画风。</div>
                   </div>
                   <div class="segmented-group">
                     ${artStyleButtonsHtml}
@@ -335,7 +335,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label">回合切换提示条</div>
-                    <div class="settings-desc">新回合开始时在舞台边缘短暂展示精简的回合与抽弃牌浮条（不遮挡角色与意图，可按需彻底隐藏）。</div>
+                    <div class="settings-desc">新回合开始时在画面边缘短暂展示回合与抽弃牌提示条。</div>
                   </div>
                   <button
                     type="button"
@@ -390,11 +390,11 @@ export function renderSettingsModal({ settings, ui, state }) {
 
                 <div class="settings-row">
                   <div>
-                    <div class="settings-label">✨ 拓展角色（Mod 与续作英雄）</div>
+                    <div class="settings-label">✨ 拓展角色</div>
                     <div class="settings-desc">${
                       EXPANSION_CHARACTER_IDS.length > 0
-                        ? `开启后在选角、图鉴与生涯中解锁社区 Mod 与续作拓展英雄（当前含 ${EXPANSION_CHARACTER_IDS.map((id) => `【${CHARACTER_LIBRARY[id]?.name || id}】`).join('、')}）；关闭后回归原版四职业纯净体验，已保存进度与战绩不会丢失。`
-                        : '开启后将在选角、图鉴与生涯中解锁拓展英雄；关闭后保持原版四职业纯净体验，已有进度与战绩不会丢失。'
+                        ? `开启后解锁额外拓展英雄（${EXPANSION_CHARACTER_IDS.map((id) => `【${CHARACTER_LIBRARY[id]?.name || id}】`).join('、')}）；关闭后仅显示经典四职业，已保存进度与战绩不会丢失。`
+                        : '开启后解锁额外拓展英雄；关闭后仅显示经典四职业，已有进度与战绩不会丢失。'
                     }</div>
                   </div>
                   <button
@@ -411,7 +411,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                 <div class="settings-row">
                   <div>
                     <div class="settings-label">新机制首次战斗提示</div>
-                    <div class="settings-desc">首次遇到观者姿态、充能球、真言、剧毒/小刀、消耗或状态/诅咒牌时弹出简短浮动指引（不遮挡出牌）。</div>
+                    <div class="settings-desc">首次遇到观者姿态、充能球、真言、剧毒、消耗或状态/诅咒牌时弹出简短指引。</div>
                   </div>
                   <button
                     type="button"
@@ -447,15 +447,15 @@ export function renderSettingsModal({ settings, ui, state }) {
                   <div class="settings-backup-head">
                     <div>
                       <div class="settings-label">💾 存档备份与迁移（导出 / 导入）</div>
-                      <div class="settings-desc">包含进阶解锁、生涯战绩、图鉴进度、设置偏好与当前进行中的对局；导入前自动执行格式与字段完整性校验。</div>
+                      <div class="settings-desc">包含进阶解锁、生涯战绩、图鉴进度、设置偏好与当前进行中的对局。</div>
                     </div>
                   </div>
                   <div class="settings-backup-actions">
                     <button type="button" id="btn-export-save-file" class="btn-brass btn-compact" data-action="export-save-file">
-                      💾 下载存档 (.json)
+                      💾 导出存档文件
                     </button>
                     <button type="button" id="btn-copy-save-json" class="btn-stone btn-compact" data-action="copy-save-json">
-                      📋 复制存档 JSON
+                      📋 复制存档文本
                     </button>
                     <button type="button" id="btn-trigger-import-file" class="btn-stone btn-compact" data-action="trigger-import-save-file">
                       📂 选择文件导入
@@ -465,7 +465,7 @@ export function renderSettingsModal({ settings, ui, state }) {
                       id="input-import-save-file"
                       accept=".json,application/json"
                       style="display:none;"
-                      aria-label="选择 JSON 存档文件"
+                      aria-label="选择存档文件"
                     />
                   </div>
                   <div class="settings-backup-paste">
@@ -473,11 +473,11 @@ export function renderSettingsModal({ settings, ui, state }) {
                       id="input-import-save-json"
                       class="spire-textarea"
                       rows="3"
-                      placeholder="也可在此粘贴已导出的 JSON 存档文本，然后点击下方「校验并导入存档」……"
-                      aria-label="粘贴存档 JSON 文本"
+                      placeholder="也可在此粘贴已导出的存档文本，然后点击下方「导入存档」……"
+                      aria-label="粘贴存档文本"
                     >${escapeHtml(backupText)}</textarea>
                     <button type="button" id="btn-import-save-json" class="btn-stone btn-compact" data-action="import-save-json">
-                      📥 校验并导入存档
+                      📥 导入存档
                     </button>
                   </div>
                   ${

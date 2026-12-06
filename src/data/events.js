@@ -1082,7 +1082,7 @@ export function getEventChoicesForAscension(eventId, ascension = 0) {
       leave_goop: `慌乱避让中滑落 ${t.goopLeaveGoldLoss} 金币（若金币不足则全部滑落），不受任何伤害。`,
     },
     the_mausoleum: {
-      open_coffin: `必定获得 1 件随机遗物，但 100% 沾染 1 张诅咒【苦恼】（高阶诅咒必触发）。`,
+      open_coffin: `必定获得 1 件随机遗物，但必会沾染 1 张诅咒【苦恼】。`,
     },
     vampires_den: {
       accept_vampire_pact: `永久失去 ${t.vampMaxHpLossPct}% 最大生命（最低保留 25 点），但立即回满生命并随机升级 2 张攻击牌！`,
