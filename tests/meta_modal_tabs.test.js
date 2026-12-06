@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { createDefaultMeta } from '../src/engine/meta.js';
 import { createDefaultSettings } from '../src/ui/settings.js';
@@ -150,4 +151,13 @@ test('MODAL_ACTIONS open-modal and set-meta-tab switch and validate ui.metaTab',
   MODAL_ACTIONS['set-meta-tab'](ctx, { dataset: { metaTab: 'invalid_tab' } });
   assert.equal(ctx.ui.metaTab, 'cards');
   assert.equal(renderCount, prevRenders);
+});
+
+test('History list in meta modal does not clip entries with a fixed max-height or nested overflow', () => {
+  const css = readFileSync(new URL('../styles/screens/outpost_events.css', import.meta.url), 'utf8');
+  const match = css.match(/\.history-list\s*\{([^}]*)\}/);
+  assert.ok(match, 'Expected .history-list rule in styles/screens/outpost_events.css');
+  const ruleBody = match[1];
+  assert.doesNotMatch(ruleBody, /\bmax-height\s*:/, '.history-list must not cap height inside .modal-body');
+  assert.doesNotMatch(ruleBody, /\boverflow(?:-y)?\s*:/, '.history-list must not create a nested clipping scroll container');
 });
