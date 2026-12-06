@@ -101,3 +101,37 @@ test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions and mani
   assert.ok(manifest.icons.some((i) => i.src === './icons/icon-512.png' && i.sizes === '512x512'));
   assert.ok(manifest.icons.some((i) => i.src === './icons/icon-192.png' && i.sizes === '192x192'));
 });
+
+test('PWA standalone mobile map isolates scroll container and anchors Neow dock & right rail within safe area', () => {
+  const mobilePolishCss = readText('styles/responsive/mobile_polish.css');
+
+  // Standalone mobile map locks html/body scroll so window.scrollY stays 0 and position:fixed never drifts on iOS
+  assert.match(
+    mobilePolishCss,
+    /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(max-width:\s*720px\)\s*\{[\s\S]*?html:has\(\.spire-shell\[data-screen='map'\]\)[\s\S]*?\.spire-shell\[data-screen='map'\]\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?overflow-y:\s*auto;/
+  );
+
+  // Right rail dock centers inside safe-area band with GPU compositing
+  assert.match(
+    mobilePolishCss,
+    /\.map-stage\s+\.map-rail-dock\s*\{[\s\S]*?top:\s*calc\(52%\s*\+\s*var\(--safe-top\)[\s\S]*?transform:\s*translate3d\(0,\s*-50%,\s*0\)/
+  );
+  assert.match(
+    mobilePolishCss,
+    /\.map-stage\.dock-neow\s+\.map-rail-dock\s*\{[\s\S]*?top:\s*calc\(50%\s*\+\s*var\(--safe-top\)/
+  );
+
+  // Neow bottom dock respects safe-area horizontal/bottom insets with GPU compositing
+  assert.match(
+    mobilePolishCss,
+    /\.map-stage\s+\.neow-panel\s*\{[\s\S]*?left:\s*max\(8px,\s*env\(safe-area-inset-left\)\)[\s\S]*?bottom:\s*calc\(8px\s*\+\s*env\(safe-area-inset-bottom\)\)[\s\S]*?transform:\s*translate3d\(0,\s*0,\s*0\)/
+  );
+
+  // Map controller & app shell preserve and drive inner scroller in standalone mode
+  const mapControllerJs = readText('src/ui/app/map_controller.js');
+  assert.match(mapControllerJs, /function getMapScrollContainer\(/);
+  assert.match(mapControllerJs, /\.spire-shell\[data-screen='map'\]/);
+
+  const appJs = readText('src/ui/app.js');
+  assert.match(appJs, /savedMapScrollTop/);
+});

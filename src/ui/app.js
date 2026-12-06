@@ -464,6 +464,11 @@ export function mountSpireApp(rootEl) {
       Boolean(currentCombatKey) &&
       ui.lastCombatScrollKey === currentCombatKey;
     const savedHandScrollLeft = shouldKeepHandScroll ? prevHandTray.scrollLeft : 0;
+    const prevMapShell =
+      state.screen === 'map' && !screenChanged
+        ? rootEl.querySelector(".spire-shell[data-screen='map']")
+        : null;
+    const savedMapScrollTop = prevMapShell ? prevMapShell.scrollTop : 0;
 
     const shellCharId = normalizeCharacterId(state.characterId);
     const activeAct = Math.max(1, Math.min(4, Number(state.act) || 1));
@@ -486,6 +491,13 @@ export function mountSpireApp(rootEl) {
       if (nextHandTray) {
         const maxHandScroll = Math.max(0, nextHandTray.scrollWidth - nextHandTray.clientWidth);
         nextHandTray.scrollLeft = Math.min(savedHandScrollLeft, maxHandScroll);
+      }
+    }
+    if (savedMapScrollTop > 0) {
+      const nextMapShell = rootEl.querySelector(".spire-shell[data-screen='map']");
+      if (nextMapShell) {
+        const maxMapScroll = Math.max(0, nextMapShell.scrollHeight - nextMapShell.clientHeight);
+        nextMapShell.scrollTop = Math.min(savedMapScrollTop, maxMapScroll);
       }
     }
     if (state.screen === 'combat' && state.combat && state.combat.status === 'ongoing') {

@@ -245,7 +245,7 @@
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 60;
   width: min(520px, calc(100vw - 16px));
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
@@ -263,11 +263,11 @@
 @keyframes mapConfirmIn {
   from {
     opacity: 0;
-    transform: translate(-50%, 18px);
+    transform: translate3d(-50%, 18px, 0);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -423,6 +423,7 @@
     gap: 6px;
     padding: 5px 8px;
     backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     background: linear-gradient(180deg, hsla(26, 18%, 15%, 0.98), hsla(24, 16%, 10%, 0.98));
   }
 
@@ -625,18 +626,18 @@
     gap: 0;
     position: fixed;
     right: max(10px, env(safe-area-inset-right));
-    top: 52%;
+    top: calc(52% + var(--safe-top) * 0.35 - var(--safe-bottom) * 0.25);
     bottom: auto;
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0);
     z-index: 45;
   }
 
   .map-stage.dock-neow .map-rail-dock {
-    top: 49%;
+    top: calc(50% + var(--safe-top) * 0.35 - var(--safe-bottom) * 0.35);
   }
 
   .map-stage.dock-confirm .map-rail-dock {
-    top: 46%;
+    top: calc(47% + var(--safe-top) * 0.35 - var(--safe-bottom) * 0.35);
   }
 
   .map-stage .map-type-filter-chips {
@@ -765,11 +766,11 @@
 
   @media (max-height: 720px) {
     .map-stage .map-rail-dock {
-      top: 54%;
+      top: calc(54% + var(--safe-top) * 0.35 - var(--safe-bottom) * 0.25);
     }
 
     .map-stage.dock-neow .map-rail-dock {
-      top: 50%;
+      top: calc(50% + var(--safe-top) * 0.35 - var(--safe-bottom) * 0.35);
     }
 
     .map-stage .map-type-filter-chips,
@@ -809,8 +810,8 @@
 
   .map-stage .neow-panel {
     position: fixed;
-    left: 8px;
-    right: 8px;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
     bottom: calc(8px + env(safe-area-inset-bottom));
     z-index: 50;
     margin: 0;
@@ -819,6 +820,7 @@
     overscroll-behavior: contain;
     padding: 10px 12px;
     border-radius: 16px;
+    transform: translate3d(0, 0, 0);
     box-shadow: 0 -8px 30px hsla(20, 40%, 2%, 0.78), inset 0 1px 0 hsla(40, 62%, 78%, 0.12);
   }
 
@@ -943,11 +945,11 @@
 @keyframes neowSheetUp {
   from {
     opacity: 0.6;
-    transform: translateY(30px);
+    transform: translate3d(0, 30px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -958,6 +960,33 @@
   }
   50% {
     box-shadow: 0 -8px 30px hsla(20, 40%, 2%, 0.78), 0 0 0 3px hsla(42, 92%, 60%, 0.32);
+  }
+}
+
+/* iOS standalone PWA (Add to Home Screen): keep the root document un-scrolled on the map
+   screen by scrolling inside .spire-shell[data-screen='map'], preventing WebKit's
+   position:fixed vertical scroll-drift bug on .neow-panel, .map-rail-dock, and .map-confirm-bar. */
+@media (display-mode: standalone) and (max-width: 720px) {
+  html:has(.spire-shell[data-screen='map']),
+  body:has(.spire-shell[data-screen='map']) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .spire-shell[data-screen='map'] {
+    position: fixed;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  body.spire-modal-open .spire-shell[data-screen='map'] {
+    overflow-y: hidden !important;
   }
 }
 

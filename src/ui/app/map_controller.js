@@ -165,6 +165,18 @@ export function createMapController({ rootEl, getState, getUi, getSettings }) {
     }
   }
 
+  function getMapScrollContainer() {
+    const shell = rootEl?.querySelector?.(".spire-shell[data-screen='map']");
+    if (!shell || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+      return null;
+    }
+    const oy = window.getComputedStyle(shell)?.overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && shell.clientHeight > 0) {
+      return shell;
+    }
+    return null;
+  }
+
   function syncMapAutoScroll({ screenChanged }) {
     const state = getState();
     const ui = getUi();
@@ -174,35 +186,73 @@ export function createMapController({ rootEl, getState, getUi, getSettings }) {
     if (ui.lastMapAutoScrollKey === mapScrollKey) return;
     ui.lastMapAutoScrollKey = mapScrollKey;
 
+    const scroller = getMapScrollContainer();
+    if (scroller && typeof window.scrollTo === 'function' && (window.scrollY || 0) !== 0) {
+      window.scrollTo(0, 0);
+    }
+
     if (pendingNeow) {
-      if (typeof window.scrollTo === 'function') {
+      if (scroller) {
+        scroller.scrollTop = ui.mapCompact ? scroller.scrollHeight : 0;
+      } else if (typeof window.scrollTo === 'function') {
         // Phones: Neow lives in a bottom dock, so start at F1 (page bottom) instead of the top
         window.scrollTo(0, ui.mapCompact ? document.documentElement.scrollHeight : 0);
       }
     } else if (ui.mapCompact && state.currentNodeId) {
       const currentEl = rootEl.querySelector(`#map-node-${CSS.escape(state.currentNodeId)}`);
-      if (currentEl && typeof window.scrollTo === 'function') {
+      if (currentEl) {
         const rect = currentEl.getBoundingClientRect();
-        const maxScroll = Math.max(
-          0,
-          document.documentElement.scrollHeight - window.innerHeight
-        );
-        // Keep the current room in the lower thumb zone with the next floor right above it
-        const targetY = Math.max(
-          0,
-          Math.min(
-            maxScroll,
-            Math.round(window.scrollY + rect.top + rect.height / 2 - window.innerHeight * 0.62)
-          )
-        );
-        const climbOffset = 70;
-        if (screenChanged && !prefersReducedMapMotion(settings) && targetY + climbOffset <= maxScroll) {
-          window.scrollTo(0, targetY + climbOffset);
-          requestAnimationFrame(() => {
-            window.scrollTo({ top: targetY, behavior: 'smooth' });
-          });
-        } else {
-          window.scrollTo(0, targetY);
+        if (scroller) {
+          const scrollerRect = scroller.getBoundingClientRect();
+          const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+          const targetY = Math.max(
+            0,
+            Math.min(
+              maxScroll,
+              Math.round(
+                scroller.scrollTop +
+                  (rect.top - scrollerRect.top) +
+                  rect.height / 2 -
+                  scroller.clientHeight * 0.62
+              )
+            )
+          );
+          const climbOffset = 70;
+          if (
+            screenChanged &&
+            !prefersReducedMapMotion(settings) &&
+            targetY + climbOffset <= maxScroll &&
+            typeof scroller.scrollTo === 'function'
+          ) {
+            scroller.scrollTop = targetY + climbOffset;
+            requestAnimationFrame(() => {
+              scroller.scrollTo({ top: targetY, behavior: 'smooth' });
+            });
+          } else {
+            scroller.scrollTop = targetY;
+          }
+        } else if (typeof window.scrollTo === 'function') {
+          const maxScroll = Math.max(
+            0,
+            document.documentElement.scrollHeight - window.innerHeight
+          );
+          // Keep the current room in the lower thumb zone with the next floor right above it
+          const targetY = Math.max(
+            0,
+            Math.min(
+              maxScroll,
+              Math.round(window.scrollY + rect.top + rect.height / 2 - window.innerHeight * 0.62)
+            )
+          );
+          const climbOffset = 70;
+          if (screenChanged && !prefersReducedMapMotion(settings) && targetY + climbOffset <= maxScroll) {
+            window.scrollTo(0, targetY + climbOffset);
+            requestAnimationFrame(() => {
+              window.scrollTo({ top: targetY, behavior: 'smooth' });
+            });
+          } else {
+            window.scrollTo(0, targetY);
+          }
         }
       }
     } else {
