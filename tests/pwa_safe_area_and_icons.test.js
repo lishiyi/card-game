@@ -105,10 +105,15 @@ test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions and mani
 test('PWA standalone mobile map isolates scroll container and anchors Neow dock & right rail within safe area', () => {
   const mobilePolishCss = readText('styles/responsive/mobile_polish.css');
 
-  // Standalone mobile map locks html/body scroll so window.scrollY stays 0 and position:fixed never drifts on iOS
+  // Standalone mobile map locks html/body scroll so window.scrollY stays 0 and position:fixed never drifts on iOS,
+  // and starts the scroller at --safe-top so sticky .map-type-filter-bar does not double-apply --safe-top
   assert.match(
     mobilePolishCss,
-    /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(max-width:\s*720px\)\s*\{[\s\S]*?html:has\(\.spire-shell\[data-screen='map'\]\)[\s\S]*?\.spire-shell\[data-screen='map'\]\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?overflow-y:\s*auto;/
+    /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(max-width:\s*720px\)\s*\{[\s\S]*?html:has\(\.spire-shell\[data-screen='map'\]\)[\s\S]*?\.spire-shell\[data-screen='map'\]\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?top:\s*var\(--safe-top\);[\s\S]*?padding-top:\s*6px;[\s\S]*?overflow-y:\s*auto;/
+  );
+  assert.match(
+    mobilePolishCss,
+    /\.spire-shell\[data-screen='map'\]\s+\.map-stage\s+\.map-type-filter-bar\s*\{\s*top:\s*4px;\s*\}/
   );
 
   // Right rail dock centers inside safe-area band with GPU compositing

@@ -976,13 +976,22 @@
 
   .spire-shell[data-screen='map'] {
     position: fixed;
-    inset: 0;
-    height: 100%;
+    top: var(--safe-top);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: auto;
     min-height: 0;
+    padding-top: 6px;
     overflow-y: auto;
-    overflow-x: clip;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
+  }
+
+  /* Scroller already starts at --safe-top, so sticky bar must not add --safe-top a second time */
+  .spire-shell[data-screen='map'] .map-stage .map-type-filter-bar {
+    top: 4px;
   }
 
   body.spire-modal-open .spire-shell[data-screen='map'] {
