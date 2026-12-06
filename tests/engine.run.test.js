@@ -46,6 +46,7 @@ import {
   getUiIconSvg,
   getVitalIconSvg,
 } from '../src/ui/icons.js';
+import { ensureAllVectorArtLoaded } from '../src/ui/lazy_art.js';
 import { getRelicSvg, getUndiscoveredRelicSvg, RELIC_SVG_ART } from '../src/ui/relic_art.js';
 import {
   getPotionIconSvg,
@@ -2217,6 +2218,7 @@ test('Stage 1.1 & Stage 2: The Watcher run setup (72/68 HP, 10 cards, Pure/Holy 
 });
 
 test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradients & all 523 cards resolve valid, richly de-duplicated vector art', async () => {
+  await ensureAllVectorArtLoaded();
   const fallbackSvg = getCharacterSvg('__nonexistent_enemy_key__');
   const seenUnitGradIds = new Set();
 

@@ -106,7 +106,7 @@ export function getEnemySvg(artKey, mode = 'normal') {
     return mod.getEnemySvg(artKey, mode);
   }
   ensureVectorArtChunkLoaded('enemy');
-  return `<svg viewBox="0 0 180 180" class="unit-svg enemy-svg" data-lazy-art="enemy" data-lazy-art-key="${escapeAttr(artKey)}" data-lazy-art-mode="${escapeAttr(mode || 'normal')}" aria-hidden="true"><ellipse cx="90" cy="154" rx="44" ry="10" fill="rgba(0,0,0,0.34)"/><circle cx="90" cy="86" r="36" fill="hsla(24,18%,24%,0.72)" stroke="hsla(36,30%,56%,0.38)" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 180 180" class="unit-svg enemy-svg" data-enemy-svg="${escapeAttr(artKey)}" data-lazy-art="enemy" data-lazy-art-key="${escapeAttr(artKey)}" data-lazy-art-mode="${escapeAttr(mode || 'normal')}" aria-hidden="true"><ellipse cx="90" cy="154" rx="44" ry="10" fill="rgba(0,0,0,0.34)"/><circle cx="90" cy="86" r="36" fill="hsla(24,18%,24%,0.72)" stroke="hsla(36,30%,56%,0.38)" stroke-width="2"/></svg>`;
 }
 
 export function getRelicSvg(relicId, options = {}) {
@@ -117,7 +117,7 @@ export function getRelicSvg(relicId, options = {}) {
   ensureVectorArtChunkLoaded('relic');
   const cls = options.className ? `relic-svg ${options.className}` : 'relic-svg';
   const lootAttr = options.lootIcon ? ' data-loot-icon="relic"' : '';
-  return `<svg viewBox="0 0 36 36" width="36" height="36" class="${escapeAttr(cls)}"${lootAttr} data-lazy-art="relic" data-lazy-art-key="${escapeAttr(relicId)}" data-lazy-art-scope="${escapeAttr(options.scope || '')}" data-lazy-art-class="${escapeAttr(options.className || '')}" data-lazy-art-loot="${options.lootIcon ? '1' : ''}" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="hsl(24, 18%, 16%)" stroke="hsla(38, 42%, 58%, 0.52)" stroke-width="1.4"/><circle cx="18" cy="18" r="7.5" fill="hsla(38, 48%, 62%, 0.28)"/></svg>`;
+  return `<svg viewBox="0 0 36 36" width="36" height="36" class="${escapeAttr(cls)}" data-relic-svg="${escapeAttr(relicId)}"${lootAttr} data-lazy-art="relic" data-lazy-art-key="${escapeAttr(relicId)}" data-lazy-art-scope="${escapeAttr(options.scope || '')}" data-lazy-art-class="${escapeAttr(options.className || '')}" data-lazy-art-loot="${options.lootIcon ? '1' : ''}" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="hsl(24, 18%, 16%)" stroke="hsla(38, 42%, 58%, 0.52)" stroke-width="1.4"/><circle cx="18" cy="18" r="7.5" fill="hsla(38, 48%, 62%, 0.28)"/></svg>`;
 }
 
 export function getUndiscoveredRelicSvg(scope = '') {
@@ -128,6 +128,8 @@ export function getUndiscoveredRelicSvg(scope = '') {
   return '<svg viewBox="0 0 36 36" width="36" height="36" class="relic-svg relic-svg-undiscovered" data-relic-svg="undiscovered" aria-hidden="true"><circle cx="18" cy="18" r="16.5" fill="hsl(24, 16%, 13%)" stroke="hsla(36, 28%, 48%, 0.42)" stroke-width="1.3" stroke-dasharray="3 2.5"/><path d="M14.8 14.2 C14.8 11.8 16.4 10.6 18.2 10.6 C20.2 10.6 21.5 11.8 21.5 13.7 C21.5 15.2 20.6 16.1 19.3 17 C18.4 17.6 18 18.2 18 19.4" fill="none" stroke="hsla(38, 36%, 68%, 0.72)" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="23.4" r="1.4" fill="hsla(38, 36%, 68%, 0.72)"/></svg>';
 }
 
+const NEGATIVE_VARIANT_STATUS_KEYS = new Set(['strength', 'dexterity', 'focus']);
+
 export function getStatusSvg(statusKey, options = {}) {
   const mod = loadedModules.get('status');
   if (mod && typeof mod.getStatusSvg === 'function') {
@@ -135,9 +137,11 @@ export function getStatusSvg(statusKey, options = {}) {
   }
   ensureVectorArtChunkLoaded('status');
   const polarity = options.polarity === 'debuff' ? 'debuff' : 'buff';
+  const resolvedKey =
+    polarity === 'debuff' && NEGATIVE_VARIANT_STATUS_KEYS.has(statusKey) ? `${statusKey}_down` : statusKey;
   const cls = options.className ? `status-svg ${options.className}` : 'status-svg';
   const stroke = polarity === 'debuff' ? 'hsla(352, 68%, 62%, 0.65)' : 'hsla(192, 68%, 62%, 0.65)';
-  return `<svg viewBox="0 0 24 24" width="24" height="24" class="${escapeAttr(cls)}" data-lazy-art="status" data-lazy-art-key="${escapeAttr(statusKey)}" data-lazy-art-polarity="${polarity}" data-lazy-art-scope="${escapeAttr(options.scope || '')}" data-lazy-art-class="${escapeAttr(options.className || '')}" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="hsl(24, 16%, 16%)" stroke="${stroke}" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="${stroke}"/></svg>`;
+  return `<svg viewBox="0 0 24 24" width="24" height="24" class="${escapeAttr(cls)}" data-status-svg="${escapeAttr(resolvedKey)}" data-status-polarity="${polarity}" data-lazy-art="status" data-lazy-art-key="${escapeAttr(statusKey)}" data-lazy-art-polarity="${polarity}" data-lazy-art-scope="${escapeAttr(options.scope || '')}" data-lazy-art-class="${escapeAttr(options.className || '')}" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="hsl(24, 16%, 16%)" stroke="${stroke}" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="${stroke}"/></svg>`;
 }
 
 export function getPotionAccentColor(potionId) {
@@ -162,7 +166,7 @@ export function getPotionIconSvg(potionId, size = 20, options = {}) {
   ensureVectorArtChunkLoaded('potion');
   const cls = options.className ? `potion-icon-svg ${options.className}` : 'potion-icon-svg';
   const lootAttr = options.lootIcon ? ' data-loot-icon="potion"' : '';
-  return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" class="${escapeAttr(cls)}"${lootAttr} data-lazy-art="potion" data-lazy-art-key="${escapeAttr(potionId)}" data-lazy-art-size="${s}" data-lazy-art-scope="${escapeAttr(options.scope || '')}" data-lazy-art-class="${escapeAttr(options.className || '')}" data-lazy-art-loot="${options.lootIcon ? '1' : ''}" fill="none" aria-hidden="true"><rect x="11" y="2.8" width="6" height="2.6" rx="1" stroke="hsla(36, 32%, 70%, 0.55)" stroke-width="1.3"/><path d="M11.8 5.4 V9 L6.6 16.6 A6 6 0 0 0 11.6 25 H16.4 A6 6 0 0 0 21.4 16.6 L16.2 9 V5.4" stroke="hsla(36, 32%, 72%, 0.55)" stroke-width="1.45" stroke-linejoin="round" fill="hsla(196, 55%, 48%, 0.28)"/></svg>`;
+  return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" class="${escapeAttr(cls)}" data-potion-icon="${escapeAttr(potionId)}"${lootAttr} data-lazy-art="potion" data-lazy-art-key="${escapeAttr(potionId)}" data-lazy-art-size="${s}" data-lazy-art-scope="${escapeAttr(options.scope || '')}" data-lazy-art-class="${escapeAttr(options.className || '')}" data-lazy-art-loot="${options.lootIcon ? '1' : ''}" fill="none" aria-hidden="true"><rect x="11" y="2.8" width="6" height="2.6" rx="1" stroke="hsla(36, 32%, 70%, 0.55)" stroke-width="1.3"/><path d="M11.8 5.4 V9 L6.6 16.6 A6 6 0 0 0 11.6 25 H16.4 A6 6 0 0 0 21.4 16.6 L16.2 9 V5.4" stroke="hsla(36, 32%, 72%, 0.55)" stroke-width="1.45" stroke-linejoin="round" fill="hsla(196, 55%, 48%, 0.28)"/></svg>`;
 }
 
 export function getUndiscoveredPotionSvg(size = 24) {

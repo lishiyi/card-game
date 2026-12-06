@@ -107,12 +107,34 @@ test('WebP failure and vector fallback render placeholders, lazy-load chunks, an
     const enemyPh = renderUnitArtMarkup('gremlin_nob', 'normal', () => getEnemySvg('gremlin_nob', 'normal'));
     const relicPh = getRelicSvg('burning_blood', { scope: 'hud-0', className: 'relic-svg-lg', lootIcon: true });
     const statusPh = getStatusSvg('strength', { polarity: 'buff', scope: 'p' });
+    const negStatusPh = getStatusSvg('dexterity', { polarity: 'debuff', scope: 'p' });
     const potionPh = getPotionIconSvg('fire_potion', 24, { scope: 's0', lootIcon: true });
 
-    assert.ok(enemyPh.includes('data-lazy-art="enemy"') && enemyPh.includes('data-lazy-art-key="gremlin_nob"'));
-    assert.ok(relicPh.includes('data-lazy-art="relic"') && relicPh.includes('data-loot-icon="relic"'));
-    assert.ok(statusPh.includes('data-lazy-art="status"'));
-    assert.ok(potionPh.includes('data-lazy-art="potion"') && potionPh.includes('data-loot-icon="potion"'));
+    assert.ok(
+      enemyPh.includes('data-lazy-art="enemy"') &&
+        enemyPh.includes('data-lazy-art-key="gremlin_nob"') &&
+        enemyPh.includes('data-enemy-svg="gremlin_nob"')
+    );
+    assert.ok(
+      relicPh.includes('data-lazy-art="relic"') &&
+        relicPh.includes('data-relic-svg="burning_blood"') &&
+        relicPh.includes('data-loot-icon="relic"')
+    );
+    assert.ok(
+      statusPh.includes('data-lazy-art="status"') &&
+        statusPh.includes('data-status-svg="strength"') &&
+        statusPh.includes('data-status-polarity="buff"')
+    );
+    assert.ok(
+      negStatusPh.includes('data-lazy-art="status"') &&
+        negStatusPh.includes('data-status-svg="dexterity_down"') &&
+        negStatusPh.includes('data-status-polarity="debuff"')
+    );
+    assert.ok(
+      potionPh.includes('data-lazy-art="potion"') &&
+        potionPh.includes('data-potion-icon="fire_potion"') &&
+        potionPh.includes('data-loot-icon="potion"')
+    );
 
     await ensureVectorArtChunkLoaded('enemy');
     await ensureAllVectorArtLoaded();
