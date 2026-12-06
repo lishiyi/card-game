@@ -21,7 +21,7 @@ import {
   rollWeightedPotionId,
 } from '../../data/relics.js';
 import { hasRelic } from '../combat.js';
-import { getDailyChallengeSpec, hasDailyModifier } from '../daily.js';
+import { getDailyChallengeSpec, getDailyModifierDefs, hasDailyModifier } from '../daily.js';
 import { MAX_ASCENSION } from '../meta.js';
 import { nextRandom, normalizeSeed, pickDistinct, pickRandom } from '../rng.js';
 import {
@@ -659,6 +659,10 @@ export function createNewRun(options = {}) {
     : options.dailyDateKey
       ? getDailyChallengeSpec(options.dailyDateKey)
       : null;
+  const customModifierIds =
+    !dailySpec && Array.isArray(options.customModifierIds)
+      ? [...new Set(getDailyModifierDefs(options.customModifierIds).map((m) => m.id))]
+      : [];
 
   const seed = dailySpec ? dailySpec.seed : normalizeSeed(options.seed);
   const characterId = normalizeCharacterId(dailySpec ? dailySpec.characterId : options.characterId);
@@ -699,6 +703,7 @@ export function createNewRun(options = {}) {
           modifierIds: [...dailySpec.modifierIds],
         }
       : null,
+    customModifierIds,
     keys: { ruby: false, emerald: false, sapphire: false },
     act3Cleared: false,
     heartVictory: false,
@@ -783,7 +788,7 @@ export function createNewRun(options = {}) {
   state.bossEncounterId = pickRandom(state, ENCOUNTERS.boss).id;
   state.neowState = options.skipNeow || dailySpec ? null : generateNeowState(state);
 
-  if (state.dailyChallenge) {
+  if (state.dailyChallenge || state.customModifierIds.length > 0) {
     applyDailyStartModifiers(state);
   }
 

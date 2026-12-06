@@ -5,7 +5,9 @@ import {
   decodeShareChallengeCode,
   encodeShareChallengeCode,
   getDailyChallengeSpec,
+  hasDailyModifier,
 } from '../src/engine/daily.js';
+import { createNewRun } from '../src/engine/game.js';
 import {
   buildChallengeUrl,
   buildDailyChallengeUrl,
@@ -183,4 +185,44 @@ test('renderMetaModal preserves #meta-char-archive and #seed-input-box while add
   assert.match(html, /id="meta-class-ascension-chart"/);
   assert.match(html, /id="meta-class-ascension-svg"/);
   assert.match(html, /id="seed-input-box"/);
+});
+
+test('C1 share code with modifiers wires customModifierIds into createNewRun and applies start effects', () => {
+  const shareCode = encodeChallengeCode({
+    seed: 20261206,
+    characterId: 'ironclad',
+    ascension: 2,
+    modifierIds: ['hoarder_gold', 'all_star', 'cursed_run'],
+  });
+  assert.match(shareCode, /^C1-[0-9A-Z]+-IC-A2-M[0-9A-Z]+$/);
+
+  const parsed = parseChallengeInput(shareCode, 10);
+  assert.equal(parsed.isShareCode, true);
+
+  const baseline = createNewRun({
+    characterId: parsed.characterId,
+    seed: parsed.seed,
+    ascension: parsed.ascension,
+    unlockAllOverride: true,
+    isChallengeRun: true,
+  });
+  const modded = createNewRun({
+    characterId: parsed.characterId,
+    seed: parsed.seed,
+    ascension: parsed.ascension,
+    unlockAllOverride: true,
+    isChallengeRun: true,
+    customModifierIds: parsed.modifierIds,
+  });
+
+  assert.equal(modded.dailyChallenge, null);
+  assert.equal(hasDailyModifier(modded, 'hoarder_gold'), true);
+  assert.equal(hasDailyModifier(modded, 'all_star'), true);
+  assert.equal(hasDailyModifier(modded, 'cursed_run'), true);
+  assert.equal(hasDailyModifier(baseline, 'hoarder_gold'), false);
+
+  // hoarder_gold: +150 gold; all_star: +2 colorless cards; cursed_run: +1 curse card
+  assert.equal(modded.player.gold, baseline.player.gold + 150);
+  assert.equal(modded.player.deck.length, baseline.player.deck.length + 3);
+  assert.equal(encodeShareChallengeCode(modded), shareCode);
 });

@@ -183,9 +183,11 @@ export function getDailyChallengeSpec(dateKey = getLocalDateKey()) {
 
 export function hasDailyModifier(state, modifierId) {
   return Boolean(
-    state?.dailyChallenge &&
+    (state?.dailyChallenge &&
       Array.isArray(state.dailyChallenge.modifierIds) &&
-      state.dailyChallenge.modifierIds.includes(modifierId)
+      state.dailyChallenge.modifierIds.includes(modifierId)) ||
+      (Array.isArray(state?.customModifierIds) &&
+        state.customModifierIds.includes(modifierId))
   );
 }
 
@@ -204,7 +206,9 @@ export function encodeShareChallengeCode(spec = {}, maxAscension = 10) {
     ? spec.modifierIds
     : Array.isArray(spec?.dailyModifierIds)
       ? spec.dailyModifierIds
-      : [];
+      : Array.isArray(spec?.customModifierIds)
+        ? spec.customModifierIds
+        : [];
   const validMods = rawMods.filter((id) => Boolean(DAILY_MODIFIERS[id]));
   return encodeChallengeCode(
     {
