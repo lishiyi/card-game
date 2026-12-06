@@ -9,7 +9,7 @@ import { formatSeedCode } from '../../../engine/rng.js';
 import { renderRunTelemetryPanelHtml } from '../../charts.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
-import { getRelicSvg } from '../../relic_art.js';
+import { getRelicSvg } from '../../lazy_art.js';
 import { formatRunDate, getRankCssClass } from './shared.js';
 
 export function renderMetaModal({ state, meta, settings, ui }) {

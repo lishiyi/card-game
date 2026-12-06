@@ -33,6 +33,11 @@ import {
 import { createFxManager } from './fx.js';
 import { escapeHtml } from './helpers.js';
 import {
+  ensureAllVectorArtLoaded,
+  onVectorArtLoaded,
+  patchRenderedVectorArt,
+} from './lazy_art.js';
+import {
   renderCharacterSelectHeader,
   renderCharacterSelectScreen,
   renderMenuQuickAudioBar,
@@ -615,6 +620,10 @@ export function mountSpireApp(rootEl) {
     patchRenderedCardArtFrames(rootEl);
   });
 
+  onVectorArtLoaded((chunkId) => {
+    patchRenderedVectorArt(rootEl, chunkId);
+  });
+
   render();
   return {
     getState: () => state,
@@ -627,6 +636,7 @@ export function mountSpireApp(rootEl) {
     getBgmMood: () => bgmEngine.getCurrentMood(),
     isBgmPlaying: () => bgmEngine.isPlaying(),
     ensureAllCardArtLoaded,
+    ensureAllVectorArtLoaded,
     isCharacterSelect: () => Boolean(ui.showCharacterSelect || !state),
     render,
     openModal: (modalName) => {

@@ -4,10 +4,9 @@ import { ENEMY_TEMPLATES } from '../../../data/enemies.js';
 import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../../data/relics.js';
 import { ensureCompendium } from '../../../engine/meta.js';
 import { renderUnitArtMarkup } from '../../art_manifest.js';
-import { getEnemySvg } from '../../enemy_art.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getPotionIconSvg, getUndiscoveredPotionSvg } from '../../icons.js';
-import { getRelicSvg, getUndiscoveredRelicSvg } from '../../relic_art.js';
+import { getEnemySvg, getRelicSvg, getUndiscoveredRelicSvg } from '../../lazy_art.js';
 
 export function renderCompendiumModal({ meta, settings, ui }) {
   const showExpansion = Boolean(settings?.enableExpansionCharacters);
@@ -311,7 +310,7 @@ export function renderCompendiumModal({ meta, settings, ui }) {
         return `
           <article class="compendium-enemy-card ${seen ? '' : 'undiscovered'}" data-compendium-id="${escapeHtml(enemyId)}" data-discovered="${seen ? 'true' : 'false'}">
             <div class="compendium-enemy-portrait ${seen ? '' : 'silhouette'}" aria-hidden="true">
-              ${renderUnitArtMarkup(enemyId, 'normal', getEnemySvg(enemyId), { alt: seen ? e.name : '' })}
+              ${renderUnitArtMarkup(enemyId, 'normal', () => getEnemySvg(enemyId), { alt: seen ? e.name : '' })}
             </div>
             <div class="compendium-enemy-info">
               <div class="compendium-entry-head">

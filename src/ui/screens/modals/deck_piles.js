@@ -5,7 +5,7 @@ import { formatRelicUpgradeSummary, getUnclaimedImportantRewards, getUpgradableD
 import { formatSeedCode } from '../../../engine/rng.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
-import { getRelicSvg } from '../../relic_art.js';
+import { getRelicSvg } from '../../lazy_art.js';
 import { renderMapBoardHtml, renderMapTypeFilterBar } from '../map.js';
 
 export function renderMapModal({ state, ui }) {

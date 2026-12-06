@@ -30,7 +30,7 @@ import {
 import { isBitmapArtEnabled, renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
-import { getRelicSvg } from '../relic_art.js';
+import { getRelicSvg } from '../lazy_art.js';
 
 export function renderCharacterSelectHeader({ menuView = 'home' } = {}) {
   if (menuView === 'home') {
@@ -157,7 +157,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
         title="${escapeHtml(`${def.name} · ${def.title || ''}（点击直达职业备战）`)}"
         aria-label="${escapeHtml(`选择 ${def.name} 进入备战`)}"
       >
-        ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}
+        ${renderUnitArtMarkup(def.artKey, 'normal', () => getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}
       </button>
     `;
     })
@@ -447,7 +447,7 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
             aria-live="polite"
           >
             <div class="mobile-spotlight-portrait" aria-hidden="true">
-              ${renderUnitArtMarkup(spotHeroDef.artKey, 'normal', getCharacterSvg(spotHeroDef.artKey, 'normal', 'tab'), { alt: spotHeroDef.name })}
+              ${renderUnitArtMarkup(spotHeroDef.artKey, 'normal', () => getCharacterSvg(spotHeroDef.artKey, 'normal', 'tab'), { alt: spotHeroDef.name })}
             </div>
             <div class="mobile-spotlight-body">
               <div class="mobile-spotlight-top">
@@ -590,7 +590,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         <div class="character-portrait-stage theme-${escapeHtml(def.accentTheme)}">
           <div class="hero-stage-aura" aria-hidden="true"></div>
           <div class="hero-stage-pedestal" aria-hidden="true"></div>
-          ${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey), { alt: def.name })}
+          ${renderUnitArtMarkup(def.artKey, 'normal', () => getCharacterSvg(def.artKey), { alt: def.name })}
         </div>
 
         <div class="character-card-meta">
@@ -724,7 +724,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
         data-action="select-character"
         data-character-id="${escapeHtml(def.id)}"
       >
-        <span class="mobile-char-tab-portrait">${renderUnitArtMarkup(def.artKey, 'normal', getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}</span>
+        <span class="mobile-char-tab-portrait">${renderUnitArtMarkup(def.artKey, 'normal', () => getCharacterSvg(def.artKey, 'normal', 'tab'), { alt: def.name })}</span>
         <span class="mobile-char-tab-text">
           <span class="mobile-char-tab-name">${escapeHtml(def.name)}</span>
           <span class="mobile-char-tab-meta">A${escapeHtml(charMaxAsc)}${def.origin === 'expansion' ? '<span class="hero-tab-exp-tag"> · 拓展</span>' : ''}</span>
@@ -857,7 +857,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
           <div class="character-portrait-stage daily-page-portrait theme-${escapeHtml(dailyHeroDef.accentTheme)}">
             <div class="hero-stage-aura" aria-hidden="true"></div>
             <div class="hero-stage-pedestal" aria-hidden="true"></div>
-            ${renderUnitArtMarkup(dailyHeroDef.artKey, 'normal', getCharacterSvg(dailyHeroDef.artKey), { alt: dailyHeroDef.name })}
+            ${renderUnitArtMarkup(dailyHeroDef.artKey, 'normal', () => getCharacterSvg(dailyHeroDef.artKey), { alt: dailyHeroDef.name })}
           </div>
           <div class="daily-page-meta">
             <div class="daily-banner-top">

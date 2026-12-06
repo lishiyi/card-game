@@ -2,8 +2,12 @@
  * Hand-crafted inline SVG illustrations and iconography for characters, monsters, nodes, and HUD.
  */
 
-import { getEnemySvg } from './enemy_art.js';
-import { getPotionAccentColor, getPotionIconSvg, getUndiscoveredPotionSvg } from './potion_art.js';
+import {
+  getEnemySvg,
+  getPotionAccentColor,
+  getPotionIconSvg,
+  getUndiscoveredPotionSvg,
+} from './lazy_art.js';
 
 function scopeSvgIds(svg, suffix) {
   if (!svg || !suffix) return svg;

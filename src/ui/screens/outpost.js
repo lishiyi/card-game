@@ -29,7 +29,7 @@ import {
   getShopSceneSvg,
   getUiIconSvg,
 } from '../icons.js';
-import { getRelicSvg } from '../relic_art.js';
+import { getRelicSvg } from '../lazy_art.js';
 
 function renderOptionalSceneBanner(sceneId, bannerClass, alt) {
   const artHtml = renderSceneArtMarkup(sceneId, '', { alt });

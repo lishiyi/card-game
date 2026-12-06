@@ -811,7 +811,9 @@ export function renderUnitArtMarkup(artKey, mode = 'normal', fallbackSvg = '', {
   const url = isHero
     ? getBitmapArtUrl('heroes', artKey, mode)
     : getBitmapArtUrl('enemies', artKey, mode);
-  if (!url) return fallbackSvg;
+  if (!url) {
+    return typeof fallbackSvg === 'function' ? fallbackSvg() : fallbackSvg;
+  }
   const roleClass = isHero ? 'hero-svg' : 'enemy-svg';
   const cls = ['unit-svg', roleClass, 'unit-bitmap', extraClass].filter(Boolean).join(' ');
   return `<img class="${escapeAttr(cls)}" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" decoding="sync" draggable="false" data-art-kind="unit" data-art-key="${escapeAttr(artKey)}" data-art-mode="${escapeAttr(mode || 'normal')}" data-art-url="${escapeAttr(url)}" />`;

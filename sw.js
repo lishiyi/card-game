@@ -109,13 +109,11 @@ const PRECACHE_URLS = [
   './src/ui/card_art/wrap.js',
   './src/ui/charts.js',
   './src/ui/combat_interact.js',
-  './src/ui/enemy_art.js',
   './src/ui/fx.js',
   './src/ui/glossary.js',
   './src/ui/helpers.js',
   './src/ui/icons.js',
-  './src/ui/potion_art.js',
-  './src/ui/relic_art.js',
+  './src/ui/lazy_art.js',
   './src/ui/screens/character_select.js',
   './src/ui/screens/combat.js',
   './src/ui/screens/event.js',
@@ -130,7 +128,6 @@ const PRECACHE_URLS = [
   './src/ui/screens/modals/shared.js',
   './src/ui/screens/outpost.js',
   './src/ui/settings.js',
-  './src/ui/status_art.js',
 ];
 
 const LAZY_PRECACHE_URLS = [
@@ -149,6 +146,10 @@ const LAZY_PRECACHE_URLS = [
   './src/ui/card_art/ironclad.js',
   './src/ui/card_art/silent.js',
   './src/ui/card_art/watcher.js',
+  './src/ui/enemy_art.js',
+  './src/ui/potion_art.js',
+  './src/ui/relic_art.js',
+  './src/ui/status_art.js',
 ];
 
 const CORE_MEDIA_MANIFEST = {

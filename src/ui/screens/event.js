@@ -13,7 +13,7 @@ import { getUpgradableDeckCards, playerHasHeavyAttackCard } from '../../engine/g
 import { renderEventArtMarkup } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml } from '../helpers.js';
 import { getLootIconSvg } from '../icons.js';
-import { getRelicSvg } from '../relic_art.js';
+import { getRelicSvg } from '../lazy_art.js';
 
 export function renderEventScreen({ state, ui }) {
   const evState = state.eventState;

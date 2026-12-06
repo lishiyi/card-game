@@ -329,7 +329,13 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
     }
 
     code = code.replace(/<\/script/gi, '<\\/script');
-    const compactedCode = compactStandaloneJs(code, rel.startsWith('src/ui/card_art/'));
+    const isSvgArtModule =
+      rel.startsWith('src/ui/card_art/') ||
+      rel === 'src/ui/enemy_art.js' ||
+      rel === 'src/ui/relic_art.js' ||
+      rel === 'src/ui/status_art.js' ||
+      rel === 'src/ui/potion_art.js';
+    const compactedCode = compactStandaloneJs(code, isSvgArtModule);
 
     let chunkCode = `const ${modVar(rel)}=(()=>{${compactedCode}\nreturn{${exportedNames.join(',')}};})();`;
     if (rel === 'src/ui/card_art.js') {
@@ -340,6 +346,14 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
         `${modVar(rel)}.registerCardArtChunk('defect',${modVar('src/ui/card_art/defect.js')}.DEFECT_CARD_ART);`,
         `${modVar(rel)}.registerCardArtChunk('hermit',${modVar('src/ui/card_art/hermit.js')}.HERMIT_CARD_ART);`,
         `${modVar(rel)}.registerCardArtChunk('colorless',{...${modVar('src/ui/card_art/colorless_special.js')}.COLORLESS_SPECIAL_CARD_ART,...${modVar('src/ui/card_art/exp_colorless_curses.js')}.EXP_COLORLESS_CURSES_ART,...${modVar('src/ui/card_art/exp_watcher_colorless.js')}.EXP_WATCHER_COLORLESS_ART});`,
+      ];
+      chunkCode += `\n(()=>{${regLines.join('')}})();`;
+    } else if (rel === 'src/ui/lazy_art.js') {
+      const regLines = [
+        `${modVar(rel)}.registerVectorArtChunk('enemy',${modVar('src/ui/enemy_art.js')});`,
+        `${modVar(rel)}.registerVectorArtChunk('relic',${modVar('src/ui/relic_art.js')});`,
+        `${modVar(rel)}.registerVectorArtChunk('status',${modVar('src/ui/status_art.js')});`,
+        `${modVar(rel)}.registerVectorArtChunk('potion',${modVar('src/ui/potion_art.js')});`,
       ];
       chunkCode += `\n(()=>{${regLines.join('')}})();`;
     }

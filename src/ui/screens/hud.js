@@ -15,7 +15,7 @@ import { ASCENSION_DEFS } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { escapeHtml } from '../helpers.js';
 import { getKeysEmblemSvg, getPotionAccentColor, getPotionIconSvg, getUiIconSvg, getVitalIconSvg } from '../icons.js';
-import { getRelicSvg } from '../relic_art.js';
+import { getRelicSvg } from '../lazy_art.js';
 
 export function renderTopHud({ state, ui }) {
   const hasSacredBark = state.player.relics.includes('sacred_bark');

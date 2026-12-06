@@ -405,7 +405,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             <div class="unit-warning-ring" aria-hidden="true"></div>
             <div class="unit-ground-shadow" aria-hidden="true"></div>
             <div class="unit-figure">
-              ${renderUnitArtMarkup(enemy.artKey, enemyVisualMode, getCharacterSvg(enemy.artKey, enemyVisualMode), { alt: enemy.name })}
+              ${renderUnitArtMarkup(enemy.artKey, enemyVisualMode, () => getCharacterSvg(enemy.artKey, enemyVisualMode), { alt: enemy.name })}
             </div>
             <div class="combat-preview-badges" data-preview-badges="${escapeHtml(enemy.id)}" hidden></div>
           </div>
@@ -1188,7 +1188,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           </div>
           <div class="unit-figure-stage">
             <div class="unit-ground-shadow" aria-hidden="true"></div>
-            <div class="unit-figure">${renderUnitArtMarkup(playerArtKey, 'normal', getCharacterSvg(playerArtKey), { alt: state.player.name })}</div>
+            <div class="unit-figure">${renderUnitArtMarkup(playerArtKey, 'normal', () => getCharacterSvg(playerArtKey), { alt: state.player.name })}</div>
           </div>
           <div class="unit-name-row">
             <span class="unit-name-text">${escapeHtml(state.player.name)}</span>

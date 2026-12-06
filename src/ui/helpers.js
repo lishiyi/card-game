@@ -12,7 +12,7 @@ import { STATUS_METADATA } from '../data/relics.js';
 import { renderCardArtMarkup } from './art_manifest.js';
 import { getCardArtSvg } from './card_art.js';
 import { getCardTypeIconSvg } from './icons.js';
-import { getStatusSvg } from './status_art.js';
+import { getStatusSvg } from './lazy_art.js';
 
 export const CARD_TYPE_LABELS = Object.freeze({
   attack: '攻击',

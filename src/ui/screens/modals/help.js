@@ -1,6 +1,6 @@
 import { getGlossaryEntries, TUTORIAL_STEPS } from '../../glossary.js';
 import { escapeHtml } from '../../helpers.js';
-import { getStatusSvg } from '../../status_art.js';
+import { getStatusSvg } from '../../lazy_art.js';
 
 export function renderGlossaryItemsHtml(ui) {
   const entries = getGlossaryEntries();
