@@ -1103,6 +1103,23 @@
     text-align: center;
   }
 
+  .meta-tab-bar {
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .meta-tab-btn {
+    padding: 5px 2px;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+
+  .meta-tab-count {
+    display: none;
+  }
+
   .settings-list {
     gap: 13px;
   }

@@ -1009,6 +1009,10 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
 
     // 6d. Real touch tap on Daily Ascension & Modifier chips inside Meta Modal (#modal-backdrop) must also stay open!
     await realTouchTap('#btn-open-meta');
+    await new Promise((r) => setTimeout(r, 220));
+    await realTouchTap('#btn-meta-tab-ascension');
+    const ascPanelVisible = await cdp.evaluate(`Boolean(document.getElementById('meta-tab-panel-ascension') && !document.getElementById('meta-tab-panel-ascension').hidden)`);
+    assert.equal(ascPanelVisible, true, 'Ascension secondary tab panel must be active after touch tap');
     await realTouchTap('#meta-daily-banner .ascension-pill');
     const modalAscTip = await readTooltip();
     assert.equal(modalAscTip.open, true, 'Modal Daily Ascension tooltip must stay open after real touch tap');

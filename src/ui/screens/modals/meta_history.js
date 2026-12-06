@@ -321,191 +321,287 @@ export function renderMetaModal({ state, meta, settings, ui }) {
             .join('')}
         </div>`;
 
+  const achProg = getAchievementProgress(meta);
+  const unlockedAchMap = ensureAchievementsMap(meta);
+  const achievementBadgesHtml = ACHIEVEMENT_DEFS.map((ach) => {
+    const isUnlocked = Boolean(unlockedAchMap[ach.id]);
+    return `
+      <div class="achievement-badge-card tier-${escapeHtml(ach.tier)}${isUnlocked ? ' is-unlocked' : ''}" data-achievement-id="${escapeHtml(ach.id)}">
+        <span class="achievement-badge-icon" aria-hidden="true">${isUnlocked ? escapeHtml(ach.icon) : '🔒'}</span>
+        <div class="achievement-badge-body">
+          <span class="achievement-badge-name">${escapeHtml(ach.name)}</span>
+          <span class="achievement-badge-desc">${escapeHtml(ach.desc)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const metaTabs = [
+    {
+      id: 'overview',
+      label: '生涯总览',
+      count: `${meta.victories ?? 0}胜`,
+      subtitle: '总览全部职业的攀登战绩、最高进阶解锁进度与胜率分布。',
+    },
+    {
+      id: 'ascension',
+      label: '进阶挑战',
+      count: `A${maxAscAllowed}`,
+      subtitle: '选择进阶难度（A0–A10）、参与今日每日挑战或输入种子链接同图竞速。',
+    },
+    {
+      id: 'unlocks',
+      label: '觉醒成就',
+      count: `${effectiveTier}/${UNLOCK_TIERS.length}`,
+      subtitle: '追踪攀登历练觉醒掉落池进度与 20 项尖塔鎏金成就墙。',
+    },
+    {
+      id: 'history',
+      label: '远征战绩',
+      count: `${historyList.length}`,
+      subtitle: '浏览历史攀登编年史，点击任意战绩“复盘”即可查看完整构筑、遗物与走势图。',
+    },
+    {
+      id: 'cards',
+      label: '卡牌统计',
+      count: `${cardStatsRows.length}`,
+      subtitle: '分析各职业卡牌的登场场次、通关胜率与升级率，辅助构筑决策。',
+    },
+  ];
+  const validTabIds = metaTabs.map((t) => t.id);
+  const activeMetaTab = validTabIds.includes(ui?.metaTab) ? ui.metaTab : 'overview';
+  const activeTabDef = metaTabs.find((t) => t.id === activeMetaTab) || metaTabs[0];
+  const showMetaPanel = (id) => activeMetaTab === id;
+
+  const metaTabsHtml = metaTabs
+    .map((tab) => {
+      const isActive = activeMetaTab === tab.id;
+      return `
+        <button
+          type="button"
+          id="btn-meta-tab-${escapeHtml(tab.id)}"
+          class="filter-chip meta-tab-btn ${isActive ? 'active' : ''}"
+          role="tab"
+          aria-selected="${isActive ? 'true' : 'false'}"
+          aria-controls="meta-tab-panel-${escapeHtml(tab.id)}"
+          data-action="set-meta-tab"
+          data-meta-tab="${escapeHtml(tab.id)}"
+        ><span>${escapeHtml(tab.label)}</span><span class="meta-tab-count">${escapeHtml(tab.count)}</span></button>
+      `;
+    })
+    .join('');
+
   return `
     <div class="modal-backdrop" id="modal-backdrop" data-action="close-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-sheet" id="meta-progression-modal">
         <div class="modal-header">
           <div>
-            <h2 id="modal-title" class="stage-heading">进阶挑战 · 每日挑战 · 历史复盘</h2>
-            <p class="stage-subtitle">每日全网同图冲分、输入种子或粘贴挑战链接与好友同图竞速，点击任意战绩即可查看完整牌组与遗物复盘。</p>
+            <h2 id="modal-title" class="stage-heading heading-with-icon">${getUiIconSvg('trophy', { size: 22 })}<span>进阶与生涯</span></h2>
+            <p class="stage-subtitle">${escapeHtml(activeTabDef.subtitle)}</p>
           </div>
           <button type="button" id="btn-close-modal" class="btn-stone" data-action="close-modal">关闭 (Esc)</button>
         </div>
 
+        <div class="meta-tab-bar" id="meta-category-tabs" role="tablist" aria-label="进阶与生涯分类">
+          ${metaTabsHtml}
+        </div>
+
         <div class="modal-body">
-          <div class="summary-stats" style="margin-top:0;">
-            <span>总攀登场次：<strong>${escapeHtml(meta.runsPlayed ?? 0)}</strong></span>
-            <span>凯旋通关：<strong>${escapeHtml(meta.victories ?? 0)}</strong></span>
-            <span>最高推进总层数：<strong>${escapeHtml(meta.bestFloor ?? 0)} 层</strong></span>
-            <span>最高战绩评分：<strong style="color:var(--accent-brass);">${escapeHtml((meta.bestScore ?? 0).toLocaleString())}</strong></span>
-            <span>累计击败敌人：<strong>${escapeHtml(meta.totalEnemiesSlain ?? 0)}</strong></span>
-            <span>累计历练：<strong style="color:var(--jade-upgrade);">${escapeHtml(meta.xp ?? 0)} XP</strong></span>
-          </div>
-
-          <div class="meta-section">
-            <h3 style="margin:0 0 8px;">分角色攀登档案（独立进阶进度）</h3>
-            <div class="meta-char-grid" id="meta-char-archive">${charArchiveHtml}</div>
-            <div class="telemetry-card" id="meta-class-ascension-chart" style="margin-top:10px;">
-              <div class="telemetry-card-title">分职业进阶与胜率可视化条</div>
-              ${classAscensionChartSvg}
+          <section
+            class="meta-tab-panel"
+            id="meta-tab-panel-overview"
+            data-meta-panel="overview"
+            role="tabpanel"
+            aria-labelledby="btn-meta-tab-overview"${showMetaPanel('overview') ? '' : ' hidden'}
+          >
+            <div class="summary-stats" style="margin-top:0;">
+              <span>总攀登场次：<strong>${escapeHtml(meta.runsPlayed ?? 0)}</strong></span>
+              <span>凯旋通关：<strong>${escapeHtml(meta.victories ?? 0)}</strong></span>
+              <span>最高推进总层数：<strong>${escapeHtml(meta.bestFloor ?? 0)} 层</strong></span>
+              <span>最高战绩评分：<strong style="color:var(--accent-brass);">${escapeHtml((meta.bestScore ?? 0).toLocaleString())}</strong></span>
+              <span>累计击败敌人：<strong>${escapeHtml(meta.totalEnemiesSlain ?? 0)}</strong></span>
+              <span>累计历练：<strong style="color:var(--jade-upgrade);">${escapeHtml(meta.xp ?? 0)} XP</strong></span>
             </div>
-          </div>
 
-          <div class="meta-section">
-            <div class="daily-challenge-banner compact" id="meta-daily-banner">
-              <div class="daily-banner-main">
-                <div class="daily-banner-top">
-                  <span class="daily-pill">今日每日挑战 · ${escapeHtml(dailySpec.dateKey)}</span>
-                  <span class="character-hud-pill char-${escapeHtml(dailySpec.characterId)}">${escapeHtml(dailySpec.characterName)}</span>
-                  <span
-                    class="ascension-pill"
-                    tabindex="0"
-                    data-tooltip-title="${escapeHtml((ASCENSION_DEFS[dailySpec.ascension] || ASCENSION_DEFS[0]).name)}"
-                    data-tooltip-tag="今日随机进阶（A0–A6）· 无鲸鱼赐福"
-                    data-tooltip-desc="${escapeHtml(`${(ASCENSION_DEFS[dailySpec.ascension] || ASCENSION_DEFS[0]).description}（每日挑战不提供初始鲸鱼赐福。）`)}"
-                    data-tooltip-tone="${dailySpec.ascension > 0 ? 'debuff' : 'buff'}"
-                  >进阶 ${escapeHtml(dailySpec.ascension)}</span>
-                  ${
-                    dailyBest
-                      ? `<span class="daily-best-pill">今日最高 ${escapeHtml(dailyBest.bestScore.toLocaleString())} 分 (${escapeHtml(dailyBest.bestGrade)})</span>`
-                      : ''
-                  }
-                </div>
-                <div class="daily-mod-row">${dailyModsHtml}</div>
+            <div class="meta-section">
+              <h3 style="margin:0 0 8px;">分角色攀登档案（独立进阶进度）</h3>
+              <div class="meta-char-grid" id="meta-char-archive">${charArchiveHtml}</div>
+              <div class="telemetry-card" id="meta-class-ascension-chart" style="margin-top:10px;">
+                <div class="telemetry-card-title">分职业进阶与胜率可视化条</div>
+                ${classAscensionChartSvg}
               </div>
-              <button
-                type="button"
-                id="btn-meta-start-daily"
-                class="btn-brass btn-compact"
-                data-action="start-daily-challenge"
-                data-daily-date="${escapeHtml(dailySpec.dateKey)}"
-              >
-                立即挑战 →
-              </button>
             </div>
-          </div>
+          </section>
 
-          <div class="meta-section">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 style="margin:0;">用种子、短码或挑战链接开局（当前角色：${escapeHtml(activeCharDef.name)}${currentSeedCode ? ` · 本局种子：${escapeHtml(currentSeedCode)}` : ''}）</h3>
+          <section
+            class="meta-tab-panel"
+            id="meta-tab-panel-ascension"
+            data-meta-panel="ascension"
+            role="tabpanel"
+            aria-labelledby="btn-meta-tab-ascension"${showMetaPanel('ascension') ? '' : ' hidden'}
+          >
+            <div class="meta-section">
+              <div class="daily-challenge-banner compact" id="meta-daily-banner">
+                <div class="daily-banner-main">
+                  <div class="daily-banner-top">
+                    <span class="daily-pill">今日每日挑战 · ${escapeHtml(dailySpec.dateKey)}</span>
+                    <span class="character-hud-pill char-${escapeHtml(dailySpec.characterId)}">${escapeHtml(dailySpec.characterName)}</span>
+                    <span
+                      class="ascension-pill"
+                      tabindex="0"
+                      data-tooltip-title="${escapeHtml((ASCENSION_DEFS[dailySpec.ascension] || ASCENSION_DEFS[0]).name)}"
+                      data-tooltip-tag="今日随机进阶（A0–A6）· 无鲸鱼赐福"
+                      data-tooltip-desc="${escapeHtml(`${(ASCENSION_DEFS[dailySpec.ascension] || ASCENSION_DEFS[0]).description}（每日挑战不提供初始鲸鱼赐福。）`)}"
+                      data-tooltip-tone="${dailySpec.ascension > 0 ? 'debuff' : 'buff'}"
+                    >进阶 ${escapeHtml(dailySpec.ascension)}</span>
+                    ${
+                      dailyBest
+                        ? `<span class="daily-best-pill">今日最高 ${escapeHtml(dailyBest.bestScore.toLocaleString())} 分 (${escapeHtml(dailyBest.bestGrade)})</span>`
+                        : ''
+                    }
+                  </div>
+                  <div class="daily-mod-row">${dailyModsHtml}</div>
+                </div>
+                <button
+                  type="button"
+                  id="btn-meta-start-daily"
+                  class="btn-brass btn-compact"
+                  data-action="start-daily-challenge"
+                  data-daily-date="${escapeHtml(dailySpec.dateKey)}"
+                >
+                  立即挑战 →
+                </button>
+              </div>
+            </div>
+
+            <div class="meta-section">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                <h3 style="margin:0;">用种子、短码或挑战链接开局（当前角色：${escapeHtml(activeCharDef.name)}${currentSeedCode ? ` · 本局种子：${escapeHtml(currentSeedCode)}` : ''}）</h3>
+                ${
+                  currentSeedCode
+                    ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <code class="seed-code-tag" id="active-share-code" title="紧凑分享短码（含种子/职业/进阶/词条）">${escapeHtml(currentShareCode)}</code>
+                        <button
+                          type="button"
+                          id="btn-copy-active-seed"
+                          class="btn-stone btn-compact"
+                          data-action="copy-seed"
+                          data-seed-code="${escapeHtml(currentSeedCode)}"
+                          data-ascension="${escapeHtml(state.ascension ?? 0)}"
+                          data-character-id="${escapeHtml(activeCharId)}"
+                          data-daily-date="${escapeHtml(state.dailyChallenge?.dateKey || '')}"
+                        >
+                          复制挑战链接
+                        </button>
+                      </div>`
+                    : ''
+                }
+              </div>
+              <div class="seed-launcher-bar">
+                <input
+                  type="text"
+                  id="seed-input-box"
+                  class="spire-input"
+                  placeholder="输入种子（S-16）、分享短码（C1-16-IC-A0）或粘贴链接（?seed=... / ?daily=YYYY-MM-DD）"
+                  value="${escapeHtml(ui.seedInput || '')}"
+                  maxlength="240"
+                  aria-label="指定种子代码、分享短码或挑战链接"
+                />
+                <button type="button" id="btn-start-seeded-run" class="btn-brass" data-action="start-seeded-run">
+                  以此种子开启【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】
+                </button>
+              </div>
+            </div>
+
+            <div class="meta-section">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                <h3 style="margin:0;">选择【${escapeHtml(activeCharDef.name)}】下局进阶难度（已解锁至 A${escapeHtml(maxAscAllowed)}${state ? ` · 本局进阶 ${escapeHtml(state.ascension ?? 0)}` : ''}）</h3>
+                <button type="button" id="btn-start-ascension-run" class="btn-brass" data-action="start-ascension-run">
+                  以【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】开启新局
+                </button>
+              </div>
+              <div class="ascension-grid">${ascensionButtonsHtml}</div>
+              <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                <button type="button" id="btn-start-ascension-run-bottom" class="btn-brass" data-action="start-ascension-run">
+                  以【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】开启新局
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section
+            class="meta-tab-panel"
+            id="meta-tab-panel-unlocks"
+            data-meta-panel="unlocks"
+            role="tabpanel"
+            aria-labelledby="btn-meta-tab-unlocks"${showMetaPanel('unlocks') ? '' : ' hidden'}
+          >
+            <div class="meta-section" id="meta-unlocks-section">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3 style="margin:0;">历练觉醒解锁进度（已解锁 ${effectiveTier} / ${UNLOCK_TIERS.length} 阶 · 当前 ${escapeHtml(meta.xp ?? 0)} XP）</h3>
+                ${
+                  meta.unlockAllOverride && maxAscAllowed >= MAX_ASCENSION
+                    ? `<span style="font-size:0.8rem;color:var(--jade-upgrade);font-weight:700;">已开启全图鉴与全进阶</span>`
+                    : ui.debugMode
+                      ? `<button type="button" id="btn-unlock-all-meta" class="btn-stone" data-action="toggle-unlock-all">一键解锁全部进阶与图鉴（调试）</button>`
+                      : ''
+                }
+              </div>
+              <div class="xp-bar-track"><div class="xp-bar-fill" style="width: ${xpPct}%;"></div></div>
+              <div class="unlock-tier-list">${unlockTiersHtml}</div>
+            </div>
+
+            <div class="meta-section" id="meta-achievements-section">
+              <h3>🏆 尖塔鎏金成就墙（已解锁 ${achProg.unlockedCount} / ${achProg.totalCount}）</h3>
+              <div class="achievement-wall-grid">${achievementBadgesHtml}</div>
+            </div>
+          </section>
+
+          <section
+            class="meta-tab-panel"
+            id="meta-tab-panel-history"
+            data-meta-panel="history"
+            role="tabpanel"
+            aria-labelledby="btn-meta-tab-history"${showMetaPanel('history') ? '' : ' hidden'}
+          >
+            <div class="meta-section" id="meta-history-section">
+              <h3>历史战绩编年史（已筛选 ${escapeHtml(indexedHistory.length)} / ${escapeHtml(historyList.length)} 场 · 点击“复盘”查看完整构筑）</h3>
               ${
-                currentSeedCode
-                  ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                      <code class="seed-code-tag" id="active-share-code" title="紧凑分享短码（含种子/职业/进阶/词条）">${escapeHtml(currentShareCode)}</code>
-                      <button
-                        type="button"
-                        id="btn-copy-active-seed"
-                        class="btn-stone btn-compact"
-                        data-action="copy-seed"
-                        data-seed-code="${escapeHtml(currentSeedCode)}"
-                        data-ascension="${escapeHtml(state.ascension ?? 0)}"
-                        data-character-id="${escapeHtml(activeCharId)}"
-                        data-daily-date="${escapeHtml(state.dailyChallenge?.dateKey || '')}"
-                      >
-                        复制挑战链接
-                      </button>
+                historyList.length > 0
+                  ? `<div class="meta-filter-row">
+                      ${historyCharFiltersHtml}
+                      <span class="meta-filter-sep" aria-hidden="true"></span>
+                      ${historyOutcomeFiltersHtml}
                     </div>`
                   : ''
               }
+              ${historyHtml}
             </div>
-            <div class="seed-launcher-bar">
-              <input
-                type="text"
-                id="seed-input-box"
-                class="spire-input"
-                placeholder="输入种子（S-16）、分享短码（C1-16-IC-A0）或粘贴链接（?seed=... / ?daily=YYYY-MM-DD）"
-                value="${escapeHtml(ui.seedInput || '')}"
-                maxlength="240"
-                aria-label="指定种子代码、分享短码或挑战链接"
-              />
-              <button type="button" id="btn-start-seeded-run" class="btn-brass" data-action="start-seeded-run">
-                以此种子开启【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】
-              </button>
-            </div>
-          </div>
+          </section>
 
-          <div class="meta-section">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 style="margin:0;">选择【${escapeHtml(activeCharDef.name)}】下局进阶难度（已解锁至 A${escapeHtml(maxAscAllowed)}${state ? ` · 本局进阶 ${escapeHtml(state.ascension ?? 0)}` : ''}）</h3>
-              <button type="button" id="btn-start-ascension-run" class="btn-brass" data-action="start-ascension-run">
-                以【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】开启新局
-              </button>
+          <section
+            class="meta-tab-panel"
+            id="meta-tab-panel-cards"
+            data-meta-panel="cards"
+            role="tabpanel"
+            aria-labelledby="btn-meta-tab-cards"${showMetaPanel('cards') ? '' : ' hidden'}
+          >
+            <div class="meta-section" id="meta-card-stats-section">
+              <h3>卡牌胜率与使用统计（已追踪 ${escapeHtml(cardStatsRows.length)} 种卡牌）</h3>
+              <div class="meta-filter-row">
+                ${cardStatsCharFiltersHtml}
+                <span class="meta-filter-sep" aria-hidden="true"></span>
+                ${cardStatsSortHtml}
+                <button
+                  type="button"
+                  id="btn-toggle-card-stats-starters"
+                  class="btn-stone btn-compact ${cardStatsIncludeStarters ? 'btn-active-choice' : ''}"
+                  data-action="toggle-card-stats-starters"
+                >${cardStatsIncludeStarters ? '✓ 含打击/防御' : '含打击/防御'}</button>
+              </div>
+              ${cardStatsHtml}
             </div>
-            <div class="ascension-grid">${ascensionButtonsHtml}</div>
-            <div style="display:flex;justify-content:flex-end;margin-top:10px;">
-              <button type="button" id="btn-start-ascension-run-bottom" class="btn-brass" data-action="start-ascension-run">
-                以【${escapeHtml(activeCharDef.name)} · 进阶 ${escapeHtml(effectiveSelectedAsc)}】开启新局
-              </button>
-            </div>
-          </div>
-
-          <div class="meta-section">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-              <h3 style="margin:0;">历练觉醒解锁进度（已解锁 ${effectiveTier} / ${UNLOCK_TIERS.length} 阶）</h3>
-              ${
-                meta.unlockAllOverride && maxAscAllowed >= MAX_ASCENSION
-                  ? `<span style="font-size:0.8rem;color:var(--jade-upgrade);font-weight:700;">已开启全图鉴与全进阶</span>`
-                  : ui.debugMode
-                    ? `<button type="button" id="btn-unlock-all-meta" class="btn-stone" data-action="toggle-unlock-all">一键解锁全部进阶与图鉴（调试）</button>`
-                    : ''
-              }
-            </div>
-            <div class="xp-bar-track"><div class="xp-bar-fill" style="width: ${xpPct}%;"></div></div>
-            <div class="unlock-tier-list">${unlockTiersHtml}</div>
-          </div>
-
-          <div class="meta-section" id="meta-card-stats-section">
-            <h3>卡牌胜率与使用统计（已追踪 ${escapeHtml(cardStatsRows.length)} 种卡牌）</h3>
-            <div class="meta-filter-row">
-              ${cardStatsCharFiltersHtml}
-              <span class="meta-filter-sep" aria-hidden="true"></span>
-              ${cardStatsSortHtml}
-              <button
-                type="button"
-                id="btn-toggle-card-stats-starters"
-                class="btn-stone btn-compact ${cardStatsIncludeStarters ? 'btn-active-choice' : ''}"
-                data-action="toggle-card-stats-starters"
-              >${cardStatsIncludeStarters ? '✓ 含打击/防御' : '含打击/防御'}</button>
-            </div>
-            ${cardStatsHtml}
-          </div>
-
-          <div class="meta-section" id="meta-achievements-section">
-            ${(() => {
-              const achProg = getAchievementProgress(meta);
-              const unlockedMap = ensureAchievementsMap(meta);
-              const badgesHtml = ACHIEVEMENT_DEFS.map((ach) => {
-                const isUnlocked = Boolean(unlockedMap[ach.id]);
-                return `
-                  <div class="achievement-badge-card tier-${escapeHtml(ach.tier)}${isUnlocked ? ' is-unlocked' : ''}" data-achievement-id="${escapeHtml(ach.id)}">
-                    <span class="achievement-badge-icon" aria-hidden="true">${isUnlocked ? escapeHtml(ach.icon) : '🔒'}</span>
-                    <div class="achievement-badge-body">
-                      <span class="achievement-badge-name">${escapeHtml(ach.name)}</span>
-                      <span class="achievement-badge-desc">${escapeHtml(ach.desc)}</span>
-                    </div>
-                  </div>
-                `;
-              }).join('');
-              return `
-                <h3>🏆 尖塔鎏金成就墙（已解锁 ${achProg.unlockedCount} / ${achProg.totalCount}）</h3>
-                <div class="achievement-wall-grid">${badgesHtml}</div>
-              `;
-            })()}
-          </div>
-
-          <div class="meta-section" id="meta-history-section">
-            <h3>历史战绩编年史（已筛选 ${escapeHtml(indexedHistory.length)} / ${escapeHtml(historyList.length)} 场 · 点击“复盘”查看完整构筑）</h3>
-            ${
-              historyList.length > 0
-                ? `<div class="meta-filter-row">
-                    ${historyCharFiltersHtml}
-                    <span class="meta-filter-sep" aria-hidden="true"></span>
-                    ${historyOutcomeFiltersHtml}
-                  </div>`
-                : ''
-            }
-            ${historyHtml}
-          </div>
+          </section>
         </div>
       </div>
     </div>
@@ -614,7 +710,7 @@ export function renderHistoryDetailModal({ meta, settings, ui }) {
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" id="btn-history-back" class="btn-stone btn-compact" data-action="open-modal" data-modal="meta">← 返回列表</button>
+            <button type="button" id="btn-history-back" class="btn-stone btn-compact" data-action="open-modal" data-modal="meta" data-meta-tab="history">← 返回列表</button>
             <button type="button" id="btn-close-modal" class="btn-stone btn-compact" data-action="close-modal">关闭 (Esc)</button>
           </div>
         </div>

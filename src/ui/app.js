@@ -148,6 +148,7 @@ export function mountSpireApp(rootEl) {
     compendiumCharFilter: 'all',
     compendiumRelicTier: 'all',
     compendiumShowUpgraded: false,
+    metaTab: 'overview',
     historyCharFilter: 'all',
     historyOutcomeFilter: 'all',
     cardStatsCharFilter: 'all',
@@ -314,7 +315,9 @@ export function mountSpireApp(rootEl) {
         ? `compendium:${ui.compendiumTab || 'cards'}`
         : ui.modal === 'help'
           ? `help:${ui.helpTab || 'glossary'}`
-          : String(ui.modal);
+          : ui.modal === 'meta'
+            ? `meta:${ui.metaTab || 'overview'}`
+            : String(ui.modal);
     const prevModalBody =
       nextModalScrollKey && lastRenderedModalScrollKey === nextModalScrollKey
         ? rootEl.querySelector('#modal-backdrop .modal-body')

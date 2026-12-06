@@ -495,7 +495,8 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
             class="main-menu-stat-pill"
             data-action="open-modal"
             data-modal="meta"
-            title="点击查看远征战绩与历史"
+            data-meta-tab="history"
+            title="点击查看远征战绩与历史复盘"
           >
             <span class="main-menu-stat-val">${escapeHtml(careerRecordValue)}</span>
             <span class="main-menu-stat-lbl">远征战绩</span>
@@ -506,7 +507,8 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
             class="main-menu-stat-pill"
             data-action="open-modal"
             data-modal="meta"
-            title="${escapeHtml(`当前累计 ${xp} 攀登经验`)}"
+            data-meta-tab="unlocks"
+            title="${escapeHtml(`点击查看历练觉醒解锁与成就（当前累计 ${xp} 攀登经验）`)}"
           >
             <span class="main-menu-stat-val">${escapeHtml(unlockValue)}</span>
             <span class="main-menu-stat-lbl">觉醒阶段</span>

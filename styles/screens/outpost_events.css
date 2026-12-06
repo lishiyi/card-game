@@ -290,6 +290,59 @@ button.loot-reward-card.loot-kind-potion:hover {
   margin-top: 12px;
 }
 
+#meta-progression-modal {
+  height: min(780px, 86vh);
+  height: min(780px, 86dvh, 100%);
+}
+
+.meta-tab-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--border-muted);
+  background: linear-gradient(180deg, hsla(24, 18%, 12%, 0.96), hsla(22, 16%, 9%, 0.96));
+}
+
+.meta-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meta-tab-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.78;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: hsla(32, 24%, 22%, 0.58);
+}
+
+.meta-tab-btn.active .meta-tab-count {
+  opacity: 0.96;
+  background: hsla(38, 68%, 52%, 0.24);
+  color: var(--accent-brass);
+}
+
+.meta-tab-panel[hidden] {
+  display: none;
+}
+
+.meta-tab-panel > .meta-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
 .meta-section {
   margin-top: 16px;
   padding-top: 14px;

@@ -42,6 +42,16 @@ export const MODAL_ACTIONS = {
     ctx.render();
   },
 
+  'set-meta-tab'(ctx, target) {
+    const { ui, soundEngine } = ctx;
+    const nextTab = target.dataset.metaTab || 'overview';
+    if (['overview', 'ascension', 'unlocks', 'history', 'cards'].includes(nextTab)) {
+      ui.metaTab = nextTab;
+      soundEngine.play('ui_click');
+      ctx.render();
+    }
+  },
+
   'set-history-char'(ctx, target) {
     const { ui, soundEngine } = ctx;
     ui.historyCharFilter = target.dataset.charFilter || 'all';
@@ -379,6 +389,12 @@ export const MODAL_ACTIONS = {
     if (nextModal === 'settings') {
       ui.backupFeedback = '';
       ui.settingsTab = 'audio';
+    }
+    if (nextModal === 'meta') {
+      const requestedMetaTab = target.dataset.metaTab;
+      ui.metaTab = ['overview', 'ascension', 'unlocks', 'history', 'cards'].includes(requestedMetaTab)
+        ? requestedMetaTab
+        : 'overview';
     }
     if (nextModal === 'seed_challenge') {
       ctx.setNotice('');
