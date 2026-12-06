@@ -20,10 +20,10 @@ function readPngDimensions(relPath) {
   };
 }
 
-test('PWA safe-area tokens, status-bar scrim, and all .spire-shell padding rules preserve --safe-top', () => {
+test('PWA safe-area tokens and all .spire-shell padding rules preserve --safe-top', () => {
   const tokensCss = readText('styles/tokens.css');
-  assert.match(tokensCss, /--safe-top:\s*env\(safe-area-inset-top,\s*0px\)/);
-  assert.match(tokensCss, /body::before\s*\{[\s\S]*?height:\s*var\(--safe-top\)/);
+  assert.match(tokensCss, /--safe-top:\s*calc\(env\(safe-area-inset-top,\s*0px\)/);
+  assert.doesNotMatch(tokensCss, /body::before\s*\{/);
 
   const shellCssFiles = [
     'styles/tokens.css',
@@ -83,7 +83,7 @@ test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions and mani
 
   const indexHtml = readText('index.html');
   assert.match(indexHtml, /viewport-fit=cover/);
-  assert.match(indexHtml, /apple-mobile-web-app-status-bar-style"\s+content="black-translucent"/);
+  assert.match(indexHtml, /apple-mobile-web-app-status-bar-style"\s+content="black"/);
   assert.match(indexHtml, /rel="apple-touch-icon"[^>]+href="\.\/icons\/icon-512\.png"/);
 
   const manifest = JSON.parse(readText('manifest.webmanifest'));
