@@ -42,7 +42,40 @@ if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
   });
 }
 
-function showSwUpdateBanner(waitingWorker) {
+let swRefreshing = false;
+let userRequestedSwReload = false;
+let swReloadFallbackTimer = null;
+
+function clearSwReloadFallback() {
+  if (swReloadFallbackTimer !== null) {
+    clearTimeout(swReloadFallbackTimer);
+    swReloadFallbackTimer = null;
+  }
+}
+
+function triggerSwReload(worker = null) {
+  if (swRefreshing) return;
+  swRefreshing = true;
+  clearSwReloadFallback();
+  if (worker && typeof worker.postMessage === 'function') {
+    worker.postMessage({ type: 'SKIP_WAITING' });
+  }
+  if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
+    window.location.reload();
+  }
+}
+
+function isWaitingServiceWorker(worker) {
+  if (!worker || typeof worker.postMessage !== 'function') return false;
+  const controller = typeof navigator !== 'undefined' ? navigator.serviceWorker?.controller : null;
+  if (controller && worker === controller) return false;
+  if (worker.state === 'activated' || worker.state === 'activating' || worker.state === 'redundant') {
+    return false;
+  }
+  return true;
+}
+
+function showSwUpdateBanner(waitingWorker = null) {
   if (typeof document === 'undefined' || !document.body) return null;
   let banner = document.getElementById('sw-update-banner');
   if (!banner) {
@@ -63,13 +96,22 @@ function showSwUpdateBanner(waitingWorker) {
   const refreshBtn = banner.querySelector('#btn-sw-refresh');
   const dismissBtn = banner.querySelector('#btn-sw-dismiss');
   if (refreshBtn) {
+    if (!userRequestedSwReload) {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = '立即刷新';
+    }
     refreshBtn.onclick = () => {
       refreshBtn.disabled = true;
       refreshBtn.textContent = '正在刷新…';
-      if (waitingWorker && typeof waitingWorker.postMessage === 'function') {
+      userRequestedSwReload = true;
+      if (isWaitingServiceWorker(waitingWorker)) {
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        clearSwReloadFallback();
+        swReloadFallbackTimer = setTimeout(() => {
+          triggerSwReload();
+        }, 1200);
       } else {
-        window.location.reload();
+        triggerSwReload();
       }
     };
   }
@@ -94,28 +136,26 @@ if (
   !window.location.pathname.endsWith('slay_the_spire_lite.html')
 ) {
   const pageBootAt = Date.now();
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let swRefreshing = false;
-
-  function triggerSwReload(worker = null) {
-    if (swRefreshing) return;
-    swRefreshing = true;
-    if (worker && typeof worker.postMessage === 'function') {
-      worker.postMessage({ type: 'SKIP_WAITING' });
-    }
-    window.location.reload();
-  }
+  let hasController = Boolean(navigator.serviceWorker.controller);
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     flushPendingSwCharacterMediaWarm();
-    // Only auto-reload when replacing a previously active SW so fresh visits never double-load
-    if (!hadController) return;
+    if (userRequestedSwReload) {
+      triggerSwReload();
+      return;
+    }
+    // Only auto-reload or prompt when replacing a previously active SW so fresh visits never double-load
+    if (!hasController) {
+      hasController = true;
+      return;
+    }
     const isBootWindow = Date.now() - pageBootAt < 20000;
     const onMenuScreen = Boolean(window.__SPIRE_APP__?.isCharacterSelect?.());
     if (isBootWindow || onMenuScreen) {
       triggerSwReload();
     } else {
-      showSwUpdateBanner(navigator.serviceWorker.controller);
+      // New SW is already active and controlling the page, so clicking refresh should reload directly
+      showSwUpdateBanner(null);
     }
   });
 
