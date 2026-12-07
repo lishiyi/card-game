@@ -30,6 +30,9 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     defect: './assets/art/heroes/defect.webp',
     hermit: './assets/art/heroes/hermit.webp',
     regent: './assets/art/heroes/regent.webp',
+    necrobinder: './assets/art/heroes/necrobinder.webp',
+    osty: './assets/art/heroes/osty.webp',
+    osty__down: './assets/art/heroes/osty__down.webp',
   }),
   enemies: Object.freeze({
     acid_slime: './assets/art/enemies/acid_slime.webp',
@@ -642,6 +645,13 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     venerate: './assets/art/cards/regent/venerate.webp',
     void_form: './assets/art/cards/regent/void_form.webp',
     wrought_in_war: './assets/art/cards/regent/wrought_in_war.webp',
+    // Necrobinder N3a-1 (6/81 starter & token cards; remaining cards fall back to lightweight SVG until N3a-2/N3b/N3c)
+    necrobinder__defend: './assets/art/cards/necrobinder/defend.webp',
+    necrobinder__strike: './assets/art/cards/necrobinder/strike.webp',
+    bodyguard: './assets/art/cards/necrobinder/bodyguard.webp',
+    soul: './assets/art/cards/necrobinder/soul.webp',
+    sweeping_gaze: './assets/art/cards/necrobinder/sweeping_gaze.webp',
+    unleash: './assets/art/cards/necrobinder/unleash.webp',
   }),
   scenes: Object.freeze({
     boss_treasure: './assets/art/scenes/boss_treasure.webp',

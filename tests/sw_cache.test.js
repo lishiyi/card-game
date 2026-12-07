@@ -231,7 +231,7 @@ test('R0 Service Worker: persistent cross-deploy media cache avoids re-downloadi
   assert.equal(sw1.skipWaitingCalled, true);
 
   const installMediaUrls = sw1.fetched.filter((f) => isMediaUrl(f.url)).map((f) => f.url);
-  assert.equal(installMediaUrls.length, 33, 'Fresh install should cache exactly 33 core media assets (incl. Regent hero + 4 starters)');
+  assert.equal(installMediaUrls.length, 40, 'Fresh install should cache exactly 40 core media assets (incl. Necrobinder/Osty + 4 starters)');
   assert.ok(caches._buckets.has('sts-lite-pwa-v1'), 'Versioned shell cache should be created');
   assert.ok(caches._buckets.has('sts-lite-media-v1'), 'Persistent media cache should be created');
 
@@ -250,7 +250,7 @@ test('R0 Service Worker: persistent cross-deploy media cache avoids re-downloadi
     'Shared BGM audio should be warmed on first activate'
   );
   assert.equal(
-    activateMediaUrls.some((u) => /\/assets\/art\/cards\/(ironclad|silent|watcher|defect|hermit|regent)\//.test(u)),
+    activateMediaUrls.some((u) => /\/assets\/art\/cards\/(ironclad|silent|watcher|defect|hermit|regent|necrobinder)\//.test(u)),
     false,
     'Activate must NOT proactively download per-character card art for all classes'
   );

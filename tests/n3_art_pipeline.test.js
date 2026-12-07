@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { discoverBitmapArtUrls } from '../scripts/build-standalone.mjs';
 import { startCombat } from '../src/engine/combat.js';
 import { createNewRun } from '../src/engine/game.js';
-import { renderUnitArtMarkup } from '../src/ui/art_manifest.js';
+import { renderUnitArtMarkup, resetFailedBitmapArt, setActiveArtStyle } from '../src/ui/art_manifest.js';
 import { getOstySvg } from '../src/ui/necrobinder_art.js';
 import { renderCombatScreen } from '../src/ui/screens/combat.js';
 
@@ -83,7 +83,7 @@ test('N3-0 discoverBitmapArtUrls classifies Necrobinder heroes, starter cards, a
   }
 });
 
-test('N3-0 combat.js Osty dual-track hook preserves normal and down SVG fallback before bitmap registration', () => {
+test('N3a-1 combat.js Osty dual-track hook renders WebP sprites in illustrated mode and falls back to SVG in vector mode', () => {
   const state = createNewRun({ seed: 'N3-0-OSTY-RENDER', characterId: 'necrobinder' });
   startCombat(state, { id: 'jaw_worm', name: '颚虫', enemies: [{ templateId: 'jaw_worm' }] }, 'normal');
   state.screen = 'combat';
@@ -91,33 +91,65 @@ test('N3-0 combat.js Osty dual-track hook preserves normal and down SVG fallback
   const ui = { selectedCardId: null, inspectedCardId: null, selectedPotionSlot: null, notice: '', noticeTone: '' };
   const enemy = state.combat.enemies[0];
 
-  state.combat.osty = { hp: 8, maxHp: 8 };
-  const aliveHtml = renderCombatScreen({
-    state,
-    ui,
-    settings: { showMechanicTips: false },
-    getPreviewTargetEnemy: () => enemy,
-  });
-  assert.match(aliveHtml, /<div class="osty-companion-figure"><svg[^>]*class="[^"]*osty-svg[^"]*"/);
-  assert.match(aliveHtml, /data-osty-svg="normal"/);
+  try {
+    resetFailedBitmapArt();
+    setActiveArtStyle('illustrated');
 
-  state.combat.osty = { hp: 0, maxHp: 8 };
-  const downHtml = renderCombatScreen({
-    state,
-    ui,
-    settings: { showMechanicTips: false },
-    getPreviewTargetEnemy: () => enemy,
-  });
-  assert.match(downHtml, /<div class="osty-companion-figure"><svg[^>]*class="[^"]*osty-svg[^"]*"/);
-  assert.match(downHtml, /data-osty-svg="down"/);
+    state.combat.osty = { hp: 8, maxHp: 8 };
+    const aliveImgHtml = renderCombatScreen({
+      state,
+      ui,
+      settings: { showMechanicTips: false },
+      getPreviewTargetEnemy: () => enemy,
+    });
+    assert.match(aliveImgHtml, /<div class="osty-companion-figure"><img[^>]*src="\.\/assets\/art\/heroes\/osty\.webp"/);
+    assert.match(aliveImgHtml, /class="[^"]*unit-bitmap[^"]*"/);
+    assert.match(aliveImgHtml, /class="[^"]*osty-svg[^"]*"/);
 
-  const directDown = renderUnitArtMarkup('osty', 'down', () => getOstySvg('down', 'arena'), {
-    alt: '奥斯提',
-    extraClass: 'osty-svg',
-  });
-  assert.match(directDown, /^<svg[\s\S]+<\/svg>$/);
-  assert.match(directDown, /class="[^"]*osty-svg[^"]*"/);
-  assert.match(directDown, /data-osty-svg="down"/);
+    state.combat.osty = { hp: 0, maxHp: 8 };
+    const downImgHtml = renderCombatScreen({
+      state,
+      ui,
+      settings: { showMechanicTips: false },
+      getPreviewTargetEnemy: () => enemy,
+    });
+    assert.match(downImgHtml, /<div class="osty-companion-figure"><img[^>]*src="\.\/assets\/art\/heroes\/osty__down\.webp"/);
+    assert.match(downImgHtml, /class="[^"]*unit-bitmap[^"]*"/);
+    assert.match(downImgHtml, /class="[^"]*osty-svg[^"]*"/);
+
+    setActiveArtStyle('vector');
+
+    state.combat.osty = { hp: 8, maxHp: 8 };
+    const aliveSvgHtml = renderCombatScreen({
+      state,
+      ui,
+      settings: { showMechanicTips: false },
+      getPreviewTargetEnemy: () => enemy,
+    });
+    assert.match(aliveSvgHtml, /<div class="osty-companion-figure"><svg[^>]*class="[^"]*osty-svg[^"]*"/);
+    assert.match(aliveSvgHtml, /data-osty-svg="normal"/);
+
+    state.combat.osty = { hp: 0, maxHp: 8 };
+    const downSvgHtml = renderCombatScreen({
+      state,
+      ui,
+      settings: { showMechanicTips: false },
+      getPreviewTargetEnemy: () => enemy,
+    });
+    assert.match(downSvgHtml, /<div class="osty-companion-figure"><svg[^>]*class="[^"]*osty-svg[^"]*"/);
+    assert.match(downSvgHtml, /data-osty-svg="down"/);
+
+    const directDownSvg = renderUnitArtMarkup('osty', 'down', () => getOstySvg('down', 'arena'), {
+      alt: '奥斯提',
+      extraClass: 'osty-svg',
+    });
+    assert.match(directDownSvg, /^<svg[\s\S]+<\/svg>$/);
+    assert.match(directDownSvg, /class="[^"]*osty-svg[^"]*"/);
+    assert.match(directDownSvg, /data-osty-svg="down"/);
+  } finally {
+    setActiveArtStyle('illustrated');
+    resetFailedBitmapArt();
+  }
 });
 
 test('N3-0 scripts/process-art.py supports card_sm derivation, --no-sm, and directory batch mode', (t) => {

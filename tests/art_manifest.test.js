@@ -45,11 +45,11 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 662, `Expected exact 662 Phase-2+3+4+6+R3+P7 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 671, `Expected exact 671 Phase-2+3+4+6+R3+P7+N3a1 WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 6, 'Expected all 6 hero sprites (incl. Regent)');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 9, 'Expected all 7 hero sprites + Osty normal/down');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 533, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent = 533 cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 539, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 6 Necrobinder N3a-1 = 539 cards');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
 
@@ -122,13 +122,30 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(hasScoped || hasDirect, `Missing Regent R3 WebP manifest entry for Regent card ${cardId}`);
   }
 
+  // Necrobinder N3a-1 required sprites, starter/token cards, and cards_sm thumbnails
+  for (const heroKey of ['necrobinder', 'osty', 'osty__down']) {
+    assert.ok(BITMAP_ART_MANIFEST.heroes[heroKey], `Missing Necrobinder N3a-1 hero sprite: ${heroKey}`);
+  }
+  for (const cardKey of ['necrobinder__strike', 'necrobinder__defend', 'bodyguard', 'unleash', 'soul', 'sweeping_gaze']) {
+    assert.ok(BITMAP_ART_MANIFEST.cards[cardKey], `Missing Necrobinder N3a-1 card entry: ${cardKey}`);
+  }
+  for (const stem of ['strike', 'defend', 'bodyguard', 'unleash', 'soul', 'sweeping_gaze']) {
+    const smRel = `assets/art/cards_sm/necrobinder/${stem}.webp`;
+    const smFull = path.resolve(REPO_ROOT, smRel);
+    assert.ok(fs.existsSync(smFull), `Missing Necrobinder N3a-1 cards_sm thumbnail on disk: ${smRel}`);
+    const smBytes = fs.readFileSync(smFull);
+    assert.equal(smBytes.subarray(0, 4).toString('ascii'), 'RIFF', `${smRel} must start with RIFF header`);
+    assert.equal(smBytes.subarray(8, 12).toString('ascii'), 'WEBP', `${smRel} must contain WEBP signature`);
+    assert.ok(smBytes.length <= 12 * 1024, `${smRel} exceeds 12 KB budget (${(smBytes.length / 1024).toFixed(1)} KB)`);
+  }
+
   for (const cardId of Object.keys(COLORLESS_NEUTRAL_CARDS)) {
     assert.ok(BITMAP_ART_MANIFEST.cards[cardId], `Missing Phase-4A WebP manifest entry for Common card ${cardId}`);
   }
 
-  // Enforce 100% WebP coverage across ALL 6 playable heroes + common/colorless/status/curse cards
-  // (Necrobinder WebP assets will be added in N3)
-  const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent'];
+  // Enforce 100% WebP coverage across ALL 6 playable heroes + Necrobinder starters + common/colorless/status/curse cards
+  // (Remaining Necrobinder cards will be completed in N3a-2/N3b/N3c)
+  const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent', 'necrobinder'];
   for (const [cardId, card] of Object.entries(CARD_LIBRARY)) {
     if (card.character === 'necrobinder') {
       continue;
@@ -176,6 +193,9 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('heroes', 'ironclad'), './assets/art/heroes/ironclad.webp');
   assert.equal(getBitmapArtUrl('heroes', 'hermit'), './assets/art/heroes/hermit.webp');
   assert.equal(getBitmapArtUrl('heroes', 'regent'), './assets/art/heroes/regent.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'necrobinder'), './assets/art/heroes/necrobinder.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'osty', 'normal'), './assets/art/heroes/osty.webp');
+  assert.equal(getBitmapArtUrl('heroes', 'osty', 'down'), './assets/art/heroes/osty__down.webp');
   assert.equal(getBitmapArtUrl('enemies', 'gremlin_nob'), './assets/art/enemies/gremlin_nob.webp');
   assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'normal'), './assets/art/enemies/the_guardian.webp');
   assert.equal(getBitmapArtUrl('enemies', 'the_guardian', 'defensive'), './assets/art/enemies/the_guardian__defensive.webp');
@@ -205,6 +225,12 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.equal(getBitmapArtUrl('cards', 'defend', 'regent'), './assets/art/cards/regent/defend.webp');
   assert.equal(getBitmapArtUrl('cards', 'falling_star', 'regent'), './assets/art/cards/regent/falling_star.webp');
   assert.equal(getBitmapArtUrl('cards', 'sovereign_blade', 'regent'), './assets/art/cards/regent/sovereign_blade.webp');
+  assert.equal(getBitmapArtUrl('cards', 'strike', 'necrobinder'), './assets/art/cards/necrobinder/strike.webp');
+  assert.equal(getBitmapArtUrl('cards', 'defend', 'necrobinder'), './assets/art/cards/necrobinder/defend.webp');
+  assert.equal(getBitmapArtUrl('cards', 'bodyguard', 'necrobinder'), './assets/art/cards/necrobinder/bodyguard.webp');
+  assert.equal(getBitmapArtUrl('cards', 'unleash', 'necrobinder'), './assets/art/cards/necrobinder/unleash.webp');
+  assert.equal(getBitmapArtUrl('cards', 'soul', 'necrobinder'), './assets/art/cards/necrobinder/soul.webp');
+  assert.equal(getBitmapArtUrl('cards', 'sweeping_gaze', 'necrobinder'), './assets/art/cards/necrobinder/sweeping_gaze.webp');
   assert.equal(getBitmapArtUrl('cards', 'strike', 'unknown_class'), null, 'Unknown character class must not inherit another class Strike art');
   assert.equal(getBitmapArtUrl('cards', 'nonexistent_card'), null);
 
@@ -226,6 +252,12 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.ok(hermitStrikeHtml.includes('./assets/art/cards/hermit/strike.webp'));
   const regentStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'regent' });
   assert.ok(regentStrikeHtml.includes('./assets/art/cards/regent/strike.webp'));
+  const necroStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'necrobinder' });
+  assert.ok(necroStrikeHtml.includes('./assets/art/cards/necrobinder/strike.webp'));
+  assert.ok(
+    necroStrikeHtml.includes('./assets/art/cards_sm/necrobinder/strike.webp 240w'),
+    'renderCardArtMarkup for necrobinder strike must include responsive 240w cards_sm srcset entry'
+  );
   const unknownStrikeHtml = renderCardArtMarkup('strike', '<svg class="card-art-svg"></svg>', { alt: '打击', characterId: 'unknown_class' });
   assert.equal(unknownStrikeHtml, '<svg class="card-art-svg"></svg>');
 
@@ -233,6 +265,12 @@ test('art_manifest switches cleanly between illustrated and vector modes and fal
   assert.ok(unitHtml.includes('class="unit-svg hero-svg unit-bitmap"') && !unitHtml.includes('<svg'));
   const regentUnitHtml = renderUnitArtMarkup('regent', 'normal', '<svg class="unit-svg"></svg>', { alt: '储君' });
   assert.ok(regentUnitHtml.includes('./assets/art/heroes/regent.webp') && regentUnitHtml.includes('unit-bitmap'));
+  const necroUnitHtml = renderUnitArtMarkup('necrobinder', 'normal', '<svg class="unit-svg"></svg>', { alt: '亡灵契约师' });
+  assert.ok(necroUnitHtml.includes('./assets/art/heroes/necrobinder.webp') && necroUnitHtml.includes('unit-bitmap'));
+  const ostyNormalHtml = renderUnitArtMarkup('osty', 'normal', '<svg class="osty-svg"></svg>', { alt: '奥斯提', extraClass: 'osty-svg' });
+  assert.ok(ostyNormalHtml.includes('./assets/art/heroes/osty.webp') && ostyNormalHtml.includes('unit-bitmap'));
+  const ostyDownHtml = renderUnitArtMarkup('osty', 'down', '<svg class="osty-svg"></svg>', { alt: '奥斯提', extraClass: 'osty-svg' });
+  assert.ok(ostyDownHtml.includes('./assets/art/heroes/osty__down.webp') && ostyDownHtml.includes('unit-bitmap'));
 
   const bgHtml = renderBackdropArtMarkup(1, 'normal', '<svg class="arena-backdrop-svg"></svg>');
   assert.ok(bgHtml.includes('arena-backdrop-svg') && bgHtml.includes('arena-backdrop-bitmap'));
