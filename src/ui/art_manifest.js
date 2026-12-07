@@ -645,7 +645,7 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     venerate: './assets/art/cards/regent/venerate.webp',
     void_form: './assets/art/cards/regent/void_form.webp',
     wrought_in_war: './assets/art/cards/regent/wrought_in_war.webp',
-    // Necrobinder N3b-1 (30/81: starters, tokens, 16 commons & 8 uncommon attacks)
+    // Necrobinder N3b-2 (38/81: starters, tokens, 16 commons & all 16 uncommon attacks)
     necrobinder__defend: './assets/art/cards/necrobinder/defend.webp',
     necrobinder__strike: './assets/art/cards/necrobinder/strike.webp',
     afterlife: './assets/art/cards/necrobinder/afterlife.webp',
@@ -670,11 +670,19 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     pull_aggro: './assets/art/cards/necrobinder/pull_aggro.webp',
     pull_from_below: './assets/art/cards/necrobinder/pull_from_below.webp',
     rattle: './assets/art/cards/necrobinder/rattle.webp',
+    reap: './assets/art/cards/necrobinder/reap.webp',
     reave: './assets/art/cards/necrobinder/reave.webp',
+    right_hand_hand: './assets/art/cards/necrobinder/right_hand_hand.webp',
     scourge: './assets/art/cards/necrobinder/scourge.webp',
+    severance: './assets/art/cards/necrobinder/severance.webp',
+    sic_em: './assets/art/cards/necrobinder/sic_em.webp',
     soul: './assets/art/cards/necrobinder/soul.webp',
+    soul_storm: './assets/art/cards/necrobinder/soul_storm.webp',
+    sow: './assets/art/cards/necrobinder/sow.webp',
     sweeping_gaze: './assets/art/cards/necrobinder/sweeping_gaze.webp',
+    times_up: './assets/art/cards/necrobinder/times_up.webp',
     unleash: './assets/art/cards/necrobinder/unleash.webp',
+    veilpiercer: './assets/art/cards/necrobinder/veilpiercer.webp',
     wisp: './assets/art/cards/necrobinder/wisp.webp',
   }),
   scenes: Object.freeze({

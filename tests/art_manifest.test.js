@@ -45,11 +45,11 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 695, `Expected exact 695 Phase-2+3+4+6+R3+P7+N3a+N3b-1 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 703, `Expected exact 703 Phase-2+3+4+6+R3+P7+N3a+N3b-2 WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 9, 'Expected all 7 hero sprites + Osty normal/down');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 563, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 30 Necrobinder N3b-1 = 563 cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 571, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 38 Necrobinder N3b-2 = 571 cards');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
 
@@ -122,7 +122,7 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(hasScoped || hasDirect, `Missing Regent R3 WebP manifest entry for Regent card ${cardId}`);
   }
 
-  // Necrobinder N3b-1: required sprites, starter/token/all 16 common/8 uncommon attack cards, and cards_sm thumbnails
+  // Necrobinder N3b-2: required sprites, starter/token/all 16 common/all 16 uncommon attack cards, and cards_sm thumbnails
   for (const heroKey of ['necrobinder', 'osty', 'osty__down']) {
     assert.ok(BITMAP_ART_MANIFEST.heroes[heroKey], `Missing Necrobinder N3a-1 hero sprite: ${heroKey}`);
   }
@@ -153,6 +153,14 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     'high_five',
     'pull_from_below',
     'rattle',
+    'reap',
+    'right_hand_hand',
+    'severance',
+    'sic_em',
+    'soul_storm',
+    'sow',
+    'times_up',
+    'veilpiercer',
   ];
   for (const cardKey of [
     'necrobinder__strike',
