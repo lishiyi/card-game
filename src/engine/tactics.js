@@ -17,6 +17,7 @@ import {
   applyLockOnMultiplier,
   calculateOstyAttackDamage,
   countExhaustedSouls,
+  countOtherOstyAttackCardsInCombat,
   countUniqueOrbs,
   findLowestHpAliveEnemy,
   getAliveEnemies,
@@ -289,7 +290,15 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
         hits = 0;
       } else {
         const ostyHp = Math.max(0, combat.osty?.hp ?? 0);
-        basePerHit = (stats.damage ?? 0) + (stats.bonusDamageFromOstyHp ? ostyHp : 0);
+        const ostyMaxHp = Math.max(0, combat.osty?.maxHp ?? 0);
+        basePerHit =
+          (stats.damage ?? 0) +
+          (stats.bonusDamageFromOstyHp ? ostyHp : 0) +
+          (stats.bonusDamageFromOstyMaxHp ? ostyMaxHp : 0) +
+          (stats.bonusDamagePerOtherOstyAttackCard
+            ? stats.bonusDamagePerOtherOstyAttackCard *
+              countOtherOstyAttackCardsInCombat(combat, cardInstance.instanceId)
+            : 0);
         hits = stats.hitsPerOstyAttackThisTurn
           ? 1 + (combat.ostyAttacksThisTurn ?? 0)
           : (stats.hits ?? 1);
@@ -324,6 +333,9 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     } else if (stats.hitsPerSkillPlayedThisTurn) {
       basePerHit = stats.damage ?? 0;
       hits = Math.max(0, combat.skillsPlayedThisTurn ?? 0);
+    } else if (stats.hitsPerEtherealPlayedThisCombat) {
+      basePerHit = stats.damage ?? 0;
+      hits = Math.max(0, combat.etherealCardsPlayedThisCombat ?? 0);
     } else if (stats.hitsPerStarGainedThisTurn) {
       basePerHit = stats.damage ?? 0;
       hits = Math.max(0, combat.starsGainedThisTurn ?? 0);
@@ -457,10 +469,18 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
           ...simEnemy,
           statuses: { ...(simEnemy.statuses || {}), vulnerable: passEnemyVuln },
         };
+        const passLethalityPct =
+          passIdx === 0 && (combat.attacksPlayedThisTurn ?? 0) === 0
+            ? Math.max(0, state.player?.statuses?.necroLethality ?? 0)
+            : 0;
+        const passHangMultiplier = stats.doubleHangOnTarget
+          ? Math.max(1, enemy.hangMultiplier ?? 1) * 2 ** passIdx
+          : 1;
         let perHitDamage;
         if (stats.isOstyAttack) {
           perHitDamage = calculateOstyAttackDamage(basePerHit, state, passEnemy, {
             ignoreFlight: true,
+            lethalityPct: passLethalityPct,
           });
         } else {
           const flatBonus = getCardAttackFlatBonus(stats, passPlayer, combat);
@@ -470,6 +490,8 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
             deadOnMultiplier,
             minionDouble,
             conquerorDouble,
+            lethalityPct: passLethalityPct,
+            hangMultiplier: passHangMultiplier,
             ignoreFlight: true,
           });
         }
@@ -1985,6 +2007,18 @@ export function isCardBonusConditionMet(state, cardInstance) {
   }
   if (stats.bonusDamagePerExhaustSoul) {
     return countExhaustedSouls(combat) > 0;
+  }
+  if (stats.hitsPerEtherealPlayedThisCombat) {
+    return (combat.etherealCardsPlayedThisCombat ?? 0) > 0;
+  }
+  if (stats.costMinusPerOstyDeath) {
+    return (combat.ostyDeathsThisCombat ?? 0) > 0;
+  }
+  if (stats.costMinusPerEtherealPlayed) {
+    return (combat.etherealCardsPlayedThisCombat ?? 0) > 0;
+  }
+  if (stats.ethereal && (state.player?.statuses?.freeEthereal ?? 0) > 0) {
+    return true;
   }
   if (stats.xDoubleIfAtLeast) {
     const rawX = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));

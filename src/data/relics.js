@@ -2929,7 +2929,7 @@ export const STATUS_METADATA = deepFreeze({
     name: '灾厄',
     polarity: 'debuff',
     describe: (v) =>
-      `敌方回合结束时，若【灾厄】层数（${v}）不少于其当前生命值，立即将其处决。层数不会随回合衰减。`,
+      `目标（敌人或玩家）各自回合结束时，若【灾厄】层数（${v}）不少于其当前生命值，立即触发处决。层数不会随回合衰减。`,
   },
   nextTurnSummon: {
     id: 'nextTurnSummon',
@@ -3000,6 +3000,67 @@ export const STATUS_METADATA = deepFreeze({
       v > 1
         ? `每当攻击造成未格挡伤害时，施加伤害量 ${v} 倍的【灾厄】。`
         : '每当攻击造成未格挡伤害时，施加等量的【灾厄】。',
+  },
+  // === Slay the Spire 2: The Necrobinder Statuses (N2b) ===
+  sicEm: {
+    id: 'sicEm',
+    name: '扑咬',
+    polarity: 'debuff',
+    describe: (v) => `本回合每当奥斯提攻击并命中目标时，触发【召唤】${v}（下回合开始时清除）。`,
+  },
+  freeEthereal: {
+    id: 'freeEthereal',
+    name: '穿帷',
+    polarity: 'buff',
+    describe: (v) => `你打出的下 ${v} 张【虚无】牌费用变为 0。`,
+  },
+  necroLethality: {
+    id: 'necroLethality',
+    name: '致死锋芒',
+    polarity: 'buff',
+    describe: (v) => `每回合打出的第 1 张攻击牌伤害提高 ${v}%。`,
+  },
+  pagestorm: {
+    id: 'pagestorm',
+    name: '书页风暴',
+    polarity: 'buff',
+    describe: (v) => `每当你抽到 1 张【虚无】牌时，额外抽 ${v} 张牌。`,
+  },
+  sleightOfFlesh: {
+    id: 'sleightOfFlesh',
+    name: '血肉戏法',
+    polarity: 'buff',
+    describe: (v) => `每当你对敌人施加负面状态时，对其造成 ${v} 点非攻击伤害。`,
+  },
+  callOfTheVoid: {
+    id: 'callOfTheVoid',
+    name: '虚空呼唤',
+    polarity: 'buff',
+    describe: (v) => `每回合开始时，将 ${v} 张随机本职业卡牌加入手牌并赋予【虚无】。`,
+  },
+  demesne: {
+    id: 'demesne',
+    name: '冥域领地',
+    polarity: 'buff',
+    describe: (v) => `每回合开始时，额外获得 ${v} 点能量并多抽 ${v} 张牌。`,
+  },
+  neurosurge: {
+    id: 'neurosurge',
+    name: '神经激涌',
+    polarity: 'buff',
+    describe: (v) => `每回合开始时，自身获得 ${v} 层【灾厄】。`,
+  },
+  spiritOfAsh: {
+    id: 'spiritOfAsh',
+    name: '灰烬之灵',
+    polarity: 'buff',
+    describe: (v) => `每当你打出 1 张【虚无】牌时，获得 ${v} 点格挡。`,
+  },
+  sentryMode: {
+    id: 'sentryMode',
+    name: '哨戒模式',
+    polarity: 'buff',
+    describe: (v) => `每回合开始时，将 ${v} 张【扫视凝眸】加入手牌。`,
   },
 });
 

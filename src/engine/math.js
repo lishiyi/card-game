@@ -81,6 +81,14 @@ export function calculateAttackDamage(baseDamage, attacker, defender = null, opt
     raw *= 0.5;
   }
 
+  if (Number.isFinite(options.lethalityPct) && options.lethalityPct > 0) {
+    raw *= 1 + options.lethalityPct / 100;
+  }
+
+  if (Number.isFinite(options.hangMultiplier) && options.hangMultiplier > 1) {
+    raw *= options.hangMultiplier;
+  }
+
   let total = Math.max(0, Math.floor(raw));
   if (
     Number.isFinite(options.deadOnMultiplier) &&

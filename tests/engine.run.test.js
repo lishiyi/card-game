@@ -2276,7 +2276,7 @@ test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradi
 
   await ensureAllCardArtLoaded();
   const cardEntries = Object.entries(CARD_LIBRARY);
-  assert.equal(cardEntries.length, 574);
+  assert.equal(cardEntries.length, 602);
   const sigKeys = Object.keys(SIGNATURE_CARD_ART);
   assert.equal(sigKeys.length, 434, `Expected 100% bespoke signature art for all 434 STS1+Hermit non-shared cards, got ${sigKeys.length}`);
   const themeKeys = Object.keys(CARD_THEME_ART);
@@ -2650,7 +2650,7 @@ test('v2 Mechanics: Last-2 encounter dedup, Campfire Relics (Girya/Shovel/Peace 
 
 test('Official Simplified Chinese card names (523 unique: 361 vanilla + 75 Hermit + 87 Regent R2) & concise card keyword descriptions/extraction', () => {
   const allCards = Object.values(CARD_LIBRARY);
-  assert.equal(allCards.length, 574);
+  assert.equal(allCards.length, 602);
   assert.equal(
     allCards.filter((c) => c.character !== 'hermit' && c.character !== 'regent' && c.character !== 'necrobinder').length,
     361
@@ -3255,6 +3255,8 @@ test('Status Art Integrity: all 167 combat buffs/debuffs have bespoke inline SVG
     'doom', 'nextTurnSummon', 'calcify', 'countdown',
     'shroud', 'haunt', 'danseMacabre', 'friendship',
     'oblivion', 'devourLife', 'necroMastery', 'reaperForm',
+    'sicEm', 'freeEthereal', 'necroLethality', 'pagestorm', 'sleightOfFlesh',
+    'callOfTheVoid', 'demesne', 'neurosurge', 'spiritOfAsh', 'sentryMode',
   ]);
   const metaKeys = Object.keys(STATUS_METADATA).filter((k) => !N1B_PENDING_STATUSES.has(k));
   const artKeys = Object.keys(STATUS_SVG_ART);

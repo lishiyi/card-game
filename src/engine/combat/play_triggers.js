@@ -36,7 +36,11 @@ import {
 } from './resolution.js';
 import { channelOrb } from './orbs.js';
 import { summonMakeItSoCardsToHand } from './regent_mechanics.js';
-import { applyDoomToEnemy, summonOsty } from './necrobinder_mechanics.js';
+import {
+  applyDoomToEnemy,
+  returnRightHandHandsToHand,
+  summonOsty,
+} from './necrobinder_mechanics.js';
 
 export function resolveDrawAndReactiveTriggers(state, ctx) {
   const combat = state.combat;
@@ -418,6 +422,16 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
     }
   }
 
+  // Ethereal play counter & Spirit of Ash block trigger
+  if (stats.ethereal) {
+    combat.etherealCardsPlayedThisCombat = (combat.etherealCardsPlayedThisCombat ?? 0) + 1;
+    const ashBlock = state.player.statuses?.spiritOfAsh ?? 0;
+    if (ashBlock > 0 && state.player.hp > 0 && combat.status === 'ongoing') {
+      addPlayerBlock(state, ashBlock);
+      pushCombatLog(combat, `【灰烬之灵】触发：打出虚无牌，获得 ${ashBlock} 点格挡！`, 'block');
+    }
+  }
+
   // Danse Macabre: playing a card with actual cost >= 2 grants block
   if (
     (energySpent ?? 0) >= 2 &&
@@ -427,6 +441,11 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
     const dmBlock = state.player.statuses.danseMacabre;
     addPlayerBlock(state, dmBlock);
     pushCombatLog(combat, `【骷髅之舞】触发：获得 ${dmBlock} 点格挡！`, 'block');
+  }
+
+  // Right Hand Hand: return from discard pile when playing a card with actual cost >= 2
+  if ((energySpent ?? 0) >= 2 && state.player.hp > 0 && combat.status === 'ongoing') {
+    returnRightHandHandsToHand(state, energySpent);
   }
 
   // Ivory Tile: playing a card with actual cost >= 3 grants 1 energy

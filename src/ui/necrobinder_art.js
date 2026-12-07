@@ -19,16 +19,16 @@ export function getOstySvg(mode = 'normal', scope = '') {
   return svg('0 0 180 180', `class="unit-svg osty-svg" data-osty-svg="${d ? 'down' : 'normal'}"`, `<defs>${rg(`${p}-g`, d ? '#6d5c8a' : '#3ef0c5', '#0d0b1a', d ? 0.16 : 0.4)}${lg(`${p}-b`, d ? '#8a8298' : '#f4efe6', d ? '#4f485e' : '#b7abca', 0.2)}</defs><ellipse cx="90" cy="156" rx="46" ry="10" fill="rgba(6,5,14,.48)"/>${ci(90, 88, 64, `url(#${p}-g)`)}<g transform="${d ? 'translate(0,18) rotate(-10 90 100)' : ''}" opacity="${d ? 0.72 : 1}" fill="url(#${p}-b)" stroke="#3d2b57" stroke-width="1.8"><path d="M56 112Q52 84 68 74H112Q128 84 124 114Q112 134 90 134Q68 134 56 112ZM60 36h12v40H60ZM78 24h13v52H78ZM97 26h13v50H97ZM115 42h11v38h-11ZM40 84h14v28H40Z"/>${ci(90, 102, 14, '#171029', ` stroke="${d ? '#6b5e82' : '#5eead4'}" stroke-width="2"`)}${ci(90, 102, 6.5, d ? '#5b4b75' : '#4fd1a5', ' stroke="none"')}${fx}</g>`);
 }
 
-const OSTY = new Set(['bodyguard', 'unleash', 'afterlife', 'flatten', 'invoke', 'poke', 'pull_aggro', 'bone_shards', 'calcify', 'reanimate', 'high_five', 'rattle', 'fetch', 'spur', 'sacrifice', 'necro_mastery', 'friendship']);
-const DOOM = new Set(['blight_strike', 'negative_pulse', 'scourge', 'deathbringer', 'countdown', 'end_of_days', 'times_up', 'no_escape', 'deaths_door', 'oblivion', 'shroud', 'reaper_form']);
-const SOUL = new Set(['soul', 'wisp', 'grave_warden', 'reave', 'capture_spirit', 'soul_storm', 'dirge', 'haunt', 'devour_life']);
+const OSTY = new Set(['bodyguard', 'unleash', 'afterlife', 'flatten', 'invoke', 'poke', 'pull_aggro', 'bone_shards', 'calcify', 'reanimate', 'high_five', 'rattle', 'fetch', 'spur', 'sacrifice', 'necro_mastery', 'friendship', 'sweeping_gaze', 'right_hand_hand', 'sic_em', 'melancholy', 'protector', 'squeeze', 'sentry_mode']);
+const DOOM = new Set(['blight_strike', 'negative_pulse', 'scourge', 'deathbringer', 'countdown', 'end_of_days', 'times_up', 'no_escape', 'deaths_door', 'oblivion', 'shroud', 'reaper_form', 'borrowed_time', 'neurosurge', 'misery', 'hang']);
+const SOUL = new Set(['soul', 'wisp', 'grave_warden', 'reave', 'capture_spirit', 'soul_storm', 'dirge', 'haunt', 'devour_life', 'severance', 'seance', 'spirit_of_ash', 'call_of_the_void', 'demesne']);
 
 export function getNecrobinderCardArtKey(cardId, stats = {}) {
   if (cardId === 'defend') return 'necro_osty';
   if (cardId === 'strike') return 'necro_ritual';
-  if (OSTY.has(cardId) || stats.isOstyAttack || stats.summon > 0 || stats.summonPerX > 0 || stats.healOsty > 0 || stats.applySelfStatuses?.nextTurnSummon > 0 || stats.applySelfStatuses?.calcify > 0 || stats.sacrificeOstyForBlock > 0 || stats.sacrificeOstyTripleMaxHpBlock) return 'necro_osty';
-  if (DOOM.has(cardId) || stats.applyEnemyStatuses?.doom > 0 || stats.applyEnemyStatuses?.oblivion > 0 || stats.applyAllEnemiesStatuses?.doom > 0 || stats.applyDoomEqualUnblocked || stats.damageFromEnemyDoom || stats.applySelfStatuses?.countdown > 0 || stats.applySelfStatuses?.shroud > 0 || stats.applySelfStatuses?.reaperForm > 0) return 'necro_doom';
-  if (SOUL.has(cardId) || stats.addDrawSoulX || stats.bonusDamagePerExhaustSoul > 0 || stats.addDrawCards?.some?.((c) => c?.cardId === 'soul')) return 'necro_soul';
+  if (OSTY.has(cardId) || stats.isOstyAttack || stats.summon > 0 || stats.summonPerX > 0 || stats.healOsty > 0 || stats.costMinusPerOstyDeath > 0 || stats.applySelfStatuses?.nextTurnSummon > 0 || stats.applySelfStatuses?.calcify > 0 || stats.applySelfStatuses?.sentryMode > 0 || stats.sacrificeOstyForBlock > 0 || stats.sacrificeOstyTripleMaxHpBlock) return 'necro_osty';
+  if (DOOM.has(cardId) || stats.applyEnemyStatuses?.doom > 0 || stats.applyEnemyStatuses?.oblivion > 0 || stats.applyAllEnemiesStatuses?.doom > 0 || stats.applySelfStatuses?.doom > 0 || stats.applySelfStatuses?.neurosurge > 0 || stats.applyDoomEqualUnblocked || stats.damageFromEnemyDoom || stats.applySelfStatuses?.countdown > 0 || stats.applySelfStatuses?.shroud > 0 || stats.applySelfStatuses?.reaperForm > 0) return 'necro_doom';
+  if (SOUL.has(cardId) || stats.addDrawSoulX || stats.addSoulToAllPiles || stats.transformDrawChooseTo === 'soul' || stats.bonusDamagePerExhaustSoul > 0 || stats.applySelfStatuses?.spiritOfAsh > 0 || stats.addDrawCards?.some?.((c) => c?.cardId === 'soul')) return 'necro_soul';
   return 'necro_ritual';
 }
 
@@ -97,6 +97,16 @@ const ST = {
   devourLife: ['#112622', '#34d399', '<path d="M12 6.5Q16.2 10.5 14.5 15Q13.2 17.5 12 18Q10.8 17.5 9.5 15Q7.8 10.5 12 6.5Z" fill="#34d399"/><path d="M12 10V15M9.5 12.5H14.5" stroke="#0d1f1c" stroke-width="1.5"/>'],
   necroMastery: ['#1d1833', '#c4b5fd', '<path d="M7.5 15.5L12 7L16.5 15.5Z" fill="none" stroke="#c4b5fd" stroke-width="1.6"/><path d="M12 10.5V16.5M9.5 14H14.5" stroke="#5eead4" stroke-width="1.5"/>'],
   reaperForm: ['#240e36', '#c084fc', '<path d="M8 17.5L15.5 7.5" stroke="#efe9f7" stroke-width="2"/><path d="M10 7.5Q17.5 6.5 17 14Q14.5 10.5 10 7.5Z" fill="#c084fc"/>'],
+  sicEm: ['#2a1426', '#fb7185', '<path d="M7.5 8.5L10 15.5L12 10.5L14 15.5L16.5 8.5" fill="none" stroke="#fda4af" stroke-width="1.7"/><path d="M7 16.5H17" stroke="#5eead4" stroke-width="1.3"/>'],
+  freeEthereal: ['#151b33', '#818cf8', `<defs>D</defs><path d="M7 17L17 7" stroke="#e0e7ff" stroke-width="1.8"/><path d="M8 8Q12 6.5 16 8Q17.5 12 16 16" fill="none" stroke="url(#G)" stroke-width="1.6"/>`],
+  necroLethality: ['#2a1122', '#f43f5e', '<path d="M7 17L17 7M12.5 7H17V11.5" fill="none" stroke="#fda4af" stroke-width="1.8"/><path d="M8.5 12.5L11.5 15.5" stroke="#5eead4" stroke-width="1.5"/>'],
+  pagestorm: ['#132330', '#38bdf8', '<rect x="7.5" y="7" width="6.5" height="9" rx="1" fill="none" stroke="#bae6fd" stroke-width="1.4"/><rect x="10.5" y="8.5" width="6.5" height="9" rx="1" fill="#132330" stroke="#5eead4" stroke-width="1.4"/>'],
+  sleightOfFlesh: ['#261428', '#e879f9', `<defs>D</defs><path d="M7.5 15.5Q12 7.5 16.5 15.5Z" fill="url(#G)"/><path d="M12 10V15" stroke="#fdf4ff" stroke-width="1.5"/>`],
+  callOfTheVoid: ['#19102e', '#a78bfa', `${ci(12, 12, 5.4, 'none', ' stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="3 2"')}${ci(12, 12, 2.3, '#5eead4')}`],
+  demesne: ['#1a1333', '#c084fc', `<defs>D</defs><polygon points="12,6 17.5,12 12,18 6.5,12" fill="url(#G)" stroke="#e9d5ff" stroke-width="1.2"/>${ci(12, 12, 2, '#5eead4')}`],
+  neurosurge: ['#291326', '#fb923c', '<path d="M12.5 6.5L8.5 12.5H12L11.5 17.5L15.5 11.5H12Z" fill="#fdba74" stroke="#7c2d12" stroke-width="0.9"/>'],
+  spiritOfAsh: ['#1a222b', '#94a3b8', '<path d="M12 6.5L17 9V13.5Q17 17 12 18.5Q7 17 7 13.5V9Z" fill="#334155" stroke="#cbd5e1" stroke-width="1.4"/><path d="M12 9.5Q14 11.5 12 15Q10 11.5 12 9.5Z" fill="#5eead4"/>'],
+  sentryMode: ['#10242c', '#2dd4bf', `<path d="M6.5 12Q12 7 17.5 12Q12 17 6.5 12Z" fill="none" stroke="#5eead4" stroke-width="1.6"/>${ci(12, 12, 2.2, '#e9d5ff')}`],
 };
 
 export function getNecrobinderStatusSvg(k, opt = {}) {

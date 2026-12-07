@@ -121,10 +121,27 @@ export function addPlayerBlock(state, amount) {
 
 export function triggerSadisticNature(state, enemy) {
   const combat = state?.combat;
+  if (!combat || !enemy || enemy.hp <= 0) return;
   const dmg = state?.player?.statuses?.sadisticNature ?? 0;
-  if (!combat || !enemy || enemy.hp <= 0 || dmg <= 0) return;
-  pushCombatLog(combat, `【残虐天性】触发：对【${enemy.name}】造成 ${dmg} 点伤害！`, 'attack');
-  dealDamageToEnemy(state, enemy, dmg, { isAttack: false });
+  if (dmg > 0) {
+    pushCombatLog(combat, `【残虐天性】触发：对【${enemy.name}】造成 ${dmg} 点伤害！`, 'attack');
+    dealDamageToEnemy(state, enemy, dmg, { isAttack: false });
+  }
+  const sofDmg = state?.player?.statuses?.sleightOfFlesh ?? 0;
+  if (
+    sofDmg > 0 &&
+    enemy.hp > 0 &&
+    combat.status === 'ongoing' &&
+    !state._resolvingSleightOfFlesh
+  ) {
+    state._resolvingSleightOfFlesh = true;
+    try {
+      pushCombatLog(combat, `【血肉戏法】触发：对【${enemy.name}】造成 ${sofDmg} 点伤害！`, 'attack');
+      dealDamageToEnemy(state, enemy, sofDmg, { isAttack: false });
+    } finally {
+      delete state._resolvingSleightOfFlesh;
+    }
+  }
 }
 
 export function triggerChampionBeltIfVulnerable(state, enemy, statusKey, delta) {
@@ -448,6 +465,18 @@ export function drawCards(state, count, options = {}) {
         pushCombatLog(
           combat,
           `【进化】触发：抽到状态牌【${drawnStats.name}】，额外抽 ${evolveDraw} 张牌。`,
+          'info'
+        );
+      }
+    }
+
+    if (drawnStats.ethereal) {
+      const pagestormDraw = state.player.statuses.pagestorm ?? 0;
+      if (pagestormDraw > 0) {
+        remaining += pagestormDraw;
+        pushCombatLog(
+          combat,
+          `【书页风暴】触发：抽到虚无牌【${drawnStats.name}】，额外抽 ${pagestormDraw} 张牌。`,
           'info'
         );
       }
@@ -1263,4 +1292,5 @@ registerNecrobinderCombatHooks({
   dealDamageToEnemy,
   healPlayerInCombat,
   addCardsToHand,
+  losePlayerHp,
 });

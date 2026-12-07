@@ -596,7 +596,7 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
     32,
     'Vanilla potion count must remain 32'
   );
-  assert.equal(Object.keys(CARD_LIBRARY).length, 574);
+  assert.equal(Object.keys(CARD_LIBRARY).length, 602);
   assert.equal(
     Object.values(CARD_LIBRARY).filter(
       (c) => getCardCharacter(c) !== 'hermit' && getCardCharacter(c) !== 'regent' && getCardCharacter(c) !== 'necrobinder'

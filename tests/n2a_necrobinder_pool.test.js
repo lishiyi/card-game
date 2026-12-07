@@ -54,7 +54,7 @@ test('N2a Pool Integrity: 51 cards, 9 relics, 3 potions, 12 statuses, unique nam
   const cards = Object.values(CARD_LIBRARY).filter((c) => c.character === 'necrobinder');
   const relics = Object.values(RELIC_LIBRARY).filter((r) => r.character === 'necrobinder');
   const potions = Object.values(POTION_LIBRARY).filter((p) => p.character === 'necrobinder');
-  assert.equal(cards.length, 51);
+  assert.equal(cards.length, 79);
   assert.equal(relics.length, 9);
   assert.equal(potions.length, 3);
   assert.ok(NON_GENERATABLE_COMBAT_CARD_IDS.includes('the_scythe'));

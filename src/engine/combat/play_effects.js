@@ -371,6 +371,22 @@ export function resolveEnemyStatusesAndGeneration(state, ctx) {
     );
   }
 
+  if (stats.addSoulToAllPiles) {
+    const up = Boolean(masterUp && CARD_LIBRARY.soul?.upgraded);
+    addCardsToHand(state, 'soul', 1, up);
+    const drawSoul = createCardInstance(state, 'soul', up);
+    const drawIdx = randomInt(state, 0, combat.drawPile.length);
+    combat.drawPile.splice(drawIdx, 0, drawSoul);
+    const discardSoul = createCardInstance(state, 'soul', up);
+    combat.discardPile.push(discardSoul);
+    recordCardCreatedInCombat(state, 2);
+    pushCombatLog(
+      combat,
+      `【${stats.name}】将 1 张【${up ? '灵魂+' : '灵魂'}】分别加入手牌、抽牌堆与弃牌堆！`,
+      'status'
+    );
+  }
+
   if (Array.isArray(stats.addDiscardCards)) {
     for (const spec of stats.addDiscardCards) {
       const qty = spec.count ?? 1;

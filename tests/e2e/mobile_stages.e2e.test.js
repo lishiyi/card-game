@@ -1139,7 +1139,7 @@ test('P0 & P1 Real Chromium E2E: ?debug=1 unlock guard, PWA endpoints, 4-tab Com
       };
     })()`);
     assert.equal(compInitial.open, true);
-    assert.ok(compInitial.cardTabText.includes('/574'), `Card tab shows all 574 cards by default, got: ${compInitial.cardTabText}`);
+    assert.ok(compInitial.cardTabText.includes('/602'), `Card tab shows all 602 cards by default, got: ${compInitial.cardTabText}`);
     assert.equal(compInitial.totalRelicCards, 145, 'Relics tab lists all 145 relics');
     assert.equal(compInitial.totalPotionCards, 41, 'Potions tab lists all 41 potions');
     assert.equal(compInitial.totalEnemyCards, 64, 'Enemies tab lists all 64 enemies');
@@ -1798,7 +1798,7 @@ test('Phase 1 Hermit E2E: default 4-hero vanilla isolation, ✨ 拓展角色 tog
     assert.equal(defaultCheck.hasAmberTheme, true);
     assert.equal(defaultCheck.selectedBadgeCount, 0, 'Redundant 已选择 badge must be removed from character select cards');
     assert.equal(defaultCheck.hermitHeaderSingleRow, true, 'Hermit name + Downfall badge must remain on a single row on desktop');
-    assert.ok(defaultCheck.cardTabText.includes('/574'), `Default Compendium cards must include expansion (574), got: ${defaultCheck.cardTabText}`);
+    assert.ok(defaultCheck.cardTabText.includes('/602'), `Default Compendium cards must include expansion (602), got: ${defaultCheck.cardTabText}`);
     assert.ok(defaultCheck.relicTabText.includes('/145'), `Default Compendium relics must include expansion (145), got: ${defaultCheck.relicTabText}`);
     assert.ok(defaultCheck.potionTabText.includes('/41'), `Default Compendium potions must include expansion (41), got: ${defaultCheck.potionTabText}`);
 
@@ -2002,7 +2002,7 @@ test('Phase 3 Hermit E2E: Dead On golden crosshair badge live shift, Headshot le
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       };
     })()`);
-    assert.ok(compAudit.cardTabOn.includes('/574'), `Expected /574 cards with expansion ON, got: ${compAudit.cardTabOn}`);
+    assert.ok(compAudit.cardTabOn.includes('/602'), `Expected /602 cards with expansion ON, got: ${compAudit.cardTabOn}`);
     assert.ok(compAudit.relicTabOn.includes('/145'), `Expected /145 relics with expansion ON, got: ${compAudit.relicTabOn}`);
     assert.ok(compAudit.potionTabOn.includes('/41'), `Expected /41 potions with expansion ON, got: ${compAudit.potionTabOn}`);
     assert.ok(compAudit.cardTabOff.includes('/361'), `Expected /361 cards after opting out, got: ${compAudit.cardTabOff}`);

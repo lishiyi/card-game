@@ -158,12 +158,30 @@ export function getCardStats(cardInstance) {
     price: def.price ?? 50,
     isShiv: Boolean(def.isShiv || rawStats.isShiv),
     unplayable: Boolean(def.unplayable || rawStats.unplayable),
-    ethereal: Boolean(def.ethereal || rawStats.ethereal),
     innate: Boolean(def.innate || rawStats.innate),
     retain: Boolean(def.retain || rawStats.retain),
     ...rawStats,
+    ethereal: Boolean(def.ethereal || rawStats.ethereal || cardInstance?.combatEthereal),
     target: rawStats.target || def.target,
   };
+}
+
+function countOtherOstyAttackCardsForFormat(combat, excludeInstanceId = null) {
+  if (!combat) return 0;
+  const all = [
+    ...(combat.hand || []),
+    ...(combat.drawPile || []),
+    ...(combat.discardPile || []),
+  ];
+  let count = 0;
+  for (const c of all) {
+    if (!c || (excludeInstanceId && c.instanceId === excludeInstanceId)) continue;
+    const def = CARD_LIBRARY[c.cardId];
+    if (!def) continue;
+    const raw = c.upgraded && def.upgraded ? { ...def.base, ...def.upgraded } : def.base;
+    if (raw?.isOstyAttack) count += 1;
+  }
+  return count;
 }
 
 export function getEffectiveCardCost(stats, player = null, combat = null) {
@@ -191,6 +209,9 @@ export function getEffectiveCardCost(stats, player = null, combat = null) {
   if (stats.type === 'attack' && (player?.statuses?.freeAttackPower ?? 0) > 0) {
     return 0;
   }
+  if (stats.ethereal && (player?.statuses?.freeEthereal ?? 0) > 0) {
+    return 0;
+  }
   if (stats.zeroCostIfOstyAttackedThisTurn && combat?.ostyAttackedThisTurn) {
     return 0;
   }
@@ -215,6 +236,15 @@ export function getEffectiveCardCost(stats, player = null, combat = null) {
   }
   if (stats.costReducePerStrikeDefendThisTurn && combat) {
     base = Math.max(0, base - (combat.strikesDefendsPlayedThisTurn ?? 0));
+  }
+  if (stats.costMinusPerOstyDeath && combat) {
+    base = Math.max(0, base - stats.costMinusPerOstyDeath * (combat.ostyDeathsThisCombat ?? 0));
+  }
+  if (stats.costMinusPerEtherealPlayed && combat) {
+    base = Math.max(
+      0,
+      base - stats.costMinusPerEtherealPlayed * (combat.etherealCardsPlayedThisCombat ?? 0)
+    );
   }
   return base;
 }
@@ -339,36 +369,48 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   const deadOnLiveMultiplier =
     isDeadOnLive && stats.deadOnDoubleDamage ? 1 + getDeadOnRepeatCount(player) : 1;
 
+  const lethalityPct =
+    combat && (combat.attacksPlayedThisTurn ?? 0) === 0
+      ? Math.max(0, player?.statuses?.necroLethality ?? 0)
+      : 0;
+  const hangMultiplier =
+    stats.doubleHangOnTarget && targetEnemy ? Math.max(1, targetEnemy.hangMultiplier ?? 1) : 1;
+  const otherOstyAtkCount =
+    stats.bonusDamagePerOtherOstyAttackCard && combat
+      ? countOtherOstyAttackCardsForFormat(combat, stats.instanceId)
+      : 0;
+
   if (stats.useBlockAsDamage) {
     const baseFromBlock = player ? player.block : 0;
     displayDamage = player
-      ? calculateAttackDamage(baseFromBlock, player, targetEnemy, { flatBonus })
+      ? calculateAttackDamage(baseFromBlock, player, targetEnemy, { flatBonus, lethalityPct })
       : 0;
     if (player && displayDamage > baseFromBlock) damageState = 'boosted';
     else if (player && displayDamage < baseFromBlock) damageState = 'reduced';
   } else if (stats.damageFromDrawPileSize) {
     const drawBase = combat ? (combat.drawPile?.length ?? 0) : 0;
     displayDamage = player
-      ? calculateAttackDamage(drawBase, player, targetEnemy, { flatBonus })
+      ? calculateAttackDamage(drawBase, player, targetEnemy, { flatBonus, lethalityPct })
       : drawBase;
     if (player && displayDamage > drawBase) damageState = 'boosted';
     else if (player && displayDamage < drawBase) damageState = 'reduced';
   } else if (stats.damageFromMissingHp) {
     const missingBase = player ? Math.max(0, (player.maxHp ?? 0) - (player.hp ?? 0)) : 0;
     displayDamage = player
-      ? calculateAttackDamage(missingBase, player, targetEnemy, { flatBonus })
+      ? calculateAttackDamage(missingBase, player, targetEnemy, { flatBonus, lethalityPct })
       : missingBase;
     if (player && displayDamage > missingBase) damageState = 'boosted';
     else if (player && displayDamage < missingBase) damageState = 'reduced';
   } else if (stats.damageFromEnemyDoom) {
     const doomBase = targetEnemy ? Math.max(0, targetEnemy.statuses?.doom ?? 0) : 0;
     displayDamage = player
-      ? calculateAttackDamage(doomBase, player, targetEnemy, { flatBonus })
+      ? calculateAttackDamage(doomBase, player, targetEnemy, { flatBonus, lethalityPct })
       : doomBase;
     if (player && displayDamage > doomBase) damageState = 'boosted';
     else if (player && displayDamage < doomBase) damageState = 'reduced';
   } else if (stats.isOstyAttack && typeof rawDamageBase === 'number') {
     const ostyHp = combat ? Math.max(0, Math.floor(combat.osty?.hp ?? 0)) : 0;
+    const ostyMaxHp = combat ? Math.max(0, Math.floor(combat.osty?.maxHp ?? 0)) : 0;
     if (combat && ostyHp <= 0) {
       displayDamage = 0;
       damageState = 'reduced';
@@ -376,7 +418,14 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       let ostyDmg =
         rawDamageBase +
         (stats.bonusDamageFromOstyHp ? ostyHp : 0) +
+        (stats.bonusDamageFromOstyMaxHp ? ostyMaxHp : 0) +
+        (stats.bonusDamagePerOtherOstyAttackCard
+          ? stats.bonusDamagePerOtherOstyAttackCard * otherOstyAtkCount
+          : 0) +
         Math.max(0, Math.floor(player?.statuses?.calcify ?? 0));
+      if (lethalityPct > 0) {
+        ostyDmg = Math.floor(ostyDmg * (1 + lethalityPct / 100));
+      }
       if (targetEnemy) {
         if ((targetEnemy.statuses?.vulnerable ?? 0) > 0) {
           ostyDmg = Math.floor(ostyDmg * 1.5);
@@ -398,6 +447,8 @@ export function formatCardDescription(cardInstance, combatContext = null) {
         deadOnMultiplier: deadOnLiveMultiplier,
         minionDouble,
         conquerorDouble,
+        lethalityPct,
+        hangMultiplier,
       });
       const baselineDamage = stats.damage ?? rawDamageBase;
       if (displayDamage > baselineDamage) damageState = 'boosted';
@@ -768,14 +819,27 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   } else if (stats.damageFromEnemyDoom) {
     const liveNote = targetEnemy ? `（当前 ${displayDamage} 点）` : '';
     parts.push(`造成等同于目标【灾厄】层数的伤害${liveNote}。`);
+  } else if (stats.hitsPerEtherealPlayedThisCombat && typeof stats.damage === 'number') {
+    const ethCnt = combat ? (combat.etherealCardsPlayedThisCombat ?? 0) : null;
+    const note = ethCnt !== null ? `（本场已打 ${ethCnt} 张）` : '';
+    parts.push(`本场战斗每打出过 1 张【虚无】牌，造成 ${displayDamage} 点伤害${note}。`);
   } else if (stats.isOstyAttack && typeof stats.damage === 'number') {
     const ostyHp = combat ? Math.max(0, Math.floor(combat.osty?.hp ?? 0)) : 0;
+    const ostyMaxHp = combat ? Math.max(0, Math.floor(combat.osty?.maxHp ?? 0)) : 0;
     const targetPhrase = stats.target === 'all_enemies' ? '对所有敌人造成' : '造成';
     const hpNote = stats.bonusDamageFromOstyHp
       ? combat
         ? `（附加奥斯提当前生命 +${ostyHp}）`
         : '（附加等同于奥斯提当前生命值的伤害）'
-      : '';
+      : stats.bonusDamageFromOstyMaxHp
+        ? combat
+          ? `（附加奥斯提最大生命 +${ostyMaxHp}）`
+          : '（附加等同于奥斯提最大生命值的伤害）'
+        : stats.bonusDamagePerOtherOstyAttackCard
+          ? combat
+            ? `（牌堆中其他奥斯提攻击牌 ${otherOstyAtkCount} 张，+${otherOstyAtkCount * stats.bonusDamagePerOtherOstyAttackCard}）`
+            : `（牌堆中每有 1 张其他奥斯提攻击牌额外 +${stats.bonusDamagePerOtherOstyAttackCard}）`
+          : '';
     const deadNote = combat && ostyHp <= 0 ? '（奥斯提已倒地，造成 0 伤）' : '';
     if (stats.hitsPerOstyAttackThisTurn) {
       const hitCount = 1 + (combat?.ostyAttacksThisTurn ?? 0);
@@ -809,6 +873,30 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     } else {
       parts.push(`${targetPhrase} ${displayDamage} 点伤害。`);
     }
+  }
+  if (stats.doubleHangOnTarget) {
+    const hangNote = targetEnemy && hangMultiplier > 1 ? `（当前目标 ×${hangMultiplier}！）` : '';
+    parts.push(`使后续【绞刑】对同一目标造成的伤害翻倍${hangNote}。`);
+  }
+  if (stats.returnOnHighCostPlay) {
+    parts.push(`每当你打出实际费用至少为 ${stats.returnOnHighCostPlay} 的牌时，将弃牌堆中的本牌返回手牌。`);
+  }
+  if (stats.addSoulToAllPiles) {
+    parts.push('将 1 张【灵魂】分别加入手牌、抽牌堆与弃牌堆。');
+  }
+  if (stats.spreadDebuffsToAllEnemies) {
+    parts.push('将目标身上当前的负面状态扩散至所有其他存活敌人。');
+  }
+  if (stats.costMinusPerOstyDeath) {
+    const ostyDeaths = combat?.ostyDeathsThisCombat ?? 0;
+    const note = combat && ostyDeaths > 0 ? `（已减 ${ostyDeaths * stats.costMinusPerOstyDeath} 费）` : '';
+    parts.push(`本场战斗奥斯提每倒下 1 次，本牌费用 -${stats.costMinusPerOstyDeath}${note}。`);
+  }
+  if (stats.costMinusPerEtherealPlayed) {
+    const ethPlayed = combat?.etherealCardsPlayedThisCombat ?? 0;
+    const note =
+      combat && ethPlayed > 0 ? `（已减 ${ethPlayed * stats.costMinusPerEtherealPlayed} 费）` : '';
+    parts.push(`本场战斗每打出过 1 张【虚无】牌，本牌费用 -${stats.costMinusPerEtherealPlayed}${note}。`);
   }
   if (stats.bonusDamagePerExtraCardDrawnThisTurn) {
     const drawnExtra = combat?.extraCardsDrawnThisTurn ?? 0;
@@ -1268,6 +1356,9 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (stats.applyEnemyStatuses.oblivion) {
       parts.push(`本回合每当你打出一张牌，${targetLabel}获得 ${stats.applyEnemyStatuses.oblivion} 层【灾厄】。`);
+    }
+    if (stats.applyEnemyStatuses.sicEm) {
+      parts.push(`本回合每当奥斯提攻击并命中${targetLabel}时，触发【召唤】${stats.applyEnemyStatuses.sicEm}。`);
     }
   }
   if (stats.doomBonusPerTenDoom) {
@@ -1897,6 +1988,38 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (stats.applySelfStatuses.reaperForm) {
       parts.push('每当攻击造成未格挡伤害时，施加等量的【灾厄】。');
+    }
+    if (stats.applySelfStatuses.doom) {
+      parts.push(`自身获得 ${stats.applySelfStatuses.doom} 层【灾厄】。`);
+    }
+    if (stats.applySelfStatuses.freeEthereal) {
+      parts.push(`你打出的下 ${stats.applySelfStatuses.freeEthereal} 张【虚无】牌费用变为 0（【穿帷】）。`);
+    }
+    if (stats.applySelfStatuses.necroLethality) {
+      const readyNote =
+        combat && (combat.attacksPlayedThisTurn ?? 0) === 0 ? '（本回合首攻尚未打出）' : '';
+      parts.push(`每回合打出的第 1 张攻击牌伤害提高 ${stats.applySelfStatuses.necroLethality}%${readyNote}。`);
+    }
+    if (stats.applySelfStatuses.pagestorm) {
+      parts.push(`每当你抽到 1 张【虚无】牌时，额外抽 ${stats.applySelfStatuses.pagestorm} 张牌。`);
+    }
+    if (stats.applySelfStatuses.sleightOfFlesh) {
+      parts.push(`每当你对敌人施加负面状态时，对其造成 ${stats.applySelfStatuses.sleightOfFlesh} 点非攻击伤害。`);
+    }
+    if (stats.applySelfStatuses.callOfTheVoid) {
+      parts.push(`每回合开始时，将 ${stats.applySelfStatuses.callOfTheVoid} 张随机本职业卡牌加入手牌并赋予【虚无】。`);
+    }
+    if (stats.applySelfStatuses.demesne) {
+      parts.push(`每回合开始时，额外获得 ${stats.applySelfStatuses.demesne} 点能量并多抽 ${stats.applySelfStatuses.demesne} 张牌。`);
+    }
+    if (stats.applySelfStatuses.neurosurge) {
+      parts.push(`每回合开始时，自身获得 ${stats.applySelfStatuses.neurosurge} 层【灾厄】。`);
+    }
+    if (stats.applySelfStatuses.spiritOfAsh) {
+      parts.push(`每当你打出 1 张【虚无】牌时，获得 ${stats.applySelfStatuses.spiritOfAsh} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.sentryMode) {
+      parts.push(`每回合开始时，将 ${stats.applySelfStatuses.sentryMode} 张【扫视凝眸】加入手牌。`);
     }
   }
   if (stats.increaseSelfCostThisCombat) {

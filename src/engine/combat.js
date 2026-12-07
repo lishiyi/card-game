@@ -94,6 +94,7 @@ export {
   summonOsty,
   healOsty,
   countExhaustedSouls,
+  countOtherOstyAttackCardsInCombat,
   killOsty,
   calculateOstyAttackDamage,
   applyDoomToEnemy,

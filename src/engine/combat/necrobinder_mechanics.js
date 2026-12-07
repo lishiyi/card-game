@@ -16,9 +16,10 @@ import {
   getEffectiveCardCost,
   isGeneratableCombatCard,
 } from '../../data/cards.js';
-import { RELIC_LIBRARY } from '../../data/relics.js';
+import { RELIC_LIBRARY, STATUS_METADATA } from '../../data/relics.js';
 import { pickRandom, randomInt } from '../rng.js';
 import {
+  MAX_HAND_SIZE,
   applyStatus,
   getAliveEnemies,
   handleEnemyZeroHp,
@@ -40,6 +41,7 @@ let _handleEnemyDeathPassivesFn = null;
 let _dealDamageToEnemyFn = null;
 let _healPlayerInCombatFn = null;
 let _addCardsToHandFn = null;
+let _losePlayerHpFn = null;
 
 export function registerNecrobinderCombatHooks({
   addPlayerBlock,
@@ -48,6 +50,7 @@ export function registerNecrobinderCombatHooks({
   dealDamageToEnemy,
   healPlayerInCombat,
   addCardsToHand,
+  losePlayerHp,
 } = {}) {
   if (typeof addPlayerBlock === 'function') _addPlayerBlockFn = addPlayerBlock;
   if (typeof triggerSadisticNature === 'function') _triggerSadisticNatureFn = triggerSadisticNature;
@@ -57,6 +60,7 @@ export function registerNecrobinderCombatHooks({
   if (typeof dealDamageToEnemy === 'function') _dealDamageToEnemyFn = dealDamageToEnemy;
   if (typeof healPlayerInCombat === 'function') _healPlayerInCombatFn = healPlayerInCombat;
   if (typeof addCardsToHand === 'function') _addCardsToHandFn = addCardsToHand;
+  if (typeof losePlayerHp === 'function') _losePlayerHpFn = losePlayerHp;
 }
 
 /**
@@ -160,15 +164,125 @@ export function killOsty(state, reasonLabel = null) {
   const osty = ensureOstyState(state);
   if (osty.hp <= 0) return false;
   osty.hp = 0;
+  combat.ostyDeathsThisCombat = (combat.ostyDeathsThisCombat ?? 0) + 1;
   const prefix = reasonLabel ? `【${reasonLabel}】：` : '';
   pushCombatLog(combat, `${prefix}奥斯提倒下了！`, 'status');
   return true;
 }
 
 /**
+ * Counts other Osty attack cards across hand, drawPile, and discardPile.
+ */
+export function countOtherOstyAttackCardsInCombat(combat, excludeInstanceId = null) {
+  if (!combat) return 0;
+  const all = [
+    ...(combat.hand || []),
+    ...(combat.drawPile || []),
+    ...(combat.discardPile || []),
+  ];
+  let count = 0;
+  for (const c of all) {
+    if (!c || (excludeInstanceId && c.instanceId === excludeInstanceId)) continue;
+    if (getCardStats(c).isOstyAttack) count += 1;
+  }
+  return count;
+}
+
+/**
+ * Returns Right Hand Hand cards from discardPile to hand when a 2+ cost card is played.
+ */
+export function returnRightHandHandsToHand(state, energySpent = 2) {
+  const combat = state?.combat;
+  if (!combat || !Array.isArray(combat.discardPile) || combat.discardPile.length === 0) return 0;
+  const returnedNames = [];
+  for (let i = combat.discardPile.length - 1; i >= 0; i -= 1) {
+    if (combat.hand.length >= MAX_HAND_SIZE) break;
+    const card = combat.discardPile[i];
+    const st = getCardStats(card);
+    if (typeof st.returnOnHighCostPlay === 'number' && energySpent >= st.returnOnHighCostPlay) {
+      combat.discardPile.splice(i, 1);
+      combat.hand.push(card);
+      returnedNames.push(`【${st.name}】`);
+    }
+  }
+  if (returnedNames.length > 0) {
+    pushCombatLog(
+      combat,
+      `打出高费牌触发回手：${returnedNames.join('、')}从弃牌堆返回手牌！`,
+      'info'
+    );
+  }
+  return returnedNames.length;
+}
+
+/**
+ * Triggers Sic 'Em (扑咬) Summon whenever Osty hits a marked enemy.
+ */
+export function triggerSicEmIfPresent(state, enemy) {
+  const combat = state?.combat;
+  if (!combat || combat.status !== 'ongoing' || !enemy) return 0;
+  const sicAmt = enemy.statuses?.sicEm ?? 0;
+  if (sicAmt <= 0) return 0;
+  return summonOsty(state, sicAmt, '【扑咬】触发');
+}
+
+/**
+ * Spreads debuffs from a snapshot of sourceEnemy's statuses to all other alive enemies (Misery).
+ */
+export function spreadEnemyDebuffsToOthers(state, sourceEnemy, snapshotStatuses) {
+  const combat = state?.combat;
+  if (!combat || !sourceEnemy || !snapshotStatuses || typeof snapshotStatuses !== 'object') return 0;
+  const others = getAliveEnemies(combat).filter((e) => e.id !== sourceEnemy.id);
+  if (others.length === 0) return 0;
+
+  let spreadCount = 0;
+  for (const [statusKey, val] of Object.entries(snapshotStatuses)) {
+    if (!Number.isFinite(val) || val === 0) continue;
+    const meta = STATUS_METADATA[statusKey];
+    const isDebuff =
+      (meta?.polarity === 'debuff' && val > 0) ||
+      ((statusKey === 'strength' || statusKey === 'dexterity' || statusKey === 'focus') && val < 0);
+    if (!isDebuff) continue;
+
+    for (const other of others) {
+      if (other.hp <= 0 || combat.status !== 'ongoing') continue;
+      if (statusKey === 'doom') {
+        if (applyDoomToEnemy(state, other, val) > 0) {
+          spreadCount += 1;
+        }
+      } else {
+        const hadBefore =
+          statusKey === 'strength' && val < 0
+            ? (other.statuses?.strength ?? 0) < 0
+            : (other.statuses?.[statusKey] ?? 0) > 0;
+        if (applyStatus(other, statusKey, val)) {
+          spreadCount += 1;
+          maybeTriggerRedScarfOnNewDebuff(state, other, statusKey, hadBefore, _addPlayerBlockFn, val);
+          if (typeof _triggerSadisticNatureFn === 'function') {
+            _triggerSadisticNatureFn(state, other);
+          }
+        } else {
+          const sName = meta?.name ?? statusKey;
+          pushCombatLog(combat, `【${other.name}】的【人工制品】抵消了扩散的【${sName}】！`, 'status');
+        }
+      }
+    }
+  }
+  if (spreadCount > 0) {
+    pushCombatLog(
+      combat,
+      `【苦痛蔓延】触发：将【${sourceEnemy.name}】的负面状态扩散至其他存活敌人！`,
+      'status'
+    );
+  }
+  return spreadCount;
+}
+
+/**
  * Independent damage calculation for Osty attacks:
  * - NOT affected by player Strength, Weak, Vigor, Stance, or Pen Nib.
  * - Adds player's `calcify` stacks.
+ * - Supports optional `lethalityPct` (first attack each turn).
  * - Affected by target enemy's `vulnerable` (×1.5, floor) and `flight` (×0.5, floor).
  * - Enemy `intangible` cap (1) is enforced in `dealDamageToEnemy`.
  */
@@ -176,6 +290,9 @@ export function calculateOstyAttackDamage(baseDamage, state, enemy, options = {}
   let dmg =
     Math.max(0, Math.floor(baseDamage ?? 0)) +
     Math.max(0, Math.floor(state?.player?.statuses?.calcify ?? 0));
+  if (Number.isFinite(options.lethalityPct) && options.lethalityPct > 0) {
+    dmg = Math.floor(dmg * (1 + options.lethalityPct / 100));
+  }
   if (enemy) {
     if ((enemy.statuses?.vulnerable ?? 0) > 0) {
       dmg = Math.floor(dmg * 1.5);
@@ -247,6 +364,8 @@ registerCombatStartHook((state) => {
   combat.osty = { hp: 0, maxHp: 0 };
   combat.ostyAttackedThisTurn = false;
   combat.ostyAttacksThisTurn = 0;
+  combat.ostyDeathsThisCombat = 0;
+  combat.etherealCardsPlayedThisCombat = 0;
   combat.doomAppliedThisTurn = false;
   combat.extraCardsDrawnThisTurn = 0;
 
@@ -279,6 +398,9 @@ registerTurnStartHook((state, meta = {}) => {
   for (const enemy of combat.enemies || []) {
     if (enemy?.statuses?.oblivion !== undefined) {
       delete enemy.statuses.oblivion;
+    }
+    if (enemy?.statuses?.sicEm !== undefined) {
+      delete enemy.statuses.sicEm;
     }
   }
 
@@ -322,6 +444,53 @@ registerTurnStartHook((state, meta = {}) => {
     }
   }
 
+  const callVoidAmt = state.player.statuses?.callOfTheVoid ?? 0;
+  if (callVoidAmt > 0 && typeof _addCardsToHandFn === 'function') {
+    const charId = state.characterId ?? state.player.characterId ?? 'necrobinder';
+    const classPool = Object.values(CARD_LIBRARY).filter(
+      (def) => isGeneratableCombatCard(def) && getCardCharacter(def) === charId && !def.shopOnly
+    );
+    if (classPool.length > 0) {
+      const generatedNames = [];
+      for (let i = 0; i < callVoidAmt; i += 1) {
+        const chosen = pickRandom(state, classPool);
+        if (chosen) {
+          const created = _addCardsToHandFn(state, chosen.id, 1, false);
+          if (created[0]) {
+            created[0].combatEthereal = true;
+            generatedNames.push(`【${getCardStats(created[0]).name}】`);
+          }
+        }
+      }
+      if (generatedNames.length > 0) {
+        pushCombatLog(
+          combat,
+          `【虚空呼唤】触发：生成虚无牌 ${generatedNames.join('、')} 加入手牌！`,
+          'info'
+        );
+      }
+    }
+  }
+
+  const sentryAmt = state.player.statuses?.sentryMode ?? 0;
+  if (sentryAmt > 0 && typeof _addCardsToHandFn === 'function') {
+    _addCardsToHandFn(state, 'sweeping_gaze', sentryAmt, false);
+    pushCombatLog(combat, `【哨戒模式】触发：将 ${sentryAmt} 张【扫视凝眸】加入手牌！`, 'info');
+  }
+
+  const neuroAmt = state.player.statuses?.neurosurge ?? 0;
+  if (neuroAmt > 0) {
+    if (applyStatus(state.player, 'doom', neuroAmt)) {
+      pushCombatLog(
+        combat,
+        `【神经激涌】触发：自身获得 ${neuroAmt} 层【灾厄】（当前 ${state.player.statuses.doom} 层）！`,
+        'status'
+      );
+    } else {
+      pushCombatLog(combat, '【人工制品】抵消了【神经激涌】的【灾厄】！', 'status');
+    }
+  }
+
   const countdownAmt = state.player.statuses?.countdown ?? 0;
   if (countdownAmt > 0 && combat.status === 'ongoing' && state.player.hp > 0) {
     const alive = getAliveEnemies(combat);
@@ -336,35 +505,68 @@ registerTurnStartHook((state, meta = {}) => {
     }
   }
 
+  let bonusEnergy = 0;
+  let bonusDraw = 0;
   const friendshipAmt = state.player.statuses?.friendship ?? 0;
   if (friendshipAmt > 0) {
+    bonusEnergy += friendshipAmt;
     pushCombatLog(combat, `【挚友之契】生效：额外获得 ${friendshipAmt} 点能量！`, 'info');
-    return { bonusEnergy: friendshipAmt };
+  }
+  const demesneAmt = state.player.statuses?.demesne ?? 0;
+  if (demesneAmt > 0) {
+    bonusEnergy += demesneAmt;
+    bonusDraw += demesneAmt;
+    pushCombatLog(
+      combat,
+      `【冥域领地】生效：额外获得 ${demesneAmt} 点能量并多抽 ${demesneAmt} 张牌！`,
+      'info'
+    );
+  }
+  if (bonusEnergy > 0 || bonusDraw > 0) {
+    return { bonusEnergy, bonusDraw };
   }
 });
 
 registerPlayerTurnEndHook((state) => {
   const combat = state?.combat;
   if (!combat || !state?.player) return;
-  if (!hasRelic(state, 'bookmark') || !Array.isArray(combat.hand) || combat.hand.length === 0) {
-    return;
+
+  if (hasRelic(state, 'bookmark') && Array.isArray(combat.hand) && combat.hand.length > 0) {
+    const candidates = combat.hand.filter((card) => {
+      const st = getCardStats(card);
+      if (st.unplayable || st.isXCost) return false;
+      const eff = getEffectiveCardCost(st, state.player, combat);
+      return typeof eff === 'number' && eff > 0;
+    });
+    if (candidates.length > 0) {
+      const chosen = pickRandom(state, candidates);
+      if (chosen) {
+        chosen.bookmarkDiscount = (chosen.bookmarkDiscount ?? 0) + 1;
+        const st = getCardStats(chosen);
+        pushCombatLog(
+          combat,
+          `遗物【${RELIC_LIBRARY.bookmark.name}】触发：【${st.name}】在打出前费用 -1！`,
+          'info'
+        );
+      }
+    }
   }
-  const candidates = combat.hand.filter((card) => {
-    const st = getCardStats(card);
-    if (st.unplayable || st.isXCost) return false;
-    const eff = getEffectiveCardCost(st, state.player, combat);
-    return typeof eff === 'number' && eff > 0;
-  });
-  if (candidates.length === 0) return;
-  const chosen = pickRandom(state, candidates);
-  if (chosen) {
-    chosen.bookmarkDiscount = (chosen.bookmarkDiscount ?? 0) + 1;
-    const st = getCardStats(chosen);
+
+  const playerDoom = state.player.statuses?.doom ?? 0;
+  if (
+    combat.status === 'ongoing' &&
+    state.player.hp > 0 &&
+    playerDoom > 0 &&
+    playerDoom >= state.player.hp
+  ) {
     pushCombatLog(
       combat,
-      `遗物【${RELIC_LIBRARY.bookmark.name}】触发：【${st.name}】在打出前费用 -1！`,
-      'info'
+      `【灾厄】反噬触发（${playerDoom} 层 ≥ 当前生命 ${state.player.hp}）：你在回合末被灾厄吞噬！`,
+      'damage'
     );
+    if (typeof _losePlayerHpFn === 'function') {
+      _losePlayerHpFn(state, 999, '灾厄反噬');
+    }
   }
 });
 
@@ -379,6 +581,7 @@ registerPlayerDamageInterceptor((state, remaining, meta) => {
   osty.hp -= absorbed;
   const overflow = remaining - absorbed;
   if (osty.hp <= 0) {
+    state.combat.ostyDeathsThisCombat = (state.combat.ostyDeathsThisCombat ?? 0) + 1;
     pushCombatLog(
       state.combat,
       `奥斯提挺身挡下 ${absorbed} 点伤害并倒下${overflow > 0 ? `（溢出 ${overflow} 点伤害）` : ''}！`,

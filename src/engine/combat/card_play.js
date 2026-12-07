@@ -218,6 +218,12 @@ export function playCard(
     stats.type === 'attack' &&
     !stats.isXCost &&
     (state.player.statuses?.freeAttackPower ?? 0) > 0;
+  const usedFreeEthereal =
+    !internalOpts.forceFree &&
+    !internalOpts.fromDup &&
+    Boolean(stats.ethereal) &&
+    !stats.isXCost &&
+    (state.player.statuses?.freeEthereal ?? 0) > 0;
   const energySpent = internalOpts.forceFree
     ? 0
     : stats.isXCost
@@ -320,6 +326,12 @@ export function playCard(
     state.player.statuses.freeAttackPower -= 1;
     if (state.player.statuses.freeAttackPower <= 0) {
       delete state.player.statuses.freeAttackPower;
+    }
+  }
+  if (usedFreeEthereal) {
+    state.player.statuses.freeEthereal -= 1;
+    if (state.player.statuses.freeEthereal <= 0) {
+      delete state.player.statuses.freeEthereal;
     }
   }
   if (echoActive) {

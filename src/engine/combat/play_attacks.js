@@ -46,9 +46,12 @@ import {
   applyDoomToEnemy,
   calculateOstyAttackDamage,
   countExhaustedSouls,
+  countOtherOstyAttackCardsInCombat,
   isOstyAlive,
   killOsty,
   onOstyAttacked,
+  spreadEnemyDebuffsToOthers,
+  triggerSicEmIfPresent,
 } from './necrobinder_mechanics.js';
 
 export function resolveCardPlayAttacks(state, ctx) {
@@ -72,6 +75,9 @@ export function resolveCardPlayAttacks(state, ctx) {
     playCardFn,
     pending,
   } = ctx;
+
+  const lethalityPct =
+    (combat.attacksPlayedThisTurn ?? 0) === 0 ? (state.player.statuses?.necroLethality ?? 0) : 0;
 
   // 5. Attack hits (Fiend Fire, Reaper, Bane, Finisher, Bowling Bash, Wallop, Lesson Learned, Ragnarok, Mind Blast, Rampage, Ritual Dagger, Unload, Malice, Magnum, Ricochet, Grudge, Black Wind, Final Canter, Cursed Weapon, Desperado, Golden Bullet, Dead or Alive, Showdown, Roundhouse Kick)
   if (stats.maliceExhaustToAoeIfCurse) {
@@ -98,6 +104,7 @@ export function resolveCardPlayAttacks(state, ctx) {
         if (targetEnemy.hp <= 0 || state.player.hp <= 0 || combat.status !== 'ongoing') break;
         const dmg = calculateAttackDamage(stats.exhaustAllHandDamageEach, state.player, targetEnemy, {
           flatBonus,
+          lethalityPct,
         });
         dealDamageToEnemy(state, targetEnemy, dmg, { isAttack: true });
       }
@@ -109,8 +116,9 @@ export function resolveCardPlayAttacks(state, ctx) {
       const targets = getAliveEnemies(combat);
       for (const enemy of targets) {
         if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
-        const dmg = calculateOstyAttackDamage(stats.damage ?? 0, state, enemy);
+        const dmg = calculateOstyAttackDamage(stats.damage ?? 0, state, enemy, { lethalityPct });
         dealDamageToEnemy(state, enemy, dmg, { isAttack: true });
+        triggerSicEmIfPresent(state, enemy);
       }
       onOstyAttacked(state);
       if (state.player.hp > 0 && combat.status === 'ongoing') {
@@ -130,7 +138,13 @@ export function resolveCardPlayAttacks(state, ctx) {
       pushCombatLog(combat, `【${stats.name}】未能发动攻击：奥斯提当前已倒地（造成 0 点伤害）。`, 'info');
     } else {
       const ostyBase =
-        (stats.damage ?? 0) + (stats.bonusDamageFromOstyHp ? (combat.osty?.hp ?? 0) : 0);
+        (stats.damage ?? 0) +
+        (stats.bonusDamageFromOstyHp ? (combat.osty?.hp ?? 0) : 0) +
+        (stats.bonusDamageFromOstyMaxHp ? (combat.osty?.maxHp ?? 0) : 0) +
+        (stats.bonusDamagePerOtherOstyAttackCard
+          ? stats.bonusDamagePerOtherOstyAttackCard *
+            countOtherOstyAttackCardsInCombat(combat, cardInstance.instanceId)
+          : 0);
       const ostyHits = stats.hitsPerOstyAttackThisTurn
         ? 1 + (combat.ostyAttacksThisTurn ?? 0)
         : (stats.hits ?? 1);
@@ -139,15 +153,17 @@ export function resolveCardPlayAttacks(state, ctx) {
           if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
           for (const enemy of getAliveEnemies(combat)) {
             if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
-            const dmg = calculateOstyAttackDamage(ostyBase, state, enemy);
+            const dmg = calculateOstyAttackDamage(ostyBase, state, enemy, { lethalityPct });
             dealDamageToEnemy(state, enemy, dmg, { isAttack: true });
+            triggerSicEmIfPresent(state, enemy);
           }
         }
       } else if (targetEnemy) {
         for (let h = 0; h < ostyHits; h += 1) {
           if (targetEnemy.hp <= 0 || state.player.hp <= 0 || combat.status !== 'ongoing') break;
-          const dmg = calculateOstyAttackDamage(ostyBase, state, targetEnemy);
+          const dmg = calculateOstyAttackDamage(ostyBase, state, targetEnemy, { lethalityPct });
           dealDamageToEnemy(state, targetEnemy, dmg, { isAttack: true });
+          triggerSicEmIfPresent(state, targetEnemy);
         }
       }
       onOstyAttacked(state);
@@ -170,6 +186,8 @@ export function resolveCardPlayAttacks(state, ctx) {
       hits = attacksBeforeThis;
     } else if (stats.hitsPerSkillPlayedThisTurn) {
       hits = skillsBeforeThis;
+    } else if (stats.hitsPerEtherealPlayedThisCombat) {
+      hits = combat.etherealCardsPlayedThisCombat ?? 0;
     } else if (stats.hitsPerStarGainedThisTurn) {
       hits = combat.starsGainedThisTurn ?? 0;
     } else if (stats.xStarHits) {
@@ -203,6 +221,8 @@ export function resolveCardPlayAttacks(state, ctx) {
     const targetWasWeak = Boolean(
       targetEnemy && targetEnemy.hp > 0 && (targetEnemy.statuses?.weak ?? 0) > 0
     );
+    const miseryDebuffSnapshot =
+      stats.spreadDebuffsToAllEnemies && targetEnemy ? { ...(targetEnemy.statuses || {}) } : null;
 
     if (
       (typeof stats.damage === 'number' ||
@@ -266,6 +286,8 @@ export function resolveCardPlayAttacks(state, ctx) {
         extraExhaustSoulBonus;
       const strMult = stats.strengthMultiplier ?? 1;
       const conquerorDouble = Boolean(stats.isSovereignBlade);
+      const hangMultiplier =
+        stats.doubleHangOnTarget && targetEnemy ? Math.max(1, targetEnemy.hangMultiplier ?? 1) : 1;
       const targetAliveBefore = Boolean(targetEnemy && targetEnemy.hp > 0);
       const targetUnawakenedBefore = Boolean(
         targetEnemy && targetEnemy.templateId === 'awakened_one' && targetEnemy.unawakened
@@ -293,6 +315,7 @@ export function resolveCardPlayAttacks(state, ctx) {
             deadOnMultiplier,
             minionDouble,
             conquerorDouble,
+            lethalityPct,
           });
           totalUnblocked += dealDamageToEnemy(state, recipient, dmg, { isAttack: true });
         }
@@ -309,6 +332,7 @@ export function resolveCardPlayAttacks(state, ctx) {
               deadOnMultiplier,
               minionDouble,
               conquerorDouble,
+              lethalityPct,
             });
             totalUnblocked += dealDamageToEnemy(state, enemy, dmg, { isAttack: true });
           }
@@ -322,9 +346,29 @@ export function resolveCardPlayAttacks(state, ctx) {
             deadOnMultiplier,
             minionDouble,
             conquerorDouble,
+            lethalityPct,
+            hangMultiplier,
           });
           totalUnblocked += dealDamageToEnemy(state, targetEnemy, dmg, { isAttack: true });
         }
+        if (stats.doubleHangOnTarget && targetEnemy.hp > 0 && combat.status === 'ongoing') {
+          targetEnemy.hangMultiplier = (targetEnemy.hangMultiplier ?? 1) * 2;
+          pushCombatLog(
+            combat,
+            `【${stats.name}】加深绞索：后续对【${targetEnemy.name}】的【绞刑】伤害提升至 ×${targetEnemy.hangMultiplier}！`,
+            'status'
+          );
+        }
+      }
+
+      if (
+        stats.spreadDebuffsToAllEnemies &&
+        targetEnemy &&
+        miseryDebuffSnapshot &&
+        state.player.hp > 0 &&
+        combat.status === 'ongoing'
+      ) {
+        spreadEnemyDebuffsToOthers(state, targetEnemy, miseryDebuffSnapshot);
       }
 
       // Ricochet: extra random hits equal to Dead On triggers earlier this turn
@@ -344,6 +388,7 @@ export function resolveCardPlayAttacks(state, ctx) {
             const dmg = calculateAttackDamage(baseDmg, state.player, recipient, {
               strengthMultiplier: strMult,
               flatBonus,
+              lethalityPct,
             });
             totalUnblocked += dealDamageToEnemy(state, recipient, dmg, { isAttack: true });
           }
