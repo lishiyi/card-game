@@ -46,6 +46,7 @@ import {
   continueFromEvent,
   createNewRun,
   findMapNode,
+  getActTotalFloors,
   getAvailableNodeIds,
   getUpgradableDeckCards,
   hasPendingNeowBlessing,
@@ -265,85 +266,89 @@ const CARD_DRAFT_SCORES = {
   auto_shields: 76,
   leap: 76,
   // Necrobinder
-  reaper_form: 96,
-  necro_mastery: 96,
-  demesne: 96,
-  shroud: 94,
+  // S-tier (90-96)
+  reaper_form: 95,
+  necro_mastery: 94,
+  demesne: 94,
+  shroud: 93,
   calcify: 92,
-  devour_life: 90,
-  haunt: 90,
-  countdown: 88,
-  sentry_mode: 92,
-  pagestorm: 90,
-  spirit_of_ash: 90,
-  sleight_of_flesh: 88,
-  necro_lethality: 88,
-  bodyguard: 78,
-  afterlife: 84,
-  reanimate: 90,
-  pull_aggro: 82,
-  spur: 86,
-  dirge: 90,
-  unleash: 84,
-  protector: 94,
-  squeeze: 86,
-  flatten: 88,
-  rattle: 88,
-  high_five: 90,
-  poke: 84,
-  fetch: 88,
-  right_hand_hand: 86,
-  sic_em: 84,
-  bone_shards: 82,
-  sacrifice: 84,
-  scourge: 90,
-  negative_pulse: 86,
-  deathbringer: 92,
-  no_escape: 88,
-  end_of_days: 92,
-  blight_strike: 86,
-  oblivion: 82,
-  deaths_door: 88,
-  times_up: 84,
-  grave_warden: 88,
-  reave: 86,
-  capture_spirit: 90,
-  severance: 84,
-  dredge: 90,
-  parse: 90,
-  wisp: 88,
-  veilpiercer: 88,
-  banshees_cry: 84,
-  pull_from_below: 84,
-  bury: 74,
-  reap: 76,
-  hang: 84,
-  misery: 86,
-  the_scythe: 88,
-  undeath: 84,
-  melancholy: 84,
-  graveblast: 84,
-  drain_power: 82,
-  defile: 84,
-  defy: 84,
-  fear: 84,
-  enfeebling_touch: 86,
-  putrefy: 88,
-  delay: 80,
-  invoke: 76,
-  death_march: 82,
-  soul_storm: 82,
-  danse_macabre: 80,
-  friendship: 74,
-  sow: 78,
-  eradicate: 82,
-  seance: 82,
-  call_of_the_void: 82,
-  neurosurge: 72,
-  borrowed_time: 70,
-  shared_fate: 72,
-  soul: 90,
-  sweeping_gaze: 84,
+  protector: 92,
+  dredge: 91,
+  deathbringer: 91,
+  end_of_days: 90,
+  // A-tier (80-88)
+  soul: 88,
+  scourge: 86,
+  capture_spirit: 86,
+  parse: 86,
+  wisp: 86,
+  sentry_mode: 86,
+  grave_warden: 85,
+  dirge: 85,
+  pagestorm: 85,
+  spirit_of_ash: 85,
+  putrefy: 85,
+  devour_life: 84,
+  haunt: 84,
+  enfeebling_touch: 84,
+  deaths_door: 84,
+  high_five: 84,
+  reanimate: 84,
+  afterlife: 82,
+  flatten: 82,
+  fetch: 82,
+  unleash: 81,
+  // B-tier (70-79)
+  the_scythe: 79,
+  blight_strike: 78,
+  negative_pulse: 78,
+  reave: 78,
+  rattle: 78,
+  no_escape: 78,
+  veilpiercer: 78,
+  sleight_of_flesh: 78,
+  necro_lethality: 78,
+  countdown: 78,
+  misery: 78,
+  sweeping_gaze: 78,
+  spur: 77,
+  defy: 77,
+  pull_aggro: 76,
+  fear: 76,
+  graveblast: 76,
+  squeeze: 76,
+  right_hand_hand: 76,
+  sacrifice: 76,
+  severance: 76,
+  undeath: 76,
+  defile: 75,
+  sic_em: 75,
+  bone_shards: 75,
+  times_up: 75,
+  melancholy: 75,
+  poke: 75,
+  bodyguard: 74,
+  drain_power: 74,
+  hang: 74,
+  // C-tier (56-69)
+  delay: 69,
+  danse_macabre: 69,
+  call_of_the_void: 69,
+  oblivion: 68,
+  death_march: 68,
+  eradicate: 68,
+  seance: 68,
+  soul_storm: 67,
+  sow: 66,
+  banshees_cry: 66,
+  pull_from_below: 66,
+  invoke: 65,
+  reap: 64,
+  bury: 62,
+  shared_fate: 62,
+  friendship: 60,
+  neurosurge: 58,
+  borrowed_time: 56,
   // Colorless standouts
   apotheosis: 100,
   master_of_strategy: 95,
@@ -503,10 +508,11 @@ export function estimateEndOfTurnBonusBlock(state, stanceOverride = null) {
   return bonus;
 }
 
-export function estimateIncomingDamage(state, stanceOverride = null) {
+export function estimateIncomingDamage(state, stanceOverride = null, options = {}) {
   const combat = state?.combat;
   const player = state?.player;
   if (!combat || !player) return 0;
+  const { includeOsty = true } = options || {};
   const stance = stanceOverride ?? combat.stance ?? 'neutral';
   const simPlayer = {
     ...player,
@@ -518,7 +524,7 @@ export function estimateIncomingDamage(state, stanceOverride = null) {
   const hasTorii = hasRelic(state, 'torii');
   const hasRod = hasRelic(state, 'tungsten_rod');
   let blockLeft = (player.block ?? 0) + estimateEndOfTurnBonusBlock(state, stance);
-  let ostyHpLeft = Math.max(0, combat.osty?.hp ?? 0);
+  let ostyHpLeft = includeOsty !== false ? Math.max(0, combat.osty?.hp ?? 0) : 0;
   let totalHpLoss = 0;
 
   for (const enemy of combat.enemies) {
@@ -556,7 +562,7 @@ export function estimateIncomingDamage(state, stanceOverride = null) {
       if (hpHit > 0 && hasRod) {
         hpHit = Math.max(0, hpHit - 1);
       }
-      if (hpHit > 0 && !intent.isNonAttack && ostyHpLeft > 0) {
+      if (hpHit > 0 && includeOsty !== false && !intent.isNonAttack && ostyHpLeft > 0) {
         const absorbed = Math.min(ostyHpLeft, hpHit);
         ostyHpLeft -= absorbed;
         hpHit -= absorbed;
@@ -564,6 +570,29 @@ export function estimateIncomingDamage(state, stanceOverride = null) {
       totalHpLoss += hpHit;
     }
   }
+
+  // End-of-turn Burn damage in hand (non-attack: blocked by remaining blockLeft, bypasses Osty)
+  for (const card of combat.hand || []) {
+    if (card?.cardId !== 'burn') continue;
+    let dmg = card.upgraded ? 4 : 2;
+    if (intangible && dmg > 1) dmg = 1;
+    let hpHit = 0;
+    if (blockLeft >= dmg) {
+      blockLeft -= dmg;
+    } else {
+      hpHit = dmg - blockLeft;
+      blockLeft = 0;
+    }
+    if (hpHit > 0 && bufferLeft > 0) {
+      bufferLeft -= 1;
+      hpHit = 0;
+    }
+    if (hpHit > 0 && hasRod) {
+      hpHit = Math.max(0, hpHit - 1);
+    }
+    totalHpLoss += hpHit;
+  }
+
   return totalHpLoss;
 }
 
@@ -925,11 +954,16 @@ function pickBestEnemyTarget(state, cardStats = null) {
       if ((cardStats?.applyStatuses?.weak || cardStats?.applyEnemyStatuses?.weak) && e.intent?.damage > 0) {
         s += 50;
       }
-      // Doom targeting: avoid wasting Doom on already-doomed targets, reward pushing over threshold
+      // Doom targeting: avoid wasting Doom on Artifact or already-doomed targets, reward pushing over threshold
       const cardDoom = cardStats?.applyEnemyStatuses?.doom ?? 0;
       if (cardDoom > 0) {
-        if (doom >= e.hp) s -= 150;
-        else if (doom + cardDoom >= e.hp) s += 80;
+        if ((e.statuses?.artifact ?? 0) > 0) {
+          s -= 140;
+        } else if (doom >= e.hp) {
+          s -= 150;
+        } else if (doom + cardDoom >= e.hp) {
+          s += 80;
+        }
       }
       if (cardStats?.applyEnemyStatuses?.vulnerable && (e.statuses?.vulnerable ?? 0) === 0) {
         s += 30;
@@ -961,6 +995,9 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
       ['attack', 'attack_debuff', 'attack_buff', 'attack_defend'].includes(e.intent.type)
   );
   const incomingNow = estimateIncomingDamage(state, stance);
+  const incomingBeforeOsty = isNecroContext
+    ? estimateIncomingDamage(state, stance, { includeOsty: false })
+    : incomingNow;
   const incomingNeutral = estimateIncomingDamage(state, 'neutral');
   const incomingWrath = estimateIncomingDamage(state, 'wrath');
   const totalEnemyHp = alive.reduce((acc, e) => acc + getEffectiveHpRemaining(e), 0);
@@ -1377,6 +1414,7 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
         : 0;
     const totalCardDoom = baseDoom + bonusDoom;
 
+    const isPureDoomCard = !(stats.block > 0) && stats.type !== 'attack';
     if (totalCardDoom > 0) {
       if (stats.target === 'all_enemies' || stats.target === 'all') {
         let doomedNowCount = 0;
@@ -1384,18 +1422,27 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
         for (const e of alive) {
           const curDoom = e.statuses?.doom ?? 0;
           if (curDoom >= e.hp) continue;
+          if ((e.statuses?.artifact ?? 0) > 0) continue;
+          if ((e.statuses?.fading ?? 0) > 0 && curDoom + totalCardDoom < e.hp) continue;
           usefulTargets += 1;
           if (curDoom + totalCardDoom >= e.hp) doomedNowCount += 1;
         }
         if (usefulTargets === 0) {
-          score -= 80;
+          score -= isPureDoomCard ? 120 : 40;
         } else {
           score += totalCardDoom * usefulTargets * 2.6 + doomedNowCount * 85;
           if (hasDeathsDoorOrTimesUpInHand) score += 40;
         }
       } else if (targetEnemy) {
         const curDoom = targetEnemy.statuses?.doom ?? 0;
-        if (curDoom >= targetEnemy.hp) {
+        const targetHasArtifact = (targetEnemy.statuses?.artifact ?? 0) > 0;
+        const targetIsUnkillableFading =
+          (targetEnemy.statuses?.fading ?? 0) > 0 && curDoom + totalCardDoom < targetEnemy.hp;
+        if (targetHasArtifact) {
+          score -= 110;
+        } else if (targetIsUnkillableFading) {
+          score -= isPureDoomCard ? 120 : 40;
+        } else if (curDoom >= targetEnemy.hp) {
           score -= 130;
         } else if (curDoom + totalCardDoom >= targetEnemy.hp) {
           score += 115 + (alive.length === 1 ? 50 : 0);
@@ -1408,10 +1455,32 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
     if (stats.applyDoomEqualUnblocked && targetEnemy) {
       const est = estimateNecroCardDamage(state, cardInstance, targetEnemy);
       const curDoom = targetEnemy.statuses?.doom ?? 0;
-      if (curDoom < targetEnemy.hp) {
+      const targetHasArtifact = (targetEnemy.statuses?.artifact ?? 0) > 0;
+      const targetIsUnkillableFading =
+        (targetEnemy.statuses?.fading ?? 0) > 0 && curDoom + est < Math.max(1, targetEnemy.hp - est);
+      if (!targetHasArtifact && !targetIsUnkillableFading && curDoom < targetEnemy.hp) {
         score += est * 2.2;
         if (curDoom + est >= Math.max(1, targetEnemy.hp - est)) score += 75;
         if (hasDeathsDoorOrTimesUpInHand) score += 35;
+      }
+    }
+
+    // Small bonus for cheap Artifact strippers when target has Artifact and we hold high-Doom cards
+    if (
+      (cardInstance.cardId === 'defy' ||
+        cardInstance.cardId === 'fear' ||
+        cardInstance.cardId === 'putrefy' ||
+        cardInstance.cardId === 'enfeebling_touch' ||
+        cardInstance.cardId === 'blight_strike') &&
+      targetEnemy &&
+      (targetEnemy.statuses?.artifact ?? 0) > 0
+    ) {
+      const hasHighDoomInHand = otherPlayableHand.some((c) => {
+        const st = getCardStats(c);
+        return (st?.applyEnemyStatuses?.doom ?? 0) >= 10;
+      });
+      if (hasHighDoomInHand) {
+        score += 30;
       }
     }
 
@@ -1476,6 +1545,14 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
       const usefulBlock = Math.min(incomingNow, blockGain);
       score += usefulBlock * 5.2;
       if (usefulBlock >= incomingNow) score += 30;
+    } else if (isNecroContext && incomingBeforeOsty > 0 && isOstyAlive(state)) {
+      const ostyHp = combat.osty?.hp ?? 0;
+      const ostyThreat = incomingBeforeOsty;
+      const usefulProtect = Math.min(ostyThreat, blockGain);
+      score += usefulProtect * 3.0;
+      if (ostyHp >= 5 || ostyThreat >= ostyHp) {
+        score += usefulProtect * 1.0 + (usefulProtect >= ostyThreat ? 18 : 0);
+      }
     } else {
       // No incoming damage -> block cards low priority unless Barricade/Blur/Calipers/Body Slam
       const keepsBlock = (player.statuses?.barricade ?? 0) > 0 || (player.statuses?.blur ?? 0) > 0 || hasRelic(state, 'calipers');
@@ -1495,6 +1572,10 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
       if (dmg >= targetEffHp && targetEffHp > 0) {
         score += 110;
         if (alive.length === 1) score += 200; // Ends the entire fight!
+      }
+      // Shifting (Transient): every 1 HP dealt reduces its attack damage by 1 this turn
+      if ((targetEnemy.statuses?.shifting ?? 0) > 0 && targetEnemy.intent?.damage > 0 && dmg > 0) {
+        score += Math.min(dmg, Math.max(incomingNow, incomingBeforeOsty)) * 2.2;
       }
       // Fatal reward bonus (Feed, Hand of Greed, Lesson Learned, Ritual Dagger)
       if (stats.fatal && dmg >= targetEffHp && !targetEnemy.isMinion) {
@@ -1570,7 +1651,13 @@ function tryUseUsefulPotion(state) {
       if (isOstyAlive(state) && incoming < 12) continue;
     } else if (pid === 'potion_of_doom') {
       const aliveNonDoomed = combat.enemies
-        .filter((e) => e.hp > 0 && (e.statuses?.doom ?? 0) < e.hp)
+        .filter(
+          (e) =>
+            e.hp > 0 &&
+            (e.statuses?.doom ?? 0) < e.hp &&
+            (e.statuses?.artifact ?? 0) === 0 &&
+            (e.statuses?.fading ?? 0) === 0
+        )
         .sort((a, b) => b.hp - a.hp);
       const doomTarget = aliveNonDoomed[0];
       if (!doomTarget || (!isHardFight && doomTarget.hp < 28)) continue;
@@ -2003,13 +2090,24 @@ export function simulateFullRun({
     }
   }
 
+  const outcome = state.outcome || state.runOutcome || (state.player.hp <= 0 ? 'defeat' : 'incomplete');
+  let priorActFloors = 0;
+  for (let a = 1; a < (state.act ?? 1); a += 1) {
+    priorActFloors += getActTotalFloors(a);
+  }
+  const totalFloor =
+    outcome === 'victory'
+      ? priorActFloors + getActTotalFloors(state.act ?? 1)
+      : priorActFloors + (state.floor ?? 0);
+
   return {
     seed,
     characterId,
     ascension,
-    outcome: state.outcome || state.runOutcome || (state.player.hp <= 0 ? 'defeat' : 'incomplete'),
+    outcome,
     act: state.act,
     floor: state.floor,
+    totalFloor,
     hp: state.player.hp,
     maxHp: state.player.maxHp,
     deckSize: state.player.deck.length,

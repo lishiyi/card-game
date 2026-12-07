@@ -94,7 +94,8 @@ test('N2c: Necrobinder 100-run Act 1-3 fuzz & balance telemetry (60 A0 + 40 A1-A
   const ascWins = ascResults.filter((r) => r.outcome === 'victory').length;
   const totalWins = a0Wins + ascWins;
   const totalDefeats = all.length - totalWins;
-  const avgFloor = all.reduce((sum, r) => sum + r.floor, 0) / all.length;
+  const avgFloor = all.reduce((sum, r) => sum + r.totalFloor, 0) / all.length;
+  const avgDeck = all.reduce((sum, r) => sum + r.deckSize, 0) / all.length;
   const reachedAct2 = all.filter((r) => r.act >= 2).length;
   const reachedAct3 = all.filter((r) => r.act >= 3).length;
 
@@ -116,7 +117,8 @@ test('N2c: Necrobinder 100-run Act 1-3 fuzz & balance telemetry (60 A0 + 40 A1-A
   console.info(
     `[N2c Necrobinder Telemetry] A0=${a0Wins}/${a0Results.length} (${(a0Rate * 100).toFixed(1)}%) | ` +
       `A1-10=${ascWins}/${ascResults.length} (${(ascRate * 100).toFixed(1)}%) | ` +
-      `avgFloor=${avgFloor.toFixed(1)} | Act2=${reachedAct2}% Act3=${reachedAct3}% | Top3Defeats=${top3Defeats}`
+      `avgFloor=${avgFloor.toFixed(1)} | avgDeck=${avgDeck.toFixed(1)} | ` +
+      `Act2=${reachedAct2}% Act3=${reachedAct3}% | Top3Defeats=${top3Defeats}`
   );
 
   assert.ok(totalWins > 0 && totalDefeats > 0, `Expected both wins (${totalWins}) and defeats (${totalDefeats})`);
