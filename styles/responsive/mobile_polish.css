@@ -1210,13 +1210,13 @@
   }
 
   .main-menu-career-badges {
-    gap: 5px;
+    gap: 4px;
   }
 
   .main-menu-hero-asc-btn {
-    padding: 4px 5px;
-    gap: 4px;
-    font-size: 0.7rem;
+    padding: 4px 3px;
+    gap: 3px;
+    font-size: 0.65rem;
   }
 
   .menu-quick-audio-bar {

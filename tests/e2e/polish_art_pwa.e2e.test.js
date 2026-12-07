@@ -1234,9 +1234,9 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     assert.ok(home390Audit.stdHeight >= 58, `Main Menu primary button should be >= 58px tall, got ${home390Audit.stdHeight}px`);
     assert.ok(home390Audit.seedHeight >= 58, `Seed Challenge primary card should match action button height (>= 58px), got ${home390Audit.seedHeight}px`);
     assert.equal(home390Audit.utilCount, 4);
-    assert.equal(home390Audit.crestCount, 6);
+    assert.equal(home390Audit.crestCount, 7);
     assert.equal(home390Audit.statPillCount, 3);
-    assert.equal(home390Audit.heroAscCount, 6);
+    assert.equal(home390Audit.heroAscCount, 7);
     assert.ok(
       home390Audit.gapPrimaryToUtil >= 48 && home390Audit.gapPrimaryToUtil > home390Audit.gapUtilToLedger,
       `Utility buttons on 390px Home must anchor down with generous gap below Play stack (primary->util=${home390Audit.gapPrimaryToUtil}px, util->ledger=${home390Audit.gapUtilToLedger}px)`
@@ -1303,7 +1303,7 @@ test('E2E: Original Slay the Spire two-level Main Menu Hall, pure Standard Chara
     })()`);
     assert.equal(homeSeed390Audit.modalClosedInitially, true, 'Seed Challenge modal must be closed by default');
     assert.equal(homeSeed390Audit.modalOpenAfterClick, true, 'Clicking #btn-menu-seed opens #seed-challenge-modal with #home-seed-input and #btn-home-start-seed');
-    assert.equal(homeSeed390Audit.heroPillCount, 6, 'Seed Challenge modal should expose quick hero pills for all enabled heroes');
+    assert.equal(homeSeed390Audit.heroPillCount, 7, 'Seed Challenge modal should expose quick hero pills for all enabled heroes');
     assert.equal(homeSeed390Audit.modalClosedAfterDismiss, true, 'Closing Seed Challenge modal dismisses backdrop cleanly');
     assert.ok(homeSeed390Audit.cardLabelAfterClose.includes('123456'), homeSeed390Audit.cardLabelAfterClose);
 
