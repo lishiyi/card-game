@@ -180,11 +180,17 @@
     gap: 3px;
   }
 
+  .mobile-char-tabs[data-hero-count='7'] {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab {
     padding: 5px 2px 4px;
   }
 
-  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab {
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab,
+  .mobile-char-tabs[data-hero-count='7'] .mobile-char-tab {
     padding: 4px 1px 3px;
     gap: 2px;
   }

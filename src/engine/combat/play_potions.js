@@ -39,6 +39,7 @@ import {
 import { gainOrbSlots, channelOrb, evokeFrontOrb } from './orbs.js';
 import { maybeTriggerRedScarfOnNewDebuff } from './hermit_mechanics.js';
 import { gainPlayerStars, triggerForge } from './regent_mechanics.js';
+import { applyDoomToEnemy, summonOsty } from './necrobinder_mechanics.js';
 
 export function turnTowardTargetIfSurrounded(state, targetEnemy) {
   const combat = state?.combat;
@@ -263,6 +264,9 @@ export function usePotion(state, slotIndex, targetEnemyId = null, onVictoryCallb
       sourceName: potion.name,
     });
   }
+  if (potion.summon && combatActive()) {
+    summonOsty(state, potion.summon * mult, `使用【${potion.name}】`);
+  }
   if (potion.addRandomColorlessUpgraded && combatActive()) {
     const cnt = potion.addRandomColorlessUpgraded * mult;
     for (let i = 0; i < cnt; i += 1) {
@@ -301,6 +305,8 @@ export function usePotion(state, slotIndex, targetEnemyId = null, onVictoryCallb
       const val = sVal * mult;
       if (sKey === 'poison') {
         applyPoisonToEnemy(state, targetRes.enemy, val);
+      } else if (sKey === 'doom') {
+        applyDoomToEnemy(state, targetRes.enemy, val);
       } else {
         const sMeta = STATUS_METADATA[sKey];
         const sName = sMeta?.name ?? sKey;

@@ -1109,6 +1109,37 @@ export const RELIC_LIBRARY = deepFreeze({
     price: 200,
     description: '名称包含「仆从」的卡牌造成双倍伤害并获得双倍格挡。',
   },
+
+  // === Slay the Spire 2: The Necrobinder Relics (N1a) ===
+  bound_phylactery: {
+    id: 'bound_phylactery',
+    name: '缚魂命匣',
+    tier: 'starter',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 150,
+    description: '每回合开始时，【召唤】1（奥斯提倒地时以 1 生命复活上场）。',
+  },
+  phylactery_unbound: {
+    id: 'phylactery_unbound',
+    name: '解封命匣',
+    tier: 'boss',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 320,
+    requiresRelic: 'bound_phylactery',
+    replacesRelic: 'bound_phylactery',
+    description: '替换【缚魂命匣】：每场战斗开始时【召唤】5；每回合开始时【召唤】2。',
+  },
+  bone_flute: {
+    id: 'bone_flute',
+    name: '骨笛',
+    tier: 'common',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 150,
+    description: '每当奥斯提发起攻击时，获得 2 点格挡。',
+  },
 });
 
 export const CAMPFIRE_RELIC_IDS = deepFreeze(['girya', 'shovel', 'peace_pipe']);
@@ -1123,6 +1154,9 @@ export const RELIC_ICONS = deepFreeze({
   clasped_locket: '📿',
   divine_right: '👑',
   divine_destiny: '🌟',
+  bound_phylactery: '⚱️',
+  phylactery_unbound: '💀',
+  bone_flute: '🪈',
   // Hermit Expansion Relics
   black_powder: '💣',
   brass_tacks: '📌',
@@ -1706,6 +1740,29 @@ export const POTION_LIBRARY = deepFreeze({
     price: 100,
     addRandomColorlessUpgraded: 3,
     description: '将 3 张随机已升级的无色牌加入你的手牌。',
+  },
+  // === Slay the Spire 2: The Necrobinder Class Potions (N1a) ===
+  potion_of_doom: {
+    id: 'potion_of_doom',
+    name: '灾厄药水',
+    rarity: 'common',
+    character: 'necrobinder',
+    origin: 'expansion',
+    target: 'enemy',
+    price: 50,
+    applyEnemyStatuses: { doom: 33 },
+    description: '给予目标 33 层【灾厄】。',
+  },
+  bone_brew: {
+    id: 'bone_brew',
+    name: '骨酿药水',
+    rarity: 'uncommon',
+    character: 'necrobinder',
+    origin: 'expansion',
+    target: 'self',
+    price: 75,
+    summon: 15,
+    description: '【召唤】15。',
   },
 });
 
@@ -2793,6 +2850,32 @@ export const STATUS_METADATA = deepFreeze({
     name: '既定事项',
     polarity: 'buff',
     describe: (v) => `下回合开始时，从抽牌堆选择 ${v} 张牌加入你的手牌。`,
+  },
+  // === Slay the Spire 2: The Necrobinder Statuses (N1a) ===
+  doom: {
+    id: 'doom',
+    name: '灾厄',
+    polarity: 'debuff',
+    describe: (v) =>
+      `敌方回合结束时，若【灾厄】层数（${v}）不少于其当前生命值，立即将其处决。层数不会随回合衰减。`,
+  },
+  nextTurnSummon: {
+    id: 'nextTurnSummon',
+    name: '下回合召唤',
+    polarity: 'buff',
+    describe: (v) => `下回合开始时，【召唤】${v}。`,
+  },
+  calcify: {
+    id: 'calcify',
+    name: '钙化',
+    polarity: 'buff',
+    describe: (v) => `奥斯提的攻击伤害额外 +${v}。`,
+  },
+  countdown: {
+    id: 'countdown',
+    name: '倒计时',
+    polarity: 'buff',
+    describe: (v) => `每回合开始时，对随机一名敌人施加 ${v} 层【灾厄】。`,
   },
 });
 

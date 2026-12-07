@@ -59,6 +59,7 @@ const CHAR_ID_TO_SHORT = Object.freeze({
   defect: 'DF',
   hermit: 'HM',
   regent: 'RG',
+  necrobinder: 'NB',
 });
 
 const SHORT_TO_CHAR_ID = Object.freeze(

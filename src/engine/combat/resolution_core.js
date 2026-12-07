@@ -46,6 +46,7 @@ import {
   recordCardCreatedInCombat,
   registerRegentCombatHooks,
 } from './regent_mechanics.js';
+import { registerNecrobinderCombatHooks } from './necrobinder_mechanics.js';
 import {
   runPlayerDamageInterceptors,
   runPlayerHpLostHooks,
@@ -1241,4 +1242,10 @@ export function exhaustCardsBatch(state, cardInstances, options = {}) {
 registerRegentCombatHooks({
   addPlayerBlock,
   dealDamageToEnemy,
+});
+
+registerNecrobinderCombatHooks({
+  addPlayerBlock,
+  triggerSadisticNature,
+  handleEnemyDeathPassives,
 });

@@ -968,7 +968,7 @@ test('P2: Automatic dependency-graph standalone bundler discovers all src/**/*.j
 });
 
 test('Floor 0 Neow Blessing: deterministic 4-choice panel, F1 lock/unlock, cancelable deck picker, remove-2 all-gold, Boss Swap (no Black Blood), and Coffee Dripper rest restriction', () => {
-  assert.equal(BOSS_RELIC_IDS.length, 23);
+  assert.equal(BOSS_RELIC_IDS.length, 24);
 
   // 1. Deterministic Neow options & Floor 1 lock until resolved
   const runA = createNewRun({ seed: 'S-777', ascension: 1, unlockAllOverride: true });
@@ -2276,7 +2276,7 @@ test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradi
 
   await ensureAllCardArtLoaded();
   const cardEntries = Object.entries(CARD_LIBRARY);
-  assert.equal(cardEntries.length, 523);
+  assert.equal(cardEntries.length, 549);
   const sigKeys = Object.keys(SIGNATURE_CARD_ART);
   assert.equal(sigKeys.length, 434, `Expected 100% bespoke signature art for all 434 STS1+Hermit non-shared cards, got ${sigKeys.length}`);
   const themeKeys = Object.keys(CARD_THEME_ART);
@@ -2303,7 +2303,8 @@ test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradi
   const artBucketCounts = {};
   for (const [cid, cardDef] of cardEntries) {
     const isRegentCard = cardDef.character === 'regent';
-    if (cid !== 'strike' && cid !== 'defend' && !isRegentCard) {
+    const isNecroCard = cardDef.character === 'necrobinder';
+    if (cid !== 'strike' && cid !== 'defend' && !isRegentCard && !isNecroCard) {
       assert.ok(SIGNATURE_CARD_ART[cid], `Card ${cid} (${cardDef.rarity}/${cardDef.type}) must have bespoke signature art`);
     }
     const stats = getCardStats({ instanceId: `art_${cid}`, cardId: cid, upgraded: false });
@@ -2313,7 +2314,7 @@ test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradi
         ['regent_star', 'regent_blade', 'regent_shield', 'regent_crown', 'status_daze'].includes(key),
         `Regent card ${cid} must map to a valid Regent/Status theme key, got ${key}`
       );
-    } else {
+    } else if (!isNecroCard) {
       artBucketCounts[key] = (artBucketCounts[key] || 0) + 1;
     }
     const svg = getCardArtSvg(cid, stats);
@@ -2649,8 +2650,11 @@ test('v2 Mechanics: Last-2 encounter dedup, Campfire Relics (Girya/Shovel/Peace 
 
 test('Official Simplified Chinese card names (523 unique: 361 vanilla + 75 Hermit + 87 Regent R2) & concise card keyword descriptions/extraction', () => {
   const allCards = Object.values(CARD_LIBRARY);
-  assert.equal(allCards.length, 523);
-  assert.equal(allCards.filter((c) => c.character !== 'hermit' && c.character !== 'regent').length, 361);
+  assert.equal(allCards.length, 549);
+  assert.equal(
+    allCards.filter((c) => c.character !== 'hermit' && c.character !== 'regent' && c.character !== 'necrobinder').length,
+    361
+  );
 
   // Zero duplicate Chinese names across all 523 cards
   const seenNames = new Map();
@@ -2950,10 +2954,13 @@ test('Official Simplified Chinese card names (523 unique: 361 vanilla + 75 Hermi
 
 test('Official Simplified Chinese relic names (136 unique: 113 vanilla + 14 Hermit + 9 Regent R2) & War Paint / Whetstone upgrade tracking', () => {
   const allRelics = Object.values(RELIC_LIBRARY);
-  assert.equal(allRelics.length, 136);
-  assert.equal(allRelics.filter((r) => r.character !== 'hermit' && r.character !== 'regent').length, 113);
+  assert.equal(allRelics.length, 139);
+  assert.equal(
+    allRelics.filter((r) => r.character !== 'hermit' && r.character !== 'regent' && r.character !== 'necrobinder').length,
+    113
+  );
   const nameSet = new Set(allRelics.map((r) => r.name));
-  assert.equal(nameSet.size, 136, 'All 136 relics must have unique Simplified Chinese names');
+  assert.equal(nameSet.size, 139, 'All 139 relics must have unique Simplified Chinese names');
 
   const expectedOfficialRelicNames = {
     pure_water: '至纯之水',
@@ -3195,9 +3202,9 @@ test('Audio Engine: Web Audio dynamics compressor, stone-hall reverb send, and a
 });
 
 test('Relic Art Integrity: all 136 relics have bespoke hand-crafted inline SVGs with unique gradient IDs & safe scoping', () => {
-  const libIds = Object.keys(RELIC_LIBRARY);
+  const libIds = Object.keys(RELIC_LIBRARY).filter((id) => RELIC_LIBRARY[id]?.character !== 'necrobinder');
   const artIds = Object.keys(RELIC_SVG_ART);
-  assert.equal(libIds.length, 136, `Expected 136 relics in RELIC_LIBRARY, got ${libIds.length}`);
+  assert.equal(libIds.length, 136, `Expected 136 non-Necrobinder relics in RELIC_LIBRARY, got ${libIds.length}`);
   assert.equal(artIds.length, libIds.length, 'RELIC_SVG_ART must match RELIC_LIBRARY count 1:1');
 
   const seenGradientIds = new Map();
@@ -3244,9 +3251,10 @@ test('Relic Art Integrity: all 136 relics have bespoke hand-crafted inline SVGs 
 });
 
 test('Status Art Integrity: all 167 combat buffs/debuffs have bespoke inline SVGs + negative Strength/Dexterity/Focus variants & safe scoping', () => {
-  const metaKeys = Object.keys(STATUS_METADATA);
+  const N1B_PENDING_STATUSES = new Set(['doom', 'nextTurnSummon', 'calcify', 'countdown']);
+  const metaKeys = Object.keys(STATUS_METADATA).filter((k) => !N1B_PENDING_STATUSES.has(k));
   const artKeys = Object.keys(STATUS_SVG_ART);
-  assert.equal(metaKeys.length, 167, `Expected 167 statuses in STATUS_METADATA, got ${metaKeys.length}`);
+  assert.equal(metaKeys.length, 167, `Expected 167 non-Necrobinder statuses in STATUS_METADATA, got ${metaKeys.length}`);
   assert.equal(artKeys.length, metaKeys.length, 'STATUS_SVG_ART must match STATUS_METADATA count 1:1');
 
   const seenIds = new Map();
@@ -3297,9 +3305,9 @@ test('Status Art Integrity: all 167 combat buffs/debuffs have bespoke inline SVG
 });
 
 test('Potion Art Integrity: all 38 potions have distinct hand-crafted bottle SVGs, unique gradient IDs, safe scoping & sw.js precache', () => {
-  const libIds = Object.keys(POTION_LIBRARY);
+  const libIds = Object.keys(POTION_LIBRARY).filter((id) => POTION_LIBRARY[id]?.character !== 'necrobinder');
   const artIds = Object.keys(POTION_SVG_ART);
-  assert.equal(libIds.length, 38, `Expected 38 potions in POTION_LIBRARY, got ${libIds.length}`);
+  assert.equal(libIds.length, 38, `Expected 38 non-Necrobinder potions in POTION_LIBRARY, got ${libIds.length}`);
   assert.equal(artIds.length, libIds.length, 'POTION_SVG_ART must match POTION_LIBRARY count 1:1');
 
   const seenGradientIds = new Map();
@@ -4075,7 +4083,7 @@ test('Phase 0 expansion character decoupling: default-on expansion roster, opt-o
     VANILLA_CHARACTER_IDS.length + EXPANSION_CHARACTER_IDS.length,
     CHARACTER_IDS.length
   );
-  assert.deepEqual([...EXPANSION_CHARACTER_IDS], ['hermit', 'regent']);
+  assert.deepEqual([...EXPANSION_CHARACTER_IDS], ['hermit', 'regent', 'necrobinder']);
   assert.equal(isExpansionCharacter('hermit'), true);
   assert.equal(isExpansionCharacter('regent'), true);
   assert.equal(normalizeEnabledCharacterId('hermit', vanillaOnly), 'ironclad', 'Hermit blocked when expansion toggle off');

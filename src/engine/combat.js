@@ -87,3 +87,13 @@ export {
   transformHandCardInPlace,
   transformDrawCardInPlace,
 } from './combat/regent_mechanics.js';
+
+export {
+  ensureOstyState,
+  isOstyAlive,
+  summonOsty,
+  killOsty,
+  calculateOstyAttackDamage,
+  applyDoomToEnemy,
+  onOstyAttacked,
+} from './combat/necrobinder_mechanics.js';

@@ -206,6 +206,38 @@ export const CHARACTER_LIBRARY = deepFreeze({
       'venerate',
     ],
   },
+  necrobinder: {
+    id: 'necrobinder',
+    origin: 'expansion',
+    expansionSource: 'Slay the Spire 2',
+    name: '亡灵契约师',
+    englishName: 'The Necrobinder',
+    title: '驱策骸骨巨手的尖塔巫妖',
+    accentTheme: 'necro',
+    artKey: 'necrobinder',
+    maxHp: 66,
+    asc4MaxHp: 62,
+    startingGold: 99,
+    maxEnergy: 3,
+    starterRelic: 'bound_phylactery',
+    bossStarterUpgrade: 'phylactery_unbound',
+    starterPotion: 'potion_of_doom',
+    archetypes: ['奥斯提召唤', '灾厄处决', '灵魂过牌'],
+    summary:
+      '驱策骸骨巨手奥斯提的尖塔巫妖。通过【召唤】壮大奥斯提为你挡刀并发动独立猛击、叠加【灾厄】在敌方回合末瞬间处决，或以 0 费【灵魂】驱动高速过牌引擎。',
+    starterDeck: [
+      'strike',
+      'strike',
+      'strike',
+      'strike',
+      'defend',
+      'defend',
+      'defend',
+      'defend',
+      'bodyguard',
+      'unleash',
+    ],
+  },
 });
 
 export const CHARACTER_IDS = deepFreeze(Object.keys(CHARACTER_LIBRARY));

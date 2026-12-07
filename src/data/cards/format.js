@@ -184,6 +184,9 @@ export function getEffectiveCardCost(stats, player = null, combat = null) {
   if (stats.type === 'attack' && (player?.statuses?.freeAttackPower ?? 0) > 0) {
     return 0;
   }
+  if (stats.zeroCostIfOstyAttackedThisTurn && combat?.ostyAttackedThisTurn) {
+    return 0;
+  }
   let base = typeof stats.combatCost === 'number' ? Math.max(0, stats.combatCost) : (stats.cost ?? 0);
   if (stats.retainedCostDiscount > 0) {
     base = Math.max(0, base - stats.retainedCostDiscount);
@@ -331,6 +334,29 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       : missingBase;
     if (player && displayDamage > missingBase) damageState = 'boosted';
     else if (player && displayDamage < missingBase) damageState = 'reduced';
+  } else if (stats.isOstyAttack && typeof rawDamageBase === 'number') {
+    const ostyHp = combat ? Math.max(0, Math.floor(combat.osty?.hp ?? 0)) : 0;
+    if (combat && ostyHp <= 0) {
+      displayDamage = 0;
+      damageState = 'reduced';
+    } else {
+      let ostyDmg =
+        rawDamageBase +
+        (stats.bonusDamageFromOstyHp ? ostyHp : 0) +
+        Math.max(0, Math.floor(player?.statuses?.calcify ?? 0));
+      if (targetEnemy) {
+        if ((targetEnemy.statuses?.vulnerable ?? 0) > 0) {
+          ostyDmg = Math.floor(ostyDmg * 1.5);
+        }
+        if ((targetEnemy.statuses?.flight ?? 0) > 0) {
+          ostyDmg = Math.floor(ostyDmg * 0.5);
+        }
+      }
+      displayDamage = Math.max(0, ostyDmg);
+      const baselineDamage = stats.damage ?? rawDamageBase;
+      if (displayDamage > baselineDamage) damageState = 'boosted';
+      else if (displayDamage < baselineDamage) damageState = 'reduced';
+    }
   } else if (typeof rawDamageBase === 'number') {
     if (player) {
       displayDamage = calculateAttackDamage(rawDamageBase, player, targetEnemy, {
@@ -695,6 +721,24 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   } else if (stats.isExpunger && typeof stats.damage === 'number') {
     const hitCount = stats.hits ?? 1;
     parts.push(`造成 ${displayDamage} 点伤害 ${hitCount} 次。`);
+  } else if (stats.sacrificeOstyForBlock && typeof stats.damage === 'number') {
+    const sacrificeBlk = player
+      ? calculateCardBlock(stats.sacrificeOstyForBlock, player)
+      : stats.sacrificeOstyForBlock;
+    const deadNote = combat && (combat.osty?.hp ?? 0) <= 0 ? '（奥斯提已倒地，无法触发）' : '';
+    parts.push(
+      `若奥斯提存活，奥斯提对所有敌人造成 ${displayDamage} 点伤害，你获得 ${sacrificeBlk} 点格挡，随后奥斯提倒下${deadNote}。`
+    );
+  } else if (stats.isOstyAttack && typeof stats.damage === 'number') {
+    const ostyHp = combat ? Math.max(0, Math.floor(combat.osty?.hp ?? 0)) : 0;
+    const targetPhrase = stats.target === 'all_enemies' ? '对所有敌人造成' : '造成';
+    const hpNote = stats.bonusDamageFromOstyHp
+      ? combat
+        ? `（附加奥斯提当前生命 +${ostyHp}）`
+        : '（附加等同于奥斯提当前生命值的伤害）'
+      : '';
+    const deadNote = combat && ostyHp <= 0 ? '（奥斯提已倒地，造成 0 伤）' : '';
+    parts.push(`奥斯提${targetPhrase} ${displayDamage} 点伤害${hpNote}${deadNote}。`);
   } else if (typeof stats.damage === 'number') {
     const effTarget =
       stats.isSovereignBlade && (player?.statuses?.seekingEdge ?? 0) > 0
@@ -718,6 +762,22 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     } else {
       parts.push(`${targetPhrase} ${displayDamage} 点伤害。`);
     }
+  }
+  if (stats.summon) {
+    parts.push(`【召唤】${stats.summon}。`);
+  }
+  if (stats.enemyLoseHp) {
+    parts.push(`使目标无视格挡失去 ${stats.enemyLoseHp} 点生命。`);
+  }
+  if (stats.zeroCostIfOstyAttackedThisTurn) {
+    const readyNote = combat?.ostyAttackedThisTurn ? '（已 0 费！）' : '';
+    parts.push(`若本回合奥斯提已攻击过，本牌费用变为 0${readyNote}。`);
+  }
+  if (stats.applyDoomEqualUnblocked) {
+    parts.push('施加等同于未格挡伤害量的【灾厄】。');
+  }
+  if (stats.upgradeRandomDiscard) {
+    parts.push(`随机升级弃牌堆中最多 ${stats.upgradeRandomDiscard} 张牌。`);
   }
   if (stats.cursedWeaponScale) {
     parts.push(`本局所有【诅咒之枪】的伤害永久 +${stats.cursedWeaponScale}。`);
@@ -1111,6 +1171,9 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (stats.applyEnemyStatuses.conqueror) {
       parts.push(`本回合【君王之剑】对${targetLabel}造成双倍伤害。`);
+    }
+    if (stats.applyEnemyStatuses.doom) {
+      parts.push(`给予${targetLabel} ${stats.applyEnemyStatuses.doom} 层【灾厄】。`);
     }
   }
   if (stats.applyAllEveryoneVulnerable) {
@@ -1703,6 +1766,15 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (stats.applySelfStatuses.drained) {
       parts.push(`下回合开始时减少 ${stats.applySelfStatuses.drained} 点能量。`);
+    }
+    if (stats.applySelfStatuses.nextTurnSummon) {
+      parts.push(`下回合开始时【召唤】${stats.applySelfStatuses.nextTurnSummon}。`);
+    }
+    if (stats.applySelfStatuses.calcify) {
+      parts.push(`奥斯提的攻击伤害额外 +${stats.applySelfStatuses.calcify}。`);
+    }
+    if (stats.applySelfStatuses.countdown) {
+      parts.push(`每回合开始时，对随机一名敌人施加 ${stats.applySelfStatuses.countdown} 层【灾厄】。`);
     }
   }
   if (stats.increaseSelfCostThisCombat) {

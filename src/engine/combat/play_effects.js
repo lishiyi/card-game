@@ -31,12 +31,16 @@ import {
   pushCombatLog,
   applyStatus,
   addCardsToHand,
+  applyEnemyInvincibleCap,
+  handleEnemyZeroHp,
+  checkSlimeSplitTrigger,
 } from './state.js';
 import {
   addPlayerBlock,
   triggerSadisticNature,
   triggerChampionBeltIfVulnerable,
   applyPoisonToEnemy,
+  handleEnemyDeathPassives,
   drawCards,
   dealDamageToEnemy,
   discardCardsBatch,
@@ -67,6 +71,7 @@ import {
   recordCardCreatedInCombat,
   triggerForge,
 } from './regent_mechanics.js';
+import { applyDoomToEnemy, summonOsty } from './necrobinder_mechanics.js';
 
 export function resolveEnemyStatusesAndGeneration(state, ctx) {
   const combat = state.combat;
@@ -85,6 +90,8 @@ export function resolveEnemyStatusesAndGeneration(state, ctx) {
         if (enemy.hp <= 0) break;
         if (statusKey === 'poison') {
           applyPoisonToEnemy(state, enemy, val);
+        } else if (statusKey === 'doom') {
+          applyDoomToEnemy(state, enemy, val);
         } else {
           const hadBefore =
             statusKey === 'strength' && val < 0
@@ -112,6 +119,37 @@ export function resolveEnemyStatusesAndGeneration(state, ctx) {
         }
       }
     }
+  }
+
+  if (stats.enemyLoseHp && targetEnemy && targetEnemy.hp > 0) {
+    const loss = applyEnemyInvincibleCap(combat, targetEnemy, Math.floor(stats.enemyLoseHp));
+    if (loss > 0) {
+      const actualLoss = Math.min(targetEnemy.hp, loss);
+      targetEnemy.hp = Math.max(0, targetEnemy.hp - loss);
+      if (state.stats) {
+        state.stats.totalDamageDealt = (state.stats.totalDamageDealt ?? 0) + actualLoss;
+        state.stats.highestSingleHit = Math.max(state.stats.highestSingleHit ?? 0, actualLoss);
+      }
+      pushCombatLog(
+        combat,
+        `【${stats.name}】抽离魂魄：【${targetEnemy.name}】无视格挡失去 ${loss} 点生命！`,
+        'damage'
+      );
+      if (targetEnemy.hp <= 0) {
+        if (!handleEnemyZeroHp(state, targetEnemy)) {
+          targetEnemy.block = 0;
+          targetEnemy.intent = null;
+          pushCombatLog(combat, `【${targetEnemy.name}】被击败！`, 'victory');
+          handleEnemyDeathPassives(state, targetEnemy);
+        }
+      } else {
+        checkSlimeSplitTrigger(combat, targetEnemy);
+      }
+    }
+  }
+
+  if (stats.summon) {
+    summonOsty(state, stats.summon, `【${stats.name}】`);
   }
 
   if (stats.ifInWrathVulnAllElseWrath) {

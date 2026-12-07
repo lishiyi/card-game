@@ -111,6 +111,11 @@
   gap: 8px;
 }
 
+.mobile-char-tabs[data-hero-count='7'] {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+
 .mobile-char-tab {
   position: relative;
   overflow: hidden;

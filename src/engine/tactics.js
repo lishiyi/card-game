@@ -15,12 +15,14 @@ import {
 import { ORB_METADATA, POTION_LIBRARY, STANCE_METADATA } from '../data/relics.js';
 import {
   applyLockOnMultiplier,
+  calculateOstyAttackDamage,
   countUniqueOrbs,
   findLowestHpAliveEnemy,
   getAliveEnemies,
   getEffectiveCardTarget,
   getOrbOutputValues,
   hasRelic,
+  isOstyAlive,
   RUSHDOWN_MAX_TRIGGERS_PER_TURN,
   VELVET_CHOKER_CARD_LIMIT,
 } from './combat.js';
@@ -278,6 +280,17 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       } else if (orbEvokeHits.length === 0 && !hasBlackHolePreview) {
         return null;
       }
+    } else if (typeof stats.enemyLoseHp === 'number') {
+      directHpLossOverride = Math.min(enemy.hp, Math.floor(stats.enemyLoseHp) * totalPasses);
+    } else if (stats.isOstyAttack) {
+      if (!isOstyAlive(state)) {
+        basePerHit = 0;
+        hits = 0;
+      } else {
+        const ostyHp = Math.max(0, combat.osty?.hp ?? 0);
+        basePerHit = (stats.damage ?? 0) + (stats.bonusDamageFromOstyHp ? ostyHp : 0);
+        hits = stats.hits ?? 1;
+      }
     } else if (stats.useBlockAsDamage) {
       basePerHit = Math.max(0, state.player?.block ?? 0);
       hits = 1;
@@ -404,7 +417,9 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
   } else if (basePerHit !== null || hasBlackHolePreview) {
     const simEnemy = stats.removeEnemyBlockBeforeDamage ? { ...enemy, block: 0 } : enemy;
     const effectivePasses =
-      stats.exhaustAllHandDamageEach || stats.magnumDiscardCount ? 1 : totalPasses;
+      stats.exhaustAllHandDamageEach || stats.magnumDiscardCount || stats.sacrificeOstyForBlock
+        ? 1
+        : totalPasses;
     const damageEvents = [];
     if (spendsStarsForBlackHole) {
       damageEvents.push({ damage: blackHoleDmg, isAttack: false });
@@ -428,23 +443,30 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
           ...simEnemy,
           statuses: { ...(simEnemy.statuses || {}), vulnerable: passEnemyVuln },
         };
-        const flatBonus = getCardAttackFlatBonus(stats, passPlayer, combat);
-        const perHitDamage = calculateAttackDamage(basePerHit, passPlayer, passEnemy, {
-          strengthMultiplier: stats.strengthMultiplier ?? 1,
-          flatBonus,
-          deadOnMultiplier,
-          minionDouble,
-          conquerorDouble,
-          ignoreFlight: true,
-        });
+        let perHitDamage;
+        if (stats.isOstyAttack) {
+          perHitDamage = calculateOstyAttackDamage(basePerHit, state, passEnemy, {
+            ignoreFlight: true,
+          });
+        } else {
+          const flatBonus = getCardAttackFlatBonus(stats, passPlayer, combat);
+          perHitDamage = calculateAttackDamage(basePerHit, passPlayer, passEnemy, {
+            strengthMultiplier: stats.strengthMultiplier ?? 1,
+            flatBonus,
+            deadOnMultiplier,
+            minionDouble,
+            conquerorDouble,
+            ignoreFlight: true,
+          });
+        }
         if (passIdx === 0) {
           firstAttackPerHit = perHitDamage;
         }
         for (let h = 0; h < hits; h += 1) {
           damageEvents.push({ damage: perHitDamage, isAttack: true });
         }
-        // Vigor is consumed after the first pass of an attack card
-        if (stats.type === 'attack' && passVigor > 0) {
+        // Vigor is consumed after the first pass of a non-Osty attack card
+        if (stats.type === 'attack' && !stats.isOstyAttack && passVigor > 0) {
           passVigor = 0;
         }
       }
@@ -583,7 +605,28 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     }
   }
 
-  if (!sim && poisonAdded <= 0 && !stats.multiplyPoison) {
+  const currentDoom = enemy.statuses?.doom ?? 0;
+  let doomArtifactRem = Math.max(0, enemy.statuses?.artifact ?? 0);
+  let doomApplied = 0;
+
+  if (stats.applyEnemyStatuses?.doom) {
+    for (let p = 0; p < totalPasses; p += 1) {
+      if (doomArtifactRem > 0) {
+        doomArtifactRem -= 1;
+      } else {
+        doomApplied += stats.applyEnemyStatuses.doom;
+      }
+    }
+  }
+  if (stats.applyDoomEqualUnblocked && sim && !sim.isLethal && sim.hpLoss > 0) {
+    if (doomArtifactRem > 0) {
+      doomArtifactRem -= 1;
+    } else {
+      doomApplied += sim.hpLoss;
+    }
+  }
+
+  if (!sim && poisonAdded <= 0 && !stats.multiplyPoison && doomApplied <= 0 && !stats.applyEnemyStatuses?.doom) {
     return null;
   }
 
@@ -606,6 +649,13 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     baseResult.remainingHp > 0 &&
     projectedPoison > 0 &&
     projectedPoison >= baseResult.remainingHp;
+
+  const doomAfter = currentDoom + doomApplied;
+  const isDoomLethal =
+    !baseResult.isLethal &&
+    baseResult.remainingHp > 0 &&
+    doomAfter > 0 &&
+    doomAfter >= baseResult.remainingHp;
 
   const fatalEligible = canTriggerFatalOnEnemy(state.combat, enemy);
   const hasFatalEffect = Boolean(
@@ -643,6 +693,9 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
     poisonAdded,
     projectedPoison,
     isPoisonLethal,
+    doomApplied,
+    doomAfter,
+    isDoomLethal,
   };
 }
 
@@ -680,6 +733,31 @@ export function previewPotionDamageOnEnemy(state, potionId, enemy) {
       poisonAdded,
       projectedPoison,
       isPoisonLethal: remainingHp > 0 && projectedPoison >= remainingHp,
+    };
+  }
+
+  if (pot.applyEnemyStatuses?.doom) {
+    const blockedByArtifact = (enemy.statuses?.artifact ?? 0) > 0;
+    const doomApplied = blockedByArtifact ? 0 : pot.applyEnemyStatuses.doom * mult;
+    const doomAfter = (enemy.statuses?.doom ?? 0) + doomApplied;
+    const remainingHp = Math.max(0, enemy.hp ?? 0);
+    return {
+      hits: 0,
+      perHitDamage: 0,
+      totalDamage: 0,
+      hpLoss: 0,
+      unblockedHits: 0,
+      initialBlock: Math.max(0, enemy.block ?? 0),
+      remainingBlock: Math.max(0, enemy.block ?? 0),
+      remainingHp,
+      isShieldBreak: false,
+      isLethal: false,
+      poisonAdded: 0,
+      projectedPoison: enemy.statuses?.poison ?? 0,
+      isPoisonLethal: false,
+      doomApplied,
+      doomAfter,
+      isDoomLethal: remainingHp > 0 && doomAfter >= remainingHp,
     };
   }
 
@@ -1841,5 +1919,67 @@ export function isCardBonusConditionMet(state, cardInstance) {
   }
 
   return false;
+}
+
+/**
+ * Summarizes incoming enemy attack damage for the current turn, accounting for
+ * player Block and Osty's attack-damage interception when Osty is alive.
+ */
+export function computeIncomingDamageSummary(state) {
+  const combat = state?.combat;
+  const player = state?.player;
+  if (!combat || !player) {
+    return {
+      totalIncoming: 0,
+      playerBlock: 0,
+      unblockedIncoming: 0,
+      ostyHp: 0,
+      ostyAbsorbed: 0,
+      effectivePlayerHpLoss: 0,
+      incomingState: 'safe',
+      breakdownLines: [],
+    };
+  }
+
+  const aliveEnemies = getAliveEnemies(combat);
+  const breakdownLines = [];
+  let totalIncoming = 0;
+  let totalAttackIncoming = 0;
+  for (const enemy of aliveEnemies) {
+    const preview = getEnemyIntentPreview(enemy, player);
+    if (preview.isAttack && preview.totalDamage > 0) {
+      totalIncoming += preview.totalDamage;
+      if (!enemy.intent?.isNonAttack) {
+        totalAttackIncoming += preview.totalDamage;
+      }
+      breakdownLines.push(
+        `${enemy.name}：${preview.hitText}${preview.hits > 1 ? `（共 ${preview.totalDamage}）` : ''}`
+      );
+    }
+  }
+
+  const playerBlock = Math.max(0, player.block ?? 0);
+  const unblockedIncoming = Math.max(0, totalIncoming - playerBlock);
+  const ostyHp = isOstyAlive(state) ? Math.max(0, combat.osty?.hp ?? 0) : 0;
+  const unblockedAttack = Math.max(0, totalAttackIncoming - playerBlock);
+  const ostyAbsorbed = ostyHp > 0 ? Math.min(ostyHp, unblockedAttack) : 0;
+  const effectivePlayerHpLoss = Math.max(0, unblockedIncoming - ostyAbsorbed);
+  const incomingState =
+    effectivePlayerHpLoss <= 0
+      ? 'safe'
+      : effectivePlayerHpLoss >= (player.hp ?? 0)
+        ? 'lethal'
+        : 'danger';
+
+  return {
+    totalIncoming,
+    playerBlock,
+    unblockedIncoming,
+    ostyHp,
+    ostyAbsorbed,
+    effectivePlayerHpLoss,
+    incomingState,
+    breakdownLines,
+  };
 }
 

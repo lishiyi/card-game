@@ -14,7 +14,7 @@ import {
   upgradeCardInstance,
 } from '../../data/cards.js';
 import { RELIC_LIBRARY, STATUS_METADATA } from '../../data/relics.js';
-import { calculateAttackDamage, isFatalEnemyKill } from '../math.js';
+import { calculateAttackDamage, calculateCardBlock, isFatalEnemyKill } from '../math.js';
 import { pickRandom } from '../rng.js';
 import {
   VELVET_CHOKER_CARD_LIMIT,
@@ -42,6 +42,13 @@ import {
   maybeTriggerRedScarfOnNewDebuff,
 } from './hermit_mechanics.js';
 import { gainPlayerStars } from './regent_mechanics.js';
+import {
+  applyDoomToEnemy,
+  calculateOstyAttackDamage,
+  isOstyAlive,
+  killOsty,
+  onOstyAttacked,
+} from './necrobinder_mechanics.js';
 
 export function resolveCardPlayAttacks(state, ctx) {
   const combat = state.combat;
@@ -92,6 +99,57 @@ export function resolveCardPlayAttacks(state, ctx) {
           flatBonus,
         });
         dealDamageToEnemy(state, targetEnemy, dmg, { isAttack: true });
+      }
+    }
+  } else if (stats.sacrificeOstyForBlock) {
+    if (!isOstyAlive(state)) {
+      pushCombatLog(combat, `【${stats.name}】未能触发：奥斯提当前已倒地！`, 'info');
+    } else {
+      const targets = getAliveEnemies(combat);
+      for (const enemy of targets) {
+        if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
+        const dmg = calculateOstyAttackDamage(stats.damage ?? 0, state, enemy);
+        dealDamageToEnemy(state, enemy, dmg, { isAttack: true });
+      }
+      onOstyAttacked(state);
+      if (state.player.hp > 0 && combat.status === 'ongoing') {
+        const gainBlk = calculateCardBlock(stats.sacrificeOstyForBlock, state.player);
+        if (gainBlk > 0) {
+          addPlayerBlock(state, gainBlk);
+          pushCombatLog(combat, `【${stats.name}】献祭骸骨：获得 ${gainBlk} 点格挡！`, 'block');
+        }
+        killOsty(state, stats.name);
+      }
+      if (state.player.hp <= 0 || combat.status !== 'ongoing') {
+        return { aborted: true };
+      }
+    }
+  } else if (stats.isOstyAttack) {
+    if (!isOstyAlive(state)) {
+      pushCombatLog(combat, `【${stats.name}】未能发动攻击：奥斯提当前已倒地（造成 0 点伤害）。`, 'info');
+    } else {
+      const ostyBase =
+        (stats.damage ?? 0) + (stats.bonusDamageFromOstyHp ? (combat.osty?.hp ?? 0) : 0);
+      const ostyHits = stats.hits ?? 1;
+      if (effectiveTarget === 'all_enemies') {
+        for (let h = 0; h < ostyHits; h += 1) {
+          if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
+          for (const enemy of getAliveEnemies(combat)) {
+            if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
+            const dmg = calculateOstyAttackDamage(ostyBase, state, enemy);
+            dealDamageToEnemy(state, enemy, dmg, { isAttack: true });
+          }
+        }
+      } else if (targetEnemy) {
+        for (let h = 0; h < ostyHits; h += 1) {
+          if (targetEnemy.hp <= 0 || state.player.hp <= 0 || combat.status !== 'ongoing') break;
+          const dmg = calculateOstyAttackDamage(ostyBase, state, targetEnemy);
+          dealDamageToEnemy(state, targetEnemy, dmg, { isAttack: true });
+        }
+      }
+      onOstyAttacked(state);
+      if (state.player.hp <= 0 || combat.status !== 'ongoing') {
+        return { aborted: true };
       }
     }
   } else {
@@ -397,6 +455,31 @@ export function resolveCardPlayAttacks(state, ctx) {
         );
       }
 
+      if (stats.applyDoomEqualUnblocked && totalUnblocked > 0 && targetEnemy && targetEnemy.hp > 0) {
+        applyDoomToEnemy(state, targetEnemy, totalUnblocked);
+      }
+
+      if (stats.upgradeRandomDiscard && state.player.hp > 0 && combat.status === 'ongoing') {
+        const pool = (combat.discardPile || []).filter((c) => canUpgradeCard(c));
+        const upgNames = [];
+        const maxUpg = Math.min(stats.upgradeRandomDiscard, pool.length);
+        for (let u = 0; u < maxUpg; u += 1) {
+          const picked = pickRandom(state, pool);
+          if (!picked) break;
+          const pIdx = pool.indexOf(picked);
+          if (pIdx >= 0) pool.splice(pIdx, 1);
+          upgradeCardInstance(picked);
+          upgNames.push(`【${getCardStats(picked).name}】`);
+        }
+        if (upgNames.length > 0) {
+          pushCombatLog(
+            combat,
+            `【${stats.name}】汲取弃牌堆之力：随机升级了 ${upgNames.join('、')}！`,
+            'info'
+          );
+        }
+      }
+
       if (stats.damageDecayPerPlay) {
         cardInstance.combatDamageMod =
           (cardInstance.combatDamageMod ?? 0) - stats.damageDecayPerPlay;
@@ -620,7 +703,7 @@ export function resolveCardPlayAttacks(state, ctx) {
     }
   }
 
-  if (stats.type === 'attack' && (state.player.statuses?.vigor ?? 0) > 0) {
+  if (stats.type === 'attack' && !stats.isOstyAttack && (state.player.statuses?.vigor ?? 0) > 0) {
     delete state.player.statuses.vigor;
   }
 

@@ -127,8 +127,12 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
   }
 
   // Enforce 100% WebP coverage across ALL 6 playable heroes + common/colorless/status/curse cards
+  // (Necrobinder WebP assets will be added in N3)
   const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent'];
   for (const [cardId, card] of Object.entries(CARD_LIBRARY)) {
+    if (card.character === 'necrobinder') {
+      continue;
+    }
     if (cardId === 'strike' || cardId === 'defend') {
       for (const heroId of HERO_IDS) {
         assert.ok(BITMAP_ART_MANIFEST.cards[`${heroId}__${cardId}`], `Missing class-scoped ${heroId}__${cardId} WebP`);

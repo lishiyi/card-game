@@ -167,7 +167,9 @@ export function generateNeowState(state) {
             ? '如瞬射+ 或 渴求+'
             : charDef.id === 'regent'
               ? '如陨星+ 或 崇拜+'
-              : '如痛击+ 或 防御+';
+              : charDef.id === 'necrobinder'
+                ? '如保镖+ 或 释放+'
+                : '如痛击+ 或 防御+';
   const swapPoolCount = getRelicPoolsForCharacter(charDef.id).boss.filter(
     (id) => !RELIC_LIBRARY[id]?.requiresRelic
   ).length;
