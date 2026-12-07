@@ -645,7 +645,7 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     venerate: './assets/art/cards/regent/venerate.webp',
     void_form: './assets/art/cards/regent/void_form.webp',
     wrought_in_war: './assets/art/cards/regent/wrought_in_war.webp',
-    // Necrobinder N3a-2a (14/81 starter, token & common cards; remaining cards fall back to lightweight SVG until N3a-2b/N3b/N3c)
+    // Necrobinder N3a complete (22/81: starters, tokens & all 16 commons; remaining cards fall back to lightweight SVG until N3b/N3c)
     necrobinder__defend: './assets/art/cards/necrobinder/defend.webp',
     necrobinder__strike: './assets/art/cards/necrobinder/strike.webp',
     afterlife: './assets/art/cards/necrobinder/afterlife.webp',
@@ -657,9 +657,17 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     fear: './assets/art/cards/necrobinder/fear.webp',
     flatten: './assets/art/cards/necrobinder/flatten.webp',
     grave_warden: './assets/art/cards/necrobinder/grave_warden.webp',
+    graveblast: './assets/art/cards/necrobinder/graveblast.webp',
+    invoke: './assets/art/cards/necrobinder/invoke.webp',
+    negative_pulse: './assets/art/cards/necrobinder/negative_pulse.webp',
+    poke: './assets/art/cards/necrobinder/poke.webp',
+    pull_aggro: './assets/art/cards/necrobinder/pull_aggro.webp',
+    reave: './assets/art/cards/necrobinder/reave.webp',
+    scourge: './assets/art/cards/necrobinder/scourge.webp',
     soul: './assets/art/cards/necrobinder/soul.webp',
     sweeping_gaze: './assets/art/cards/necrobinder/sweeping_gaze.webp',
     unleash: './assets/art/cards/necrobinder/unleash.webp',
+    wisp: './assets/art/cards/necrobinder/wisp.webp',
   }),
   scenes: Object.freeze({
     boss_treasure: './assets/art/scenes/boss_treasure.webp',
