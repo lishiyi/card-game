@@ -189,6 +189,7 @@ const CLASS_ASCENSION_COLORS = {
   defect: '#5cb5f0',
   hermit: '#e5b869',
   regent: '#f09a4e',
+  necrobinder: '#4fd1a5',
 };
 
 /**

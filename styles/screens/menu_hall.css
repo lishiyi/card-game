@@ -614,6 +614,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   background: radial-gradient(ellipse 68% 58% at 50% 56%, hsla(230, 90%, 58%, 0.3), transparent 72%);
 }
 
+.main-menu-crest-avatar.theme-necro {
+  background: radial-gradient(ellipse 68% 58% at 50% 56%, hsla(164, 80%, 50%, 0.28), hsla(276, 72%, 48%, 0.12) 48%, transparent 74%);
+}
+
 .main-menu-crest-avatar .unit-svg {
   position: relative;
   z-index: 1;
@@ -955,6 +959,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   color: #f4d36e;
 }
 
+.main-menu-hero-asc-btn.theme-necro .hero-asc-dot {
+  color: #4fd1a5;
+}
+
 .main-menu-hero-asc-btn.is-selected {
   border-color: rgba(238, 192, 108, 0.56);
   background: rgba(34, 38, 52, 0.92);
@@ -1096,6 +1104,10 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
 
 .seed-modal-hero-pill.theme-royal .hero-asc-dot {
   color: #f4d36e;
+}
+
+.seed-modal-hero-pill.theme-necro .hero-asc-dot {
+  color: #4fd1a5;
 }
 
 .seed-modal-hero-pill.active {

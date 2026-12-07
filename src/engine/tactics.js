@@ -773,6 +773,8 @@ export function computeCardSynergies(state, cardInstance, targetEnemyId = null) 
     playerStatusHighlights: [], // { key, tone: 'buff' | 'warn' }
     highlightPlayerBlock: false,
     highlightPlayerStars: false,
+    highlightOsty: false,
+    ostyHighlightTone: 'buff',
     enemyTriggers: [], // { enemyId, statusKey, tone: 'buff' | 'warn' }
     affectedHandCards: [], // { instanceId, tone: 'exhaust' | 'upgrade' | 'discard' }
     callouts: [], // { tone: 'buff' | 'warn', text }
@@ -1806,6 +1808,24 @@ export function computeCardSynergies(state, cardInstance, targetEnemyId = null) 
     if (rawX >= stats.xDoubleIfAtLeast) {
       pushCallout('天际钻头', `能量 X=${rawX} ≥ ${stats.xDoubleIfAtLeast}，触发双倍连击（${rawX * 2} 段）！`, 'buff');
     }
+  }
+
+  // Necrobinder synergies: Osty companion attacks/summons/sacrifice & Calcify
+  const involvesOsty = Boolean(
+    stats.isOstyAttack || (stats.summon ?? 0) > 0 || (stats.sacrificeOstyForBlock ?? 0) > 0
+  );
+  if (involvesOsty) {
+    result.highlightOsty = true;
+    if (!isOstyAlive(state) && (stats.isOstyAttack || (stats.sacrificeOstyForBlock ?? 0) > 0)) {
+      result.ostyHighlightTone = 'warn';
+      result.callouts.push({
+        tone: 'warn',
+        text: '⚠ 奥斯提当前已倒地：本次奥斯提攻击/献祭将不会造成伤害，请先通过【召唤】复活奥斯提！',
+      });
+    }
+  }
+  if (stats.isOstyAttack && (player.statuses?.calcify ?? 0) > 0) {
+    pushPlayerStatus('calcify', 'buff');
   }
 
   return result;

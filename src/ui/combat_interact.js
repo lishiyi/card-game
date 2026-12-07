@@ -26,11 +26,14 @@ export function clearCombatTacticsUI(rootEl) {
   if (!rootEl) return;
 
   rootEl
-    .querySelectorAll('.preview-lethal, .preview-poison-lethal, .preview-shield-break, .preview-target-focus')
+    .querySelectorAll(
+      '.preview-lethal, .preview-poison-lethal, .preview-doom-lethal, .preview-shield-break, .preview-target-focus'
+    )
     .forEach((el) => {
       el.classList.remove(
         'preview-lethal',
         'preview-poison-lethal',
+        'preview-doom-lethal',
         'preview-shield-break',
         'preview-target-focus'
       );
@@ -127,6 +130,12 @@ function renderEnemyPreviewBadge(rootEl, enemy, preview, isFocused) {
     pills.push(
       `<span class="preview-pill poison-lethal" data-preview-kind="poison-lethal">☠ 毒杀 (回合初 -${escapeHtml(preview.projectedPoison)})</span>`
     );
+  } else if (preview.isDoomLethal) {
+    unitEl.classList.add('preview-doom-lethal');
+    const doomDelta = preview.doomApplied > 0 ? `+${preview.doomApplied} → ` : '';
+    pills.push(
+      `<span class="preview-pill doom-lethal" data-preview-kind="doom-lethal">💀 灾厄处决 (${escapeHtml(doomDelta)}${escapeHtml(preview.doomAfter)} 灾厄)</span>`
+    );
   } else {
     if (preview.isShieldBreak) {
       unitEl.classList.add('preview-shield-break');
@@ -144,6 +153,11 @@ function renderEnemyPreviewBadge(rootEl, enemy, preview, isFocused) {
     if (preview.poisonAdded > 0) {
       pills.push(
         `<span class="preview-pill poison-preview" data-preview-kind="poison">☠ 中毒 +${escapeHtml(preview.poisonAdded)} → ${escapeHtml(preview.projectedPoison)}</span>`
+      );
+    }
+    if (preview.doomApplied > 0) {
+      pills.push(
+        `<span class="preview-pill doom-preview" data-preview-kind="doom">💀 +${escapeHtml(preview.doomApplied)} 灾厄 → ${escapeHtml(preview.doomAfter)}</span>`
       );
     }
   }
@@ -167,7 +181,7 @@ export function applyCombatTacticsUI(
   const aliveEnemies = getAliveEnemies(state.combat);
   if (aliveEnemies.length === 0) return;
 
-  // Case A: Damaging / Poison Potion preview
+  // Case A: Damaging / Poison / Doom Potion preview
   if (activePotionSlot !== null && activePotionSlot !== undefined) {
     const potionId = state.player.potions[activePotionSlot];
     const pot = potionId ? POTION_LIBRARY[potionId] : null;
@@ -175,7 +189,8 @@ export function applyCombatTacticsUI(
       pot &&
       (typeof pot.damage === 'number' ||
         typeof pot.aoeDamage === 'number' ||
-        pot.applyEnemyStatuses?.poison)
+        pot.applyEnemyStatuses?.poison ||
+        pot.applyEnemyStatuses?.doom)
     ) {
       const targets =
         pot.target === 'enemy' && hoveredEnemyId
@@ -204,7 +219,7 @@ export function applyCombatTacticsUI(
   const stats = getCardStats(cardInstance);
   const effectiveTarget = getEffectiveCardTarget(stats, state.player);
 
-  // 1. Apply Lethal / Poison-Lethal / Shield-Break / Damage previews on targeted enemies
+  // 1. Apply Lethal / Poison-Lethal / Doom-Lethal / Shield-Break / Damage previews on targeted enemies
   //    (also covers self-target cards with deterministic AoE/evoke damage like Black Hole or Dualcast)
   if (effectiveTarget === 'all_enemies' || effectiveTarget === 'enemy' || effectiveTarget === 'self') {
     const targets =
@@ -255,6 +270,15 @@ export function applyCombatTacticsUI(
     const starOrb = rootEl.querySelector('#star-orb');
     if (starOrb) {
       starOrb.classList.add('synergy-glow-buff');
+    }
+  }
+
+  if (synergies.highlightOsty) {
+    const ostyEl = rootEl.querySelector('#osty-companion');
+    if (ostyEl) {
+      ostyEl.classList.add(
+        synergies.ostyHighlightTone === 'warn' ? 'synergy-glow-warn' : 'synergy-glow-buff'
+      );
     }
   }
 

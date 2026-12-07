@@ -8,6 +8,7 @@
  * synchronously pre-registers all chunks so zero network requests are needed.
  */
 import { CARD_THEME_ART } from './card_art/themes.js';
+import { getNecrobinderCardArtKey, getNecrobinderCardArtSvg } from './necrobinder_art.js';
 
 export { CARD_THEME_ART };
 
@@ -174,6 +175,10 @@ export function getCardArtKey(cardId, stats = {}, activeCharId = null) {
     if (type === 'attack') return 'colorless_strike';
     if (type === 'power') return 'colorless_arcane';
     return 'colorless_tactics';
+  }
+
+  if (char === 'necrobinder') {
+    return getNecrobinderCardArtKey(cardId, stats);
   }
 
   if (cardId === 'defend') {
@@ -363,13 +368,16 @@ export function getCardArtKey(cardId, stats = {}, activeCharId = null) {
 }
 
 export function getCardArtSvg(cardId, stats = {}, activeCharId = null) {
+  const key = getCardArtKey(cardId, stats, activeCharId);
+  if (key && key.startsWith('necro_')) {
+    return getNecrobinderCardArtSvg(key);
+  }
   if (cardId && cardId !== 'strike' && cardId !== 'defend' && !SIGNATURE_CARD_ART[cardId]) {
     const chunkId = inferChunkForCard(cardId, stats, activeCharId);
     if (!loadedChunks.has(chunkId)) {
       ensureCardArtChunkLoaded(chunkId);
     }
   }
-  const key = getCardArtKey(cardId, stats, activeCharId);
   return SIGNATURE_CARD_ART[key] || CARD_THEME_ART[key] || CARD_THEME_ART.iron_slash;
 }
 

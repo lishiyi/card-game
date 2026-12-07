@@ -16,6 +16,15 @@
  *   pre-registers all 4 chunks so zero network requests or async delays occur.
  */
 
+import {
+  getNecrobinderHeroSvg,
+  getNecrobinderPotionAccentColor,
+  getNecrobinderPotionIconSvg,
+  getNecrobinderRelicSvg,
+  getNecrobinderStatusSvg,
+  getOstySvg,
+} from './necrobinder_art.js';
+
 export const VECTOR_ART_CHUNK_IDS = Object.freeze(['enemy', 'relic', 'status', 'potion']);
 
 const loadedModules = new Map();
@@ -101,6 +110,8 @@ export function ensureAllVectorArtLoaded() {
 }
 
 export function getEnemySvg(artKey, mode = 'normal') {
+  if (artKey === 'necrobinder') return getNecrobinderHeroSvg(mode);
+  if (artKey === 'osty') return getOstySvg(mode);
   const mod = loadedModules.get('enemy');
   if (mod && typeof mod.getEnemySvg === 'function') {
     return mod.getEnemySvg(artKey, mode);
@@ -110,6 +121,8 @@ export function getEnemySvg(artKey, mode = 'normal') {
 }
 
 export function getRelicSvg(relicId, options = {}) {
+  const necroRelic = getNecrobinderRelicSvg(relicId, options);
+  if (necroRelic) return necroRelic;
   const mod = loadedModules.get('relic');
   if (mod && typeof mod.getRelicSvg === 'function') {
     return mod.getRelicSvg(relicId, options);
@@ -131,6 +144,8 @@ export function getUndiscoveredRelicSvg(scope = '') {
 const NEGATIVE_VARIANT_STATUS_KEYS = new Set(['strength', 'dexterity', 'focus']);
 
 export function getStatusSvg(statusKey, options = {}) {
+  const necroStatus = getNecrobinderStatusSvg(statusKey, options);
+  if (necroStatus) return necroStatus;
   const mod = loadedModules.get('status');
   if (mod && typeof mod.getStatusSvg === 'function') {
     return mod.getStatusSvg(statusKey, options);
@@ -146,6 +161,8 @@ export function getStatusSvg(statusKey, options = {}) {
 
 export function getPotionAccentColor(potionId) {
   if (!potionId) return 'hsla(36, 18%, 48%, 0.45)';
+  const necroAccent = getNecrobinderPotionAccentColor(potionId);
+  if (necroAccent) return necroAccent;
   const mod = loadedModules.get('potion');
   if (mod && typeof mod.getPotionAccentColor === 'function') {
     return mod.getPotionAccentColor(potionId);
@@ -159,6 +176,8 @@ export function getPotionIconSvg(potionId, size = 20, options = {}) {
   if (!potionId) {
     return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" class="potion-icon-svg is-empty" data-potion-icon="empty" fill="none" aria-hidden="true"><rect x="11" y="2.8" width="6" height="2.6" rx="1" stroke="hsla(36, 22%, 68%, 0.48)" stroke-width="1.3"/><path d="M11.8 5.4 V9 L6.6 16.6 A6 6 0 0 0 11.6 25 H16.4 A6 6 0 0 0 21.4 16.6 L16.2 9 V5.4" stroke="hsla(36, 22%, 70%, 0.48)" stroke-width="1.45" stroke-linejoin="round" fill="hsla(34, 16%, 24%, 0.28)"/><path d="M9.6 17.4 Q14 16 18.4 17.4" stroke="hsla(36, 20%, 66%, 0.28)" stroke-width="1.2" stroke-dasharray="2.2 2.2" stroke-linecap="round"/></svg>`;
   }
+  const necroPotion = getNecrobinderPotionIconSvg(potionId, s, options);
+  if (necroPotion) return necroPotion;
   const mod = loadedModules.get('potion');
   if (mod && typeof mod.getPotionIconSvg === 'function') {
     return mod.getPotionIconSvg(potionId, s, options);

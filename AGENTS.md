@@ -17,7 +17,7 @@ Compact repo map and guardrails for token-efficient cloud workflows. Keep this f
   - `math.js`, `rng.js` (Mulberry32 + seed/URL codecs), `tactics.js`, `daily.js`, `meta.js`, `achievements.js`.
 - `src/ui/` — UI layer:
   - `app.js` (orchestrator), `app/` (`audio_bridge.js`, `combat_ui_bridge.js`, `dom_events.js`, `map_controller.js`, `modal_controller.js`, `run_lifecycle.js`, `storage.js`, `tooltip.js`), `actions/`, `screens/` (`character_select.js`, `hud.js`, `map.js`, `combat.js`, `event.js`, `outpost.js`, `modals.js`, `modals/`).
-  - `combat_interact.js`, `art_manifest.js`, `lazy_art.js`, `audio.js`, `audio_manifest.js`, `bgm.js`, `fx.js`, `arena_particles.js`, `charts.js`, `glossary.js`, `helpers.js`, `settings.js`, `card_art.js`.
+  - `combat_interact.js`, `art_manifest.js`, `lazy_art.js`, `necrobinder_art.js`, `audio.js`, `audio_manifest.js`, `bgm.js`, `fx.js`, `arena_particles.js`, `charts.js`, `glossary.js`, `helpers.js`, `settings.js`, `card_art.js`.
 - `scripts/` — `build-standalone.mjs`, `sync-sw-precache.mjs`.
 - `tests/` — unit tests (`tests/*.test.js`) and headless browser E2E (`tests/e2e/*.test.js`).
 

@@ -121,6 +121,7 @@ const PRECACHE_URLS = [
   './src/ui/helpers.js',
   './src/ui/icons.js',
   './src/ui/lazy_art.js',
+  './src/ui/necrobinder_art.js',
   './src/ui/screens/character_select.js',
   './src/ui/screens/combat.js',
   './src/ui/screens/event.js',

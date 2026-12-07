@@ -1496,6 +1496,12 @@ body.spire-dragging {
   color: hsl(46, 100%, 88%);
 }
 
+.character-hud-pill.char-necrobinder {
+  background: linear-gradient(135deg, hsla(168, 52%, 17%, 0.94), hsla(274, 48%, 21%, 0.94));
+  border: 1px solid hsla(162, 76%, 56%, 0.82);
+  color: hsl(160, 92%, 86%);
+}
+
 .spire-shell[data-character='silent'] .energy-orb {
   background: radial-gradient(circle at 34% 30%, hsl(146, 72%, 44%), hsl(160, 58%, 19%));
   border-color: hsl(146, 78%, 58%);
@@ -1524,6 +1530,172 @@ body.spire-dragging {
   background: radial-gradient(circle at 34% 30%, hsl(228, 78%, 52%), hsl(244, 68%, 22%));
   border-color: hsl(45, 96%, 66%);
   box-shadow: 0 0 22px hsla(228, 86%, 54%, 0.52), inset 0 1px 0 hsla(48, 100%, 88%, 0.46);
+}
+
+.spire-shell[data-character='necrobinder'] .energy-orb {
+  background: radial-gradient(circle at 34% 30%, hsl(164, 74%, 44%), hsl(274, 58%, 22%));
+  border-color: hsl(162, 82%, 62%);
+  box-shadow: 0 0 22px hsla(164, 82%, 48%, 0.48), inset 0 1px 0 hsla(164, 100%, 86%, 0.44);
+}
+
+/* === Necrobinder Osty Companion & Doom Visuals === */
+
+.fighters-group.player-side.has-osty-companion {
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.osty-companion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 96px;
+  padding: 6px 6px 7px;
+  border-radius: 12px;
+  border: 1.5px solid hsla(164, 74%, 56%, 0.62);
+  background: linear-gradient(165deg, hsla(172, 42%, 14%, 0.92), hsla(274, 38%, 12%, 0.94));
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5), 0 0 14px hsla(164, 78%, 48%, 0.22);
+  cursor: help;
+  user-select: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+
+.osty-companion.is-down {
+  opacity: 0.72;
+  border-color: hsla(268, 24%, 44%, 0.52);
+  background: linear-gradient(165deg, hsla(264, 18%, 13%, 0.9), hsla(252, 16%, 10%, 0.92));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  filter: saturate(0.55);
+}
+
+.osty-companion.synergy-glow-buff {
+  border-color: hsl(162, 92%, 66%);
+  box-shadow: 0 0 0 2px hsla(162, 92%, 62%, 0.65), 0 0 20px hsla(162, 86%, 50%, 0.52);
+  transform: translateY(-2px);
+}
+
+.osty-companion.synergy-glow-warn {
+  border-color: hsl(34, 96%, 60%);
+  box-shadow: 0 0 0 2px hsla(34, 96%, 58%, 0.72), 0 0 18px hsla(12, 86%, 52%, 0.48);
+}
+
+.osty-companion-figure {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.osty-companion-figure .osty-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+
+.osty-companion-meta {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.osty-companion-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: hsl(160, 88%, 84%);
+  line-height: 1.1;
+}
+
+.osty-companion.is-down .osty-companion-name {
+  color: hsl(266, 20%, 72%);
+}
+
+.osty-hp-track {
+  position: relative;
+  width: 100%;
+  height: 15px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: hsla(268, 28%, 10%, 0.94);
+  border: 1px solid hsla(164, 62%, 52%, 0.45);
+}
+
+.osty-hp-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, hsl(168, 72%, 38%), hsl(160, 82%, 54%));
+  transition: width 0.22s ease;
+}
+
+.osty-companion.is-down .osty-hp-fill {
+  background: hsl(268, 20%, 34%);
+}
+
+.osty-hp-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #f4fffa;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.hp-doom-overlay {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, hsla(276, 82%, 52%, 0.56), hsla(164, 80%, 52%, 0.44));
+  border-right: 2px solid hsla(284, 96%, 76%, 0.92);
+  box-shadow: inset 0 0 8px hsla(278, 92%, 62%, 0.45);
+}
+
+.doom-lethal-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 3px;
+}
+
+.doom-lethal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: hsl(160, 96%, 90%);
+  background: linear-gradient(90deg, hsla(276, 68%, 28%, 0.96), hsla(172, 62%, 22%, 0.96));
+  border: 1px solid hsla(282, 88%, 68%, 0.88);
+  box-shadow: 0 0 12px hsla(278, 86%, 56%, 0.45);
+  cursor: help;
+}
+
+.fighter-unit.has-doom-lethal .hp-track {
+  border-color: hsla(282, 88%, 68%, 0.9);
+  box-shadow: 0 0 10px hsla(278, 86%, 56%, 0.42);
+}
+
+.osty-absorb-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: hsl(160, 95%, 88%);
+  background: hsla(170, 56%, 18%, 0.92);
+  border: 1px solid hsla(162, 78%, 56%, 0.75);
+  white-space: nowrap;
 }
 
 /* === Defect Adaptive Orbital Arc (Desktop Side Crescent + Mobile Halo Arch) === */
@@ -1797,6 +1969,29 @@ body.spire-dragging {
 
 .fighter-unit.preview-poison-lethal .unit-ground-shadow {
   box-shadow: 0 0 0 2px hsla(140, 88%, 54%, 0.68), 0 0 22px hsla(142, 86%, 44%, 0.48);
+}
+
+.preview-pill.doom-lethal {
+  background: linear-gradient(90deg, hsla(276, 68%, 28%, 0.96), hsla(170, 62%, 22%, 0.96));
+  border: 1px solid hsla(282, 92%, 72%, 0.92);
+  color: hsl(162, 100%, 92%);
+  box-shadow: 0 0 14px hsla(278, 86%, 56%, 0.52);
+}
+
+.preview-pill.doom-preview {
+  background: hsla(274, 48%, 18%, 0.94);
+  border: 1px solid hsla(278, 78%, 64%, 0.78);
+  color: hsl(278, 96%, 88%);
+}
+
+.fighter-unit.preview-doom-lethal .target-reticle {
+  --reticle-color: hsl(280, 92%, 70%);
+  opacity: 1;
+  transform: scale(0.97);
+}
+
+.fighter-unit.preview-doom-lethal .unit-ground-shadow {
+  box-shadow: 0 0 0 2px hsla(280, 88%, 66%, 0.72), 0 0 22px hsla(164, 86%, 52%, 0.48);
 }
 
 #hand-tray .game-card.synergy-card-discard {

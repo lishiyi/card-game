@@ -15,11 +15,12 @@ import {
   hasRelic,
 } from '../../engine/combat.js';
 import { getDeadOnRepeatCount, getEnemyIntentPreview, isCardDeadOnInHand } from '../../engine/math.js';
-import { isCardBonusConditionMet } from '../../engine/tactics.js';
+import { computeIncomingDamageSummary, isCardBonusConditionMet } from '../../engine/tactics.js';
 import { detectActiveMechanicTip } from '../glossary.js';
 import { renderBackdropArtMarkup, renderUnitArtMarkup, resolveEnemyVisualMode } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml, renderStatusesHtml } from '../helpers.js';
 import { getCharacterSvg, getIntentIconSvg, getOrbSvg, getUiIconSvg } from '../icons.js';
+import { getOstySvg } from '../necrobinder_art.js';
 
 function renderShieldCrestHtml(block, { id = '', tag = '', desc = '' } = {}) {
   const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
@@ -346,6 +347,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           /prepare|charge|activate|haste|anger|rebirth/i.test(enemy.intent?.id || '') ||
           (isBossUnit && (intentType === 'buff' || intentType === 'debuff')));
 
+      const enemyDoom = enemy.hp > 0 ? Math.max(0, enemy.statuses?.doom ?? 0) : 0;
+      const isDoomLethalNow = enemy.hp > 0 && enemyDoom > 0 && enemyDoom >= enemy.hp;
+      const doomOverlayPct =
+        enemyDoom > 0 ? Math.min(100, Math.round((enemyDoom / Math.max(1, enemy.maxHp)) * 100)) : 0;
+
       const enemyAuraClasses = [
         isBossUnit ? 'is-boss' : '',
         isEliteUnit ? 'is-elite' : '',
@@ -355,6 +361,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         isBuffCharge ? 'is-charging-buff' : '',
         enemy.hp > 0 && enemy.block > 0 ? 'has-block' : '',
         enemy.hp > 0 && (enemy.statuses?.poison ?? 0) > 0 ? 'is-poisoned' : '',
+        isDoomLethalNow ? 'has-doom-lethal' : '',
         enemy.hp > 0 && ((enemy.statuses?.strength ?? 0) > 0 || (enemy.statuses?.ritual ?? 0) > 0)
           ? 'is-empowered'
           : '',
@@ -433,10 +440,16 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             }
             <div class="hp-track">
               <div class="hp-fill ${enemy.block > 0 ? 'shielded' : ''}" style="width: ${hpPct}%;"></div>
+              ${enemyDoom > 0 ? `<div class="hp-doom-overlay" style="width: ${doomOverlayPct}%;" aria-hidden="true"></div>` : ''}
               <div class="hp-preview-cut" data-preview-cut="${escapeHtml(enemy.id)}" style="left: 0%; width: 0%;"></div>
               <span class="hp-label">${isRegrowing ? `复苏倒计时 ${escapeHtml(enemy.darklingRegrowTurns)}` : `${escapeHtml(enemy.hp)} / ${escapeHtml(enemy.maxHp)}`}</span>
             </div>
           </div>
+          ${
+            isDoomLethalNow
+              ? `<div class="doom-lethal-row"><span class="doom-lethal-badge" data-doom-lethal="true" tabindex="0" data-tooltip-title="灾厄斩杀就绪" data-tooltip-tag="${escapeHtml(enemy.name)}" data-tooltip-desc="${escapeHtml(`当前【灾厄】(${enemyDoom}) ≥ 目标生命 (${enemy.hp})：在敌方回合结束时将直接处决目标！`)}" data-tooltip-tone="buff">💀 灾厄斩杀</span></div>`
+              : ''
+          }
           ${renderStatusesHtml(enemy, enemy.name)}
         </div>
       `;
@@ -909,38 +922,38 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           calmExitEnergy === 3 ? '（紫色莲花已生效）' : '（持有【紫色莲花】时为 3 点）'
         }。`
       : stanceMeta.description;
-  const incomingBreakdownLines = [];
-  let totalEnemyAttackIncoming = 0;
-  for (const enemy of aliveEnemies) {
-    const preview = getEnemyIntentPreview(enemy, state.player);
-    if (preview.isAttack && preview.totalDamage > 0) {
-      totalEnemyAttackIncoming += preview.totalDamage;
-      incomingBreakdownLines.push(
-        `${enemy.name}：${preview.hitText}${preview.hits > 1 ? `（共 ${preview.totalDamage}）` : ''}`
-      );
-    }
-  }
-  const playerBlock = state.player.block ?? 0;
-  const unblockedIncoming = Math.max(0, totalEnemyAttackIncoming - playerBlock);
-  const incomingState =
-    unblockedIncoming <= 0
-      ? 'safe'
-      : unblockedIncoming >= state.player.hp
-        ? 'lethal'
-        : 'danger';
+  const incomingSummary = computeIncomingDamageSummary(state);
+  const {
+    totalIncoming: totalEnemyAttackIncoming,
+    playerBlock,
+    ostyAbsorbed,
+    effectivePlayerHpLoss,
+    incomingState,
+    breakdownLines: incomingBreakdownLines,
+  } = incomingSummary;
   const incomingIconName =
     incomingState === 'safe' ? 'shield' : incomingState === 'lethal' ? 'skull' : 'swords';
   const incomingTitleWord = incomingState === 'lethal' ? '致命' : '来袭';
   const incomingNetHtml =
     incomingState === 'safe'
       ? `<span class="incoming-sep" aria-hidden="true"></span><span class="incoming-net">全挡</span>`
-      : playerBlock > 0
-        ? `<span class="incoming-sep" aria-hidden="true"></span><span class="incoming-net">-${escapeHtml(unblockedIncoming)}</span>`
+      : playerBlock > 0 || ostyAbsorbed > 0
+        ? `<span class="incoming-sep" aria-hidden="true"></span><span class="incoming-net">-${escapeHtml(effectivePlayerHpLoss)}</span>`
         : '';
+  const ostyAbsorbHtml =
+    ostyAbsorbed > 0
+      ? `<span class="osty-absorb-pill" data-osty-absorb="${escapeHtml(ostyAbsorbed)}">奥斯提挡 -${escapeHtml(ostyAbsorbed)}</span>`
+      : '';
   const incomingTooltipDesc =
     totalEnemyAttackIncoming > 0
-      ? `${incomingBreakdownLines.join('\n')}\n────────────\n本回合敌方合计伤害：${totalEnemyAttackIncoming}\n你当前格挡：${playerBlock}\n预计穿透扣血：${unblockedIncoming}${
-          incomingState === 'lethal' ? '（致命威胁！）' : unblockedIncoming === 0 ? '（已完全格挡）' : ''
+      ? `${incomingBreakdownLines.join('\n')}\n────────────\n本回合敌方合计伤害：${totalEnemyAttackIncoming}\n你当前格挡：${playerBlock}${
+          ostyAbsorbed > 0 ? `\n奥斯提代挡：${ostyAbsorbed}` : ''
+        }\n预计本体扣血：${effectivePlayerHpLoss}${
+          incomingState === 'lethal'
+            ? '（致命威胁！）'
+            : effectivePlayerHpLoss === 0
+              ? '（已完全抵挡）'
+              : ''
         }`
       : '';
   const incomingBadgeHtml =
@@ -949,22 +962,23 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           id="incoming-damage-badge"
           class="incoming-damage-badge incoming-${incomingState}"
           data-total-incoming="${escapeHtml(totalEnemyAttackIncoming)}"
-          data-unblocked="${escapeHtml(unblockedIncoming)}"
+          data-unblocked="${escapeHtml(effectivePlayerHpLoss)}"
+          data-osty-absorb="${escapeHtml(ostyAbsorbed)}"
           data-incoming-state="${incomingState}"
           tabindex="0"
           role="status"
-          aria-label="${escapeHtml(`敌方合计来袭 ${totalEnemyAttackIncoming} 点伤害，预计穿透 ${unblockedIncoming} 点`)}"
+          aria-label="${escapeHtml(`敌方合计来袭 ${totalEnemyAttackIncoming} 点伤害${ostyAbsorbed > 0 ? `，奥斯提代挡 ${ostyAbsorbed} 点` : ''}，预计本体扣血 ${effectivePlayerHpLoss} 点`)}"
           data-tooltip-title="本回合敌方来袭总伤害"
-          data-tooltip-tag="${incomingState === 'safe' ? '已全额格挡' : incomingState === 'lethal' ? '致命预警' : `还差 ${unblockedIncoming} 格挡`}"
+          data-tooltip-tag="${incomingState === 'safe' ? '已全额抵挡' : incomingState === 'lethal' ? '致命预警' : `还差 ${effectivePlayerHpLoss} 防御`}"
           data-tooltip-desc="${escapeHtml(incomingTooltipDesc)}"
           data-tooltip-tone="${incomingState === 'safe' ? 'buff' : 'debuff'}"
-        ><span class="incoming-icon" aria-hidden="true">${getUiIconSvg(incomingIconName, { size: 13 })}</span><span class="incoming-label">${incomingTitleWord}</span><span class="incoming-total">${escapeHtml(totalEnemyAttackIncoming)}</span>${incomingNetHtml}</div>`
+        ><span class="incoming-icon" aria-hidden="true">${getUiIconSvg(incomingIconName, { size: 13 })}</span><span class="incoming-label">${incomingTitleWord}</span><span class="incoming-total">${escapeHtml(totalEnemyAttackIncoming)}</span>${incomingNetHtml}${ostyAbsorbHtml}</div>`
       : '';
   const wrathUnblockedDanger =
     currentStance === 'wrath' &&
     combat.status === 'ongoing' &&
-    unblockedIncoming > 0
-      ? unblockedIncoming
+    effectivePlayerHpLoss > 0
+      ? effectivePlayerHpLoss
       : 0;
 
   const maxOrbSlots = Math.max(0, state.player.maxOrbSlots ?? 0);
@@ -1153,6 +1167,41 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     .join(' ');
   const arenaAct = Math.min(4, Math.max(1, Number(state.act) || 1));
   const arenaRole = combat.role || 'normal';
+  const showOstyCompanion =
+    state.characterId === 'necrobinder' || (combat.osty?.maxHp ?? 0) > 0;
+  const ostyHp = Math.max(0, combat.osty?.hp ?? 0);
+  const ostyMaxHp = Math.max(0, combat.osty?.maxHp ?? 0);
+  const ostyAlive = ostyHp > 0 && ostyMaxHp > 0;
+  const ostyHpPct =
+    ostyMaxHp > 0 ? Math.max(0, Math.min(100, Math.round((ostyHp / ostyMaxHp) * 100))) : 0;
+  const ostyTooltipDesc = ostyAlive
+    ? `奥斯提当前生命 ${ostyHp}/${ostyMaxHp}。\n• 挡伤顺序：敌方攻击伤害先扣除你的【格挡】，溢出部分优先由奥斯提代为承受。\n• 独立攻击：奥斯提的攻击不受玩家【力量】【虚弱】【脆弱】或【姿态】影响，受【钙化】加成。`
+    : '奥斯提当前已倒地（0 生命）。\n• 无法承受伤害，奥斯提攻击牌造成 0 伤害。\n• 通过【召唤】效果可立即复活奥斯提并增加其生命上限！';
+  const ostyCompanionHtml = showOstyCompanion
+    ? `<div
+        class="osty-companion ${ostyAlive ? 'is-alive' : 'is-down'}"
+        id="osty-companion"
+        data-osty-alive="${ostyAlive ? 'true' : 'false'}"
+        data-osty-hp="${escapeHtml(ostyHp)}"
+        data-osty-max-hp="${escapeHtml(ostyMaxHp)}"
+        tabindex="0"
+        role="status"
+        aria-label="${escapeHtml(ostyAlive ? `奥斯提 生命 ${ostyHp}/${ostyMaxHp}` : '奥斯提 已倒地')}"
+        data-tooltip-title="${escapeHtml(ostyAlive ? `奥斯提 (${ostyHp}/${ostyMaxHp})` : '奥斯提（已倒地）')}"
+        data-tooltip-tag="骸骨伙伴 · 亡灵契约师"
+        data-tooltip-desc="${escapeHtml(ostyTooltipDesc)}"
+        data-tooltip-tone="${ostyAlive ? 'buff' : 'debuff'}"
+      >
+        <div class="osty-companion-figure">${getOstySvg(ostyAlive ? 'normal' : 'down', 'arena')}</div>
+        <div class="osty-companion-meta">
+          <span class="osty-companion-name">奥斯提</span>
+          <div class="osty-hp-track">
+            <div class="osty-hp-fill" id="osty-hp-bar" style="width: ${ostyHpPct}%;"></div>
+            <span class="osty-hp-text" id="osty-hp-text">${ostyAlive ? `${escapeHtml(ostyHp)}/${escapeHtml(ostyMaxHp)}` : '已倒地'}</span>
+          </div>
+        </div>
+      </div>`
+    : '';
 
   return `
     ${
@@ -1167,7 +1216,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
       <canvas class="arena-particle-canvas" id="combat-particle-canvas" aria-hidden="true"></canvas>
       ${incomingBadgeHtml}
       <div class="synergy-callout-bar" id="synergy-callout-bar" aria-live="polite" hidden></div>
-      <div class="fighters-group player-side ${hasOrbRail ? 'has-defect-orbs' : ''}">
+      <div class="fighters-group player-side ${hasOrbRail ? 'has-defect-orbs' : ''} ${showOstyCompanion ? 'has-osty-companion' : ''}">
         <div class="fighter-unit ${playerAuraClasses}" id="player-unit" data-stance="${escapeHtml(currentStance)}">
           <div class="intent-stack">
             <div class="intent-badge player-turn-badge">第 ${escapeHtml(combat.turn)} 回合</div>
@@ -1210,6 +1259,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
           </div>
           ${renderStatusesHtml(state.player, '自身')}
         </div>
+        ${ostyCompanionHtml}
         ${renderOrbRailHtml('desktop')}
       </div>
 

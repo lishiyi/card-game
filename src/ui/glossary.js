@@ -76,6 +76,13 @@ export const MECHANIC_TIPS = Object.freeze([
     glossaryQuery: '辉星',
   },
   {
+    id: 'necrobinder_osty_doom',
+    badge: '机制提示 · 奥斯提与灾厄',
+    title: '【召唤】奥斯提代挡猛击 · 【灾厄】回合末处决',
+    body: '敌方攻击穿透你的格挡后，优先由骸骨伙伴【奥斯提】代为承受！通过【召唤】壮大或复活奥斯提；对敌人叠加【灾厄】，当层数 ≥ 目标当前生命时，在其回合结束直接处决！',
+    glossaryQuery: '灾厄',
+  },
+  {
     id: 'status_curse',
     badge: '机制提示 · 状态牌与诅咒牌',
     title: '状态仅限本战 · 诅咒永久留存',
@@ -104,6 +111,9 @@ export function detectActiveMechanicTip(state, settings) {
   }
   if (charId === 'regent' && !seen.has('regent_stars')) {
     return byId('regent_stars');
+  }
+  if (charId === 'necrobinder' && !seen.has('necrobinder_osty_doom')) {
+    return byId('necrobinder_osty_doom');
   }
   if ((player.statuses?.mantra ?? 0) > 0 && !seen.has('watcher_mantra')) {
     return byId('watcher_mantra');
@@ -327,6 +337,13 @@ const CORE_MECHANIC_ENTRIES = [
     category: 'mechanics',
     tag: '拓展英雄 · 储君',
     description: '【辉星】是储君的专属第二资源：通过【天赋君权】【崇拜】【收集光辉】【隐秘藏品】等获得，回合结束不会清零且无上限，用于支付带 ★ 费用的强力星术（如【陨星】【星界脉冲】【群星斗篷】）。【铸造】首次触发时会铸成保留攻击牌【君王之剑】（2 费基础 10 伤），之后每次铸造都会持续强化其本场伤害！',
+  },
+  {
+    id: 'kw_necrobinder_osty_doom',
+    name: '召唤 / 奥斯提 / 灾厄 / 灵魂（亡灵契约师）',
+    category: 'mechanics',
+    tag: '拓展英雄 · 亡灵契约师',
+    description: '【召唤】可强化骸骨伙伴【奥斯提】的生命与上限（倒地时立刻复活）。敌方攻击穿透你的格挡后，溢出伤害优先由奥斯提代挡；奥斯提的攻击不受玩家力量/虚弱/姿态影响，受【钙化】加成。【灾厄】不会自然衰减，在敌方回合结束时若灾厄层数 ≥ 目标当前生命，将直接处决目标！【灵魂】是 0 费抽 2/3 消耗衍生牌。',
   },
   {
     id: 'kw_act3',

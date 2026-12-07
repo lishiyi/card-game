@@ -209,8 +209,16 @@
     border-radius: 0;
   }
 
+  .mobile-char-tabs[data-hero-count='7'] .mobile-char-tab-portrait {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 0;
+  }
+
   .mobile-char-tabs[data-hero-count='5'] .mobile-char-tab-portrait .unit-svg,
-  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-portrait .unit-svg {
+  .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-portrait .unit-svg,
+  .mobile-char-tabs[data-hero-count='7'] .mobile-char-tab-portrait .unit-svg {
     width: 100%;
     height: 100%;
   }
@@ -224,8 +232,21 @@
     letter-spacing: -0.02em;
   }
 
+  .mobile-char-tabs[data-hero-count='7'] .mobile-char-tab-name {
+    font-size: 0.52rem;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
   .mobile-char-tabs[data-hero-count='6'] .mobile-char-tab-meta {
     font-size: 0.54rem;
+  }
+
+  .mobile-char-tabs[data-hero-count='7'] .mobile-char-tab-meta {
+    display: none;
   }
 
   .mobile-char-tab {
@@ -327,6 +348,59 @@
     background: linear-gradient(180deg, hsla(232, 58%, 24%, 0.94), hsla(244, 48%, 12%, 0.97));
     color: var(--text-ivory);
     box-shadow: 0 0 12px hsla(230, 88%, 54%, 0.36);
+  }
+
+  .mobile-char-tab.active.theme-necro {
+    border-color: hsl(162, 78%, 58%);
+    background: linear-gradient(180deg, hsla(172, 48%, 19%, 0.95), hsla(274, 44%, 13%, 0.97));
+    color: var(--text-ivory);
+    box-shadow: 0 0 12px hsla(164, 84%, 48%, 0.36);
+  }
+
+  /* Compact mobile Osty companion layout so 390px combat arena never overflows or crowds enemies */
+  .fighters-group.player-side.has-osty-companion {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .fighters-group.player-side.has-osty-companion #osty-companion {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    padding: 3px 6px;
+    gap: 5px;
+    border-radius: 9px;
+  }
+
+  .fighters-group.player-side.has-osty-companion .osty-companion-figure {
+    width: 26px;
+    height: 26px;
+    flex: none;
+  }
+
+  .fighters-group.player-side.has-osty-companion .osty-companion-meta {
+    width: auto;
+    min-width: 58px;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .fighters-group.player-side.has-osty-companion .osty-companion-name {
+    font-size: 0.62rem;
+  }
+
+  .fighters-group.player-side.has-osty-companion .osty-hp-track {
+    width: 60px;
+    height: 12px;
+  }
+
+  .fighters-group.player-side.has-osty-companion .osty-hp-text {
+    font-size: 0.58rem;
   }
 
   /* Adaptive Mobile Orbital Halo Arch: swap out turn badge inside .intent-stack for +0px vertical bloat */

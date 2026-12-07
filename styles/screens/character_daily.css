@@ -299,6 +299,18 @@
   background: linear-gradient(90deg, hsl(228, 94%, 66%), hsl(46, 98%, 68%));
 }
 
+.mobile-char-tab.active.theme-necro {
+  --tab-hero-glow: hsla(164, 86%, 52%, 0.5);
+  border-color: hsl(162, 78%, 58%);
+  background: linear-gradient(160deg, hsla(172, 48%, 18%, 0.96), hsla(274, 44%, 13%, 0.98));
+  color: var(--text-ivory);
+  box-shadow: 0 6px 20px hsla(166, 80%, 24%, 0.48), inset 0 1px 0 hsla(162, 100%, 84%, 0.22);
+}
+
+.mobile-char-tab.active.theme-necro::after {
+  background: linear-gradient(90deg, hsl(162, 86%, 58%), hsl(278, 84%, 68%));
+}
+
 /* Unified Hero Spotlight + Ascension Launch Container */
 
 .character-unified-panel {
@@ -376,6 +388,17 @@
     0 18px 36px hsla(0, 0%, 0%, 0.68),
     0 0 0 1px hsla(45, 96%, 66%, 0.5),
     0 0 28px hsla(230, 88%, 52%, 0.34);
+}
+
+.character-unified-panel.theme-necro {
+  border-color: hsl(162, 76%, 56%);
+  background:
+    radial-gradient(ellipse 52% 84% at 18% 46%, hsla(166, 82%, 44%, 0.24), transparent 72%),
+    linear-gradient(160deg, hsla(172, 42%, 15%, 0.96), hsla(274, 36%, 11%, 0.98));
+  box-shadow:
+    0 18px 36px hsla(0, 0%, 0%, 0.68),
+    0 0 0 1px hsla(162, 84%, 58%, 0.48),
+    0 0 28px hsla(276, 76%, 48%, 0.3);
 }
 
 /* Centerpiece Heroic Spotlight Showcase Card */
@@ -509,6 +532,13 @@
   border-color: hsla(45, 92%, 62%, 0.7);
 }
 
+.character-portrait-stage.theme-necro {
+  --hero-aura-color: hsla(164, 86%, 50%, 0.44);
+  --hero-pedestal-glow: hsla(278, 86%, 62%, 0.38);
+  background: radial-gradient(circle at 50% 44%, hsla(172, 58%, 21%, 0.78), hsla(274, 42%, 9%, 0.98));
+  border-color: hsla(162, 78%, 58%, 0.68);
+}
+
 .character-portrait-stage .unit-svg {
   position: relative;
   z-index: 2;
@@ -629,6 +659,12 @@
   background: hsla(232, 56%, 22%, 0.92);
   border: 1px solid hsla(45, 92%, 62%, 0.68);
   color: hsl(46, 100%, 88%);
+}
+
+.char-archetype-chip.theme-necro {
+  background: linear-gradient(135deg, hsla(170, 50%, 17%, 0.92), hsla(274, 46%, 20%, 0.92));
+  border: 1px solid hsla(162, 76%, 56%, 0.68);
+  color: hsl(160, 94%, 88%);
 }
 
 .character-summary {
@@ -856,6 +892,13 @@
     linear-gradient(180deg, hsla(232, 30%, 13%, 0.9), hsla(244, 26%, 9%, 0.98));
 }
 
+.character-launch-dock.theme-necro {
+  border-top-color: hsla(162, 78%, 56%, 0.44);
+  background:
+    radial-gradient(circle at 8% 12%, hsla(164, 82%, 44%, 0.18), transparent 52%),
+    linear-gradient(180deg, hsla(172, 28%, 12%, 0.9), hsla(274, 28%, 10%, 0.98));
+}
+
 .launch-config-col {
   display: flex;
   flex-direction: column;
@@ -1018,6 +1061,17 @@
 
 .btn-launch-hero.theme-royal:hover {
   background: linear-gradient(180deg, hsl(228, 78%, 50%), hsl(242, 70%, 29%));
+}
+
+.btn-launch-hero.theme-necro {
+  background: linear-gradient(180deg, hsl(166, 66%, 36%), hsl(274, 58%, 26%));
+  border-color: hsl(162, 84%, 62%);
+  color: hsl(160, 100%, 96%);
+  box-shadow: 0 8px 22px hsla(166, 78%, 22%, 0.62);
+}
+
+.btn-launch-hero.theme-necro:hover {
+  background: linear-gradient(180deg, hsl(164, 72%, 42%), hsl(274, 62%, 31%));
 }
 
 /* === Daily Challenge Banner, Pills & Modifier Chips === */
