@@ -62,6 +62,7 @@ import {
   spendPlayerStars,
   transformDrawCardInPlace,
 } from './regent_mechanics.js';
+import { isOstyAlive, killOsty } from './necrobinder_mechanics.js';
 import { resolveCardPlayAttacks } from './play_attacks.js';
 import {
   resolveEnemyStatusesAndGeneration,
@@ -200,6 +201,11 @@ export function playCard(
       .filter((e) => (e.statuses?.choke ?? 0) > 0)
       .map((e) => [e.id, e.statuses.choke])
   );
+  const oblivionEnemiesBefore = new Map(
+    getAliveEnemies(combat)
+      .filter((e) => (e.statuses?.oblivion ?? 0) > 0)
+      .map((e) => [e.id, e.statuses.oblivion])
+  );
   const targetIntendsAttackBefore = Boolean(
     targetEnemy &&
       targetEnemy.hp > 0 &&
@@ -269,6 +275,9 @@ export function playCard(
   combat.hand.splice(handIndex, 1);
   if (cardInstance.zeroCostUntilPlayed) {
     delete cardInstance.zeroCostUntilPlayed;
+  }
+  if (cardInstance.bookmarkDiscount) {
+    delete cardInstance.bookmarkDiscount;
   }
   state.player.energy -= energySpent;
   if (energySpent > 0 && (state.player.statuses?.orbit ?? 0) > 0) {
@@ -590,16 +599,40 @@ export function playCard(
       if (stats.onlyBlockIfNoBlock && state.player.block > 0) {
         pushCombatLog(combat, `你当前已有格挡，【${stats.name}】未生效。`, 'info');
       } else {
-        const gainedBlock = calculateCardBlock(stats.block, state.player, { minionDouble });
+        const baseBlockGain = calculateCardBlock(stats.block, state.player, { minionDouble });
+        const tripled = Boolean(stats.tripleBlockIfDoomAppliedThisTurn && combat.doomAppliedThisTurn);
+        const gainedBlock = tripled ? baseBlockGain * 3 : baseBlockGain;
         gainedCardBlockThisPass = gainedBlock;
         addPlayerBlock(state, gainedBlock);
         if (gainedBlock > 0) {
-          pushCombatLog(combat, `获得 ${gainedBlock} 点格挡。`, 'block');
+          pushCombatLog(
+            combat,
+            tripled ? `【${stats.name}】本回合已施加【灾厄】，获得 3 倍格挡（${gainedBlock} 点）！` : `获得 ${gainedBlock} 点格挡。`,
+            'block'
+          );
         }
         if (stats.gainSameBlockNextTurn && gainedBlock > 0) {
           applyStatus(state.player, 'nextTurnBlock', gainedBlock);
           pushCombatLog(combat, `【${stats.name}】将在下回合开始时获得 ${gainedBlock} 点格挡。`, 'block');
         }
+      }
+    }
+    if (stats.sacrificeOstyTripleMaxHpBlock) {
+      if (!isOstyAlive(state)) {
+        pushCombatLog(combat, `【${stats.name}】未能触发：奥斯提当前已倒地！`, 'info');
+      } else {
+        const ostyMaxHp = Math.max(0, combat.osty?.maxHp ?? 0);
+        const sacBlock = calculateCardBlock(ostyMaxHp * 3, state.player, { minionDouble });
+        gainedCardBlockThisPass += sacBlock;
+        if (sacBlock > 0) {
+          addPlayerBlock(state, sacBlock);
+          pushCombatLog(
+            combat,
+            `【${stats.name}】献祭奥斯提（最大生命 ${ostyMaxHp}）：获得 ${sacBlock} 点格挡！`,
+            'block'
+          );
+        }
+        killOsty(state, stats.name);
       }
     }
     if (stats.shrinkBlockOnPlay) {
@@ -987,6 +1020,8 @@ export function playCard(
       onVictoryCallback,
       playCardFn: playCard,
       chokedEnemiesBefore,
+      oblivionEnemiesBefore,
+      energySpent,
       gainedCardBlockThisPass,
       pass,
       heatsinksBefore,

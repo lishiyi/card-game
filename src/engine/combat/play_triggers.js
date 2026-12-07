@@ -36,6 +36,7 @@ import {
 } from './resolution.js';
 import { channelOrb } from './orbs.js';
 import { summonMakeItSoCardsToHand } from './regent_mechanics.js';
+import { applyDoomToEnemy, summonOsty } from './necrobinder_mechanics.js';
 
 export function resolveDrawAndReactiveTriggers(state, ctx) {
   const combat = state.combat;
@@ -46,6 +47,8 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
     onVictoryCallback,
     playCardFn,
     chokedEnemiesBefore,
+    oblivionEnemiesBefore,
+    energySpent,
     gainedCardBlockThisPass,
     pass,
     heatsinksBefore,
@@ -402,6 +405,74 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
         }
         checkSlimeSplitTrigger(combat, chokedEnemy);
       }
+    }
+  }
+
+  // Oblivion trigger on enemies that already had Oblivion before this card
+  if (oblivionEnemiesBefore) {
+    for (const [eid, obStacks] of oblivionEnemiesBefore.entries()) {
+      const obEnemy = combat.enemies.find((e) => e.id === eid && e.hp > 0);
+      if (obEnemy && obStacks > 0) {
+        applyDoomToEnemy(state, obEnemy, obStacks);
+      }
+    }
+  }
+
+  // Danse Macabre: playing a card with actual cost >= 2 grants block
+  if (
+    (energySpent ?? 0) >= 2 &&
+    (state.player.statuses?.danseMacabre ?? 0) > 0 &&
+    stats.cardId !== 'danse_macabre'
+  ) {
+    const dmBlock = state.player.statuses.danseMacabre;
+    addPlayerBlock(state, dmBlock);
+    pushCombatLog(combat, `【骷髅之舞】触发：获得 ${dmBlock} 点格挡！`, 'block');
+  }
+
+  // Ivory Tile: playing a card with actual cost >= 3 grants 1 energy
+  if (pass === 0 && (energySpent ?? 0) >= 3 && hasRelic(state, 'ivory_tile')) {
+    state.player.energy += 1;
+    pushCombatLog(
+      combat,
+      `遗物【${RELIC_LIBRARY.ivory_tile.name}】触发：打出费用 ≥ 3 的牌，获得 1 点能量！`,
+      'info'
+    );
+  }
+
+  // Soul reactive powers: Haunt (random enemy loses HP ignoring block) & Devour Life (Summon)
+  if (cardInstance.cardId === 'soul' && combat.status === 'ongoing' && state.player.hp > 0) {
+    const hauntDmg = state.player.statuses?.haunt ?? 0;
+    if (hauntDmg > 0) {
+      const alive = getAliveEnemies(combat);
+      const victim = pickRandom(state, alive);
+      if (victim) {
+        const cappedHaunt = applyEnemyInvincibleCap(combat, victim, hauntDmg);
+        const loss = Math.min(victim.hp, cappedHaunt);
+        victim.hp = Math.max(0, victim.hp - cappedHaunt);
+        if (state.stats && loss > 0) {
+          state.stats.totalDamageDealt = (state.stats.totalDamageDealt ?? 0) + loss;
+          state.stats.highestSingleHit = Math.max(state.stats.highestSingleHit ?? 0, loss);
+        }
+        if (cappedHaunt > 0) {
+          pushCombatLog(
+            combat,
+            `【纠缠幽灵】触发：【${victim.name}】无视格挡失去 ${cappedHaunt} 点生命！`,
+            'attack'
+          );
+        }
+        if (victim.hp <= 0 && !handleEnemyZeroHp(state, victim)) {
+          victim.block = 0;
+          victim.intent = null;
+          pushCombatLog(combat, `【${victim.name}】被【纠缠幽灵】吞噬！`, 'victory');
+          handleEnemyDeathPassives(state, victim);
+        } else if (loss > 0 && victim.hp > 0) {
+          checkSlimeSplitTrigger(combat, victim);
+        }
+      }
+    }
+    const devourAmt = state.player.statuses?.devourLife ?? 0;
+    if (devourAmt > 0 && combat.status === 'ongoing' && state.player.hp > 0) {
+      summonOsty(state, devourAmt, '【噬命】');
     }
   }
 

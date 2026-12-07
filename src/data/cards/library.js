@@ -79,6 +79,7 @@ export const NON_GENERATABLE_COMBAT_CARD_IDS = deepFreeze([
   'cursed_weapon',
   'golden_bullet',
   'royalties',
+  'the_scythe',
 ]);
 
 const NON_GENERATABLE_COMBAT_CARD_SET = new Set(NON_GENERATABLE_COMBAT_CARD_IDS);

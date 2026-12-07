@@ -45,6 +45,7 @@ import { gainPlayerStars } from './regent_mechanics.js';
 import {
   applyDoomToEnemy,
   calculateOstyAttackDamage,
+  countExhaustedSouls,
   isOstyAlive,
   killOsty,
   onOstyAttacked,
@@ -130,7 +131,9 @@ export function resolveCardPlayAttacks(state, ctx) {
     } else {
       const ostyBase =
         (stats.damage ?? 0) + (stats.bonusDamageFromOstyHp ? (combat.osty?.hp ?? 0) : 0);
-      const ostyHits = stats.hits ?? 1;
+      const ostyHits = stats.hitsPerOstyAttackThisTurn
+        ? 1 + (combat.ostyAttacksThisTurn ?? 0)
+        : (stats.hits ?? 1);
       if (effectiveTarget === 'all_enemies') {
         for (let h = 0; h < ostyHits; h += 1) {
           if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
@@ -205,7 +208,8 @@ export function resolveCardPlayAttacks(state, ctx) {
       (typeof stats.damage === 'number' ||
         stats.useBlockAsDamage ||
         stats.damageFromDrawPileSize ||
-        stats.damageFromMissingHp) &&
+        stats.damageFromMissingHp ||
+        stats.damageFromEnemyDoom) &&
       hits > 0
     ) {
       const strikeCountOffset = isStrikeCard(cardInstance.cardId) ? 1 : 0;
@@ -235,13 +239,21 @@ export function resolveCardPlayAttacks(state, ctx) {
       const extraCardCreatedBonus = stats.bonusDamagePerCardCreated
         ? stats.bonusDamagePerCardCreated * (combat.cardsCreatedThisCombat ?? 0)
         : 0;
+      const extraDrawnBonus = stats.bonusDamagePerExtraCardDrawnThisTurn
+        ? stats.bonusDamagePerExtraCardDrawnThisTurn * (combat.extraCardsDrawnThisTurn ?? 0)
+        : 0;
+      const extraExhaustSoulBonus = stats.bonusDamagePerExhaustSoul
+        ? stats.bonusDamagePerExhaustSoul * countExhaustedSouls(combat)
+        : 0;
       const rawBaseDmg = stats.useBlockAsDamage
         ? state.player.block
         : stats.damageFromDrawPileSize
           ? (combat.drawPile?.length ?? 0)
           : stats.damageFromMissingHp
             ? Math.max(0, state.player.maxHp - state.player.hp)
-            : stats.damage;
+            : stats.damageFromEnemyDoom
+              ? (targetEnemy?.statuses?.doom ?? 0)
+              : stats.damage;
       const baseDmg =
         rawBaseDmg +
         extraStrikeBonus +
@@ -249,7 +261,9 @@ export function resolveCardPlayAttacks(state, ctx) {
         cursedWeaponExtra +
         sovereignBladeExtra +
         extraStarCostBonus +
-        extraCardCreatedBonus;
+        extraCardCreatedBonus +
+        extraDrawnBonus +
+        extraExhaustSoulBonus;
       const strMult = stats.strengthMultiplier ?? 1;
       const conquerorDouble = Boolean(stats.isSovereignBlade);
       const targetAliveBefore = Boolean(targetEnemy && targetEnemy.hp > 0);
@@ -346,6 +360,22 @@ export function resolveCardPlayAttacks(state, ctx) {
         pushCombatLog(
           combat,
           `【${stats.name}】噬魂成长：本局所有【诅咒之枪】基础伤害永久 +${stats.cursedWeaponScale}（当前额外 +${state.player.cursedWeaponBonus}）！`,
+          'attack'
+        );
+      }
+
+      if (stats.scytheDamageGrowth) {
+        cardInstance.scytheBonus = (cardInstance.scytheBonus ?? 0) + stats.scytheDamageGrowth;
+        const masterCard = (state.player.deck || []).find(
+          (c) => c.instanceId === cardInstance.instanceId
+        );
+        if (masterCard) {
+          masterCard.scytheBonus = (masterCard.scytheBonus ?? 0) + stats.scytheDamageGrowth;
+        }
+        const nextBase = 13 + (cardInstance.scytheBonus ?? 0);
+        pushCombatLog(
+          combat,
+          `【${stats.name}】收割成长：基础伤害永久 +${stats.scytheDamageGrowth}（当前基础伤害 ${nextBase}）！`,
           'attack'
         );
       }

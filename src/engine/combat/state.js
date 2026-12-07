@@ -36,9 +36,11 @@ export function cloneCardForReveal(cardInstance) {
     combatDamageMod: cardInstance.combatDamageMod ?? 0,
     combatBlockMod: cardInstance.combatBlockMod ?? 0,
     retainedCostDiscount: cardInstance.retainedCostDiscount ?? 0,
+    bookmarkDiscount: cardInstance.bookmarkDiscount ?? 0,
     ...(cardInstance.zeroCostUntilPlayed ? { zeroCostUntilPlayed: true } : {}),
     ...(typeof cardInstance.miscBonus === 'number' ? { miscBonus: cardInstance.miscBonus } : {}),
     ...(typeof cardInstance.ritualBonus === 'number' ? { ritualBonus: cardInstance.ritualBonus } : {}),
+    ...(typeof cardInstance.scytheBonus === 'number' ? { scytheBonus: cardInstance.scytheBonus } : {}),
     ...(typeof cardInstance.expungerHits === 'number' ? { expungerHits: cardInstance.expungerHits } : {}),
   };
 }

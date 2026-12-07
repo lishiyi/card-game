@@ -100,6 +100,9 @@ export function getCardStats(cardInstance) {
   if (rawStats.ritualDamageGrowth && typeof cardInstance.ritualBonus === 'number' && typeof rawStats.damage === 'number') {
     rawStats.damage = Math.max(0, rawStats.damage + cardInstance.ritualBonus);
   }
+  if (rawStats.scytheDamageGrowth && typeof cardInstance.scytheBonus === 'number' && typeof rawStats.damage === 'number') {
+    rawStats.damage = Math.max(0, rawStats.damage + cardInstance.scytheBonus);
+  }
   if (rawStats.isExpunger) {
     rawStats.hits = Math.max(1, Number.isFinite(cardInstance.expungerHits) ? Math.floor(cardInstance.expungerHits) : 1);
   }
@@ -141,6 +144,10 @@ export function getCardStats(cardInstance) {
     retainedCostDiscount:
       typeof cardInstance.retainedCostDiscount === 'number'
         ? Math.max(0, cardInstance.retainedCostDiscount)
+        : 0,
+    bookmarkDiscount:
+      typeof cardInstance.bookmarkDiscount === 'number'
+        ? Math.max(0, cardInstance.bookmarkDiscount)
         : 0,
     costReduced,
     type: def.type,
@@ -190,6 +197,9 @@ export function getEffectiveCardCost(stats, player = null, combat = null) {
   let base = typeof stats.combatCost === 'number' ? Math.max(0, stats.combatCost) : (stats.cost ?? 0);
   if (stats.retainedCostDiscount > 0) {
     base = Math.max(0, base - stats.retainedCostDiscount);
+  }
+  if (stats.bookmarkDiscount > 0) {
+    base = Math.max(0, base - stats.bookmarkDiscount);
   }
   if (stats.reduceCostPerDiscardThisTurn && combat) {
     base = Math.max(0, base - (combat.discardedThisTurn ?? 0));
@@ -299,6 +309,22 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   ) {
     rawDamageBase += stats.bonusDamagePerCardCreated * (combat.cardsCreatedThisCombat ?? 0);
   }
+  if (
+    typeof stats.bonusDamagePerExtraCardDrawnThisTurn === 'number' &&
+    combat &&
+    typeof rawDamageBase === 'number'
+  ) {
+    rawDamageBase +=
+      stats.bonusDamagePerExtraCardDrawnThisTurn * (combat.extraCardsDrawnThisTurn ?? 0);
+  }
+  if (
+    typeof stats.bonusDamagePerExhaustSoul === 'number' &&
+    combat &&
+    typeof rawDamageBase === 'number'
+  ) {
+    const exhaustSouls = (combat.exhaustPile || []).filter((c) => c?.cardId === 'soul').length;
+    rawDamageBase += stats.bonusDamagePerExhaustSoul * exhaustSouls;
+  }
   const minionDouble = Boolean(
     Array.isArray(player?.relics) &&
       player.relics.includes('vitruvian_minion') &&
@@ -334,6 +360,13 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       : missingBase;
     if (player && displayDamage > missingBase) damageState = 'boosted';
     else if (player && displayDamage < missingBase) damageState = 'reduced';
+  } else if (stats.damageFromEnemyDoom) {
+    const doomBase = targetEnemy ? Math.max(0, targetEnemy.statuses?.doom ?? 0) : 0;
+    displayDamage = player
+      ? calculateAttackDamage(doomBase, player, targetEnemy, { flatBonus })
+      : doomBase;
+    if (player && displayDamage > doomBase) damageState = 'boosted';
+    else if (player && displayDamage < doomBase) damageState = 'reduced';
   } else if (stats.isOstyAttack && typeof rawDamageBase === 'number') {
     const ostyHp = combat ? Math.max(0, Math.floor(combat.osty?.hp ?? 0)) : 0;
     if (combat && ostyHp <= 0) {
@@ -387,6 +420,9 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   let blockState = 'normal';
   if (typeof rawBlockBase === 'number' && player) {
     displayBlock = calculateCardBlock(rawBlockBase, player, { minionDouble });
+    if (stats.tripleBlockIfDoomAppliedThisTurn && combat?.doomAppliedThisTurn) {
+      displayBlock *= 3;
+    }
     const baselineBlock = stats.blockPerX ?? stats.block ?? stats.exhaustNonAttacksBlockEach ?? rawBlockBase;
     if (displayBlock > baselineBlock) blockState = 'boosted';
     else if (displayBlock < baselineBlock) blockState = 'reduced';
@@ -729,6 +765,9 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     parts.push(
       `若奥斯提存活，奥斯提对所有敌人造成 ${displayDamage} 点伤害，你获得 ${sacrificeBlk} 点格挡，随后奥斯提倒下${deadNote}。`
     );
+  } else if (stats.damageFromEnemyDoom) {
+    const liveNote = targetEnemy ? `（当前 ${displayDamage} 点）` : '';
+    parts.push(`造成等同于目标【灾厄】层数的伤害${liveNote}。`);
   } else if (stats.isOstyAttack && typeof stats.damage === 'number') {
     const ostyHp = combat ? Math.max(0, Math.floor(combat.osty?.hp ?? 0)) : 0;
     const targetPhrase = stats.target === 'all_enemies' ? '对所有敌人造成' : '造成';
@@ -738,7 +777,15 @@ export function formatCardDescription(cardInstance, combatContext = null) {
         : '（附加等同于奥斯提当前生命值的伤害）'
       : '';
     const deadNote = combat && ostyHp <= 0 ? '（奥斯提已倒地，造成 0 伤）' : '';
-    parts.push(`奥斯提${targetPhrase} ${displayDamage} 点伤害${hpNote}${deadNote}。`);
+    if (stats.hitsPerOstyAttackThisTurn) {
+      const hitCount = 1 + (combat?.ostyAttacksThisTurn ?? 0);
+      const hitsNote = combat
+        ? `（当前 ${hitCount} 次：基础 1 次 + 本回合此前奥斯提攻击 ${combat.ostyAttacksThisTurn ?? 0} 次）`
+        : '（基础 1 次 + 本回合此前奥斯提每次攻击额外 +1 次）';
+      parts.push(`奥斯提${targetPhrase} ${displayDamage} 点伤害${hitsNote}${deadNote}。`);
+    } else {
+      parts.push(`奥斯提${targetPhrase} ${displayDamage} 点伤害${hpNote}${deadNote}。`);
+    }
   } else if (typeof stats.damage === 'number') {
     const effTarget =
       stats.isSovereignBlade && (player?.statuses?.seekingEdge ?? 0) > 0
@@ -763,8 +810,52 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`${targetPhrase} ${displayDamage} 点伤害。`);
     }
   }
+  if (stats.bonusDamagePerExtraCardDrawnThisTurn) {
+    const drawnExtra = combat?.extraCardsDrawnThisTurn ?? 0;
+    const note = combat ? `（本回合已额外抽 ${drawnExtra} 张）` : '';
+    parts.push(`本回合每额外抽 1 张牌，本牌伤害额外 +${stats.bonusDamagePerExtraCardDrawnThisTurn}${note}。`);
+  }
+  if (stats.bonusDamagePerExhaustSoul) {
+    const exhSouls = combat
+      ? (combat.exhaustPile || []).filter((c) => c?.cardId === 'soul').length
+      : 0;
+    const note = combat ? `（当前消耗堆 ${exhSouls} 张）` : '';
+    parts.push(`消耗堆中每有 1 张【灵魂】，本牌伤害额外 +${stats.bonusDamagePerExhaustSoul}${note}。`);
+  }
+  if (stats.scytheDamageGrowth) {
+    parts.push(`每次打出后，本牌基础伤害永久 +${stats.scytheDamageGrowth}（跨战斗保留）。`);
+  }
   if (stats.summon) {
     parts.push(`【召唤】${stats.summon}。`);
+  }
+  if (stats.summonPerX) {
+    parts.push(`【召唤】${stats.summonPerX}×X。`);
+  }
+  if (stats.addDrawSoulX) {
+    parts.push(`将 X 张【灵魂${stats.addDrawSoulUpgraded ? '+' : ''}】洗入抽牌堆。`);
+  }
+  if (stats.healOsty) {
+    parts.push(`使存活的奥斯提回复 ${stats.healOsty} 点生命。`);
+  }
+  if (stats.tripleBlockIfDoomAppliedThisTurn) {
+    const activeNote = combat?.doomAppliedThisTurn ? '（已激活 ×3！）' : '';
+    parts.push(`若本回合施加过【灾厄】，获得的格挡变为 3 倍${activeNote}。`);
+  }
+  if (stats.sacrificeOstyTripleMaxHpBlock) {
+    const ostyAlive = (combat?.osty?.hp ?? 0) > 0;
+    const ostyMax = combat?.osty?.maxHp ?? 0;
+    const previewBlk =
+      combat && ostyAlive
+        ? player
+          ? calculateCardBlock(ostyMax * 3, player)
+          : ostyMax * 3
+        : 0;
+    const liveNote = combat
+      ? ostyAlive
+        ? `（当前可获 ${previewBlk} 点格挡）`
+        : '（奥斯提已倒地，无法触发）'
+      : '';
+    parts.push(`若奥斯提存活，献祭奥斯提并获得等同于其最大生命值 3 倍的格挡${liveNote}。`);
   }
   if (stats.enemyLoseHp) {
     parts.push(`使目标无视格挡失去 ${stats.enemyLoseHp} 点生命。`);
@@ -1175,6 +1266,12 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     if (stats.applyEnemyStatuses.doom) {
       parts.push(`给予${targetLabel} ${stats.applyEnemyStatuses.doom} 层【灾厄】。`);
     }
+    if (stats.applyEnemyStatuses.oblivion) {
+      parts.push(`本回合每当你打出一张牌，${targetLabel}获得 ${stats.applyEnemyStatuses.oblivion} 层【灾厄】。`);
+    }
+  }
+  if (stats.doomBonusPerTenDoom) {
+    parts.push(`目标每已有 10 层【灾厄】，额外施加 ${stats.doomBonusPerTenDoom} 层【灾厄】。`);
   }
   if (stats.applyAllEveryoneVulnerable) {
     parts.push(`给予所有单位（含自身）${stats.applyAllEveryoneVulnerable} 层易伤。`);
@@ -1403,7 +1500,11 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   }
   if (stats.applySelfStatuses) {
     if (stats.applySelfStatuses.strength) {
-      parts.push(`获得 ${stats.applySelfStatuses.strength} 点力量。`);
+      parts.push(
+        stats.applySelfStatuses.strength < 0
+          ? `失去 ${Math.abs(stats.applySelfStatuses.strength)} 点力量。`
+          : `获得 ${stats.applySelfStatuses.strength} 点力量。`
+      );
     }
     if (stats.applySelfStatuses.vigor) {
       parts.push(`你的下一张攻击牌额外造成 ${stats.applySelfStatuses.vigor} 点伤害。`);
@@ -1775,6 +1876,27 @@ export function formatCardDescription(cardInstance, combatContext = null) {
     }
     if (stats.applySelfStatuses.countdown) {
       parts.push(`每回合开始时，对随机一名敌人施加 ${stats.applySelfStatuses.countdown} 层【灾厄】。`);
+    }
+    if (stats.applySelfStatuses.shroud) {
+      parts.push(`每当你对敌人施加【灾厄】时，获得 ${stats.applySelfStatuses.shroud} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.haunt) {
+      parts.push(`每当你打出【灵魂】时，随机一名敌人无视格挡失去 ${stats.applySelfStatuses.haunt} 点生命。`);
+    }
+    if (stats.applySelfStatuses.danseMacabre) {
+      parts.push(`每当你打出实际费用至少为 2 的牌时，获得 ${stats.applySelfStatuses.danseMacabre} 点格挡。`);
+    }
+    if (stats.applySelfStatuses.friendship) {
+      parts.push(`每回合开始时，额外获得 ${stats.applySelfStatuses.friendship} 点能量。`);
+    }
+    if (stats.applySelfStatuses.devourLife) {
+      parts.push(`每当你打出【灵魂】时，【召唤】${stats.applySelfStatuses.devourLife}。`);
+    }
+    if (stats.applySelfStatuses.necroMastery) {
+      parts.push('每当奥斯提承受攻击伤害时，对所有存活敌人造成等量非攻击伤害。');
+    }
+    if (stats.applySelfStatuses.reaperForm) {
+      parts.push('每当攻击造成未格挡伤害时，施加等量的【灾厄】。');
     }
   }
   if (stats.increaseSelfCostThisCombat) {

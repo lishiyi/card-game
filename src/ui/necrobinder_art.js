@@ -19,16 +19,16 @@ export function getOstySvg(mode = 'normal', scope = '') {
   return svg('0 0 180 180', `class="unit-svg osty-svg" data-osty-svg="${d ? 'down' : 'normal'}"`, `<defs>${rg(`${p}-g`, d ? '#6d5c8a' : '#3ef0c5', '#0d0b1a', d ? 0.16 : 0.4)}${lg(`${p}-b`, d ? '#8a8298' : '#f4efe6', d ? '#4f485e' : '#b7abca', 0.2)}</defs><ellipse cx="90" cy="156" rx="46" ry="10" fill="rgba(6,5,14,.48)"/>${ci(90, 88, 64, `url(#${p}-g)`)}<g transform="${d ? 'translate(0,18) rotate(-10 90 100)' : ''}" opacity="${d ? 0.72 : 1}" fill="url(#${p}-b)" stroke="#3d2b57" stroke-width="1.8"><path d="M56 112Q52 84 68 74H112Q128 84 124 114Q112 134 90 134Q68 134 56 112ZM60 36h12v40H60ZM78 24h13v52H78ZM97 26h13v50H97ZM115 42h11v38h-11ZM40 84h14v28H40Z"/>${ci(90, 102, 14, '#171029', ` stroke="${d ? '#6b5e82' : '#5eead4'}" stroke-width="2"`)}${ci(90, 102, 6.5, d ? '#5b4b75' : '#4fd1a5', ' stroke="none"')}${fx}</g>`);
 }
 
-const OSTY = new Set(['bodyguard', 'unleash', 'afterlife', 'flatten', 'invoke', 'poke', 'pull_aggro', 'bone_shards', 'calcify', 'reanimate']);
-const DOOM = new Set(['blight_strike', 'negative_pulse', 'scourge', 'deathbringer', 'countdown', 'end_of_days']);
-const SOUL = new Set(['soul', 'wisp', 'grave_warden', 'reave', 'capture_spirit']);
+const OSTY = new Set(['bodyguard', 'unleash', 'afterlife', 'flatten', 'invoke', 'poke', 'pull_aggro', 'bone_shards', 'calcify', 'reanimate', 'high_five', 'rattle', 'fetch', 'spur', 'sacrifice', 'necro_mastery', 'friendship']);
+const DOOM = new Set(['blight_strike', 'negative_pulse', 'scourge', 'deathbringer', 'countdown', 'end_of_days', 'times_up', 'no_escape', 'deaths_door', 'oblivion', 'shroud', 'reaper_form']);
+const SOUL = new Set(['soul', 'wisp', 'grave_warden', 'reave', 'capture_spirit', 'soul_storm', 'dirge', 'haunt', 'devour_life']);
 
 export function getNecrobinderCardArtKey(cardId, stats = {}) {
   if (cardId === 'defend') return 'necro_osty';
   if (cardId === 'strike') return 'necro_ritual';
-  if (OSTY.has(cardId) || stats.isOstyAttack || stats.summon > 0 || stats.applySelfStatuses?.nextTurnSummon > 0 || stats.applySelfStatuses?.calcify > 0 || stats.sacrificeOstyForBlock > 0) return 'necro_osty';
-  if (DOOM.has(cardId) || stats.applyEnemyStatuses?.doom > 0 || stats.applyAllEnemiesStatuses?.doom > 0 || stats.applyDoomEqualUnblocked || stats.applySelfStatuses?.countdown > 0) return 'necro_doom';
-  if (SOUL.has(cardId) || stats.addDrawCards?.some?.((c) => c?.cardId === 'soul')) return 'necro_soul';
+  if (OSTY.has(cardId) || stats.isOstyAttack || stats.summon > 0 || stats.summonPerX > 0 || stats.healOsty > 0 || stats.applySelfStatuses?.nextTurnSummon > 0 || stats.applySelfStatuses?.calcify > 0 || stats.sacrificeOstyForBlock > 0 || stats.sacrificeOstyTripleMaxHpBlock) return 'necro_osty';
+  if (DOOM.has(cardId) || stats.applyEnemyStatuses?.doom > 0 || stats.applyEnemyStatuses?.oblivion > 0 || stats.applyAllEnemiesStatuses?.doom > 0 || stats.applyDoomEqualUnblocked || stats.damageFromEnemyDoom || stats.applySelfStatuses?.countdown > 0 || stats.applySelfStatuses?.shroud > 0 || stats.applySelfStatuses?.reaperForm > 0) return 'necro_doom';
+  if (SOUL.has(cardId) || stats.addDrawSoulX || stats.bonusDamagePerExhaustSoul > 0 || stats.addDrawCards?.some?.((c) => c?.cardId === 'soul')) return 'necro_soul';
   return 'necro_ritual';
 }
 
@@ -48,6 +48,12 @@ const RELICS = {
   bound_phylactery: ['#5eead4', '#7c3aed', '#171128', '#4fd1a5', '<polygon points="18,6 27,18 18,30 9,18" fill="url(#G)" stroke="#e9e2f5"/><path d="M9 12L27 24M27 12L9 24" stroke="#2d1d4a" stroke-width="1.4"/>'],
   phylactery_unbound: ['#a7f3d0', '#7c3aed', '#1c1033', '#c084fc', `<polygon points="18,4.5 28.5,18 18,31.5 7.5,18" fill="url(#G)" stroke="#f5f3ff"/>${ci(18, 18, 4.6, '#fff', ' opacity=".88"')}`],
   bone_flute: ['#f5f0e6', '#b8abc9', '#141e26', '#5eead4', `<path d="M8 25L26 9L28.5 11.5L10.5 27.5Z" fill="url(#G)" stroke="#3c2a54"/>${ci(15, 20.5, 1.3, '#18122b')}${ci(20, 16.5, 1.3, '#18122b')}`],
+  funerary_mask: ['#efe9f7', '#9f8cc4', '#161126', '#5eead4', `<path d="M11 11Q18 7 25 11L24 23Q18 29 12 23Z" fill="url(#G)" stroke="#3b2654"/>${ci(15, 17, 1.8, '#171029')}${ci(21, 17, 1.8, '#171029')}<path d="M15 23Q18 25 21 23" fill="none" stroke="#3b2654" stroke-width="1.3"/>`],
+  book_repair_knife: ['#e2e8f0', '#64748b', '#1b1426', '#c084fc', '<path d="M9 26L15 20L17.5 22.5L11.5 28.5Z" fill="#7c3aed"/><path d="M15 20L26 8L27.5 13L17.5 22.5Z" fill="url(#G)" stroke="#f5f3ff" stroke-width="0.9"/>'],
+  big_hat: ['#7c3aed', '#2e1065', '#151226', '#a855f7', '<ellipse cx="18" cy="24.5" rx="11.5" ry="3.2" fill="url(#G)" stroke="#e9d5ff"/><path d="M11.5 23.5L18 7.5L24.5 23.5Z" fill="url(#G)" stroke="#e9d5ff"/><path d="M13 21H23" stroke="#5eead4" stroke-width="1.6"/>'],
+  bookmark: ['#5eead4', '#0f766e', '#171329', '#5eead4', '<path d="M12 7H24V28L18 23L12 28Z" fill="url(#G)" stroke="#e6fffa"/><path d="M15 12H21M15 16H21" stroke="#134e4a" stroke-width="1.3"/>'],
+  ivory_tile: ['#fef9ef', '#d6cfc2', '#171d24', '#f5f0e6', '<rect x="10.5" y="7" width="15" height="22" rx="2.4" fill="url(#G)" stroke="#5b3b82" stroke-width="1.2"/><path d="M15 14H21M18 11V24M14.5 20H21.5" stroke="#7c3aed" stroke-width="1.5"/>'],
+  undying_sigil: ['#c084fc', '#4fd1a5', '#160f26', '#c084fc', '<polygon points="18,6.5 27,22.5 9,22.5" fill="none" stroke="url(#G)" stroke-width="1.7"/><polygon points="18,29.5 27,13.5 9,13.5" fill="none" stroke="url(#G)" stroke-width="1.7"/>'],
 };
 
 export function getNecrobinderRelicSvg(relicId, options = {}) {
@@ -58,14 +64,24 @@ export function getNecrobinderRelicSvg(relicId, options = {}) {
 }
 
 export function getNecrobinderPotionAccentColor(id) {
-  return id === 'potion_of_doom' ? 'hsl(276,82%,68%)' : id === 'bone_brew' ? 'hsl(162,72%,58%)' : null;
+  return id === 'potion_of_doom'
+    ? 'hsl(276,82%,68%)'
+    : id === 'bone_brew'
+      ? 'hsl(162,72%,58%)'
+      : id === 'pot_of_ghouls'
+        ? 'hsl(186,78%,62%)'
+        : null;
 }
 
 export function getNecrobinderPotionIconSvg(id, size = 20, opt = {}) {
-  if (id !== 'potion_of_doom' && id !== 'bone_brew') return null;
-  const s = Number(size) || 20, doom = id === 'potion_of_doom', cls = opt.className ? `potion-icon-svg ${opt.className}` : 'potion-icon-svg', loot = opt.lootIcon ? ' data-loot-icon="potion"' : '', g = `nb-pot-${id}${sid(opt.scope)}-l`, a = doom ? '#c084fc' : '#5eead4';
-  const inn = doom ? `${ci(14, 18.2, 3, '#f3e8ff')}${ci(12.8, 17.8, 0.9, '#2e1065')}${ci(15.2, 17.8, 0.9, '#2e1065')}` : '<path d="M10.5 18.8L17.5 16.2" stroke="#f5f0e6" stroke-width="2"/>';
-  return svg('0 0 28 28', `width="${s}" height="${s}" class="${esc(cls)}" data-potion-icon="${esc(id)}"${loot} fill="none"`, `<defs>${lg(g, a, doom ? '#581c87' : '#0f766e', 0)}</defs><rect x="11" y="2.6" width="6" height="2.8" rx="1" fill="#d8cfe6"/><path d="M11.8 5.4V9L6.8 16.4A5.8 5.8 0 0 0 11.6 24.8H16.4A5.8 5.8 0 0 0 21.2 16.4L16.2 9V5.4Z" fill="#171128" stroke="${a}" stroke-width="1.4"/><path d="M8.4 16.8A4.8 4.8 0 0 0 11.8 23.6H16.2A4.8 4.8 0 0 0 19.6 16.8L18.2 14.6H9.8Z" fill="url(#${g})"/>${inn}`);
+  if (id !== 'potion_of_doom' && id !== 'bone_brew' && id !== 'pot_of_ghouls') return null;
+  const s = Number(size) || 20, doom = id === 'potion_of_doom', ghouls = id === 'pot_of_ghouls', cls = opt.className ? `potion-icon-svg ${opt.className}` : 'potion-icon-svg', loot = opt.lootIcon ? ' data-loot-icon="potion"' : '', g = `nb-pot-${id}${sid(opt.scope)}-l`, a = doom ? '#c084fc' : ghouls ? '#67e8f9' : '#5eead4', b = doom ? '#581c87' : ghouls ? '#155e75' : '#0f766e';
+  const inn = doom
+    ? `${ci(14, 18.2, 3, '#f3e8ff')}${ci(12.8, 17.8, 0.9, '#2e1065')}${ci(15.2, 17.8, 0.9, '#2e1065')}`
+    : ghouls
+      ? '<path d="M14 14.5Q17 17.5 15.8 21.2Q14 23 12.2 21.2Q11 17.5 14 14.5Z" fill="#e6fffa"/>'
+      : '<path d="M10.5 18.8L17.5 16.2" stroke="#f5f0e6" stroke-width="2"/>';
+  return svg('0 0 28 28', `width="${s}" height="${s}" class="${esc(cls)}" data-potion-icon="${esc(id)}"${loot} fill="none"`, `<defs>${lg(g, a, b, 0)}</defs><rect x="11" y="2.6" width="6" height="2.8" rx="1" fill="#d8cfe6"/><path d="M11.8 5.4V9L6.8 16.4A5.8 5.8 0 0 0 11.6 24.8H16.4A5.8 5.8 0 0 0 21.2 16.4L16.2 9V5.4Z" fill="#171128" stroke="${a}" stroke-width="1.4"/><path d="M8.4 16.8A4.8 4.8 0 0 0 11.8 23.6H16.2A4.8 4.8 0 0 0 19.6 16.8L18.2 14.6H9.8Z" fill="url(#${g})"/>${inn}`);
 }
 
 const ST = {
@@ -73,6 +89,14 @@ const ST = {
   nextTurnSummon: ['#10252b', '#5eead4', '<path d="M8.5 16.5V10.5M11 16.5V8M13.5 16.5V9M16 16.5V11.5" stroke="#eae4f2" stroke-width="1.7"/><path d="M7.5 16.5Q12 19 16.5 16.5" fill="none" stroke="#5eead4" stroke-width="1.6"/>'],
   calcify: ['#18222d', '#7dd3fc', `<path d="M7 17L17 7" stroke="#f4efe6" stroke-width="2.4"/>${ci(7, 17, 2, '#f4efe6')}${ci(17, 7, 2, '#f4efe6')}`],
   countdown: ['#1f1433', '#a855f7', `<path d="M8 6.5H16L12 12L16 17.5H8L12 12Z" fill="none" stroke="#e9d5ff" stroke-width="1.5"/>${ci(12, 15.2, 1.6, '#5eead4')}`],
+  shroud: ['#161c2e', '#67e8f9', '<path d="M12 6L17.5 8.5V13.2Q17.5 17.2 12 19Q6.5 17.2 6.5 13.2V8.5Z" fill="none" stroke="#67e8f9" stroke-width="1.6"/><path d="M9.5 11.5H14.5M12 9V15.5" stroke="#e9d5ff" stroke-width="1.4"/>'],
+  haunt: ['#112529', '#5eead4', `<path d="M8 17V11.5Q8 7 12 7Q16 7 16 11.5V17L14 15.5L12 17L10 15.5Z" fill="#5eead4" opacity=".88"/>${ci(10.6, 11.2, 1.1, '#0d1a24')}${ci(13.4, 11.2, 1.1, '#0d1a24')}`],
+  danseMacabre: ['#241430', '#f0abfc', `<path d="M8 17Q12 12 16 17" fill="none" stroke="#f0abfc" stroke-width="1.6"/>${ci(12, 9.2, 2.8, '#efe9f7')}<path d="M9 13.5L15 13.5" stroke="#5eead4" stroke-width="1.5"/>`],
+  friendship: ['#162624', '#86efac', `<path d="M7.5 13.5L10.5 10.5L13.5 13.5L16.5 10.5" fill="none" stroke="#86efac" stroke-width="1.7"/>${ci(9, 15.5, 1.5, '#f5f0e6')}${ci(15, 15.5, 1.5, '#5eead4')}`],
+  oblivion: ['#280f2e', '#e879f9', `${ci(12, 12, 5.2, 'none', ' stroke="#e879f9" stroke-width="1.6"')}${ci(12, 12, 2, '#5eead4')}<path d="M7 7L17 17" stroke="#f5d0fe" stroke-width="1.3"/>`],
+  devourLife: ['#112622', '#34d399', '<path d="M12 6.5Q16.2 10.5 14.5 15Q13.2 17.5 12 18Q10.8 17.5 9.5 15Q7.8 10.5 12 6.5Z" fill="#34d399"/><path d="M12 10V15M9.5 12.5H14.5" stroke="#0d1f1c" stroke-width="1.5"/>'],
+  necroMastery: ['#1d1833', '#c4b5fd', '<path d="M7.5 15.5L12 7L16.5 15.5Z" fill="none" stroke="#c4b5fd" stroke-width="1.6"/><path d="M12 10.5V16.5M9.5 14H14.5" stroke="#5eead4" stroke-width="1.5"/>'],
+  reaperForm: ['#240e36', '#c084fc', '<path d="M8 17.5L15.5 7.5" stroke="#efe9f7" stroke-width="2"/><path d="M10 7.5Q17.5 6.5 17 14Q14.5 10.5 10 7.5Z" fill="#c084fc"/>'],
 };
 
 export function getNecrobinderStatusSvg(k, opt = {}) {

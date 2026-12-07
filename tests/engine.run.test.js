@@ -2276,7 +2276,7 @@ test('Art Integrity: all 6 heroes, orbs & 64 enemies have unique hero-tier gradi
 
   await ensureAllCardArtLoaded();
   const cardEntries = Object.entries(CARD_LIBRARY);
-  assert.equal(cardEntries.length, 549);
+  assert.equal(cardEntries.length, 574);
   const sigKeys = Object.keys(SIGNATURE_CARD_ART);
   assert.equal(sigKeys.length, 434, `Expected 100% bespoke signature art for all 434 STS1+Hermit non-shared cards, got ${sigKeys.length}`);
   const themeKeys = Object.keys(CARD_THEME_ART);
@@ -2650,7 +2650,7 @@ test('v2 Mechanics: Last-2 encounter dedup, Campfire Relics (Girya/Shovel/Peace 
 
 test('Official Simplified Chinese card names (523 unique: 361 vanilla + 75 Hermit + 87 Regent R2) & concise card keyword descriptions/extraction', () => {
   const allCards = Object.values(CARD_LIBRARY);
-  assert.equal(allCards.length, 549);
+  assert.equal(allCards.length, 574);
   assert.equal(
     allCards.filter((c) => c.character !== 'hermit' && c.character !== 'regent' && c.character !== 'necrobinder').length,
     361
@@ -2954,13 +2954,13 @@ test('Official Simplified Chinese card names (523 unique: 361 vanilla + 75 Hermi
 
 test('Official Simplified Chinese relic names (136 unique: 113 vanilla + 14 Hermit + 9 Regent R2) & War Paint / Whetstone upgrade tracking', () => {
   const allRelics = Object.values(RELIC_LIBRARY);
-  assert.equal(allRelics.length, 139);
+  assert.equal(allRelics.length, 145);
   assert.equal(
     allRelics.filter((r) => r.character !== 'hermit' && r.character !== 'regent' && r.character !== 'necrobinder').length,
     113
   );
   const nameSet = new Set(allRelics.map((r) => r.name));
-  assert.equal(nameSet.size, 139, 'All 139 relics must have unique Simplified Chinese names');
+  assert.equal(nameSet.size, 145, 'All 145 relics must have unique Simplified Chinese names');
 
   const expectedOfficialRelicNames = {
     pure_water: '至纯之水',
@@ -3251,7 +3251,11 @@ test('Relic Art Integrity: all 136 relics have bespoke hand-crafted inline SVGs 
 });
 
 test('Status Art Integrity: all 167 combat buffs/debuffs have bespoke inline SVGs + negative Strength/Dexterity/Focus variants & safe scoping', () => {
-  const N1B_PENDING_STATUSES = new Set(['doom', 'nextTurnSummon', 'calcify', 'countdown']);
+  const N1B_PENDING_STATUSES = new Set([
+    'doom', 'nextTurnSummon', 'calcify', 'countdown',
+    'shroud', 'haunt', 'danseMacabre', 'friendship',
+    'oblivion', 'devourLife', 'necroMastery', 'reaperForm',
+  ]);
   const metaKeys = Object.keys(STATUS_METADATA).filter((k) => !N1B_PENDING_STATUSES.has(k));
   const artKeys = Object.keys(STATUS_SVG_ART);
   assert.equal(metaKeys.length, 167, `Expected 167 non-Necrobinder statuses in STATUS_METADATA, got ${metaKeys.length}`);

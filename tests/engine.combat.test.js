@@ -567,7 +567,7 @@ test('Upgrade preview and getCardStats explicitly surface cost reductions (Seein
 });
 
 test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concrete non-empty descriptions', () => {
-  assert.equal(Object.keys(RELIC_LIBRARY).length, 139);
+  assert.equal(Object.keys(RELIC_LIBRARY).length, 145);
   assert.equal(
     Object.values(RELIC_LIBRARY).filter(
       (r) => r.character !== 'hermit' && r.character !== 'regent' && r.character !== 'necrobinder'
@@ -577,9 +577,9 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
   );
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'starter').length, 7);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'common').length, 31);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'uncommon').length, 30);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'rare').length, 31);
-  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'shop').length, 12);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'uncommon').length, 32);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'rare').length, 34);
+  assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'shop').length, 13);
   assert.equal(Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'event').length, 4);
   assert.equal(
     Object.values(RELIC_LIBRARY).filter((r) => r.tier === 'boss').length,
@@ -588,7 +588,7 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
   for (const id of Object.keys(RELIC_LIBRARY)) {
     assert.ok(RELIC_ICONS[id] && getRelicIcon(id).length > 0, `Relic ${id} must have a dedicated icon`);
   }
-  assert.equal(Object.keys(POTION_LIBRARY).length, 40);
+  assert.equal(Object.keys(POTION_LIBRARY).length, 41);
   assert.equal(
     Object.values(POTION_LIBRARY).filter(
       (p) => p.character !== 'hermit' && p.character !== 'regent' && p.character !== 'necrobinder'
@@ -596,7 +596,7 @@ test('Relics, Potions, and all player/enemy Buff & Debuff metadata provide concr
     32,
     'Vanilla potion count must remain 32'
   );
-  assert.equal(Object.keys(CARD_LIBRARY).length, 549);
+  assert.equal(Object.keys(CARD_LIBRARY).length, 574);
   assert.equal(
     Object.values(CARD_LIBRARY).filter(
       (c) => getCardCharacter(c) !== 'hermit' && getCardCharacter(c) !== 'regent' && getCardCharacter(c) !== 'necrobinder'

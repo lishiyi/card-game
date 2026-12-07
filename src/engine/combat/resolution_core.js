@@ -23,6 +23,7 @@ import {
   VALID_STANCES,
   pushCardReveal,
   hasRelic,
+  healPlayerInCombat,
   getAliveEnemies,
   pushCombatLog,
   applyStatus,
@@ -46,7 +47,10 @@ import {
   recordCardCreatedInCombat,
   registerRegentCombatHooks,
 } from './regent_mechanics.js';
-import { registerNecrobinderCombatHooks } from './necrobinder_mechanics.js';
+import {
+  applyDoomToEnemy,
+  registerNecrobinderCombatHooks,
+} from './necrobinder_mechanics.js';
 import {
   runPlayerDamageInterceptors,
   runPlayerHpLostHooks,
@@ -349,6 +353,9 @@ export function drawCards(state, count, options = {}) {
     combat.hand.push(nextCard);
     drawn += 1;
     remaining -= 1;
+    if (!options.isTurnStartDraw && combat.phase === 'player') {
+      combat.extraCardsDrawnThisTurn = (combat.extraCardsDrawnThisTurn ?? 0) + 1;
+    }
     if (Array.isArray(options.outDrawnCards)) {
       options.outDrawnCards.push(nextCard);
     }
@@ -547,6 +554,11 @@ export function dealDamageToEnemy(state, enemy, rawAmount, options = { isAttack:
   // Envenom: unblocked attack damage applies Poison
   if (options.isAttack && hpLoss > 0 && (state.player.statuses.envenom ?? 0) > 0) {
     applyPoisonToEnemy(state, enemy, state.player.statuses.envenom);
+  }
+
+  // Reaper Form: unblocked attack damage applies equal Doom (× stacks)
+  if (options.isAttack && hpLoss > 0 && (state.player.statuses?.reaperForm ?? 0) > 0) {
+    applyDoomToEnemy(state, enemy, hpLoss * state.player.statuses.reaperForm);
   }
 
   // Louse Curl Up trigger: first unblocked attack damage grants block once per combat
@@ -1248,4 +1260,7 @@ registerNecrobinderCombatHooks({
   addPlayerBlock,
   triggerSadisticNature,
   handleEnemyDeathPassives,
+  dealDamageToEnemy,
+  healPlayerInCombat,
+  addCardsToHand,
 });

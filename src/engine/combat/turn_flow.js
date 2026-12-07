@@ -404,6 +404,7 @@ export function startCombat(state, encounter, encounterRole = 'normal', onVictor
     ...(Number.isInteger(c.upgradeLevel) ? { upgradeLevel: c.upgradeLevel } : {}),
     ...(typeof c.miscBonus === 'number' ? { miscBonus: c.miscBonus } : {}),
     ...(typeof c.ritualBonus === 'number' ? { ritualBonus: c.ritualBonus } : {}),
+    ...(typeof c.scytheBonus === 'number' ? { scytheBonus: c.scytheBonus } : {}),
     ...(typeof c.permanentCostMod === 'number' ? { permanentCostMod: c.permanentCostMod } : {}),
   }));
 

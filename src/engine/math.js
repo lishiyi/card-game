@@ -69,6 +69,18 @@ export function calculateAttackDamage(baseDamage, attacker, defender = null, opt
     raw *= 2;
   }
 
+  if (
+    attacker &&
+    attacker.statuses &&
+    typeof attacker.hp === 'number' &&
+    attacker.hp > 0 &&
+    (attacker.statuses.doom ?? 0) >= attacker.hp &&
+    Array.isArray(defender?.relics) &&
+    defender.relics.includes('undying_sigil')
+  ) {
+    raw *= 0.5;
+  }
+
   let total = Math.max(0, Math.floor(raw));
   if (
     Number.isFinite(options.deadOnMultiplier) &&

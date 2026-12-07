@@ -1140,6 +1140,61 @@ export const RELIC_LIBRARY = deepFreeze({
     price: 150,
     description: '每当奥斯提发起攻击时，获得 2 点格挡。',
   },
+  // === Slay the Spire 2: The Necrobinder Relics (N2a) ===
+  funerary_mask: {
+    id: 'funerary_mask',
+    name: '葬礼面具',
+    tier: 'uncommon',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 250,
+    description: '每场战斗开始时，将 3 张【灵魂】洗入抽牌堆。',
+  },
+  book_repair_knife: {
+    id: 'book_repair_knife',
+    name: '修书小刀',
+    tier: 'uncommon',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 250,
+    description: '每当非爪牙敌人死于【灾厄】处决时，回复 3 点生命。',
+  },
+  big_hat: {
+    id: 'big_hat',
+    name: '大帽',
+    tier: 'rare',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 300,
+    description: '每场战斗开始时，将 2 张随机【虚无】牌加入你的手牌。',
+  },
+  bookmark: {
+    id: 'bookmark',
+    name: '书签',
+    tier: 'rare',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 300,
+    description: '每回合结束时，随机使手牌中 1 张【保留】牌在打出前费用降低 1 点。',
+  },
+  ivory_tile: {
+    id: 'ivory_tile',
+    name: '象牙瓦',
+    tier: 'rare',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 300,
+    description: '每当你打出实际费用至少为 3 的牌时，获得 1 点能量。',
+  },
+  undying_sigil: {
+    id: 'undying_sigil',
+    name: '不死符文',
+    tier: 'shop',
+    character: 'necrobinder',
+    origin: 'expansion',
+    price: 200,
+    description: '【灾厄】层数不少于自身当前生命值的敌人，造成的攻击伤害降低 50%。',
+  },
 });
 
 export const CAMPFIRE_RELIC_IDS = deepFreeze(['girya', 'shovel', 'peace_pipe']);
@@ -1157,6 +1212,12 @@ export const RELIC_ICONS = deepFreeze({
   bound_phylactery: '⚱️',
   phylactery_unbound: '💀',
   bone_flute: '🪈',
+  funerary_mask: '🎭',
+  book_repair_knife: '🔪',
+  big_hat: '🎩',
+  bookmark: '🔖',
+  ivory_tile: '🀄',
+  undying_sigil: '🔯',
   // Hermit Expansion Relics
   black_powder: '💣',
   brass_tacks: '📌',
@@ -1763,6 +1824,17 @@ export const POTION_LIBRARY = deepFreeze({
     price: 75,
     summon: 15,
     description: '【召唤】15。',
+  },
+  pot_of_ghouls: {
+    id: 'pot_of_ghouls',
+    name: '食尸鬼之壶',
+    rarity: 'rare',
+    character: 'necrobinder',
+    origin: 'expansion',
+    target: 'self',
+    price: 100,
+    addCardsToHand: { cardId: 'soul', count: 2 },
+    description: '将 2 张【灵魂】加入你的手牌。',
   },
 });
 
@@ -2876,6 +2948,58 @@ export const STATUS_METADATA = deepFreeze({
     name: '倒计时',
     polarity: 'buff',
     describe: (v) => `每回合开始时，对随机一名敌人施加 ${v} 层【灾厄】。`,
+  },
+  // === Slay the Spire 2: The Necrobinder Statuses (N2a) ===
+  shroud: {
+    id: 'shroud',
+    name: '裹尸布',
+    polarity: 'buff',
+    describe: (v) => `每当你对敌人施加【灾厄】时，获得 ${v} 点格挡。`,
+  },
+  haunt: {
+    id: 'haunt',
+    name: '纠缠幽灵',
+    polarity: 'buff',
+    describe: (v) => `每当你打出【灵魂】时，随机一名敌人无视格挡失去 ${v} 点生命。`,
+  },
+  danseMacabre: {
+    id: 'danseMacabre',
+    name: '骷髅之舞',
+    polarity: 'buff',
+    describe: (v) => `每当你打出实际费用至少为 2 的牌时，获得 ${v} 点格挡。`,
+  },
+  friendship: {
+    id: 'friendship',
+    name: '挚友之契',
+    polarity: 'buff',
+    describe: (v) => `每回合开始时，额外获得 ${v} 点能量。`,
+  },
+  oblivion: {
+    id: 'oblivion',
+    name: '湮灭印记',
+    polarity: 'debuff',
+    describe: (v) => `本回合每当你打出一张牌，目标获得 ${v} 层【灾厄】（回合结束后清除）。`,
+  },
+  devourLife: {
+    id: 'devourLife',
+    name: '噬命',
+    polarity: 'buff',
+    describe: (v) => `每当你打出【灵魂】时，【召唤】${v}。`,
+  },
+  necroMastery: {
+    id: 'necroMastery',
+    name: '死灵精通',
+    polarity: 'buff',
+    describe: () => '每当奥斯提承受攻击伤害时，对所有存活敌人造成等量非攻击伤害。',
+  },
+  reaperForm: {
+    id: 'reaperForm',
+    name: '死神形态',
+    polarity: 'buff',
+    describe: (v) =>
+      v > 1
+        ? `每当攻击造成未格挡伤害时，施加伤害量 ${v} 倍的【灾厄】。`
+        : '每当攻击造成未格挡伤害时，施加等量的【灾厄】。',
   },
 });
 

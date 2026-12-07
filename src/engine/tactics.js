@@ -16,6 +16,7 @@ import { ORB_METADATA, POTION_LIBRARY, STANCE_METADATA } from '../data/relics.js
 import {
   applyLockOnMultiplier,
   calculateOstyAttackDamage,
+  countExhaustedSouls,
   countUniqueOrbs,
   findLowestHpAliveEnemy,
   getAliveEnemies,
@@ -289,7 +290,9 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       } else {
         const ostyHp = Math.max(0, combat.osty?.hp ?? 0);
         basePerHit = (stats.damage ?? 0) + (stats.bonusDamageFromOstyHp ? ostyHp : 0);
-        hits = stats.hits ?? 1;
+        hits = stats.hitsPerOstyAttackThisTurn
+          ? 1 + (combat.ostyAttacksThisTurn ?? 0)
+          : (stats.hits ?? 1);
       }
     } else if (stats.useBlockAsDamage) {
       basePerHit = Math.max(0, state.player?.block ?? 0);
@@ -299,6 +302,9 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       hits = 1;
     } else if (stats.damageFromMissingHp) {
       basePerHit = Math.max(0, (state.player?.maxHp ?? 0) - (state.player?.hp ?? 0));
+      hits = 1;
+    } else if (stats.damageFromEnemyDoom) {
+      basePerHit = Math.max(0, enemy.statuses?.doom ?? 0);
       hits = 1;
     } else if (typeof stats.exhaustAllHandDamageEach === 'number') {
       basePerHit = stats.exhaustAllHandDamageEach;
@@ -366,6 +372,12 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       const cardCreatedBonus = stats.bonusDamagePerCardCreated
         ? stats.bonusDamagePerCardCreated * (combat?.cardsCreatedThisCombat ?? 0)
         : 0;
+      const extraDrawnBonus = stats.bonusDamagePerExtraCardDrawnThisTurn
+        ? stats.bonusDamagePerExtraCardDrawnThisTurn * (combat?.extraCardsDrawnThisTurn ?? 0)
+        : 0;
+      const exhaustSoulBonus = stats.bonusDamagePerExhaustSoul
+        ? stats.bonusDamagePerExhaustSoul * countExhaustedSouls(combat)
+        : 0;
       basePerHit =
         stats.damage +
         strikeBonus +
@@ -373,7 +385,9 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
         cursedWeaponBonus +
         sovereignBladeExtra +
         starCostBonus +
-        cardCreatedBonus;
+        cardCreatedBonus +
+        extraDrawnBonus +
+        exhaustSoulBonus;
       if (stats.isXCost) {
         const rawX = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));
         hits = stats.xDoubleIfAtLeast && rawX >= stats.xDoubleIfAtLeast ? rawX * 2 : rawX;
@@ -614,7 +628,10 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       if (doomArtifactRem > 0) {
         doomArtifactRem -= 1;
       } else {
-        doomApplied += stats.applyEnemyStatuses.doom;
+        const bonusDoom = stats.doomBonusPerTenDoom
+          ? Math.floor((currentDoom + doomApplied) / 10) * stats.doomBonusPerTenDoom
+          : 0;
+        doomApplied += stats.applyEnemyStatuses.doom + bonusDoom;
       }
     }
   }
@@ -623,6 +640,27 @@ export function previewCardDamageOnEnemy(state, cardInstance, enemy) {
       doomArtifactRem -= 1;
     } else {
       doomApplied += sim.hpLoss;
+    }
+  }
+  const reaperFormStacks = state.player?.statuses?.reaperForm ?? 0;
+  if (
+    reaperFormStacks > 0 &&
+    stats.type === 'attack' &&
+    sim &&
+    !sim.isLethal &&
+    sim.hpLoss > 0 &&
+    sim.unblockedHits > 0
+  ) {
+    if (doomArtifactRem <= 0) {
+      doomApplied += sim.hpLoss * reaperFormStacks;
+    } else if (doomArtifactRem >= sim.unblockedHits) {
+      doomArtifactRem -= sim.unblockedHits;
+    } else {
+      const effectiveLoss = Math.floor(
+        (sim.hpLoss * (sim.unblockedHits - doomArtifactRem)) / sim.unblockedHits
+      );
+      doomArtifactRem = 0;
+      doomApplied += effectiveLoss * reaperFormStacks;
     }
   }
 
@@ -1932,6 +1970,21 @@ export function isCardBonusConditionMet(state, cardInstance) {
   }
   if (stats.xStarHits) {
     return (state.player?.stars ?? 0) > 0;
+  }
+  if (stats.tripleBlockIfDoomAppliedThisTurn) {
+    return Boolean(combat.doomAppliedThisTurn);
+  }
+  if (stats.hitsPerOstyAttackThisTurn) {
+    return (combat.ostyAttacksThisTurn ?? 0) > 0;
+  }
+  if (stats.zeroCostIfOstyAttackedThisTurn) {
+    return Boolean(combat.ostyAttackedThisTurn);
+  }
+  if (stats.bonusDamagePerExtraCardDrawnThisTurn) {
+    return (combat.extraCardsDrawnThisTurn ?? 0) > 0;
+  }
+  if (stats.bonusDamagePerExhaustSoul) {
+    return countExhaustedSouls(combat) > 0;
   }
   if (stats.xDoubleIfAtLeast) {
     const rawX = Math.max(0, (state.player?.energy ?? 0) + (hasRelic(state, 'chemical_x') ? 2 : 0));

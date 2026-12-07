@@ -71,7 +71,7 @@ import {
   recordCardCreatedInCombat,
   triggerForge,
 } from './regent_mechanics.js';
-import { applyDoomToEnemy, summonOsty } from './necrobinder_mechanics.js';
+import { applyDoomToEnemy, healOsty, summonOsty } from './necrobinder_mechanics.js';
 
 export function resolveEnemyStatusesAndGeneration(state, ctx) {
   const combat = state.combat;
@@ -91,7 +91,11 @@ export function resolveEnemyStatusesAndGeneration(state, ctx) {
         if (statusKey === 'poison') {
           applyPoisonToEnemy(state, enemy, val);
         } else if (statusKey === 'doom') {
-          applyDoomToEnemy(state, enemy, val);
+          const curDoomBefore = enemy.statuses?.doom ?? 0;
+          const bonusDoom = stats.doomBonusPerTenDoom
+            ? Math.floor(curDoomBefore / 10) * stats.doomBonusPerTenDoom
+            : 0;
+          applyDoomToEnemy(state, enemy, val + bonusDoom);
         } else {
           const hadBefore =
             statusKey === 'strength' && val < 0
@@ -150,6 +154,12 @@ export function resolveEnemyStatusesAndGeneration(state, ctx) {
 
   if (stats.summon) {
     summonOsty(state, stats.summon, `【${stats.name}】`);
+  }
+  if (stats.summonPerX && effectiveX > 0) {
+    summonOsty(state, stats.summonPerX * effectiveX, `【${stats.name}】`);
+  }
+  if (stats.healOsty) {
+    healOsty(state, stats.healOsty, `【${stats.name}】`);
   }
 
   if (stats.ifInWrathVulnAllElseWrath) {
@@ -344,6 +354,21 @@ export function resolveEnemyStatusesAndGeneration(state, ctx) {
       const cName = CARD_LIBRARY[spec.cardId]?.name ?? spec.cardId;
       pushCombatLog(combat, `将 ${qty} 张【${up ? `${cName}+` : cName}】洗入抽牌堆。`, 'status');
     }
+  }
+
+  if (stats.addDrawSoulX && effectiveX > 0) {
+    const up = Boolean(stats.addDrawSoulUpgraded || (masterUp && CARD_LIBRARY.soul?.upgraded));
+    for (let c = 0; c < effectiveX; c += 1) {
+      const created = createCardInstance(state, 'soul', up);
+      const insertIdx = randomInt(state, 0, combat.drawPile.length);
+      combat.drawPile.splice(insertIdx, 0, created);
+    }
+    recordCardCreatedInCombat(state, effectiveX);
+    pushCombatLog(
+      combat,
+      `【${stats.name}】将 ${effectiveX} 张【${up ? '灵魂+' : '灵魂'}】洗入抽牌堆。`,
+      'status'
+    );
   }
 
   if (Array.isArray(stats.addDiscardCards)) {

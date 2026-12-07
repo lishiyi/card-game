@@ -92,6 +92,8 @@ export {
   ensureOstyState,
   isOstyAlive,
   summonOsty,
+  healOsty,
+  countExhaustedSouls,
   killOsty,
   calculateOstyAttackDamage,
   applyDoomToEnemy,
