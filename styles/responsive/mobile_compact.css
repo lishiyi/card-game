@@ -516,6 +516,42 @@
     gap: 1.5px;
   }
 
+  .combat-arena[data-enemy-count='3'] .fighters-group.player-side.has-osty-companion #osty-companion,
+  .combat-arena[data-enemy-count='4'] .fighters-group.player-side.has-osty-companion #osty-companion {
+    top: -3px;
+    padding: 2px 4px;
+    gap: 3px;
+    border-radius: 7px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .fighters-group.player-side.has-osty-companion .osty-companion-figure,
+  .combat-arena[data-enemy-count='4'] .fighters-group.player-side.has-osty-companion .osty-companion-figure {
+    width: 20px;
+    height: 20px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .fighters-group.player-side.has-osty-companion .osty-companion-meta,
+  .combat-arena[data-enemy-count='4'] .fighters-group.player-side.has-osty-companion .osty-companion-meta {
+    min-width: 0;
+    gap: 1px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .fighters-group.player-side.has-osty-companion .osty-companion-name,
+  .combat-arena[data-enemy-count='4'] .fighters-group.player-side.has-osty-companion .osty-companion-name {
+    font-size: 0.56rem;
+  }
+
+  .combat-arena[data-enemy-count='3'] .fighters-group.player-side.has-osty-companion .osty-hp-track,
+  .combat-arena[data-enemy-count='4'] .fighters-group.player-side.has-osty-companion .osty-hp-track {
+    width: 46px;
+    height: 11px;
+  }
+
+  .combat-arena[data-enemy-count='3'] .fighters-group.player-side.has-osty-companion .osty-hp-text,
+  .combat-arena[data-enemy-count='4'] .fighters-group.player-side.has-osty-companion .osty-hp-text {
+    font-size: 0.54rem;
+  }
+
   .intent-badge {
     min-height: 22px;
     padding: 1.5px 6px;
@@ -1829,6 +1865,10 @@
   .combat-arena[data-enemy-count='4'] .unit-figure {
     width: 38px;
     height: 38px;
+  }
+
+  .fighters-group.player-side.has-osty-companion #osty-companion {
+    top: 0;
   }
 }
 

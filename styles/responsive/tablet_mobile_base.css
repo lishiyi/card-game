@@ -357,50 +357,61 @@
     box-shadow: 0 0 12px hsla(164, 84%, 48%, 0.36);
   }
 
-  /* Compact mobile Osty companion layout so 390px combat arena never overflows or crowds enemies */
+  /* Mobile Osty companion: float in the turn-badge header slot above player for +0px vertical shift */
   .fighters-group.player-side.has-osty-companion {
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+    position: relative;
+    align-items: stretch;
+    gap: 0;
     min-width: 0;
   }
 
+  .fighters-group.player-side.has-osty-companion .player-turn-badge {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   .fighters-group.player-side.has-osty-companion #osty-companion {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    z-index: 4;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    width: auto;
+    width: max-content;
     max-width: 100%;
     min-width: 0;
-    padding: 3px 6px;
+    padding: 2px 6px;
     gap: 5px;
     border-radius: 9px;
   }
 
   .fighters-group.player-side.has-osty-companion .osty-companion-figure {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     flex: none;
   }
 
   .fighters-group.player-side.has-osty-companion .osty-companion-meta {
     width: auto;
-    min-width: 58px;
+    min-width: 56px;
     align-items: flex-start;
-    gap: 2px;
+    gap: 1px;
   }
 
   .fighters-group.player-side.has-osty-companion .osty-companion-name {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
   }
 
   .fighters-group.player-side.has-osty-companion .osty-hp-track {
-    width: 60px;
-    height: 12px;
+    width: 58px;
+    height: 11px;
   }
 
   .fighters-group.player-side.has-osty-companion .osty-hp-text {
-    font-size: 0.58rem;
+    font-size: 0.56rem;
   }
 
   /* Adaptive Mobile Orbital Halo Arch: swap out turn badge inside .intent-stack for +0px vertical bloat */
