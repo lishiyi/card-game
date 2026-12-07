@@ -13,11 +13,17 @@ import {
 } from '../../src/data/cards.js';
 import { POTION_LIBRARY, RELIC_LIBRARY } from '../../src/data/relics.js';
 import {
+  calculateOstyAttackDamage,
   canPlayCard,
   getOrbOutputValues,
   hasPendingCardChoice,
   hasRelic,
+  isOstyAlive,
 } from '../../src/engine/combat.js';
+import {
+  countExhaustedSouls,
+  countOtherOstyAttackCardsInCombat,
+} from '../../src/engine/combat/necrobinder_mechanics.js';
 import { calculateAttackDamage, calculateCardBlock } from '../../src/engine/math.js';
 import {
   buyShopCard,
@@ -258,6 +264,86 @@ const CARD_DRAFT_SCORES = {
   double_energy: 78,
   auto_shields: 76,
   leap: 76,
+  // Necrobinder
+  reaper_form: 96,
+  necro_mastery: 96,
+  demesne: 96,
+  shroud: 94,
+  calcify: 92,
+  devour_life: 90,
+  haunt: 90,
+  countdown: 88,
+  sentry_mode: 92,
+  pagestorm: 90,
+  spirit_of_ash: 90,
+  sleight_of_flesh: 88,
+  necro_lethality: 88,
+  bodyguard: 78,
+  afterlife: 84,
+  reanimate: 90,
+  pull_aggro: 82,
+  spur: 86,
+  dirge: 90,
+  unleash: 84,
+  protector: 94,
+  squeeze: 86,
+  flatten: 88,
+  rattle: 88,
+  high_five: 90,
+  poke: 84,
+  fetch: 88,
+  right_hand_hand: 86,
+  sic_em: 84,
+  bone_shards: 82,
+  sacrifice: 84,
+  scourge: 90,
+  negative_pulse: 86,
+  deathbringer: 92,
+  no_escape: 88,
+  end_of_days: 92,
+  blight_strike: 86,
+  oblivion: 82,
+  deaths_door: 88,
+  times_up: 84,
+  grave_warden: 88,
+  reave: 86,
+  capture_spirit: 90,
+  severance: 84,
+  dredge: 90,
+  parse: 90,
+  wisp: 88,
+  veilpiercer: 88,
+  banshees_cry: 84,
+  pull_from_below: 84,
+  bury: 74,
+  reap: 76,
+  hang: 84,
+  misery: 86,
+  the_scythe: 88,
+  undeath: 84,
+  melancholy: 84,
+  graveblast: 84,
+  drain_power: 82,
+  defile: 84,
+  defy: 84,
+  fear: 84,
+  enfeebling_touch: 86,
+  putrefy: 88,
+  delay: 80,
+  invoke: 76,
+  death_march: 82,
+  soul_storm: 82,
+  danse_macabre: 80,
+  friendship: 74,
+  sow: 78,
+  eradicate: 82,
+  seance: 82,
+  call_of_the_void: 82,
+  neurosurge: 72,
+  borrowed_time: 70,
+  shared_fate: 72,
+  soul: 90,
+  sweeping_gaze: 84,
   // Colorless standouts
   apotheosis: 100,
   master_of_strategy: 95,
@@ -321,6 +407,40 @@ const UPGRADE_PRIORITY = {
   battle_trance: 94,
   flame_barrier: 94,
   offering: 96,
+  // Necrobinder
+  reaper_form: 112,
+  demesne: 112,
+  unleash: 108,
+  sentry_mode: 108,
+  necro_mastery: 106,
+  calcify: 104,
+  deathbringer: 104,
+  end_of_days: 104,
+  protector: 104,
+  dirge: 104,
+  bodyguard: 102,
+  shroud: 102,
+  scourge: 102,
+  high_five: 102,
+  times_up: 102,
+  no_escape: 100,
+  graveblast: 100,
+  dredge: 100,
+  flatten: 100,
+  capture_spirit: 100,
+  sacrifice: 100,
+  wisp: 98,
+  squeeze: 98,
+  parse: 98,
+  haunt: 98,
+  devour_life: 98,
+  reanimate: 98,
+  the_scythe: 98,
+  grave_warden: 96,
+  reave: 96,
+  negative_pulse: 96,
+  deaths_door: 96,
+  countdown: 96,
 };
 
 const BOSS_RELIC_PRIORITY = {
@@ -343,6 +463,11 @@ const BOSS_RELIC_PRIORITY = {
     'nuclear_battery', 'frozen_core', 'inserter', 'runic_pyramid', 'cursed_key',
     'coffee_dripper', 'fusion_hammer', 'sozu', 'slavers_collar', 'philosophers_stone',
     'snecko_eye', 'black_star', 'sacred_bark', 'velvet_choker', 'ectoplasm',
+  ],
+  necrobinder: [
+    'phylactery_unbound', 'runic_pyramid', 'cursed_key', 'coffee_dripper', 'fusion_hammer',
+    'slavers_collar', 'snecko_eye', 'sozu', 'philosophers_stone', 'sacred_bark',
+    'black_star', 'velvet_choker', 'ectoplasm',
   ],
 };
 
@@ -393,11 +518,13 @@ export function estimateIncomingDamage(state, stanceOverride = null) {
   const hasTorii = hasRelic(state, 'torii');
   const hasRod = hasRelic(state, 'tungsten_rod');
   let blockLeft = (player.block ?? 0) + estimateEndOfTurnBonusBlock(state, stance);
+  let ostyHpLeft = Math.max(0, combat.osty?.hp ?? 0);
   let totalHpLoss = 0;
 
   for (const enemy of combat.enemies) {
     if (!enemy || enemy.hp <= 0) continue;
     // If enemy will die to Poison before acting, skip its attack!
+    // NOTE: Do NOT skip enemies with doom >= hp — Doom executes at enemy turn END, after attacking.
     if ((enemy.statuses?.poison ?? 0) >= enemy.hp) continue;
     const intent = enemy.intent;
     if (!intent || typeof intent.damage !== 'number' || intent.damage <= 0) continue;
@@ -428,6 +555,11 @@ export function estimateIncomingDamage(state, stanceOverride = null) {
       }
       if (hpHit > 0 && hasRod) {
         hpHit = Math.max(0, hpHit - 1);
+      }
+      if (hpHit > 0 && !intent.isNonAttack && ostyHpLeft > 0) {
+        const absorbed = Math.min(ostyHpLeft, hpHit);
+        ostyHpLeft -= absorbed;
+        hpHit -= absorbed;
       }
       totalHpLoss += hpHit;
     }
@@ -465,6 +597,83 @@ function estimateCardDirectDamage(state, cardInstance, targetEnemy, stanceOverri
     return sum;
   }
   return calculateAttackDamage(baseDmg, simPlayer, targetEnemy) * hits;
+}
+
+export function estimateNecroCardDamage(state, cardInstance, targetEnemy) {
+  const stats = getCardStats(cardInstance);
+  const combat = state?.combat;
+  const player = state?.player;
+  if (!stats || !combat || !player) return 0;
+
+  if (stats.enemyLoseHp && targetEnemy && targetEnemy.hp > 0) {
+    return Math.min(targetEnemy.hp, Math.floor(stats.enemyLoseHp));
+  }
+  if (stats.type !== 'attack') return 0;
+
+  const lethalityPct =
+    (combat.attacksPlayedThisTurn ?? 0) === 0 ? (player.statuses?.necroLethality ?? 0) : 0;
+  const isAoe = stats.target === 'all' || stats.target === 'all_enemies';
+
+  if (stats.isOstyAttack || stats.sacrificeOstyForBlock) {
+    if (!isOstyAlive(state)) return 0;
+    const ostyBase =
+      (stats.damage ?? 0) +
+      (stats.bonusDamageFromOstyHp ? (combat.osty?.hp ?? 0) : 0) +
+      (stats.bonusDamageFromOstyMaxHp ? (combat.osty?.maxHp ?? 0) : 0) +
+      (stats.bonusDamagePerOtherOstyAttackCard
+        ? stats.bonusDamagePerOtherOstyAttackCard *
+          countOtherOstyAttackCardsInCombat(combat, cardInstance.instanceId)
+        : 0);
+    const ostyHits = stats.hitsPerOstyAttackThisTurn
+      ? 1 + (combat.ostyAttacksThisTurn ?? 0)
+      : Math.max(1, stats.hits ?? 1);
+    if (isAoe) {
+      let sum = 0;
+      for (const e of combat.enemies) {
+        if (!e || e.hp <= 0) continue;
+        sum += calculateOstyAttackDamage(ostyBase, state, e, { lethalityPct }) * ostyHits;
+      }
+      return sum;
+    }
+    if (!targetEnemy) return 0;
+    return calculateOstyAttackDamage(ostyBase, state, targetEnemy, { lethalityPct }) * ostyHits;
+  }
+
+  let baseDmg = stats.damageFromEnemyDoom
+    ? (targetEnemy?.statuses?.doom ?? 0)
+    : (stats.damage ?? 0);
+  if (stats.damageFromBlock) baseDmg = player.block ?? 0;
+  if (stats.bonusDamagePerExtraCardDrawnThisTurn) {
+    baseDmg += stats.bonusDamagePerExtraCardDrawnThisTurn * (combat.extraCardsDrawnThisTurn ?? 0);
+  }
+  if (stats.bonusDamagePerExhaustSoul) {
+    baseDmg += stats.bonusDamagePerExhaustSoul * countExhaustedSouls(combat);
+  }
+  if (baseDmg <= 0) return 0;
+
+  let hits;
+  if (stats.hitsPerEtherealPlayedThisCombat) {
+    hits = combat.etherealCardsPlayedThisCombat ?? 0;
+  } else if (stats.isXCost || stats.xCost) {
+    hits = Math.max(0, player.energy + (hasRelic(state, 'chemical_x') ? 2 : 0));
+  } else {
+    hits = Math.max(1, stats.hits ?? 1);
+  }
+  if (hits <= 0) return 0;
+
+  const hangMultiplier =
+    stats.doubleHangOnTarget && targetEnemy ? Math.max(1, targetEnemy.hangMultiplier ?? 1) : 1;
+
+  if (isAoe) {
+    let sum = 0;
+    for (const e of combat.enemies) {
+      if (!e || e.hp <= 0) continue;
+      sum += calculateAttackDamage(baseDmg, player, e, { lethalityPct }) * hits;
+    }
+    return sum;
+  }
+  if (!targetEnemy) return 0;
+  return calculateAttackDamage(baseDmg, player, targetEnemy, { lethalityPct, hangMultiplier }) * hits;
 }
 
 // === Watcher Stance Planner ===
@@ -642,7 +851,13 @@ function resolvePendingChoices(state) {
 
     if (pool.length === 0) break;
     let pick = pool[0];
-    if (pending.mode === 'discard' || pending.mode === 'exhaust' || pending.mode === 'hand_to_draw' || pending.mode === 'hand_to_draw_bottom') {
+    if (
+      pending.mode === 'discard' ||
+      pending.mode === 'exhaust' ||
+      pending.mode === 'hand_to_draw' ||
+      pending.mode === 'hand_to_draw_bottom' ||
+      pending.mode === 'transform_draw_to'
+    ) {
       pick = [...pool].sort((a, b) => {
         const score = (c) => {
           const st = getCardStats(c);
@@ -687,20 +902,37 @@ function pickBestEnemyTarget(state, cardStats = null) {
     const score = (e) => {
       let s = 0;
       const effHp = getEffectiveHpRemaining(e);
+      const doom = e.statuses?.doom ?? 0;
+      const attackDmg = e.intent?.damage > 0 ? e.intent.damage * Math.max(1, e.intent.hits ?? 1) : 0;
       // Poison-doomed enemies drop priority
       if ((e.statuses?.poison ?? 0) >= e.hp) s -= 200;
+      // Doom-doomed enemies drop priority if not posing a lethal threat this turn
+      if (doom >= e.hp && doom > 0 && attackDmg < Math.max(12, state.player.hp * 0.5)) {
+        s -= 90;
+      }
       // Avoid waking sleeping Lagavulin unnecessarily when others exist
       if ((e.statuses?.asleep ?? 0) > 0) s -= 60;
       // If Spire Shield & Spear and card is non-killing, prefer facing whoever is attacking harder
       if (e.intent?.damage > 0) {
-        s += (e.intent.damage * Math.max(1, e.intent.hits ?? 1)) * 1.6;
+        s += attackDmg * 1.6;
       }
       // Prioritize killing low-HP enemies to cut incoming damage
       if (effHp <= 18) s += 80 - effHp * 2;
       // Prioritize minions/buffers like Mystic, Gremlin Leader's friends, Cultist, Torch Head, Dagger
       if (e.templateId === 'dagger' || e.templateId === 'mystic' || e.templateId === 'cultist') s += 45;
       // Apply weak to biggest attacker
-      if (cardStats?.applyStatuses?.weak && e.intent?.damage > 0) s += 50;
+      if ((cardStats?.applyStatuses?.weak || cardStats?.applyEnemyStatuses?.weak) && e.intent?.damage > 0) {
+        s += 50;
+      }
+      // Doom targeting: avoid wasting Doom on already-doomed targets, reward pushing over threshold
+      const cardDoom = cardStats?.applyEnemyStatuses?.doom ?? 0;
+      if (cardDoom > 0) {
+        if (doom >= e.hp) s -= 150;
+        else if (doom + cardDoom >= e.hp) s += 80;
+      }
+      if (cardStats?.applyEnemyStatuses?.vulnerable && (e.statuses?.vulnerable ?? 0) === 0) {
+        s += 30;
+      }
       return s;
     };
     return score(b) - score(a);
@@ -714,7 +946,11 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
   if (!stats) return -9999;
   const combat = state.combat;
   const player = state.player;
-  const cost = getEffectiveCardCost(cardInstance, player, combat);
+  const isNecroContext = state.characterId === 'necrobinder' || stats.character === 'necrobinder';
+  const rawCost = isNecroContext
+    ? getEffectiveCardCost(stats, player, combat)
+    : getEffectiveCardCost(cardInstance, player, combat);
+  const cost = rawCost === 'X' ? player.energy : typeof rawCost === 'number' ? rawCost : 0;
   const stance = combat.stance || 'neutral';
   const alive = combat.enemies.filter((e) => e.hp > 0);
   const enemiesAttacking = alive.some(
@@ -807,6 +1043,24 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
         like_water: 135,
         devotion: 140,
         establishment: 135,
+        // Necrobinder powers
+        reaper_form: 200,
+        demesne: 195,
+        necro_mastery: 190,
+        sentry_mode: 180,
+        shroud: 175,
+        calcify: 175,
+        devour_life: 170,
+        haunt: 170,
+        pagestorm: 165,
+        spirit_of_ash: 165,
+        countdown: 165,
+        sleight_of_flesh: 160,
+        necro_lethality: 160,
+        danse_macabre: 155,
+        call_of_the_void: 150,
+        friendship: 145,
+        neurosurge: 110,
       };
       score += powerBoost[cardInstance.cardId] ?? 105;
 
@@ -975,6 +1229,245 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
     score += (player.maxOrbSlots ?? 0) >= 3 ? 130 : -200;
   }
 
+  // === NECROBINDER HEURISTICS ===
+  if (isNecroContext) {
+    const ostyAlive = isOstyAlive(state);
+    const ostyHp = combat.osty?.hp ?? 0;
+    const ostyMaxHp = combat.osty?.maxHp ?? 0;
+    const playerDoom = player.statuses?.doom ?? 0;
+    const hasBufferOrArtifact = (player.statuses?.buffer ?? 0) > 0 || (player.statuses?.artifact ?? 0) > 0;
+
+    // 1) Self-preservation redlines (Player Doom)
+    if (cardInstance.cardId === 'borrowed_time') {
+      if (playerDoom + 6 >= player.hp && !hasBufferOrArtifact) {
+        // Estimate whether we can lethal all alive enemies this turn with the extra energy
+        let remE = player.energy + (stats.gainEnergy ?? 1);
+        let burst = 0;
+        for (const c of combat.hand) {
+          if (c.instanceId === cardInstance.instanceId) continue;
+          const st = getCardStats(c);
+          if (!st || st.type !== 'attack') continue;
+          const cRaw = getEffectiveCardCost(st, player, combat);
+          const cCost = cRaw === 'X' ? remE : typeof cRaw === 'number' ? cRaw : 99;
+          if (cCost <= remE) {
+            const t = st.target === 'enemy' ? pickBestEnemyTarget(state, st) : null;
+            const d = estimateNecroCardDamage(state, c, t);
+            if (d > 0) {
+              remE -= cCost;
+              burst += d;
+            }
+          }
+        }
+        if (burst < totalEnemyHp) return -9999;
+      }
+      if (playerDoom + 6 >= player.hp * 0.7 && player.energy >= 2) {
+        score -= 120;
+      }
+    }
+    if (cardInstance.cardId === 'neurosurge') {
+      if (player.hp <= 14 && totalEnemyHp > 35) return -500;
+      if (playerDoom + (stats.applySelfStatuses?.neurosurge ?? 3) * 2 >= player.hp && totalEnemyHp > 40) {
+        score -= 350;
+      }
+    }
+
+    // 2) Osty sequencing & protection
+    if (!ostyAlive && (stats.isOstyAttack || stats.sacrificeOstyForBlock || stats.sacrificeOstyTripleMaxHpBlock)) {
+      score -= 300;
+    }
+
+    const otherPlayableHand = combat.hand.filter((c) => {
+      if (c.instanceId === cardInstance.instanceId) return false;
+      return canPlayCard(state, c.instanceId).playable;
+    });
+    const hasOstyAttackInHand = otherPlayableHand.some((c) => getCardStats(c)?.isOstyAttack);
+    const hasNonSacOstyAttackInHand = otherPlayableHand.some((c) => {
+      const st = getCardStats(c);
+      return st?.isOstyAttack && !st?.sacrificeOstyForBlock;
+    });
+    const hasFlattenInHand = otherPlayableHand.some((c) => c.cardId === 'flatten');
+    const hasRattleInHand = otherPlayableHand.some((c) => c.cardId === 'rattle');
+    const hasUnleashOrProtectorInHand = otherPlayableHand.some(
+      (c) => c.cardId === 'unleash' || c.cardId === 'protector'
+    );
+
+    const summonAmt =
+      (stats.summon ?? 0) +
+      (stats.summonPerX ? stats.summonPerX * (player.energy + (hasRelic(state, 'chemical_x') ? 2 : 0)) : 0);
+    if (summonAmt > 0) {
+      if (!ostyAlive) {
+        score += 135 + summonAmt * 6 + (hasOstyAttackInHand ? 65 : 0) + (incomingNow > 0 ? 45 : 0);
+      } else {
+        score += summonAmt * 4.5 + (incomingNow > 0 ? Math.min(incomingNow, summonAmt) * 3.5 : 0);
+        if (hasUnleashOrProtectorInHand) score += 55;
+      }
+    }
+    if (stats.summonPerX && player.energy === 0 && !hasRelic(state, 'chemical_x')) {
+      score -= 60;
+    }
+    if (stats.healOsty && ostyAlive && ostyHp < ostyMaxHp) {
+      score += Math.min(stats.healOsty, ostyMaxHp - ostyHp) * 3.5;
+    }
+
+    // Prioritize cheaper Osty attacks before Flatten (when !ostyAttackedThisTurn) or Rattle
+    if (ostyAlive && stats.isOstyAttack && !stats.sacrificeOstyForBlock) {
+      if (cardInstance.cardId === 'flatten') {
+        if (!combat.ostyAttackedThisTurn && hasNonSacOstyAttackInHand) {
+          score -= 40;
+        } else if (combat.ostyAttackedThisTurn) {
+          score += 50;
+        }
+      } else if (cardInstance.cardId === 'rattle') {
+        if (hasNonSacOstyAttackInHand) score -= 35;
+      } else {
+        if (hasFlattenInHand && !combat.ostyAttackedThisTurn && cost <= 1) score += 45;
+        if (hasRattleInHand && cost <= 1) score += 40;
+      }
+    }
+
+    // Defer Osty sacrifice cards while other Osty attacks can still be played
+    if (ostyAlive && (stats.sacrificeOstyForBlock || stats.sacrificeOstyTripleMaxHpBlock)) {
+      if (hasNonSacOstyAttackInHand) {
+        score -= 75;
+      }
+      if (stats.sacrificeOstyTripleMaxHpBlock) {
+        const sacBlock = calculateCardBlock(ostyMaxHp * 3, player);
+        if (incomingNow > 0) {
+          const useful = Math.min(incomingNow, sacBlock);
+          score += useful * 5.0 + (useful >= incomingNow ? 35 : 0);
+        } else {
+          score -= 80; // Retain for a turn when we actually need block
+        }
+      } else if (stats.sacrificeOstyForBlock && incomingNow > 0) {
+        const sacBlock = calculateCardBlock(stats.sacrificeOstyForBlock, player);
+        score += Math.min(incomingNow, sacBlock) * 4.2;
+      }
+    }
+
+    // 3) Soul / Ethereal / Draw / Energy synergy
+    if (cardInstance.cardId === 'soul') score += 135;
+    if (cardInstance.cardId === 'wisp') score += 125;
+    if (cardInstance.cardId === 'parse') score += 115;
+    if (cardInstance.cardId === 'veilpiercer') {
+      const hasOtherEthereal = otherPlayableHand.some((c) => getCardStats(c)?.ethereal);
+      score += 95 + (hasOtherEthereal ? 45 : 0);
+    }
+    if (cardInstance.cardId === 'sweeping_gaze' && ostyAlive) score += 75;
+    if (stats.ethereal && (player.statuses?.freeEthereal ?? 0) > 0) score += 40;
+    if (Array.isArray(stats.addDrawCards)) {
+      for (const entry of stats.addDrawCards) {
+        if (entry.cardId === 'soul') score += (entry.count ?? 1) * 28;
+      }
+    }
+    if (stats.addSoulToAllPiles) score += 55;
+
+    // 4) Doom sequencing & execution threshold awareness
+    const hasDeathsDoorOrTimesUpInHand = otherPlayableHand.some(
+      (c) => c.cardId === 'deaths_door' || c.cardId === 'times_up'
+    );
+    const hasDoomCardInHand = otherPlayableHand.some((c) => {
+      const st = getCardStats(c);
+      return (st?.applyEnemyStatuses?.doom ?? 0) > 0 || Boolean(st?.applyDoomEqualUnblocked);
+    });
+    const baseDoom = stats.applyEnemyStatuses?.doom ?? 0;
+    const bonusDoom =
+      stats.doomBonusPerTenDoom && targetEnemy
+        ? Math.floor((targetEnemy.statuses?.doom ?? 0) / 10) * stats.doomBonusPerTenDoom
+        : 0;
+    const totalCardDoom = baseDoom + bonusDoom;
+
+    if (totalCardDoom > 0) {
+      if (stats.target === 'all_enemies' || stats.target === 'all') {
+        let doomedNowCount = 0;
+        let usefulTargets = 0;
+        for (const e of alive) {
+          const curDoom = e.statuses?.doom ?? 0;
+          if (curDoom >= e.hp) continue;
+          usefulTargets += 1;
+          if (curDoom + totalCardDoom >= e.hp) doomedNowCount += 1;
+        }
+        if (usefulTargets === 0) {
+          score -= 80;
+        } else {
+          score += totalCardDoom * usefulTargets * 2.6 + doomedNowCount * 85;
+          if (hasDeathsDoorOrTimesUpInHand) score += 40;
+        }
+      } else if (targetEnemy) {
+        const curDoom = targetEnemy.statuses?.doom ?? 0;
+        if (curDoom >= targetEnemy.hp) {
+          score -= 130;
+        } else if (curDoom + totalCardDoom >= targetEnemy.hp) {
+          score += 115 + (alive.length === 1 ? 50 : 0);
+          if (hasDeathsDoorOrTimesUpInHand) score += 40;
+        } else {
+          score += totalCardDoom * 3.8 + (hasDeathsDoorOrTimesUpInHand ? 40 : 0);
+        }
+      }
+    }
+    if (stats.applyDoomEqualUnblocked && targetEnemy) {
+      const est = estimateNecroCardDamage(state, cardInstance, targetEnemy);
+      const curDoom = targetEnemy.statuses?.doom ?? 0;
+      if (curDoom < targetEnemy.hp) {
+        score += est * 2.2;
+        if (curDoom + est >= Math.max(1, targetEnemy.hp - est)) score += 75;
+        if (hasDeathsDoorOrTimesUpInHand) score += 35;
+      }
+    }
+
+    if (cardInstance.cardId === 'deaths_door') {
+      if (!combat.doomAppliedThisTurn && hasDoomCardInHand) {
+        score -= 45;
+      } else if (combat.doomAppliedThisTurn && incomingNow > 0) {
+        const extraBlock = calculateCardBlock(stats.block, player) * 2;
+        score += Math.min(incomingNow, extraBlock) * 4.5;
+      }
+    }
+    if (cardInstance.cardId === 'times_up') {
+      if (hasDoomCardInHand && targetEnemy && (targetEnemy.statuses?.doom ?? 0) < targetEnemy.hp) {
+        score -= 40;
+      }
+    }
+    if (cardInstance.cardId === 'oblivion') {
+      score += otherPlayableHand.length > 0 ? 55 : -10;
+    }
+    if (stats.tempSingleEnemyStrengthLoss && targetEnemy) {
+      if (incomingNow > 0 && targetEnemy.intent?.damage > 0) {
+        score += 65 + Math.max(1, targetEnemy.intent.hits ?? 1) * 22;
+      } else {
+        score -= 40;
+      }
+    }
+    if (stats.applyEnemyStatuses?.weak && targetEnemy?.intent?.damage > 0 && (targetEnemy.statuses?.weak ?? 0) === 0) {
+      score += 65;
+    }
+    if (stats.applyEnemyStatuses?.vulnerable && targetEnemy && (targetEnemy.statuses?.vulnerable ?? 0) === 0) {
+      score += 65;
+    }
+    if (stats.spreadDebuffsToAllEnemies && alive.length >= 2 && targetEnemy) {
+      const hasDebuff =
+        (targetEnemy.statuses?.doom ?? 0) > 0 ||
+        (targetEnemy.statuses?.weak ?? 0) > 0 ||
+        (targetEnemy.statuses?.vulnerable ?? 0) > 0;
+      if (hasDebuff) score += 90;
+    }
+    if (stats.retrieveDiscardToHand) {
+      score += (combat.discardPile?.length ?? 0) > 0 ? 55 : -25;
+    }
+    if (stats.transformDrawChooseTo) {
+      const hasJunk = (combat.drawPile || []).some((c) => {
+        const st = getCardStats(c);
+        return st.type === 'curse' || st.type === 'status' || c.cardId === 'strike' || c.cardId === 'defend';
+      });
+      score += hasJunk ? 65 : -20;
+    }
+    if (cardInstance.cardId === 'shared_fate') {
+      score += targetEnemy?.intent?.damage > 0 ? 55 : -30;
+    }
+    if (cardInstance.cardId === 'eradicate' && player.energy <= 1 && !hasRelic(state, 'chemical_x')) {
+      score -= 35; // Retain for a higher-energy turn
+    }
+  }
+
   // === GENERAL BLOCK vs DAMAGE SCORING ===
   const blockGain = stats.block ? calculateCardBlock(stats.block, player) : 0;
   if (blockGain > 0) {
@@ -989,28 +1482,35 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
     }
   }
 
-  if (stats.type === 'attack' && targetEnemy) {
-    const dmg = estimateCardDirectDamage(state, cardInstance, targetEnemy, stance);
+  const isAoeAttack = stats.type === 'attack' && (stats.target === 'all_enemies' || stats.target === 'all');
+  if (stats.type === 'attack' && (targetEnemy || (isNecroContext && isAoeAttack))) {
+    const dmg = isNecroContext
+      ? estimateNecroCardDamage(state, cardInstance, targetEnemy)
+      : estimateCardDirectDamage(state, cardInstance, targetEnemy, stance);
     score += dmg * 3.1;
     // Lethal kill bonus!
-    const targetEffHp = getEffectiveHpRemaining(targetEnemy);
-    if (dmg >= targetEffHp && targetEffHp > 0) {
-      score += 110;
-      if (alive.length === 1) score += 200; // Ends the entire fight!
-    }
-    // Fatal reward bonus (Feed, Hand of Greed, Lesson Learned, Ritual Dagger)
-    if (stats.fatal && dmg >= targetEffHp && !targetEnemy.isMinion) {
-      score += 250;
-    }
-    // Apply Vulnerable BEFORE big attacks!
-    if (stats.applyStatuses?.vulnerable && (targetEnemy.statuses?.vulnerable ?? 0) === 0) {
-      score += 75;
-    }
-    if (stats.applyStatuses?.weak && targetEnemy.intent?.damage > 0 && (targetEnemy.statuses?.weak ?? 0) === 0) {
-      score += 70;
-    }
-    if (stats.applyStatuses?.poison) {
-      score += stats.applyStatuses.poison * 7;
+    if (targetEnemy) {
+      const targetEffHp = getEffectiveHpRemaining(targetEnemy);
+      if (dmg >= targetEffHp && targetEffHp > 0) {
+        score += 110;
+        if (alive.length === 1) score += 200; // Ends the entire fight!
+      }
+      // Fatal reward bonus (Feed, Hand of Greed, Lesson Learned, Ritual Dagger)
+      if (stats.fatal && dmg >= targetEffHp && !targetEnemy.isMinion) {
+        score += 250;
+      }
+      // Apply Vulnerable BEFORE big attacks!
+      if (stats.applyStatuses?.vulnerable && (targetEnemy.statuses?.vulnerable ?? 0) === 0) {
+        score += 75;
+      }
+      if (stats.applyStatuses?.weak && targetEnemy.intent?.damage > 0 && (targetEnemy.statuses?.weak ?? 0) === 0) {
+        score += 70;
+      }
+      if (stats.applyStatuses?.poison) {
+        score += stats.applyStatuses.poison * 7;
+      }
+    } else if (isAoeAttack && dmg >= totalEnemyHp && totalEnemyHp > 0) {
+      score += 260;
     }
   } else if (stats.applyStatuses?.poison) {
     score += stats.applyStatuses.poison * (stats.target === 'all' ? 11 : 7);
@@ -1040,7 +1540,15 @@ function tryUseUsefulPotion(state) {
   const isHardFight = combat.encounterType === 'boss' || combat.encounterType === 'elite';
   const incoming = estimateIncomingDamage(state);
   const lowHp = state.player.hp <= state.player.maxHp * 0.45;
-  const urgent = incoming >= 16 || (incoming > 0 && incoming >= state.player.hp * 0.4) || (isHardFight && combat.turn <= 2);
+  const necroNeedsBoneBrew =
+    state.characterId === 'necrobinder' &&
+    state.player.potions?.includes('bone_brew') &&
+    (!isOstyAlive(state) || incoming >= 12);
+  const urgent =
+    incoming >= 16 ||
+    (incoming > 0 && incoming >= state.player.hp * 0.4) ||
+    (isHardFight && combat.turn <= 2) ||
+    necroNeedsBoneBrew;
   if (!urgent && !lowHp) return false;
 
   const target = pickBestEnemyTarget(state);
@@ -1056,7 +1564,25 @@ function tryUseUsefulPotion(state) {
     if (pid === 'ghost_in_a_jar' && incoming < 18) continue;
     if (pid === 'block_potion' && incoming < 8) continue;
     if (pid === 'stance_potion' && combat.stance !== 'wrath' && incoming < 14) continue;
-    if (!isHardFight && !lowHp && incoming < 20) continue;
+    if (pid === 'bone_brew') {
+      if (isOstyAlive(state) && incoming < 12) continue;
+    } else if (pid === 'potion_of_doom') {
+      const aliveNonDoomed = combat.enemies
+        .filter((e) => e.hp > 0 && (e.statuses?.doom ?? 0) < e.hp)
+        .sort((a, b) => b.hp - a.hp);
+      const doomTarget = aliveNonDoomed[0];
+      if (!doomTarget || (!isHardFight && doomTarget.hp < 28)) continue;
+      const res = runUsePotion(state, i, doomTarget.id);
+      if (res?.ok) {
+        resolvePendingChoices(state);
+        return true;
+      }
+      continue;
+    } else if (pid === 'pot_of_ghouls') {
+      if ((combat.hand?.length ?? 0) > 7) continue;
+    } else if (!isHardFight && !lowHp && incoming < 20) {
+      continue;
+    }
 
     const res = runUsePotion(state, i, target?.id ?? null);
     if (res?.ok) {
