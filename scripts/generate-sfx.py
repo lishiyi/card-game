@@ -155,7 +155,7 @@ def mix_at(dst, src, start_sec, gain=1.0):
 
 SFX_CATEGORIES = {
     'ui_click': ('ui', 0.04, 0.11),
-    'card_select': ('ui', 0.05, 0.12),
+    'card_select': ('ui', 0.015, 0.065),
     'card_draw': ('card', 0.08, 0.15),
     'card_shuffle': ('card', 0.10, 0.16),
     'card_attack': ('card', 0.12, 0.19),
@@ -256,6 +256,13 @@ def save_sfx_mp3(name, mono, bitrate='64k', peak_target=0.88, tail_fade_sec=0.02
 # ---------------------------------------------------------------------------
 # 38 Studio Layered SFX definitions
 # ---------------------------------------------------------------------------
+def build_card_select_sfx():
+    t = make_time(0.085)
+    paper = bp(noise_seed(len(t), 12), 2000, 4800) * env_exp(t, 0.003, 0.014) * 0.55
+    tick = sweep_sine(t, 520, 620) * env_exp(t, 0.0015, 0.012) * 0.22
+    return lp(paper + tick, 5200)
+
+
 def build_all_sfx():
     sfx = {}
 
@@ -266,11 +273,8 @@ def build_all_sfx():
     brush = bp(noise_seed(len(t), 11), 240, 980) * env_exp(t, 0.0025, 0.013) * 0.22
     sfx['ui_click'] = lp(body + warmth + brush, 1300)
 
-    # 2. card_select — Crisp tactile parchment card lift snap
-    t = make_time(0.18)
-    paper = bp(noise_seed(len(t), 12), 1400, 5600) * env_exp(t, 0.005, 0.038) * 0.8
-    snap = sweep_sine(t, 640, 1280) * env_exp(t, 0.002, 0.03) * 0.25
-    sfx['card_select'] = paper + snap
+    # 2. card_select — Light, delicate fingertip parchment tap (distinct from heavier card play cues)
+    sfx['card_select'] = build_card_select_sfx()
 
     # 3. card_draw — Silky parchment slide out of draw pile
     t = make_time(0.24)
@@ -583,6 +587,7 @@ STINGER_TAIL_FADES = {
 
 SFX_PEAK_TARGETS = {
     'ui_click': 0.56,
+    'card_select': 0.42,
 }
 
 

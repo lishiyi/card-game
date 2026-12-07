@@ -209,10 +209,10 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         src.playbackRate.value = clampedRate;
       }
       const amp = audioCtx.createGain();
-      const gainScale = cue === 'ui_click' ? 0.92 : cue === 'card_select' ? 1.45 : 2.15;
+      const gainScale = cue === 'ui_click' ? 0.92 : cue === 'card_select' ? 0.78 : 2.15;
       amp.gain.setValueAtTime(Math.min(0.95, baseGain * gainScale), audioCtx.currentTime);
       src.connect(amp);
-      const revSend = cue === 'ui_click' || cue === 'card_select' || cue === 'card_draw' ? 0.04 : 0.14;
+      const revSend = cue === 'card_select' ? 0.015 : cue === 'ui_click' || cue === 'card_draw' ? 0.04 : 0.14;
       routeOutput(audioCtx, amp, revSend, activePan);
       src.start(audioCtx.currentTime);
       return true;
@@ -621,24 +621,25 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           break;
         }
         case 'card_select': {
-          const f = jitter(640, 0.05);
+          const f = jitter(520, 0.04);
           playNoiseBurst(audioCtx, {
-            duration: 0.045,
-            filterFreq: 1600,
-            endFilterFreq: 3400,
+            duration: 0.026,
+            filterFreq: 2100,
+            endFilterFreq: 3500,
             filterType: 'bandpass',
-            q: 1.8,
-            gain: baseGain * 0.42,
-            reverb: 0.06,
+            q: 2.2,
+            gain: baseGain * 0.16,
+            reverb: 0.02,
           });
           playTone(audioCtx, {
-            type: 'triangle',
+            type: 'sine',
             freq: f,
-            endFreq: f * 1.24,
-            duration: 0.055,
+            endFreq: f * 1.12,
+            duration: 0.028,
             attack: 0.002,
-            gain: baseGain * 0.45,
-            reverb: 0.06,
+            filterFreq: 1800,
+            gain: baseGain * 0.14,
+            reverb: 0.02,
           });
           break;
         }

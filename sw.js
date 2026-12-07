@@ -1556,7 +1556,7 @@ const LAZY_MEDIA_MANIFEST = {
   './assets/audio/sfx/card_attack.mp3': '89cda870',
   './assets/audio/sfx/card_draw.mp3': '18444687',
   './assets/audio/sfx/card_power.mp3': '5a5c32c1',
-  './assets/audio/sfx/card_select.mp3': '55fedc0b',
+  './assets/audio/sfx/card_select.mp3': '12082d40',
   './assets/audio/sfx/card_shuffle.mp3': '8a596679',
   './assets/audio/sfx/card_skill.mp3': '97873419',
   './assets/audio/sfx/chest_open.mp3': '8f675867',
