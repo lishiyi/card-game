@@ -29,6 +29,7 @@ import { WATCHER_CARDS } from '../src/data/cards/watcher.js';
 import { DEFECT_CARDS } from '../src/data/cards/defect.js';
 import { HERMIT_CARDS } from '../src/data/cards/hermit.js';
 import { REGENT_CARDS } from '../src/data/cards/regent.js';
+import { NECROBINDER_CARDS } from '../src/data/cards/necrobinder.js';
 import { COLORLESS_NEUTRAL_CARDS } from '../src/data/cards/colorless_neutral.js';
 import { createDefaultSettings, loadSettings, saveSettings } from '../src/ui/settings.js';
 
@@ -45,11 +46,11 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 736, `Expected exact 736 Phase-2+3+4+6+R3+P7+N3a+N3b+N3c-1 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 746, `Expected exact 746 Phase-2+3+4+6+R3+P7+N3 WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 9, 'Expected all 7 hero sprites + Osty normal/down');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 604, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 71 Necrobinder N3c-1 = 604 cards');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 614, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 81 Necrobinder = 614 cards');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
 
@@ -122,113 +123,20 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(hasScoped || hasDirect, `Missing Regent R3 WebP manifest entry for Regent card ${cardId}`);
   }
 
-  // Necrobinder N3c-1: required sprites, starter/token/16 common/39 uncommon/10 rare cards, and cards_sm thumbnails
+  // Necrobinder N3c-2: 100% coverage (hero + Osty normal/down + all 79 class cards + strike/defend = 81 cards & 81 cards_sm)
   for (const heroKey of ['necrobinder', 'osty', 'osty__down']) {
-    assert.ok(BITMAP_ART_MANIFEST.heroes[heroKey], `Missing Necrobinder N3a-1 hero sprite: ${heroKey}`);
+    assert.ok(BITMAP_ART_MANIFEST.heroes[heroKey], `Missing Necrobinder hero sprite: ${heroKey}`);
   }
-  const necroCommonIds = [
-    'afterlife',
-    'blight_strike',
-    'defile',
-    'defy',
-    'drain_power',
-    'fear',
-    'flatten',
-    'grave_warden',
-    'graveblast',
-    'invoke',
-    'negative_pulse',
-    'poke',
-    'pull_aggro',
-    'reave',
-    'scourge',
-    'wisp',
-  ];
-  const necroUncommonAttackIds = [
-    'bone_shards',
-    'bury',
-    'death_march',
-    'fetch',
-    'hang',
-    'high_five',
-    'pull_from_below',
-    'rattle',
-    'reap',
-    'right_hand_hand',
-    'severance',
-    'sic_em',
-    'soul_storm',
-    'sow',
-    'times_up',
-    'veilpiercer',
-  ];
-  const necroUncommonSkillIds = [
-    'borrowed_time',
-    'capture_spirit',
-    'deathbringer',
-    'deaths_door',
-    'delay',
-    'dirge',
-    'dredge',
-    'enfeebling_touch',
-    'melancholy',
-    'no_escape',
-    'oblivion',
-    'parse',
-    'putrefy',
-    'spur',
-  ];
-  const necroUncommonPowerIds = [
-    'calcify',
-    'countdown',
-    'danse_macabre',
-    'friendship',
-    'haunt',
-    'necro_lethality',
-    'pagestorm',
-    'shroud',
-    'sleight_of_flesh',
-  ];
-  const necroRareBatch1Ids = [
-    'banshees_cry',
-    'call_of_the_void',
-    'demesne',
-    'devour_life',
-    'end_of_days',
-    'eradicate',
-    'misery',
-    'necro_mastery',
-    'neurosurge',
-    'protector',
-  ];
-  for (const cardKey of [
-    'necrobinder__strike',
-    'necrobinder__defend',
-    'bodyguard',
-    'unleash',
-    'soul',
-    'sweeping_gaze',
-    ...necroCommonIds,
-    ...necroUncommonAttackIds,
-    ...necroUncommonSkillIds,
-    ...necroUncommonPowerIds,
-    ...necroRareBatch1Ids,
-  ]) {
-    assert.ok(BITMAP_ART_MANIFEST.cards[cardKey], `Missing Necrobinder card entry: ${cardKey}`);
+  assert.ok(BITMAP_ART_MANIFEST.cards.necrobinder__strike, 'Missing Necrobinder Strike WebP');
+  assert.ok(BITMAP_ART_MANIFEST.cards.necrobinder__defend, 'Missing Necrobinder Defend WebP');
+  for (const cardId of Object.keys(NECROBINDER_CARDS)) {
+    const hasScoped = Boolean(BITMAP_ART_MANIFEST.cards[`necrobinder__${cardId}`]);
+    const hasDirect = Boolean(BITMAP_ART_MANIFEST.cards[cardId]);
+    assert.ok(hasScoped || hasDirect, `Missing Necrobinder N3 WebP manifest entry for Necrobinder card ${cardId}`);
   }
-  for (const stem of [
-    'strike',
-    'defend',
-    'bodyguard',
-    'unleash',
-    'soul',
-    'sweeping_gaze',
-    ...necroCommonIds,
-    ...necroUncommonAttackIds,
-    ...necroUncommonSkillIds,
-    ...necroUncommonPowerIds,
-    ...necroRareBatch1Ids,
-  ]) {
+  const necroStems = ['strike', 'defend', ...Object.keys(NECROBINDER_CARDS)];
+  assert.equal(necroStems.length, 81, `Expected 81 Necrobinder cards_sm stems, got ${necroStems.length}`);
+  for (const stem of necroStems) {
     const smRel = `assets/art/cards_sm/necrobinder/${stem}.webp`;
     const smFull = path.resolve(REPO_ROOT, smRel);
     assert.ok(fs.existsSync(smFull), `Missing Necrobinder cards_sm thumbnail on disk: ${smRel}`);
@@ -242,13 +150,9 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(BITMAP_ART_MANIFEST.cards[cardId], `Missing Phase-4A WebP manifest entry for Common card ${cardId}`);
   }
 
-  // Enforce 100% WebP coverage across ALL 6 playable heroes + Necrobinder starters + common/colorless/status/curse cards
-  // (Remaining Necrobinder cards will be completed in N3a-2/N3b/N3c)
+  // Enforce 100% WebP coverage across ALL 7 playable heroes + common/colorless/status/curse cards
   const HERO_IDS = ['ironclad', 'silent', 'watcher', 'defect', 'hermit', 'regent', 'necrobinder'];
   for (const [cardId, card] of Object.entries(CARD_LIBRARY)) {
-    if (card.character === 'necrobinder') {
-      continue;
-    }
     if (cardId === 'strike' || cardId === 'defend') {
       for (const heroId of HERO_IDS) {
         assert.ok(BITMAP_ART_MANIFEST.cards[`${heroId}__${cardId}`], `Missing class-scoped ${heroId}__${cardId} WebP`);
