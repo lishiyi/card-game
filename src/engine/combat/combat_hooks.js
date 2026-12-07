@@ -6,6 +6,9 @@
 
 const playerDamageInterceptors = [];
 const playerHpLostHooks = [];
+const combatStartHooks = [];
+const turnStartHooks = [];
+const playerTurnEndHooks = [];
 const enemyTurnEndHooks = [];
 
 function registerHook(list, fn) {
@@ -100,7 +103,82 @@ export function runPlayerHpLostHooks(state, hpLost, meta = {}) {
 }
 
 /**
- * Register a listener invoked at the end of each enemy's turn (reserved for N0b).
+ * Register a listener invoked in startCombat after combat and enemies are initialized,
+ * before the first startPlayerTurn.
+ * Callback receives (state).
+ * Returns an unregister() function.
+ */
+export function registerCombatStartHook(fn) {
+  return registerHook(combatStartHooks, fn);
+}
+
+/**
+ * Notify all registered combat-start hooks.
+ */
+export function runCombatStartHooks(state) {
+  if (combatStartHooks.length === 0) return;
+  const snapshot = combatStartHooks.slice();
+  for (const hook of snapshot) {
+    hook(state);
+  }
+}
+
+/**
+ * Register a listener invoked during startPlayerTurn.
+ * Callback receives (state, meta) and may return { bonusEnergy?, bonusDraw? }.
+ * Returns an unregister() function.
+ */
+export function registerTurnStartHook(fn) {
+  return registerHook(turnStartHooks, fn);
+}
+
+/**
+ * Notify all registered turn-start hooks and accumulate finite bonusEnergy / bonusDraw.
+ * Returns { bonusEnergy, bonusDraw }.
+ */
+export function runTurnStartHooks(state, meta = {}) {
+  if (turnStartHooks.length === 0) {
+    return { bonusEnergy: 0, bonusDraw: 0 };
+  }
+  let bonusEnergy = 0;
+  let bonusDraw = 0;
+  const snapshot = turnStartHooks.slice();
+  for (const hook of snapshot) {
+    const result = hook(state, meta);
+    if (result && typeof result === 'object') {
+      if (typeof result.bonusEnergy === 'number' && Number.isFinite(result.bonusEnergy)) {
+        bonusEnergy += result.bonusEnergy;
+      }
+      if (typeof result.bonusDraw === 'number' && Number.isFinite(result.bonusDraw)) {
+        bonusDraw += result.bonusDraw;
+      }
+    }
+  }
+  return { bonusEnergy, bonusDraw };
+}
+
+/**
+ * Register a listener invoked at the end of the player's turn (before victory check).
+ * Callback receives (state).
+ * Returns an unregister() function.
+ */
+export function registerPlayerTurnEndHook(fn) {
+  return registerHook(playerTurnEndHooks, fn);
+}
+
+/**
+ * Notify all registered player turn-end hooks.
+ */
+export function runPlayerTurnEndHooks(state) {
+  if (playerTurnEndHooks.length === 0) return;
+  const snapshot = playerTurnEndHooks.slice();
+  for (const hook of snapshot) {
+    hook(state);
+  }
+}
+
+/**
+ * Register a listener invoked at the end of each enemy's turn.
  * Callback receives (state, enemy).
  * Returns an unregister() function.
  */

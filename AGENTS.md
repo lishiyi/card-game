@@ -13,7 +13,7 @@ Compact repo map and guardrails for token-efficient cloud workflows. Keep this f
 - `src/main.js` — mounts `mountSpireApp(root)` (`window.__SPIRE_APP__`), boot splash, SW registration & update banner.
 - `src/data/` — frozen game data: `cards/`, `cards.js`, `characters.js`, `enemies/`, `enemies.js`, `events.js`, `relics.js`.
 - `src/engine/` — pure game logic:
-  - `game.js`, `combat.js`, `combat/` (`card_play.js`, `play_attacks.js`, `play_effects.js`, `play_triggers.js`, `play_potions.js`, `turn_flow.js`, `resolution.js`, `resolution_core.js`, `card_choices.js`, `combat_hooks.js`, `state.js`, `orbs.js`, `hermit_mechanics.js`, `regent_mechanics.js`), `run/` (run state machine, map, rewards).
+  - `game.js`, `combat.js`, `combat/` (`card_play.js`, `play_attacks.js`, `play_effects.js`, `play_triggers.js`, `play_potions.js`, `turn_flow.js`, `turn_start.js`, `enemy_turn.js`, `resolution.js`, `resolution_core.js`, `card_choices.js`, `combat_hooks.js`, `state.js`, `orbs.js`, `hermit_mechanics.js`, `regent_mechanics.js`), `run/` (run state machine, map, rewards).
   - `math.js`, `rng.js` (Mulberry32 + seed/URL codecs), `tactics.js`, `daily.js`, `meta.js`, `achievements.js`.
 - `src/ui/` — UI layer:
   - `app.js` (orchestrator), `app/` (`audio_bridge.js`, `combat_ui_bridge.js`, `dom_events.js`, `map_controller.js`, `modal_controller.js`, `run_lifecycle.js`, `storage.js`, `tooltip.js`), `actions/`, `screens/` (`character_select.js`, `hud.js`, `map.js`, `combat.js`, `event.js`, `outpost.js`, `modals.js`, `modals/`).

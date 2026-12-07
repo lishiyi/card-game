@@ -42,6 +42,12 @@ export {
   runPlayerDamageInterceptors,
   registerPlayerHpLostHook,
   runPlayerHpLostHooks,
+  registerCombatStartHook,
+  runCombatStartHooks,
+  registerTurnStartHook,
+  runTurnStartHooks,
+  registerPlayerTurnEndHook,
+  runPlayerTurnEndHooks,
   registerEnemyTurnEndHook,
   runEnemyTurnEndHooks,
 } from './combat_hooks.js';
