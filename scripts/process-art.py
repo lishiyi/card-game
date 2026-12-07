@@ -7,6 +7,8 @@ Specs (locked in Phase 0):
 - Hero & enemy sprites (`sprite`):   512px height RGBA WebP (q=75, method=6), budget <= 55 KB
   with edge flood-fill pure-white removal, enclosed pure-white hole cleanup, and 2px white-matte decontamination.
 - Card illustrations (`card`):       400x300 RGB WebP (q=78, method=6), budget <= 25 KB
+- Card mobile thumbnails (`card_sm`): 240x180 RGB WebP (q=76, method=6), budget <= 12 KB
+  (auto-derived when dst is under `assets/art/cards/` unless `--no-sm` is passed)
 - Non-combat scene banners (`scene`): 960x540 RGB WebP (q=78, method=6), budget <= 45 KB
 - Event storybook plates (`event`):  480x360 RGB WebP (q=78, method=6), budget <= 28 KB
 
@@ -14,12 +16,16 @@ Usage:
   python3 scripts/process-art.py bg     input.jpg assets/art/bg/act1.webp
   python3 scripts/process-art.py sprite input.jpg assets/art/heroes/ironclad.webp
   python3 scripts/process-art.py card   input.jpg assets/art/cards/ironclad/bash.webp
+  python3 scripts/process-art.py card   input.jpg out/bash.webp --sm-dst out_sm/bash.webp
+  python3 scripts/process-art.py card   raw_dir/  assets/art/cards/necrobinder/ --strict
+  python3 scripts/process-art.py card   raw_dir/  assets/art/cards/necrobinder/ --no-sm
   python3 scripts/process-art.py scene  input.jpg assets/art/scenes/campfire.webp
   python3 scripts/process-art.py event  input.jpg assets/art/events/golden_idol.webp
 """
 
 import argparse
 import os
+import posixpath
 import sys
 from collections import deque
 from PIL import Image, ImageEnhance
@@ -29,9 +35,26 @@ BUDGET_KB = {
     "bg": 60.0,
     "sprite": 55.0,
     "card": 25.0,
+    "card_sm": 12.0,
     "scene": 45.0,
     "event": 28.0,
 }
+
+SUPPORTED_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def derive_card_sm_path(dst_path: str) -> str | None:
+    """
+    Derives the matching `assets/art/cards_sm/...` thumbnail output path from a
+    `assets/art/cards/...` destination path. Returns None if dst_path is not under
+    `assets/art/cards/`.
+    """
+    norm = posixpath.normpath(dst_path.replace("\\", "/"))
+    if "/assets/art/cards/" in norm:
+        return norm.replace("/assets/art/cards/", "/assets/art/cards_sm/", 1)
+    if norm.startswith("assets/art/cards/"):
+        return "assets/art/cards_sm/" + norm[len("assets/art/cards/"):]
+    return None
 
 
 def brighten_sprite_rgba(
@@ -226,9 +249,17 @@ def save_webp_within_budget(
     return best_q, best_size
 
 
-def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False) -> None:
+def process_asset(
+    kind: str,
+    src_path: str,
+    dst_path: str,
+    flip_x: bool = False,
+    generate_sm: bool = True,
+    sm_dst_path: str | None = None,
+) -> bool:
     os.makedirs(os.path.dirname(os.path.abspath(dst_path)), exist_ok=True)
     budget = BUDGET_KB[kind]
+    raw_card: Image.Image | None = None
     if kind == "bg":
         im = Image.open(src_path).convert("RGB").resize((1280, 720), Image.Resampling.LANCZOS)
         if flip_x:
@@ -243,10 +274,13 @@ def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False)
             cut, dst_path, initial_quality=75, budget_kb=budget, min_quality=64, allow_downscale=True
         )
     elif kind == "card":
-        im = Image.open(src_path).convert("RGB").resize((400, 300), Image.Resampling.LANCZOS)
+        raw_card = Image.open(src_path).convert("RGB")
         if flip_x:
-            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=36, allow_downscale=True)
+            raw_card = raw_card.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        im = raw_card.resize((400, 300), Image.Resampling.LANCZOS)
+        used_q, used_dim = save_webp_within_budget(
+            im, dst_path, initial_quality=78, budget_kb=budget, min_quality=36, allow_downscale=True
+        )
     elif kind == "scene":
         im = Image.open(src_path).convert("RGB").resize((960, 540), Image.Resampling.LANCZOS)
         if flip_x:
@@ -261,18 +295,87 @@ def process_asset(kind: str, src_path: str, dst_path: str, flip_x: bool = False)
         raise ValueError(f"Unknown asset kind: {kind}")
 
     size_kb = os.path.getsize(dst_path) / 1024.0
-    status = "OK" if size_kb <= budget else f"WARN (> {budget:.0f} KB budget)"
+    within_budget = size_kb <= budget
+    status = "OK" if within_budget else f"WARN (> {budget:.0f} KB budget)"
     print(f"[{kind}] {dst_path}: {size_kb:.1f} KB ({used_dim[0]}x{used_dim[1]}, q={used_q}) — {status}")
+
+    if kind == "card" and generate_sm:
+        target_sm = sm_dst_path or derive_card_sm_path(dst_path)
+        if target_sm:
+            os.makedirs(os.path.dirname(os.path.abspath(target_sm)), exist_ok=True)
+            sm_budget = BUDGET_KB["card_sm"]
+            sm_im = raw_card.resize((240, 180), Image.Resampling.LANCZOS)
+            sm_q, sm_dim = save_webp_within_budget(
+                sm_im, target_sm, initial_quality=76, budget_kb=sm_budget, min_quality=36, allow_downscale=True
+            )
+            sm_size_kb = os.path.getsize(target_sm) / 1024.0
+            sm_ok = sm_size_kb <= sm_budget
+            sm_status = "OK" if sm_ok else f"WARN (> {sm_budget:.0f} KB budget)"
+            print(f"[card_sm] {target_sm}: {sm_size_kb:.1f} KB ({sm_dim[0]}x{sm_dim[1]}, q={sm_q}) — {sm_status}")
+            within_budget = within_budget and sm_ok
+
+    return within_budget
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Process art into standard-tier Simple Classic WebP.")
     parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event"])
-    parser.add_argument("src", help="Input raw image path")
-    parser.add_argument("dst", help="Output .webp path")
+    parser.add_argument("src", help="Input raw image path or source directory for batch mode")
+    parser.add_argument("dst", help="Output .webp path or destination directory for batch mode")
     parser.add_argument("--flip-x", action="store_true", help="Mirror image horizontally")
+    parser.add_argument("--no-sm", action="store_true", help="Skip cards_sm mobile thumbnail derivation for cards")
+    parser.add_argument("--sm-dst", default=None, help="Explicit card_sm output path in single-file mode")
+    parser.add_argument("--strict", action="store_true", help="Exit with non-zero code if any output exceeds budget")
     args = parser.parse_args()
-    process_asset(args.kind, args.src, args.dst, flip_x=args.flip_x)
+
+    if os.path.isdir(args.src):
+        entries = []
+        for name in sorted(os.listdir(args.src)):
+            if name.startswith("."):
+                continue
+            full_src = os.path.join(args.src, name)
+            if not os.path.isfile(full_src):
+                continue
+            _, ext = os.path.splitext(name)
+            if ext.lower() in SUPPORTED_IMAGE_EXTS:
+                entries.append((name, full_src))
+
+        if not entries:
+            print(f"[batch] no supported image files found in {args.src}", file=sys.stderr)
+            return 1
+
+        within_count = 0
+        warn_count = 0
+        for name, full_src in entries:
+            stem = os.path.splitext(name)[0]
+            out_path = os.path.join(args.dst, f"{stem}.webp")
+            ok = process_asset(
+                args.kind,
+                full_src,
+                out_path,
+                flip_x=args.flip_x,
+                generate_sm=not args.no_sm,
+            )
+            if ok:
+                within_count += 1
+            else:
+                warn_count += 1
+
+        print(f"[batch] processed {len(entries)} files ({within_count} within budget, {warn_count} warnings)")
+        if args.strict and warn_count > 0:
+            return 1
+        return 0
+
+    ok = process_asset(
+        args.kind,
+        args.src,
+        args.dst,
+        flip_x=args.flip_x,
+        generate_sm=not args.no_sm,
+        sm_dst_path=args.sm_dst,
+    )
+    if args.strict and not ok:
+        return 1
     return 0
 
 

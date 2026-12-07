@@ -1203,7 +1203,13 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         data-tooltip-desc="${escapeHtml(ostyTooltipDesc)}"
         data-tooltip-tone="${ostyAlive ? 'buff' : 'debuff'}"
       >
-        <div class="osty-companion-figure">${getOstySvg(ostyAlive ? 'normal' : 'down', 'arena')}</div>
+        <div class="osty-companion-figure">${(() => {
+          const ostyMode = ostyAlive ? 'normal' : 'down';
+          return renderUnitArtMarkup('osty', ostyMode, () => getOstySvg(ostyMode, 'arena'), {
+            alt: '奥斯提',
+            extraClass: 'osty-svg',
+          });
+        })()}</div>
         <div class="osty-companion-meta">
           <span class="osty-companion-name">奥斯提</span>
           <div class="osty-hp-track">
