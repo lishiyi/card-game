@@ -1152,11 +1152,22 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
   const canEndTurnNow = combat.phase === 'player' && aliveEnemies.length > 0 && !isAnyPendingChoice;
   const endTurnReady = canEndTurnNow && !hasAnyPlayableCard;
 
+  const playerDoom = state.player.hp > 0 ? Math.max(0, state.player.statuses?.doom ?? 0) : 0;
+  const playerDoomOverlayPct =
+    playerDoom > 0 ? Math.min(100, Math.round((playerDoom / Math.max(1, state.player.maxHp)) * 100)) : 0;
+  const playerDoomThresholdReached =
+    combat.status === 'ongoing' && state.player.hp > 0 && playerDoom > 0 && playerDoom >= state.player.hp;
+  const playerDoomShielded = Boolean(
+    (state.player.statuses?.buffer ?? 0) > 0 || (hasRelic(state, 'pet_ghost') && !combat.petGhostUsed)
+  );
+  const playerDoomLethalNow = playerDoomThresholdReached && !playerDoomShielded;
+
   const playerAuraClasses = [
     currentStance !== 'neutral' ? `stance-${escapeHtml(currentStance)}` : '',
     hasOrbRail ? 'has-orb-rail' : '',
     state.player.block > 0 ? 'has-block' : '',
     (state.player.statuses?.poison ?? 0) > 0 ? 'is-poisoned' : '',
+    playerDoomLethalNow ? 'has-doom-lethal' : '',
     (state.player.statuses?.strength ?? 0) > 0 ||
     (state.player.statuses?.vigor ?? 0) > 0 ||
     (state.player.statuses?.focus ?? 0) > 0
@@ -1254,9 +1265,17 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
             }
             <div class="hp-track">
               <div class="hp-fill ${state.player.block > 0 ? 'shielded' : ''}" style="width: ${playerHpPct}%;"></div>
+              ${playerDoom > 0 ? `<div class="hp-doom-overlay player-doom-overlay" style="width: ${playerDoomOverlayPct}%;" aria-hidden="true"></div>` : ''}
               <span class="hp-label">${escapeHtml(state.player.hp)} / ${escapeHtml(state.player.maxHp)}</span>
             </div>
           </div>
+          ${
+            playerDoomThresholdReached
+              ? playerDoomLethalNow
+                ? `<div class="doom-lethal-row"><span class="doom-lethal-badge player-doom-lethal-badge" id="player-doom-lethal-badge" data-player-doom-lethal="true" tabindex="0" data-tooltip-title="灾厄反噬警告" data-tooltip-tag="结束回合致命" data-tooltip-desc="${escapeHtml(`当前自身【灾厄】(${playerDoom}) ≥ 当前生命 (${state.player.hp})：结束回合将直接被灾厄处决！请先回复生命、获取【缓冲】或在本回合击杀全部敌人。`)}" data-tooltip-tone="debuff">💀 灾厄反噬</span></div>`
+                : `<div class="doom-lethal-row"><span class="doom-lethal-badge player-doom-lethal-badge is-shielded" id="player-doom-lethal-badge" data-player-doom-lethal="shielded" tabindex="0" data-tooltip-title="灾厄反噬（将被抵挡）" data-tooltip-tag="缓冲 / 宠物幽灵" data-tooltip-desc="${escapeHtml(`当前自身【灾厄】(${playerDoom}) ≥ 当前生命 (${state.player.hp})：回合结束将触发灾厄反噬，但会被你的【缓冲】或【宠物幽灵】抵挡。`)}" data-tooltip-tone="buff">⚠ 灾厄反噬（可抵挡）</span></div>`
+              : ''
+          }
           ${renderStatusesHtml(state.player, '自身')}
         </div>
         ${ostyCompanionHtml}
@@ -1381,12 +1400,17 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
               : `<button
                   type="button"
                   id="btn-end-turn"
-                  class="btn-brass${endTurnReady ? ' end-turn-ready' : ''}"
+                  class="btn-brass${endTurnReady ? ' end-turn-ready' : ''}${playerDoomLethalNow ? ' doom-end-turn-danger' : ''}"
                   data-action="end-turn"
                   ${endTurnReady ? 'data-turn-ready="true"' : ''}
+                  ${
+                    playerDoomLethalNow
+                      ? `data-doom-danger="true" aria-label="${escapeHtml(`警告：结束回合将触发灾厄反噬阵亡（当前灾厄 ${playerDoom} ≥ 生命 ${state.player.hp}）`)}" data-tooltip-title="危险：结束回合将阵亡" data-tooltip-tag="灾厄反噬" data-tooltip-desc="${escapeHtml(`当前自身【灾厄】(${playerDoom}) ≥ 当前生命 (${state.player.hp})，结束回合将触发灾厄反噬阵亡！请先回复生命、获取【缓冲】或在本回合击杀全部敌人。`)}" data-tooltip-tone="debuff"`
+                      : ''
+                  }
                   ${canEndTurnNow ? '' : 'disabled'}
                 >
-                  结束回合<span class="hotkey-hint"> (E)</span>
+                  ${playerDoomLethalNow ? '<span class="doom-btn-warn" aria-hidden="true">💀</span> ' : ''}结束回合<span class="hotkey-hint"> (E)</span>
                 </button>`
           }
         </div>

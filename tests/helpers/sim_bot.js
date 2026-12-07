@@ -795,9 +795,10 @@ function resolvePendingChoices(state) {
     }
 
     if (pending.mode === 'wish') {
+      const combatRole = state.combat.role || state.combat.encounterType;
       const opt =
         (pending.options && pending.options[0]?.id) ||
-        (state.combat.encounterType === 'boss' ? 'strength' : 'plated_armor');
+        (combatRole === 'boss' ? 'strength' : 'plated_armor');
       const r = runResolveCardChoice(state, opt);
       if (!r?.ok) break;
       continue;
@@ -1537,7 +1538,8 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
 function tryUseUsefulPotion(state) {
   const combat = state.combat;
   if (!combat || combat.status !== 'ongoing') return false;
-  const isHardFight = combat.encounterType === 'boss' || combat.encounterType === 'elite';
+  const combatRole = combat.role || combat.encounterType;
+  const isHardFight = combatRole === 'boss' || combatRole === 'elite';
   const incoming = estimateIncomingDamage(state);
   const lowHp = state.player.hp <= state.player.maxHp * 0.45;
   const necroNeedsBoneBrew =

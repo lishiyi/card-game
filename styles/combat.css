@@ -1684,6 +1684,64 @@ body.spire-dragging {
   box-shadow: 0 0 10px hsla(278, 86%, 56%, 0.42);
 }
 
+.player-doom-overlay {
+  background: linear-gradient(90deg, hsla(332, 86%, 48%, 0.62), hsla(282, 84%, 52%, 0.54));
+  border-right: 2px solid hsla(344, 98%, 74%, 0.95);
+  box-shadow: inset 0 0 8px hsla(336, 92%, 58%, 0.5);
+}
+
+.player-doom-lethal-badge {
+  color: hsl(345, 100%, 95%);
+  background: linear-gradient(90deg, hsla(336, 78%, 28%, 0.98), hsla(284, 70%, 26%, 0.98));
+  border: 1px solid hsla(342, 94%, 68%, 0.95);
+  box-shadow:
+    0 0 0 1px hsla(342, 94%, 68%, 0.35),
+    0 0 14px hsla(336, 90%, 54%, 0.55);
+  animation: doomDangerPulse calc(1400ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.player-doom-lethal-badge.is-shielded {
+  color: hsl(48, 98%, 92%);
+  background: linear-gradient(90deg, hsla(272, 54%, 26%, 0.96), hsla(198, 58%, 22%, 0.96));
+  border: 1px solid hsla(45, 92%, 66%, 0.88);
+  box-shadow: 0 0 10px hsla(196, 80%, 54%, 0.35);
+  animation: none;
+}
+
+#btn-end-turn.doom-end-turn-danger:not(:disabled) {
+  border-color: hsl(342, 96%, 68%);
+  background: linear-gradient(180deg, hsl(336, 76%, 42%), hsl(294, 68%, 26%));
+  color: hsl(348, 100%, 96%);
+  box-shadow:
+    0 0 0 2px hsla(342, 96%, 66%, 0.68),
+    0 0 20px hsla(336, 92%, 52%, 0.58),
+    var(--shadow-soft);
+  animation: doomDangerPulse calc(1300ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+#btn-end-turn.doom-end-turn-danger .doom-btn-warn {
+  margin-right: 2px;
+}
+
+@keyframes doomDangerPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px hsla(342, 96%, 66%, 0.52),
+      0 0 14px hsla(336, 92%, 52%, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px hsla(342, 98%, 74%, 0.85),
+      0 0 24px hsla(336, 96%, 58%, 0.72);
+  }
+}
+
+html[data-anim-speed='off'] .player-doom-lethal-badge,
+html[data-anim-speed='off'] #btn-end-turn.doom-end-turn-danger:not(:disabled) {
+  animation: none;
+}
+
 .osty-absorb-pill {
   display: inline-flex;
   align-items: center;

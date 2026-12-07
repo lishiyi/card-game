@@ -235,6 +235,10 @@ export function spreadEnemyDebuffsToOthers(state, sourceEnemy, snapshotStatuses)
   const others = getAliveEnemies(combat).filter((e) => e.id !== sourceEnemy.id);
   if (others.length === 0) return 0;
 
+  const sourceTempStrRestore =
+    Math.max(0, snapshotStatuses.gainStrengthEndTurn ?? 0) +
+    Math.max(0, sourceEnemy.tempStrengthRestore ?? 0);
+
   let spreadCount = 0;
   for (const [statusKey, val] of Object.entries(snapshotStatuses)) {
     if (!Number.isFinite(val) || val === 0) continue;
@@ -257,6 +261,12 @@ export function spreadEnemyDebuffsToOthers(state, sourceEnemy, snapshotStatuses)
             : (other.statuses?.[statusKey] ?? 0) > 0;
         if (applyStatus(other, statusKey, val)) {
           spreadCount += 1;
+          if (statusKey === 'strength' && val < 0 && sourceTempStrRestore > 0) {
+            const tempSpread = Math.min(Math.abs(val), sourceTempStrRestore);
+            if (tempSpread > 0) {
+              applyStatus(other, 'gainStrengthEndTurn', tempSpread);
+            }
+          }
           maybeTriggerRedScarfOnNewDebuff(state, other, statusKey, hadBefore, _addPlayerBlockFn, val);
           if (typeof _triggerSadisticNatureFn === 'function') {
             _triggerSadisticNatureFn(state, other);
