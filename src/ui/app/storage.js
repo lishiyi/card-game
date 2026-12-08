@@ -74,21 +74,20 @@ export function loadSavedRun() {
   return null;
 }
 
-let _pendingPersistState = null;
-let _pendingPersistTimer = null;
+let _lastPersistedJson = null;
 
 export function persistRun(state) {
   if (!state) return false;
-  _pendingPersistState = null;
-  if (_pendingPersistTimer !== null) {
-    clearTimeout(_pendingPersistTimer);
-    _pendingPersistTimer = null;
-  }
   try {
     if (state.schemaVersion !== RUN_SCHEMA_VERSION) {
       state.schemaVersion = RUN_SCHEMA_VERSION;
     }
-    window.localStorage.setItem(RUN_STORAGE_KEY, JSON.stringify(state));
+    const serialized = JSON.stringify(state);
+    if (serialized === _lastPersistedJson) {
+      return true;
+    }
+    window.localStorage.setItem(RUN_STORAGE_KEY, serialized);
+    _lastPersistedJson = serialized;
     return true;
   } catch (err) {
     try {
@@ -106,33 +105,12 @@ export function persistRun(state) {
   }
 }
 
-export function schedulePersistRun(state, delayMs = 180) {
-  if (!state) return;
-  _pendingPersistState = state;
-  if (_pendingPersistTimer !== null) {
-    clearTimeout(_pendingPersistTimer);
-  }
-  _pendingPersistTimer = setTimeout(() => {
-    _pendingPersistTimer = null;
-    const toSave = _pendingPersistState;
-    _pendingPersistState = null;
-    if (toSave) {
-      persistRun(toSave);
-    }
-  }, delayMs);
+export function schedulePersistRun(state) {
+  return persistRun(state);
 }
 
 export function flushPendingPersistRun() {
-  if (_pendingPersistTimer !== null) {
-    clearTimeout(_pendingPersistTimer);
-    _pendingPersistTimer = null;
-  }
-  if (_pendingPersistState) {
-    const toSave = _pendingPersistState;
-    _pendingPersistState = null;
-    return persistRun(toSave);
-  }
-  return false;
+  return true;
 }
 
 export function readIncomingChallengeFromLocation() {

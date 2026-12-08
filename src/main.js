@@ -194,7 +194,6 @@ if (
       .register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((registration) => {
         registration.update().catch(() => {});
-        checkVersionManifestForUpdate(registration);
         flushPendingSwCharacterMediaWarm();
 
         if (registration.waiting && navigator.serviceWorker.controller) {
