@@ -860,7 +860,14 @@
     justify-content: flex-end;
   }
 
+  .dock-controls {
+    position: relative;
+    z-index: 1;
+  }
+
   .mobile-hand-bar {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -902,6 +909,8 @@
   }
 
   .hand-tray {
+    position: relative;
+    z-index: 6;
     --fan-card-w: 142px;
     --fan-min-step: 58px;
     --fan-gap-max: 10px;
@@ -941,6 +950,16 @@
   /* Adaptive Stacked Fan Hand Layout on Portrait / Compact Screens */
   .hand-tray[data-hand-layout='fan'] {
     gap: 0;
+  }
+
+  /* 1-6 card fan fits in 1 screen without horizontal scroll: keep overflow visible so lifted/scrubbed cards rise above the log bar cleanly */
+  .hand-tray[data-hand-layout='fan'][data-hand-count='1'],
+  .hand-tray[data-hand-layout='fan'][data-hand-count='2'],
+  .hand-tray[data-hand-layout='fan'][data-hand-count='3'],
+  .hand-tray[data-hand-layout='fan'][data-hand-count='4'],
+  .hand-tray[data-hand-layout='fan'][data-hand-count='5'],
+  .hand-tray[data-hand-layout='fan'][data-hand-count='6'] {
+    overflow: visible;
   }
 
   .hand-tray[data-hand-layout='fan'].retain-selecting,
