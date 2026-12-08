@@ -844,17 +844,9 @@
     --fan-min-step: 46px;
     --fan-gap-max: 8px;
     --fan-avail: calc(100vw - 40px);
-    padding: 28px 8px 6px;
+    padding: 32px 8px 6px;
+    margin-top: -18px;
     gap: 8px;
-  }
-
-  .hand-tray[data-hand-layout='fan'][data-hand-count='1'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='2'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='3'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='4'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='5'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='6'] {
-    padding-top: 14px;
   }
 
   .hand-tray[data-hand-layout='fan'] {

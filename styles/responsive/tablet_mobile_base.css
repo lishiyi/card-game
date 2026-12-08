@@ -927,9 +927,15 @@
     scrollbar-width: thin;
     scrollbar-color: hsl(30, 14%, 28%) transparent;
     -webkit-overflow-scrolling: touch;
-    padding: 28px 10px 10px;
+    padding: 34px 10px 10px;
+    margin-top: -16px;
     gap: 10px;
     touch-action: pan-x;
+    pointer-events: none;
+  }
+
+  .hand-tray > * {
+    pointer-events: auto;
   }
 
   .hand-tray .game-card {
@@ -950,16 +956,6 @@
   /* Adaptive Stacked Fan Hand Layout on Portrait / Compact Screens */
   .hand-tray[data-hand-layout='fan'] {
     gap: 0;
-  }
-
-  /* 1-6 card fan fits in 1 screen without horizontal scroll: keep overflow visible so lifted/scrubbed cards rise above the log bar cleanly */
-  .hand-tray[data-hand-layout='fan'][data-hand-count='1'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='2'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='3'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='4'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='5'],
-  .hand-tray[data-hand-layout='fan'][data-hand-count='6'] {
-    overflow: visible;
   }
 
   .hand-tray[data-hand-layout='fan'].retain-selecting,

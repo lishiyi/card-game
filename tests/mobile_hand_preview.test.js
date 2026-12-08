@@ -70,11 +70,10 @@ test('Mobile portrait hand CSS streamlines cards, keeps edge-safe neighbor parti
     /#hand-tray\[data-hand-layout='fan'\]\[data-hand-count='5'\][\s\S]*?touch-action\s*:\s*none/
   );
   assert.match(baseCss, /\.hand-tray\s*\{[^}]*z-index\s*:\s*6/);
-  assert.match(
-    baseCss,
-    /\.hand-tray\[data-hand-layout='fan'\]\[data-hand-count='6'\][\s\S]*?overflow\s*:\s*visible/
-  );
+  assert.match(baseCss, /\.hand-tray\s*\{[^}]*pointer-events\s*:\s*none/);
+  assert.match(baseCss, /\.hand-tray\s*>\s*\*\s*\{[^}]*pointer-events\s*:\s*auto/);
   assert.match(compactCss, /\.combat-dock\s*\{[^}]*z-index\s*:\s*10/);
+  assert.match(compactCss, /\.hand-tray\s*\{[^}]*margin-top\s*:\s*-18px/);
   assert.doesNotMatch(compactCss, /\.mobile-hand-preview-layer/);
   assert.match(interactJs, /trayEl\.scrollWidth\s*<=\s*trayEl\.clientWidth\s*\+\s*6/);
 });
