@@ -9,6 +9,7 @@ import {
   getCardStats,
 } from '../data/cards.js';
 import { STATUS_METADATA } from '../data/relics.js';
+import { isVoidFormFreeActive } from '../engine/math.js';
 import { renderCardArtMarkup } from './art_manifest.js';
 import { getCardArtSvg } from './card_art.js';
 import { getCardTypeIconSvg } from './icons.js';
@@ -502,8 +503,7 @@ export function renderCardHtml(cardInstance, options = {}) {
     !isXStar &&
     typeof rawStarCost === 'number' &&
     rawStarCost > 0 &&
-    (combatCtx?.player?.statuses?.voidForm ?? 0) > 0 &&
-    (combatCtx?.combat?.cardsPlayedThisTurn ?? 0) < (combatCtx?.player?.statuses?.voidForm ?? 0);
+    isVoidFormFreeActive(combatCtx?.player, combatCtx?.combat);
   const starCostDisplay = isXStar ? 'X' : voidFormFree ? 0 : rawStarCost;
   const starCostShort =
     !isXStar &&

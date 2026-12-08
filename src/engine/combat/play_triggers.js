@@ -331,7 +331,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
     }
   }
 
-  if (stats.type === 'skill') {
+  if (pass === 0 && stats.type === 'skill') {
     combat.skillsPlayedThisTurn = (combat.skillsPlayedThisTurn ?? 0) + 1;
     if (hasRelic(state, 'letter_opener') && combat.skillsPlayedThisTurn % 3 === 0) {
       const alive = getAliveEnemies(combat);
@@ -347,12 +347,11 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
       }
     }
     if (
-      combat.skillsPlayedThisTurn % 3 === 0 &&
       getAliveEnemies(combat).length > 0 &&
       state.player.hp > 0 &&
       combat.status === 'ongoing'
     ) {
-      summonMakeItSoCardsToHand(state);
+      summonMakeItSoCardsToHand(state, combat.skillsPlayedThisTurn);
     }
   }
 
@@ -413,7 +412,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
   }
 
   // Oblivion trigger on enemies that already had Oblivion before this card
-  if (oblivionEnemiesBefore) {
+  if (pass === 0 && oblivionEnemiesBefore) {
     for (const [eid, obStacks] of oblivionEnemiesBefore.entries()) {
       const obEnemy = combat.enemies.find((e) => e.id === eid && e.hp > 0);
       if (obEnemy && obStacks > 0) {
@@ -423,7 +422,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
   }
 
   // Ethereal play counter & Spirit of Ash block trigger
-  if (stats.ethereal) {
+  if (pass === 0 && stats.ethereal) {
     combat.etherealCardsPlayedThisCombat = (combat.etherealCardsPlayedThisCombat ?? 0) + 1;
     const ashBlock = state.player.statuses?.spiritOfAsh ?? 0;
     if (ashBlock > 0 && state.player.hp > 0 && combat.status === 'ongoing') {
@@ -434,6 +433,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
 
   // Danse Macabre: playing a card with actual cost >= 2 grants block
   if (
+    pass === 0 &&
     (energySpent ?? 0) >= 2 &&
     (state.player.statuses?.danseMacabre ?? 0) > 0 &&
     stats.cardId !== 'danse_macabre'
@@ -444,7 +444,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
   }
 
   // Right Hand Hand: return from discard pile when playing a card with actual cost >= 2
-  if ((energySpent ?? 0) >= 2 && state.player.hp > 0 && combat.status === 'ongoing') {
+  if (pass === 0 && (energySpent ?? 0) >= 2 && state.player.hp > 0 && combat.status === 'ongoing') {
     returnRightHandHandsToHand(state, energySpent);
   }
 

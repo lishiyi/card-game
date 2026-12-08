@@ -382,3 +382,42 @@ export function countEntityDebuffs(entity) {
   }
   return count;
 }
+
+/**
+ * Unified damage calculation for Osty attacks (shared by combat execution and UI previews):
+ * - NOT affected by player Strength, Weak, Vigor, Double Damage, or Stance.
+ * - Adds player's `calcify` stacks, applies Pen Nib (×2) and Lethality (%).
+ * - Delegates to `calculateAttackDamage` so enemy Vulnerable (including Paper Phrog ×1.75),
+ *   Slow, Bruise, and Flight all stay in sync with standard combat math.
+ */
+export function calculateOstyAttackDamage(baseDamage, playerOrState, enemy = null, options = {}) {
+  const player = playerOrState?.player ?? playerOrState ?? null;
+  const safeBase = Math.max(0, Math.floor(baseDamage ?? 0));
+  const calcify = Math.max(0, Math.floor(player?.statuses?.calcify ?? 0));
+  const ostyAttacker = {
+    statuses: {},
+    relics: Array.isArray(player?.relics) ? player.relics : [],
+  };
+  return calculateAttackDamage(safeBase, ostyAttacker, enemy, {
+    flatBonus: calcify,
+    lethalityPct: options.lethalityPct,
+    penNibActive: Boolean(options.penNibActive ?? player?.penNibActive),
+    ignoreFlight: Boolean(options.ignoreFlight),
+    attackerStance: 'neutral',
+  });
+}
+
+/**
+ * Returns true if the player's next non-forced card play is free via Void Form (虚空形态).
+ * Excludes forced plays (Mayhem/Havoc/Showdown/etc.) so they do not consume Void Form slots.
+ */
+export function isVoidFormFreeActive(player, combat) {
+  const vf = player?.statuses?.voidForm ?? 0;
+  if (vf <= 0 || !combat) return false;
+  const nonForcedPlayed = Math.max(
+    0,
+    (combat.cardsPlayedThisTurn ?? 0) - (combat.forcedPlaysThisTurn ?? 0)
+  );
+  return nonForcedPlayed < vf;
+}
+

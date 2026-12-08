@@ -463,6 +463,7 @@ export function startCombat(state, encounter, encounterRole = 'normal', onVictor
     playedAttackLastTurn: false,
     cardsPlayedLastTurn: 0,
     cardsPlayedThisTurn: 0,
+    forcedPlaysThisTurn: 0,
     attacksPlayedThisTurn: 0,
     skillsPlayedThisTurn: 0,
     discardedThisTurn: 0,

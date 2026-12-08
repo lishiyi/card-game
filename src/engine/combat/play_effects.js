@@ -795,16 +795,20 @@ export function resolveSelfAndClassMechanics(state, ctx) {
         const chosen = pickRandom(state, candidates);
         if (chosen) {
           const cStats = getCardStats(chosen);
-          const curCost = getEffectiveCardCost(cStats, state.player, combat) ?? 0;
-          const nextCost = Math.max(0, curCost - stats.deadOnReduceRandomHandCost);
+          const baseCost =
+            typeof chosen.combatCost === 'number'
+              ? Math.max(0, chosen.combatCost)
+              : (cStats.cost ?? 0);
+          const nextCost = Math.max(0, baseCost - stats.deadOnReduceRandomHandCost);
           if (!chosen.tempZeroCostTurn) {
             chosen.prevCombatCost = chosen.combatCost ?? null;
           }
           chosen.combatCost = nextCost;
           chosen.tempZeroCostTurn = true;
+          const displayCost = getEffectiveCardCost(getCardStats(chosen), state.player, combat) ?? nextCost;
           pushCombatLog(
             combat,
-            `【${stats.name}】触发【精准】：手牌【${cStats.name}】本回合费用降至 ${nextCost}！`,
+            `【${stats.name}】触发【精准】：手牌【${cStats.name}】本回合费用降至 ${displayCost}！`,
             'info'
           );
         }
@@ -954,10 +958,14 @@ export function resolveSelfAndClassMechanics(state, ctx) {
         if (!pStats.unplayable && !pStats.isXCost) {
           const curEff = getEffectiveCardCost(pStats, state.player, combat);
           if (typeof curEff === 'number' && curEff > 0) {
+            const baseCost =
+              typeof picked.combatCost === 'number'
+                ? Math.max(0, picked.combatCost)
+                : (pStats.cost ?? 0);
             if (!picked.tempZeroCostTurn) {
               picked.prevCombatCost = picked.combatCost ?? null;
             }
-            picked.combatCost = Math.max(0, curEff - discount);
+            picked.combatCost = Math.max(0, baseCost - discount);
             picked.tempZeroCostTurn = true;
           }
         }

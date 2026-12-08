@@ -1,10 +1,12 @@
 import {
   calculateAttackDamage,
   calculateCardBlock,
+  calculateOstyAttackDamage,
   countEntityDebuffs,
   getDeadOnRepeatCount,
   isCardDeadOnInHand,
   isMinionCard,
+  isVoidFormFreeActive,
 } from '../../engine/math.js';
 import { CHARACTER_LIBRARY } from '../characters.js';
 import { CARD_LIBRARY, getCardCharacter } from './library.js';
@@ -196,11 +198,7 @@ export function getEffectiveCardCost(stats, player = null, combat = null) {
   if (stats.unplayable || stats.cost === null) return null;
   if (stats.isXCost) return 'X';
   if (stats.zeroCostUntilPlayed) return 0;
-  if (
-    combat &&
-    (player?.statuses?.voidForm ?? 0) > 0 &&
-    (combat.cardsPlayedThisTurn ?? 0) < player.statuses.voidForm
-  ) {
+  if (isVoidFormFreeActive(player, combat)) {
     return 0;
   }
   if (stats.type === 'skill' && (player?.statuses?.corruption ?? 0) > 0) {
@@ -415,26 +413,14 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       displayDamage = 0;
       damageState = 'reduced';
     } else {
-      let ostyDmg =
+      const ostyBase =
         rawDamageBase +
         (stats.bonusDamageFromOstyHp ? ostyHp : 0) +
         (stats.bonusDamageFromOstyMaxHp ? ostyMaxHp : 0) +
         (stats.bonusDamagePerOtherOstyAttackCard
           ? stats.bonusDamagePerOtherOstyAttackCard * otherOstyAtkCount
-          : 0) +
-        Math.max(0, Math.floor(player?.statuses?.calcify ?? 0));
-      if (lethalityPct > 0) {
-        ostyDmg = Math.floor(ostyDmg * (1 + lethalityPct / 100));
-      }
-      if (targetEnemy) {
-        if ((targetEnemy.statuses?.vulnerable ?? 0) > 0) {
-          ostyDmg = Math.floor(ostyDmg * 1.5);
-        }
-        if ((targetEnemy.statuses?.flight ?? 0) > 0) {
-          ostyDmg = Math.floor(ostyDmg * 0.5);
-        }
-      }
-      displayDamage = Math.max(0, ostyDmg);
+          : 0);
+      displayDamage = calculateOstyAttackDamage(ostyBase, player, targetEnemy, { lethalityPct });
       const baselineDamage = stats.damage ?? rawDamageBase;
       if (displayDamage > baselineDamage) damageState = 'boosted';
       else if (displayDamage < baselineDamage) damageState = 'reduced';

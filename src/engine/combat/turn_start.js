@@ -71,6 +71,7 @@ export function startPlayerTurn(state, onVictoryCallback = null) {
   combat.turn += 1;
   combat.phase = 'player';
   combat.cardsPlayedThisTurn = 0;
+  combat.forcedPlaysThisTurn = 0;
   combat.attacksPlayedThisTurn = 0;
   combat.skillsPlayedThisTurn = 0;
   combat.discardedThisTurn = 0;

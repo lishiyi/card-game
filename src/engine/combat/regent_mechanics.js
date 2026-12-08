@@ -19,7 +19,7 @@ import {
   getCardStats,
 } from '../../data/cards.js';
 import { RELIC_LIBRARY } from '../../data/relics.js';
-import { calculateAttackDamage, calculateCardBlock } from '../math.js';
+import { calculateAttackDamage, calculateCardBlock, isVoidFormFreeActive } from '../math.js';
 import { pickRandom } from '../rng.js';
 import {
   MAX_HAND_SIZE,
@@ -40,14 +40,7 @@ export function registerRegentCombatHooks({ addPlayerBlock, dealDamageToEnemy } 
   if (typeof dealDamageToEnemy === 'function') _dealDamageToEnemyFn = dealDamageToEnemy;
 }
 
-/**
- * Returns true if the player's next card play is free via Void Form (虚空形态).
- */
-export function isVoidFormFreeActive(player, combat) {
-  const vf = player?.statuses?.voidForm ?? 0;
-  if (vf <= 0 || !combat) return false;
-  return (combat.cardsPlayedThisTurn ?? 0) < vf;
-}
+export { isVoidFormFreeActive };
 
 /**
  * Returns the effective Star cost for playing a card right now.
@@ -324,15 +317,21 @@ export function fetchSovereignBladeToHand(state, sourceName = '征召上前') {
 /**
  * Make It So (如此甚好): pulls all Make It So cards from drawPile & discardPile into hand.
  */
-export function summonMakeItSoCardsToHand(state) {
+export function summonMakeItSoCardsToHand(
+  state,
+  skillsPlayedThisTurn = state?.combat?.skillsPlayedThisTurn ?? 0
+) {
   const combat = state?.combat;
-  if (!combat) return 0;
+  if (!combat || skillsPlayedThisTurn <= 0) return 0;
   let moved = 0;
   for (const pileKey of ['drawPile', 'discardPile']) {
     const pile = combat[pileKey] || [];
     for (let i = pile.length - 1; i >= 0; i -= 1) {
       if (combat.hand.length >= MAX_HAND_SIZE) break;
-      if (pile[i]?.cardId === 'make_it_so') {
+      const candidate = pile[i];
+      if (!candidate) continue;
+      const every = getCardStats(candidate).summonEverySkillsPlayed;
+      if (typeof every === 'number' && every > 0 && skillsPlayedThisTurn % every === 0) {
         const [card] = pile.splice(i, 1);
         combat.hand.push(card);
         moved += 1;

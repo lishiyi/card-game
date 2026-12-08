@@ -288,31 +288,7 @@ export function spreadEnemyDebuffsToOthers(state, sourceEnemy, snapshotStatuses)
   return spreadCount;
 }
 
-/**
- * Independent damage calculation for Osty attacks:
- * - NOT affected by player Strength, Weak, Vigor, Stance, or Pen Nib.
- * - Adds player's `calcify` stacks.
- * - Supports optional `lethalityPct` (first attack each turn).
- * - Affected by target enemy's `vulnerable` (×1.5, floor) and `flight` (×0.5, floor).
- * - Enemy `intangible` cap (1) is enforced in `dealDamageToEnemy`.
- */
-export function calculateOstyAttackDamage(baseDamage, state, enemy, options = {}) {
-  let dmg =
-    Math.max(0, Math.floor(baseDamage ?? 0)) +
-    Math.max(0, Math.floor(state?.player?.statuses?.calcify ?? 0));
-  if (Number.isFinite(options.lethalityPct) && options.lethalityPct > 0) {
-    dmg = Math.floor(dmg * (1 + options.lethalityPct / 100));
-  }
-  if (enemy) {
-    if ((enemy.statuses?.vulnerable ?? 0) > 0) {
-      dmg = Math.floor(dmg * 1.5);
-    }
-    if (!options.ignoreFlight && (enemy.statuses?.flight ?? 0) > 0) {
-      dmg = Math.floor(dmg * 0.5);
-    }
-  }
-  return Math.max(0, dmg);
-}
+export { calculateOstyAttackDamage } from '../math.js';
 
 /**
  * Applies Doom (灾厄) to an enemy through Artifact check, triggering

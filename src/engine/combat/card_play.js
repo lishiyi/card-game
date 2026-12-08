@@ -447,10 +447,15 @@ export function playCard(
       pushCombatLog(combat, `回响触发：再次发动【${stats.name}】！`, 'info');
     }
 
-    state.stats.cardsPlayed = (state.stats.cardsPlayed ?? 0) + 1;
-    combat.cardsPlayedThisTurn = (combat.cardsPlayedThisTurn ?? 0) + 1;
-    if (stats.type === 'power') {
-      combat.powersPlayedThisCombat = (combat.powersPlayedThisCombat ?? 0) + 1;
+    if (pass === 0) {
+      state.stats.cardsPlayed = (state.stats.cardsPlayed ?? 0) + 1;
+      combat.cardsPlayedThisTurn = (combat.cardsPlayedThisTurn ?? 0) + 1;
+      if (internalOpts.forceFree) {
+        combat.forcedPlaysThisTurn = (combat.forcedPlaysThisTurn ?? 0) + 1;
+      }
+      if (stats.type === 'power') {
+        combat.powersPlayedThisCombat = (combat.powersPlayedThisCombat ?? 0) + 1;
+      }
     }
 
     // Pain curse in hand: lose 1 HP whenever another card (or duplicated copy) is played

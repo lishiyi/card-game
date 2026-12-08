@@ -355,15 +355,16 @@ export function drawCards(state, count, options = {}) {
     ) {
       combat.eternalFormDrawsLeft -= 1;
       if (!drawnStats.isXCost && typeof drawnStats.cost === 'number') {
-        const curEff =
-          typeof nextCard.combatCost === 'number'
-            ? Math.max(0, nextCard.combatCost)
-            : getEffectiveCardCost(drawnStats, state.player, combat);
+        const curEff = getEffectiveCardCost(drawnStats, state.player, combat);
         if (typeof curEff === 'number' && curEff > 0) {
+          const baseCost =
+            typeof nextCard.combatCost === 'number'
+              ? Math.max(0, nextCard.combatCost)
+              : (drawnStats.cost ?? 0);
           if (!nextCard.tempZeroCostTurn) {
             nextCard.prevCombatCost = nextCard.combatCost ?? null;
           }
-          nextCard.combatCost = Math.max(0, curEff - eternalAmt);
+          nextCard.combatCost = Math.max(0, baseCost - eternalAmt);
           nextCard.tempZeroCostTurn = true;
         }
       }
@@ -828,6 +829,17 @@ export function dealDamageToPlayer(state, rawAmount, sourceLabel = '敌人', opt
   combat.lastPlayerHitBlocked = blocked;
   let hpLoss = amount - blocked;
 
+  let interceptedAbsorbed = 0;
+  if (hpLoss > 0) {
+    const intercepted = runPlayerDamageInterceptors(state, hpLoss, {
+      isAttack: options?.isAttack !== false,
+      source: sourceLabel,
+      sourceEnemy: options?.sourceEnemy ?? null,
+    });
+    interceptedAbsorbed = intercepted.absorbed;
+    hpLoss = intercepted.remaining;
+  }
+
   if (options.isAttack !== false && hpLoss > 0 && (state.player.statuses?.rugged ?? 0) > 0) {
     state.player.statuses.rugged -= 1;
     if (state.player.statuses.rugged <= 0) {
@@ -868,17 +880,6 @@ export function dealDamageToPlayer(state, rawAmount, sourceLabel = '敌人', opt
       'victory'
     );
     hpLoss = 0;
-  }
-
-  let interceptedAbsorbed = 0;
-  if (hpLoss > 0) {
-    const intercepted = runPlayerDamageInterceptors(state, hpLoss, {
-      isAttack: options?.isAttack !== false,
-      source: sourceLabel,
-      sourceEnemy: options?.sourceEnemy ?? null,
-    });
-    interceptedAbsorbed = intercepted.absorbed;
-    hpLoss = intercepted.remaining;
   }
 
   if (hpLoss > 0) {
