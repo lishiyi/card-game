@@ -1422,60 +1422,6 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         </div>
       </div>
 
-      ${(() => {
-        const focusedCard = !mobileLogExpanded && !isAnyPendingChoice ? selectedCard || inspectedCard : null;
-        if (!focusedCard) {
-          return '<div class="mobile-hand-preview-layer" id="mobile-hand-preview-layer" aria-live="polite"></div>';
-        }
-        const fCheck = canPlayCard(state, focusedCard.instanceId);
-        const fStats = getCardStats(focusedCard);
-        const fTarget = getEffectiveCardTarget(fStats, state.player);
-        const fUnplayableReason = fCheck.playable
-          ? ''
-          : fCheck.reason.includes('能量')
-            ? 'energy'
-            : fCheck.reason.includes('辉星')
-              ? 'stars'
-              : fCheck.reason.includes('天鹅绒项圈') || fCheck.reason.includes('天鹅绒颈圈') || fCheck.reason.includes('凡庸')
-                ? 'choker'
-                : 'unplayable';
-        const fDeadOnActive = Boolean(fStats.deadOn && isCardDeadOnInHand(combat, state.player, focusedCard));
-        const fDeadOnRepeat = fDeadOnActive ? getDeadOnRepeatCount(state.player) : 1;
-        const fConditionMet = fCheck.playable && isCardBonusConditionMet(state, focusedCard);
-        const fCardHtml = renderCardHtml(focusedCard, {
-          idPrefix: 'mobile-preview-card',
-          action: 'click-hand-card',
-          playable: fCheck.playable,
-          conditionActive: fConditionMet,
-          deadOnActive: fDeadOnActive,
-          deadOnRepeat: fDeadOnRepeat,
-          selected: Boolean(selectedCard && selectedCard.instanceId === focusedCard.instanceId),
-          inspected: Boolean(inspectedCard && inspectedCard.instanceId === focusedCard.instanceId),
-          dimmed: false,
-          unplayableReason: fUnplayableReason,
-          combatContext: {
-            player: state.player,
-            targetEnemy: previewTarget,
-            combat,
-          },
-        });
-        const previewHint = fCheck.playable
-          ? fTarget === 'enemy'
-            ? '点击敌人打出 · 或上滑出牌'
-            : '再次点击打出 · 或上滑出牌'
-          : fUnplayableReason === 'energy'
-            ? '能量不足'
-            : fUnplayableReason === 'stars'
-              ? '辉星不足'
-              : '当前无法打出';
-        return `
-          <div class="mobile-hand-preview-layer is-open" id="mobile-hand-preview-layer" aria-live="polite">
-            <div class="mobile-hand-preview-card-wrap">${fCardHtml}</div>
-            <div class="mobile-hand-preview-hint${fCheck.playable ? '' : ' is-unplayable'}">${escapeHtml(previewHint)}</div>
-          </div>
-        `;
-      })()}
-
       <div class="mobile-hand-bar${isAnyPendingChoice ? ' is-choice-active' : ''}" id="mobile-hand-bar">
         <span class="mobile-hand-meta">手牌 ${escapeHtml(combat.hand.length)} / 10${hasOrbRail ? ` · T${escapeHtml(combat.turn)}` : ''}</span>
         <span class="mobile-hand-hint">${mobileChoiceHint}</span>

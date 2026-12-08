@@ -360,62 +360,10 @@ export function createCombatDragController({
     return best;
   }
 
-  function clearScrubPreview() {
-    const layer = rootEl.querySelector('#mobile-hand-preview-layer');
-    if (!layer || layer.dataset.scrubPreview !== 'true') return;
-    delete layer.dataset.scrubPreview;
-    layer.classList.remove('is-open', 'is-scrubbing');
-    layer.innerHTML = '';
-  }
-
-  function showScrubPreview(cardEl, playable, unplayableReason = '') {
-    const layer = rootEl.querySelector('#mobile-hand-preview-layer');
-    if (!layer || !cardEl) return;
-    const logEl = rootEl.querySelector('#combat-log');
-    if (logEl?.classList.contains('mobile-expanded')) return;
-
-    const clone = cardEl.cloneNode(true);
-    clone.removeAttribute('id');
-    clone.removeAttribute('disabled');
-    clone.classList.remove(
-      'scrub-focused',
-      'selected-card',
-      'inspected-card',
-      'unplayable-dim',
-      'is-dragging-source',
-      'is-aiming-source',
-      'card-deal-in'
-    );
-    clone.style.removeProperty('--fan-rot');
-    clone.style.removeProperty('--fan-y');
-    clone.style.removeProperty('--fan-z');
-
-    const wrap = document.createElement('div');
-    wrap.className = 'mobile-hand-preview-card-wrap';
-    wrap.appendChild(clone);
-
-    const hint = document.createElement('div');
-    hint.className = `mobile-hand-preview-hint${playable ? '' : ' is-unplayable'}`;
-    hint.textContent = playable
-      ? '松手选中 · 上滑直接打出'
-      : unplayableReason === 'energy'
-        ? '能量不足'
-        : unplayableReason === 'stars'
-          ? '辉星不足'
-          : '当前无法打出';
-
-    layer.dataset.scrubPreview = 'true';
-    layer.innerHTML = '';
-    layer.appendChild(wrap);
-    layer.appendChild(hint);
-    layer.classList.add('is-open', 'is-scrubbing');
-  }
-
   function clearScrubHighlight() {
     rootEl.querySelectorAll('#hand-tray .game-card.scrub-focused').forEach((el) => {
       el.classList.remove('scrub-focused');
     });
-    clearScrubPreview();
   }
 
   function findHoveredEnemyId(clientX, clientY, isTouch = false) {
@@ -656,13 +604,10 @@ export function createCombatDragController({
     drag.originRect = hitCardEl.getBoundingClientRect();
 
     const cardObj = state.combat.hand.find((c) => c.instanceId === hitId);
-    const playCheck = cardObj ? canPlayCard(state, hitId) : { playable: false, reason: '' };
-    const playable = Boolean(playCheck.playable);
+    const playable = Boolean(cardObj && canPlayCard(state, hitId).playable);
     drag.playable = playable;
     drag.stats = cardObj ? getCardStats(cardObj) : null;
     drag.effectiveTarget = drag.stats ? getEffectiveCardTarget(drag.stats, state.player) : null;
-
-    showScrubPreview(hitCardEl, playable, hitCardEl.dataset.unplayableReason || '');
 
     if (playable) {
       onSyncTactics({ activeCardId: hitId, hoveredEnemyId: null });
@@ -701,7 +646,7 @@ export function createCombatDragController({
     const canScrub =
       isTouch &&
       trayEl.dataset.handLayout === 'fan' &&
-      trayEl.scrollWidth <= trayEl.clientWidth + 2 &&
+      trayEl.scrollWidth <= trayEl.clientWidth + 6 &&
       state.combat.hand.length >= 4;
     if (!playable && !canScrub) return;
 

@@ -16,66 +16,32 @@ function makeCombatState() {
   return state;
 }
 
-function makeUi(overrides = {}) {
-  return {
-    selectedCardId: null,
-    inspectedCardId: null,
-    hoveredCardId: null,
-    hoveredEnemyId: null,
-    selectedPotionSlot: null,
-    mobileLogExpanded: false,
-    modal: null,
-    notice: '',
-    noticeTone: 'info',
-    ...overrides,
-  };
-}
-
-test('renderCombatScreen renders floating mobile hand preview only when a card is focused and log is closed', () => {
+test('renderCombatScreen keeps combat arena unobstructed (no floating preview overlay)', () => {
   const state = makeCombatState();
   const firstCard = state.combat.hand[0];
   assert.ok(firstCard, 'combat hand should contain cards');
 
-  const idleHtml = renderCombatScreen({
+  const html = renderCombatScreen({
     state,
-    ui: makeUi(),
+    ui: {
+      selectedCardId: firstCard.instanceId,
+      inspectedCardId: null,
+      hoveredCardId: null,
+      hoveredEnemyId: null,
+      selectedPotionSlot: null,
+      mobileLogExpanded: false,
+      modal: null,
+      notice: '',
+      noticeTone: 'info',
+    },
     settings: { mobileHandLayout: 'fan' },
     getPreviewTargetEnemy: () => state.combat.enemies[0] || null,
   });
-  assert.match(idleHtml, /id="mobile-hand-preview-layer"/);
-  assert.doesNotMatch(idleHtml, /mobile-hand-preview-layer is-open/);
-
-  const selectedHtml = renderCombatScreen({
-    state,
-    ui: makeUi({ selectedCardId: firstCard.instanceId }),
-    settings: { mobileHandLayout: 'fan' },
-    getPreviewTargetEnemy: () => state.combat.enemies[0] || null,
-  });
-  assert.match(selectedHtml, /class="mobile-hand-preview-layer is-open"/);
-  assert.match(selectedHtml, /id="mobile-preview-card-/);
-  assert.match(selectedHtml, /mobile-hand-preview-hint/);
-
-  const logOpenHtml = renderCombatScreen({
-    state,
-    ui: makeUi({ selectedCardId: firstCard.instanceId, mobileLogExpanded: true }),
-    settings: { mobileHandLayout: 'fan' },
-    getPreviewTargetEnemy: () => state.combat.enemies[0] || null,
-  });
-  assert.doesNotMatch(logOpenHtml, /mobile-hand-preview-layer is-open/);
-
-  state.player.energy = 0;
-  const inspectedHtml = renderCombatScreen({
-    state,
-    ui: makeUi({ inspectedCardId: firstCard.instanceId }),
-    settings: { mobileHandLayout: 'fan' },
-    getPreviewTargetEnemy: () => state.combat.enemies[0] || null,
-  });
-  assert.match(inspectedHtml, /class="mobile-hand-preview-layer is-open"/);
-  assert.match(inspectedHtml, /mobile-hand-preview-hint is-unplayable/);
+  assert.doesNotMatch(html, /mobile-hand-preview-layer/);
+  assert.match(html, /id="hand-tray"/);
 });
 
-test('Mobile portrait hand CSS streamlines hand cards, widens fan tray, parts neighbors, and hides preview on desktop/drag', () => {
-  const hudCss = fs.readFileSync(path.join(ROOT_DIR, 'styles/hud.css'), 'utf8');
+test('Mobile portrait hand CSS streamlines cards, keeps edge-safe neighbor parting, and preserves touch-scrubbing', () => {
   const baseCss = fs.readFileSync(
     path.join(ROOT_DIR, 'styles/responsive/tablet_mobile_base.css'),
     'utf8'
@@ -84,11 +50,25 @@ test('Mobile portrait hand CSS streamlines hand cards, widens fan tray, parts ne
     path.join(ROOT_DIR, 'styles/responsive/mobile_compact.css'),
     'utf8'
   );
+  const interactJs = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/combat_interact.js'), 'utf8');
 
-  assert.match(hudCss, /\.mobile-hand-preview-layer\s*\{[^}]*display\s*:\s*none/);
-  assert.match(baseCss, /:is\(\.selected-card,\s*\.inspected-card,\s*\.scrub-focused\)\s*\+\s*\.game-card/);
-  assert.match(baseCss, /:has\(\+\s*\.game-card:is\(\.selected-card,\s*\.inspected-card,\s*\.scrub-focused\)\)/);
+  assert.match(
+    baseCss,
+    /:is\(\.selected-card,\s*\.inspected-card,\s*\.scrub-focused\)\s*\+\s*\.game-card:not\(:last-child\)/
+  );
+  assert.match(
+    baseCss,
+    /\.game-card:not\(:first-child\):has\(\+\s*\.game-card:is\(\.selected-card,\s*\.inspected-card,\s*\.scrub-focused\)\)/
+  );
   assert.match(compactCss, /\.hand-tray\s+\.game-card\s+\.card-banner\s*\{\s*display\s*:\s*none;/);
-  assert.match(compactCss, /\.hand-tray\s+\.game-card\s+\.card-footer\s*\{\s*display\s*:\s*none;/);
-  assert.match(compactCss, /body\.spire-dragging\s+\.mobile-hand-preview-layer\s*\{\s*display\s*:\s*none\s*!important;/);
+  assert.match(
+    compactCss,
+    /\.hand-tray\s+\.game-card:not\(\.selected-card\):not\(\.inspected-card\)\s+\.card-footer\s*\{\s*display\s*:\s*none;/
+  );
+  assert.match(
+    compactCss,
+    /#hand-tray\[data-hand-layout='fan'\]\[data-hand-count='5'\][\s\S]*?touch-action\s*:\s*none/
+  );
+  assert.doesNotMatch(compactCss, /\.mobile-hand-preview-layer/);
+  assert.match(interactJs, /trayEl\.scrollWidth\s*<=\s*trayEl\.clientWidth\s*\+\s*6/);
 });

@@ -816,120 +816,6 @@
     font-size: 0.64rem;
   }
 
-  /* Floating enlarged full-detail card preview above combat dock (tap-focus & live touch-scrub) */
-  .mobile-hand-preview-layer {
-    display: none;
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 6px);
-    transform: translateX(-50%);
-    z-index: 45;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    pointer-events: none;
-  }
-
-  .mobile-hand-preview-layer.is-open {
-    display: flex;
-    animation: mobilePreviewPop 0.14s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-  }
-
-  body.spire-dragging .mobile-hand-preview-layer {
-    display: none !important;
-  }
-
-  .mobile-hand-preview-card-wrap {
-    pointer-events: auto;
-  }
-
-  .mobile-hand-preview-layer.is-scrubbing .mobile-hand-preview-card-wrap {
-    pointer-events: none;
-  }
-
-  .mobile-hand-preview-layer .game-card {
-    width: 172px;
-    min-height: 222px;
-    padding: 9px 9px 8px;
-    border-width: 1.5px;
-    border-color: hsla(42, 76%, 58%, 0.85);
-    box-shadow:
-      0 14px 34px hsla(20, 40%, 2%, 0.88),
-      0 0 0 1.5px hsla(42, 86%, 60%, 0.42),
-      0 0 22px hsla(38, 86%, 48%, 0.26);
-    transform: none !important;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-top {
-    gap: 5px;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-cost {
-    width: 24px;
-    height: 24px;
-    font-size: 0.8rem;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-name {
-    font-size: 0.84rem;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-banner {
-    display: flex;
-    padding: 2px 5px;
-    margin: 4px 0 5px;
-    font-size: 0.63rem;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-art-frame {
-    height: 70px;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-desc {
-    font-size: 0.77rem;
-    line-height: 1.36;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-footer {
-    display: flex;
-    font-size: 0.62rem;
-    margin-top: 5px;
-    padding-top: 4px;
-  }
-
-  .mobile-hand-preview-hint {
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: hsla(24, 22%, 10%, 0.94);
-    border: 1px solid hsla(42, 74%, 56%, 0.68);
-    color: hsl(44, 92%, 78%);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
-  }
-
-  .mobile-hand-preview-hint.is-unplayable {
-    border-color: hsla(10, 62%, 52%, 0.65);
-    color: hsl(10, 86%, 76%);
-  }
-
-  @keyframes mobilePreviewPop {
-    from {
-      opacity: 0;
-      transform: translateX(-50%) translateY(8px) scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0) scale(1);
-    }
-  }
-
-  [data-anim-speed='off'] .mobile-hand-preview-layer.is-open {
-    animation: none;
-  }
-
   .combat-log {
     display: none;
   }
@@ -956,8 +842,8 @@
     --fan-card-w: 112px;
     --fan-min-step: 46px;
     --fan-gap-max: 8px;
-    --fan-avail: calc(100vw - 34px);
-    padding: 18px 4px 6px;
+    --fan-avail: calc(100vw - 40px);
+    padding: 20px 8px 6px;
     gap: 8px;
   }
 
@@ -980,12 +866,12 @@
     transform: translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
   }
 
-  #hand-tray[data-hand-layout='fan'] .game-card:is(.selected-card, .inspected-card, .scrub-focused) + .game-card.unplayable-dim {
-    transform: translateX(14px) translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
+  #hand-tray[data-hand-layout='fan'] .game-card:is(.selected-card, .inspected-card, .scrub-focused) + .game-card.unplayable-dim:not(:last-child) {
+    transform: translateX(10px) translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
   }
 
-  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim:has(+ .game-card:is(.selected-card, .inspected-card, .scrub-focused)) {
-    transform: translateX(-10px) translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim:not(:first-child):has(+ .game-card:is(.selected-card, .inspected-card, .scrub-focused)) {
+    transform: translateX(-8px) translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
   }
 
   .hand-tray .game-card {
@@ -1019,7 +905,7 @@
     letter-spacing: -0.03em;
   }
 
-  /* Streamlined portrait hand card: hide redundant banner & footer (full info shown in floating preview) */
+  /* Streamlined portrait hand card: hide redundant banner; show compact footer only when focused */
   .hand-tray .game-card .card-banner {
     display: none;
   }
@@ -1063,8 +949,27 @@
     padding: 0 1px;
   }
 
-  .hand-tray .game-card .card-footer {
+  .hand-tray .game-card:not(.selected-card):not(.inspected-card) .card-footer {
     display: none;
+  }
+
+  .hand-tray .game-card .card-footer {
+    font-size: 0.56rem;
+    gap: 3px;
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .hand-tray .game-card .card-kw-trigger {
+    font-size: 0.53rem;
+    padding: 0.5px 3.5px 0.5px 4px;
+    gap: 2px;
+  }
+
+  .hand-tray .game-card .card-kw-qmark {
+    width: 10px;
+    height: 10px;
+    font-size: 0.52rem;
   }
 
   /* Crisp 2-column responsive showcase on phones for Shop, Rewards, Deck & Battle Report */
@@ -1731,6 +1636,16 @@
     flex: 0 0 auto;
     margin-top: auto;
   }
+
+  /* Prevent mobile browser scroll hijacking during single-finger fan scrub (4-6 cards fit in 1 screen) */
+  #hand-tray[data-hand-layout='fan'][data-hand-count='4'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='5'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='4'] .game-card,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='5'] .game-card,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'] .game-card {
+    touch-action: none;
+  }
 }
 
 @media (max-width: 375px) {
@@ -1964,16 +1879,6 @@
 
   .fighters-group.player-side.has-osty-companion #osty-companion {
     top: 0;
-  }
-
-  .mobile-hand-preview-layer .game-card {
-    width: 158px;
-    min-height: 200px;
-    padding: 8px 8px 7px;
-  }
-
-  .mobile-hand-preview-layer .game-card .card-art-frame {
-    height: 60px;
   }
 }
 
