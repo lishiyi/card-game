@@ -62,7 +62,7 @@ import { bindAppDomEvents, bindArtFallbackListener } from './app/dom_events.js';
 import { createMapController } from './app/map_controller.js';
 import { createModalController } from './app/modal_controller.js';
 import { createRunLifecycle, resolveInitialRunSession } from './app/run_lifecycle.js';
-import { persistRun } from './app/storage.js';
+import { flushPendingPersistRun, schedulePersistRun } from './app/storage.js';
 import {
   createTooltipController,
   isCompactHudViewport,
@@ -70,12 +70,14 @@ import {
 } from './app/tooltip.js';
 
 export function mountSpireApp(rootEl) {
+  const lifecycleAbort = typeof AbortController === 'function' ? new AbortController() : null;
+  const lifecycleSignal = lifecycleAbort?.signal;
   let meta = loadSavedMeta();
   let settings = loadSettings();
   setActiveArtStyle(settings.artStyle);
   setActiveAudioMode(settings.audioMode);
 
-  bindArtFallbackListener(rootEl);
+  bindArtFallbackListener(rootEl, lifecycleSignal);
 
   const {
     state: initialState,
@@ -242,6 +244,7 @@ export function mountSpireApp(rootEl) {
     onPlayCard: (instanceId, targetEnemyId) => combatBridge.executeCardPlayWithFx(instanceId, targetEnemyId),
     onFocusCard: (instanceId) => combatBridge.focusHandCard(instanceId),
     onSyncTactics: (override) => combatBridge.syncCombatTactics(override),
+    signal: lifecycleSignal,
   });
 
   function sanitizeUiState() {
@@ -295,6 +298,10 @@ export function mountSpireApp(rootEl) {
     }
   }
 
+  let lastHudHtml = '';
+  let lastMainHtml = '';
+  let lastModalHtml = '';
+
   function render() {
     tooltip.hideTooltip();
     sanitizeUiState();
@@ -346,6 +353,9 @@ export function mountSpireApp(rootEl) {
     }
 
     if (ui.showCharacterSelect || !state) {
+      lastHudHtml = '';
+      lastMainHtml = '';
+      lastModalHtml = '';
       const menuView = ui.menuView || 'home';
       const menuScreenKey = `menu:${menuView}`;
       const prevScreen = lastRenderedScreen;
@@ -396,7 +406,7 @@ export function mountSpireApp(rootEl) {
       return;
     }
 
-    persistRun(state);
+    schedulePersistRun(state);
     if (syncCompendiumFromRunState(meta, state)) {
       saveMeta(meta);
     }
@@ -476,24 +486,74 @@ export function mountSpireApp(rootEl) {
       document.body.dataset.act = String(activeAct);
     }
     bgmEngine.syncScene({ state, ui });
-    stageRoot.innerHTML = `
+    const hudHtml = renderTopHud({ state, ui });
+    const modalHtml = renderModal({ state, meta, settings, ui, animateEnter: animateModalEnter });
+    const existingShell = stageRoot.firstElementChild;
+    const canPatchRegions = Boolean(
+      !screenChanged &&
+        existingShell &&
+        existingShell.classList.contains('spire-shell') &&
+        existingShell.dataset.character === shellCharId &&
+        existingShell.dataset.screen === state.screen &&
+        existingShell.dataset.act === String(activeAct)
+    );
+
+    let mainRegionRebuilt = true;
+    if (canPatchRegions) {
+      if (hudHtml !== lastHudHtml) {
+        const existingHud = existingShell.firstElementChild;
+        if (existingHud && !existingHud.classList.contains('stage-viewport')) {
+          existingHud.outerHTML = hudHtml;
+        } else {
+          existingShell.insertAdjacentHTML('afterbegin', hudHtml);
+        }
+        lastHudHtml = hudHtml;
+      }
+      const existingViewport = existingShell.querySelector(':scope > main.stage-viewport');
+      if (existingViewport) {
+        if (mainHtml !== lastMainHtml) {
+          existingViewport.innerHTML = mainHtml;
+          lastMainHtml = mainHtml;
+        } else {
+          mainRegionRebuilt = false;
+        }
+      } else {
+        existingShell.insertAdjacentHTML('beforeend', `<main class="stage-viewport">${mainHtml}</main>`);
+        lastMainHtml = mainHtml;
+      }
+      if (modalHtml !== lastModalHtml) {
+        while (existingShell.nextSibling) {
+          existingShell.nextSibling.remove();
+        }
+        if (modalHtml) {
+          existingShell.insertAdjacentHTML('afterend', modalHtml);
+        }
+        lastModalHtml = modalHtml;
+      }
+    } else {
+      stageRoot.innerHTML = `
       <div class="spire-shell" data-character="${escapeHtml(shellCharId)}" data-screen="${escapeHtml(state.screen)}" data-act="${escapeHtml(activeAct)}">
-        ${renderTopHud({ state, ui })}
+        ${hudHtml}
         <main class="stage-viewport">
           ${mainHtml}
         </main>
       </div>
-      ${renderModal({ state, meta, settings, ui, animateEnter: animateModalEnter })}
+      ${modalHtml}
     `;
+      lastHudHtml = hudHtml;
+      lastMainHtml = mainHtml;
+      lastModalHtml = modalHtml;
+    }
+
     ui.lastCombatScrollKey = currentCombatKey;
-    if (shouldKeepHandScroll && savedHandScrollLeft > 0) {
+    if (mainRegionRebuilt && shouldKeepHandScroll && savedHandScrollLeft > 0) {
       const nextHandTray = rootEl.querySelector('#hand-tray');
       if (nextHandTray) {
         const maxHandScroll = Math.max(0, nextHandTray.scrollWidth - nextHandTray.clientWidth);
         nextHandTray.scrollLeft = Math.min(savedHandScrollLeft, maxHandScroll);
       }
     }
-    if (savedMapScrollTop > 0) {
+    if (mainRegionRebuilt && savedMapScrollTop > 0) {
       const nextMapShell = rootEl.querySelector(".spire-shell[data-screen='map']");
       if (nextMapShell) {
         const maxMapScroll = Math.max(0, nextMapShell.scrollHeight - nextMapShell.clientHeight);
@@ -629,7 +689,22 @@ export function mountSpireApp(rootEl) {
     actionCtx,
     setNotice,
     render,
+    signal: lifecycleSignal,
   });
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    const winOpts = lifecycleSignal ? { signal: lifecycleSignal } : undefined;
+    window.addEventListener('pagehide', () => flushPendingPersistRun(), winOpts);
+    window.addEventListener('beforeunload', () => flushPendingPersistRun(), winOpts);
+    window.addEventListener(
+      'spire:storage-quota-error',
+      () => {
+        setNotice('⚠️ 本地存储空间不足，存档未能保存，建议导出备份或清理浏览器缓存。');
+        render();
+      },
+      winOpts
+    );
+  }
 
   onCardArtLoaded(() => {
     patchRenderedCardArtFrames(rootEl);
@@ -653,6 +728,13 @@ export function mountSpireApp(rootEl) {
     ensureAllCardArtLoaded,
     ensureAllVectorArtLoaded,
     isCharacterSelect: () => Boolean(ui.showCharacterSelect || !state),
+    flushPersist: flushPendingPersistRun,
+    destroy: () => {
+      flushPendingPersistRun();
+      fxManager.clearPendingFx();
+      fxManager.syncArenaParticles(null);
+      lifecycleAbort?.abort();
+    },
     render,
     openModal: (modalName) => {
       ui.modal = modalName;

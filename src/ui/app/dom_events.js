@@ -72,7 +72,17 @@ export function bindAppDomEvents({
   actionCtx,
   setNotice,
   render,
+  signal = undefined,
 }) {
+  const winOn = (type, handler, opts) => {
+    if (!signal) {
+      window.addEventListener(type, handler, opts);
+      return;
+    }
+    const finalOpts =
+      typeof opts === 'boolean' ? { capture: opts, signal } : { ...(opts || {}), signal };
+    window.addEventListener(type, handler, finalOpts);
+  };
   let currentClickIsTouch = false;
 
   rootEl.addEventListener('click', (event) => {
@@ -303,8 +313,8 @@ export function bindAppDomEvents({
     }
   });
 
-  window.addEventListener('touchstart', tooltip.markTouchInteraction, { capture: true, passive: true });
-  window.addEventListener(
+  winOn('touchstart', tooltip.markTouchInteraction, { capture: true, passive: true });
+  winOn(
     'pointerdown',
     (event) => {
       if (event.pointerType === 'touch' || event.pointerType === 'pen') {
@@ -654,7 +664,7 @@ export function bindAppDomEvents({
     }
   });
 
-  window.addEventListener(
+  winOn(
     'scroll',
     () => {
       tooltip.repositionIfVisible();
@@ -662,7 +672,7 @@ export function bindAppDomEvents({
     true
   );
 
-  window.addEventListener('resize', () => {
+  winOn('resize', () => {
     tooltip.hideTooltip();
     const state = getState();
     const ui = getUi();
@@ -720,7 +730,7 @@ export function bindAppDomEvents({
   });
 
   // Keyboard shortcuts: 1-9 play/select/discard hand cards, E ends turn, D opens deck, M toggles map, H/? opens help, Escape cancels
-  window.addEventListener('keydown', (event) => {
+  winOn('keydown', (event) => {
     const state = getState();
     const meta = getMeta();
     const settings = getSettings();

@@ -332,7 +332,17 @@ export function createCombatDragController({
   onPlayCard,
   onFocusCard,
   onSyncTactics,
+  signal = undefined,
 }) {
+  const winOn = (type, handler, opts) => {
+    if (!signal) {
+      window.addEventListener(type, handler, opts);
+      return;
+    }
+    const finalOpts =
+      typeof opts === 'boolean' ? { capture: opts, signal } : { ...(opts || {}), signal };
+    window.addEventListener(type, handler, finalOpts);
+  };
   let drag = null;
   let suppressNextClickUntil = 0;
   let suppressScope = 'all';
@@ -784,7 +794,7 @@ export function createCombatDragController({
     { passive: true }
   );
 
-  window.addEventListener('pointermove', (event) => {
+  winOn('pointermove', (event) => {
     if (!drag || drag.pointerId === null || event.pointerId !== drag.pointerId) return;
     if (!drag.active) {
       if (drag.isTouch) {
@@ -815,7 +825,7 @@ export function createCombatDragController({
   // 1) Drive touch fan-scrubbing & drag-to-play directly on touchmove (resilient to iOS standalone pointercancel)
   // 2) Prevent browser pull-to-refresh / vertical scroll while actively dragging or fan-scrubbing by touch
   // 3) Prevent horizontal page panning / iOS Safari rubber-band overscroll when swiping #hand-tray past its edges
-  window.addEventListener(
+  winOn(
     'touchmove',
     (event) => {
       if (drag && drag.isTouch) {
@@ -854,7 +864,7 @@ export function createCombatDragController({
     { passive: false }
   );
 
-  window.addEventListener(
+  winOn(
     'touchend',
     (event) => {
       const endedId = trayTouch?.touchId;
@@ -874,7 +884,7 @@ export function createCombatDragController({
     { passive: true }
   );
 
-  window.addEventListener(
+  winOn(
     'touchcancel',
     () => {
       trayTouch = null;
@@ -948,8 +958,8 @@ export function createCombatDragController({
     onSyncTactics({ activeCardId: null, hoveredEnemyId: null });
   }
 
-  window.addEventListener('pointerup', (event) => finishDrag(event, false));
-  window.addEventListener('pointercancel', (event) => {
+  winOn('pointerup', (event) => finishDrag(event, false));
+  winOn('pointercancel', (event) => {
     // On iOS standalone PWA (Web.app), WebKit may emit pointercancel while the finger is still
     // actively sliding across #hand-tray; keep the touch gesture alive via touchmove/touchend.
     if (drag && drag.isTouch && drag.canScrub && trayTouch) {
@@ -958,13 +968,13 @@ export function createCombatDragController({
     }
     finishDrag(event, true);
   });
-  window.addEventListener('contextmenu', (event) => {
+  winOn('contextmenu', (event) => {
     if (drag && (drag.active || drag.scrubbing)) {
       event.preventDefault();
       finishDrag(null, true);
     }
   });
-  window.addEventListener('blur', () => {
+  winOn('blur', () => {
     if (drag && (drag.active || drag.scrubbing)) {
       finishDrag(null, true);
     }
