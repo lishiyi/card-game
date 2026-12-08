@@ -999,6 +999,31 @@
   }
 }
 
+/* iOS standalone PWA (Add to Home Screen): pin portrait combat shell with position:fixed; inset:0
+   instead of 100dvh so WebKit never starts #combat-arena compressed until a touch/scroll gesture,
+   and keep the root document locked against rubber-band scrolling. */
+@media (display-mode: standalone) and (max-width: 520px) and (min-height: 580px) {
+  html:has(.spire-shell[data-screen='combat']),
+  body:has(.spire-shell[data-screen='combat']) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .spire-shell[data-screen='combat'] {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .spire-shell[data-screen='combat'] #hand-tray {
+    overscroll-behavior: contain;
+  }
+}
+
 /* ==========================================================================
    Phase 6: Mobile Responsive Overrides (<= 768px)
    ========================================================================== */

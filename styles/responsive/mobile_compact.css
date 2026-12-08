@@ -1649,6 +1649,13 @@
   /* Prevent mobile browser scroll hijacking during single-finger fan scrub (4-6 cards fit in 1 screen) */
   #hand-tray[data-hand-layout='fan'][data-hand-count='4'],
   #hand-tray[data-hand-layout='fan'][data-hand-count='5'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'] {
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: auto;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='4'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='5'],
   #hand-tray[data-hand-layout='fan'][data-hand-count='6'],
   #hand-tray[data-hand-layout='fan'][data-hand-count='4'] .game-card,
   #hand-tray[data-hand-layout='fan'][data-hand-count='5'] .game-card,

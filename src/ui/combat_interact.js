@@ -616,9 +616,22 @@ export function createCombatDragController({
     }
   }
 
-  rootEl.addEventListener('pointerdown', (event) => {
-    const isTouch = event.pointerType === 'touch';
-    if (!isTouch && event.button !== 0) return;
+  function canScrubHandTray(trayEl, handLength) {
+    if (!trayEl || trayEl.dataset.handLayout !== 'fan' || handLength < 4) return false;
+    if (trayEl.scrollWidth <= trayEl.clientWidth + 6) return true;
+    // When CSS explicitly locks touch-action: none on a 4-6 card portrait fan, rotated/lifted
+    // edge cards can slightly inflate scrollWidth; never leave the fan in a dead zone.
+    if (handLength <= 6 && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      try {
+        if (window.getComputedStyle(trayEl).touchAction === 'none') return true;
+      } catch {
+        // Ignore detached elements in unit tests
+      }
+    }
+    return false;
+  }
+
+  function createDragSession(targetEl, { pointerId = null, touchId = null, isTouch = false, clientX, clientY }) {
     const state = getState();
     const ui = getUi();
     if (
@@ -629,30 +642,26 @@ export function createCombatDragController({
       state.combat.phase !== 'player' ||
       hasPendingCardChoice(state.combat)
     ) {
-      return;
+      return null;
     }
 
-    const targetEl = event.target instanceof Element ? event.target : null;
-    if (targetEl?.closest('.card-kw-trigger')) return;
+    if (targetEl?.closest('.card-kw-trigger')) return null;
     const trayEl = targetEl ? targetEl.closest('#hand-tray') : null;
     const cardEl = targetEl ? targetEl.closest('#hand-tray .game-card[data-instance-id]') : null;
-    if (!cardEl || !trayEl) return;
+    if (!cardEl || !trayEl) return null;
 
     const instanceId = cardEl.dataset.instanceId;
     const cardObj = state.combat.hand.find((c) => c.instanceId === instanceId);
-    if (!cardObj) return;
+    if (!cardObj) return null;
 
     const playable = canPlayCard(state, instanceId).playable;
-    const canScrub =
-      isTouch &&
-      trayEl.dataset.handLayout === 'fan' &&
-      trayEl.scrollWidth <= trayEl.clientWidth + 6 &&
-      state.combat.hand.length >= 4;
-    if (!playable && !canScrub) return;
+    const canScrub = isTouch && canScrubHandTray(trayEl, state.combat.hand.length);
+    if (!playable && !canScrub) return null;
 
     const cardStats = getCardStats(cardObj);
-    drag = {
-      pointerId: event.pointerId,
+    return {
+      pointerId,
+      touchId,
       isTouch,
       trayEl,
       canScrub,
@@ -664,15 +673,72 @@ export function createCombatDragController({
       stats: cardStats,
       effectiveTarget: getEffectiveCardTarget(cardStats, state.player),
       originRect: cardEl.getBoundingClientRect(),
-      startX: event.clientX,
-      startY: event.clientY,
-      lastX: event.clientX,
-      lastY: event.clientY,
+      startX: clientX,
+      startY: clientY,
+      lastX: clientX,
+      lastY: clientY,
       active: false,
       hoveredEnemyId: null,
       dropReady: false,
       ghostEl: null,
     };
+  }
+
+  function handleTouchMoveCoords(clientX, clientY) {
+    if (!drag || !drag.isTouch) return false;
+    if (drag.active) {
+      updateDragPosition(clientX, clientY);
+      return true;
+    }
+    if (drag.scrubbing) {
+      updateScrubTarget(clientX);
+      const trayTop = drag.trayEl ? drag.trayEl.getBoundingClientRect().top : drag.startY;
+      if (drag.playable && (drag.startY - clientY >= 30 || clientY < trayTop - 10)) {
+        activateDrag({ clientX, clientY });
+      }
+      return true;
+    }
+    const dx = clientX - drag.startX;
+    const dy = clientY - drag.startY;
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
+    if (absDx >= 7 && absDx >= absDy * 0.75) {
+      if (drag.canScrub) {
+        drag.scrubbing = true;
+        hideTooltip();
+        updateScrubTarget(clientX);
+        return true;
+      }
+      // Horizontal swipe on scrollable tray -> hand off immediately to native scroll
+      drag = null;
+      return false;
+    }
+    // Clear upward swipe -> lift & drag-play card!
+    if (drag.playable && drag.startY - clientY >= 24 && drag.startY - clientY > absDx * 1.25) {
+      activateDrag({ clientX, clientY });
+      return true;
+    }
+    // Pre-empt iOS standalone WebKit scroll recognizer on non-scrolling scrubbable fans
+    if (drag.canScrub && absDx >= 3 && absDx >= absDy * 0.75) {
+      return true;
+    }
+    return false;
+  }
+
+  rootEl.addEventListener('pointerdown', (event) => {
+    const isTouch = event.pointerType === 'touch';
+    if (!isTouch && event.button !== 0) return;
+    const targetEl = event.target instanceof Element ? event.target : null;
+    const session = createDragSession(targetEl, {
+      pointerId: event.pointerId,
+      touchId: null,
+      isTouch,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    });
+    if (session) {
+      drag = session;
+    }
   });
 
   let trayTouch = null;
@@ -693,50 +759,41 @@ export function createCombatDragController({
       }
       trayTouch = {
         tray,
+        touchId: t.identifier,
         startX: t.clientX,
         startY: t.clientY,
         lastX: t.clientX,
         lastY: t.clientY,
         lockedAxis: null,
       };
+      if (drag && drag.isTouch) {
+        drag.touchId = t.identifier;
+      } else if (!drag) {
+        const session = createDragSession(targetEl, {
+          pointerId: null,
+          touchId: t.identifier,
+          isTouch: true,
+          clientX: t.clientX,
+          clientY: t.clientY,
+        });
+        if (session) {
+          drag = session;
+        }
+      }
     },
     { passive: true }
   );
 
   window.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (!drag || drag.pointerId === null || event.pointerId !== drag.pointerId) return;
     if (!drag.active) {
-      const dx = event.clientX - drag.startX;
-      const dy = event.clientY - drag.startY;
       if (drag.isTouch) {
-        if (drag.scrubbing) {
-          updateScrubTarget(event.clientX);
-          const trayTop = drag.trayEl ? drag.trayEl.getBoundingClientRect().top : drag.startY;
-          if (drag.playable && (drag.startY - event.clientY >= 30 || event.clientY < trayTop - 10)) {
-            activateDrag(event);
-          }
-          return;
-        }
-        const absDx = Math.abs(dx);
-        const absDy = Math.abs(dy);
-        if (absDx >= 7 && absDx >= absDy * 0.75) {
-          if (drag.canScrub) {
-            drag.scrubbing = true;
-            hideTooltip();
-            updateScrubTarget(event.clientX);
-            return;
-          }
-          // Horizontal swipe on scrollable tray -> hand off immediately to native scroll
-          drag = null;
-          return;
-        }
-        // Clear upward swipe -> lift & drag-play card!
-        if (drag.playable && drag.startY - event.clientY >= 24 && drag.startY - event.clientY > absDx * 1.25) {
-          activateDrag(event);
-        }
+        handleTouchMoveCoords(event.clientX, event.clientY);
         return;
       }
       if (!drag.playable) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
       const dist = Math.hypot(dx, dy);
       if (dist < DRAG_THRESHOLD_PX) return;
       activateDrag(event);
@@ -745,14 +802,32 @@ export function createCombatDragController({
     updateDragPosition(event.clientX, event.clientY);
   });
 
-  // 1) Prevent browser pull-to-refresh / vertical scroll while actively dragging or fan-scrubbing by touch
-  // 2) Prevent horizontal page panning / iOS Safari rubber-band overscroll when swiping #hand-tray past its edges
+  function findTrackedTouch(touchList, touchId) {
+    if (!touchList || touchList.length === 0) return null;
+    if (touchId !== null && touchId !== undefined) {
+      for (let i = 0; i < touchList.length; i += 1) {
+        if (touchList[i].identifier === touchId) return touchList[i];
+      }
+    }
+    return touchList.length === 1 ? touchList[0] : null;
+  }
+
+  // 1) Drive touch fan-scrubbing & drag-to-play directly on touchmove (resilient to iOS standalone pointercancel)
+  // 2) Prevent browser pull-to-refresh / vertical scroll while actively dragging or fan-scrubbing by touch
+  // 3) Prevent horizontal page panning / iOS Safari rubber-band overscroll when swiping #hand-tray past its edges
   window.addEventListener(
     'touchmove',
     (event) => {
-      if (drag && drag.isTouch && (drag.active || drag.scrubbing)) {
-        event.preventDefault();
-        return;
+      if (drag && drag.isTouch) {
+        const tracked = findTrackedTouch(event.touches, drag.touchId);
+        if (tracked && handleTouchMoveCoords(tracked.clientX, tracked.clientY)) {
+          event.preventDefault();
+          return;
+        }
+        if (drag && (drag.active || drag.scrubbing)) {
+          event.preventDefault();
+          return;
+        }
       }
       if (!trayTouch || event.touches.length !== 1) return;
       const t = event.touches[0];
@@ -779,15 +854,42 @@ export function createCombatDragController({
     { passive: false }
   );
 
-  const clearTrayTouch = () => {
-    trayTouch = null;
-  };
-  window.addEventListener('touchend', clearTrayTouch, { passive: true });
-  window.addEventListener('touchcancel', clearTrayTouch, { passive: true });
+  window.addEventListener(
+    'touchend',
+    (event) => {
+      const endedId = trayTouch?.touchId;
+      trayTouch = null;
+      if (drag && drag.isTouch) {
+        const trackedEnded =
+          event.touches.length === 0 ||
+          (drag.touchId !== null &&
+            drag.touchId !== undefined &&
+            !findTrackedTouch(event.touches, drag.touchId)) ||
+          (endedId !== undefined && !findTrackedTouch(event.touches, endedId));
+        if (trackedEnded) {
+          finishDrag(null, false);
+        }
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'touchcancel',
+    () => {
+      trayTouch = null;
+      if (drag && drag.isTouch) {
+        finishDrag(null, true);
+      }
+    },
+    { passive: true }
+  );
 
   function finishDrag(event, cancelled = false) {
     if (!drag) return;
-    if (event && event.pointerId !== undefined && event.pointerId !== drag.pointerId) return;
+    if (event && event.pointerId !== undefined && drag.pointerId !== null && event.pointerId !== drag.pointerId) {
+      return;
+    }
 
     const wasActive = drag.active;
     const wasScrubbing = drag.scrubbing;
@@ -847,7 +949,15 @@ export function createCombatDragController({
   }
 
   window.addEventListener('pointerup', (event) => finishDrag(event, false));
-  window.addEventListener('pointercancel', (event) => finishDrag(event, true));
+  window.addEventListener('pointercancel', (event) => {
+    // On iOS standalone PWA (Web.app), WebKit may emit pointercancel while the finger is still
+    // actively sliding across #hand-tray; keep the touch gesture alive via touchmove/touchend.
+    if (drag && drag.isTouch && drag.canScrub && trayTouch) {
+      drag.pointerId = null;
+      return;
+    }
+    finishDrag(event, true);
+  });
   window.addEventListener('contextmenu', (event) => {
     if (drag && (drag.active || drag.scrubbing)) {
       event.preventDefault();
