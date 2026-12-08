@@ -187,7 +187,9 @@ export function renderEventScreen({ state, ui }) {
       ${relicLootHtml}
       ${upgradedShowcaseHtml}
       ${addedShowcaseHtml}
-      <button type="button" id="btn-continue-event" class="btn-brass" data-action="continue-event">继续前进 →</button>
+      <div class="event-continue-bar">
+        <button type="button" id="btn-continue-event" class="btn-brass" data-action="continue-event">继续前进 →</button>
+      </div>
     `;
   } else {
     const hasEmptyPotion = state.player.potions.some((p) => p === null);
@@ -317,7 +319,7 @@ export function renderEventScreen({ state, ui }) {
   const useStorybookLayout = Boolean(eventArtHtml) && !isFullWidthPicker;
 
   return `
-    <section class="panel-stage event-stage${useStorybookLayout ? ' has-event-art' : ''}" id="event-stage" aria-labelledby="event-heading">
+    <section class="panel-stage event-stage${useStorybookLayout ? ' has-event-art' : ''}${evState.resolved ? ' is-resolved' : ''}" id="event-stage" aria-labelledby="event-heading">
       <div class="stage-header">
         <div>
           <h2 id="event-heading" class="stage-heading">未知事件 · ${escapeHtml(evDef.title)}</h2>

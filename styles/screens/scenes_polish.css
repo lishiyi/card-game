@@ -408,6 +408,12 @@ button.main-menu-crest-avatar.is-featured::after {
   max-width: none;
 }
 
+.event-continue-bar {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 2px;
+}
+
 /* --- Shop Shelf Medallion Cards --- */
 
 .shop-shelf-stack {
