@@ -223,7 +223,7 @@ export function triggerSicEmIfPresent(state, enemy) {
   if (!combat || combat.status !== 'ongoing' || !enemy) return 0;
   const sicAmt = enemy.statuses?.sicEm ?? 0;
   if (sicAmt <= 0) return 0;
-  return summonOsty(state, sicAmt, '【扑咬】触发');
+  return summonOsty(state, sicAmt, '【紧追不放】触发');
 }
 
 /**
@@ -281,7 +281,7 @@ export function spreadEnemyDebuffsToOthers(state, sourceEnemy, snapshotStatuses)
   if (spreadCount > 0) {
     pushCombatLog(
       combat,
-      `【苦痛蔓延】触发：将【${sourceEnemy.name}】的负面状态扩散至其他存活敌人！`,
+      `【苦难】触发：将【${sourceEnemy.name}】的负面状态扩散至其他存活敌人！`,
       'status'
     );
   }
@@ -338,7 +338,7 @@ export function applyDoomToEnemy(state, enemy, amount) {
   const shroudAmt = state.player?.statuses?.shroud ?? 0;
   if (shroudAmt > 0 && typeof _addPlayerBlockFn === 'function') {
     _addPlayerBlockFn(state, shroudAmt);
-    pushCombatLog(combat, `【裹尸布】触发：施加【灾厄】，获得 ${shroudAmt} 点格挡！`, 'block');
+    pushCombatLog(combat, `【厄运之衣】触发：施加【灾厄】，获得 ${shroudAmt} 点格挡！`, 'block');
   }
   maybeTriggerRedScarfOnNewDebuff(state, enemy, 'doom', hadDoom, _addPlayerBlockFn, gain);
   if (typeof _triggerSadisticNatureFn === 'function') {
@@ -475,7 +475,7 @@ registerTurnStartHook((state, meta = {}) => {
       if (generatedNames.length > 0) {
         pushCombatLog(
           combat,
-          `【虚空呼唤】触发：生成虚无牌 ${generatedNames.join('、')} 加入手牌！`,
+          `【虚空之唤】触发：生成虚无牌 ${generatedNames.join('、')} 加入手牌！`,
           'info'
         );
       }
@@ -485,7 +485,7 @@ registerTurnStartHook((state, meta = {}) => {
   const sentryAmt = state.player.statuses?.sentryMode ?? 0;
   if (sentryAmt > 0 && typeof _addCardsToHandFn === 'function') {
     _addCardsToHandFn(state, 'sweeping_gaze', sentryAmt, false);
-    pushCombatLog(combat, `【哨戒模式】触发：将 ${sentryAmt} 张【扫视凝眸】加入手牌！`, 'info');
+    pushCombatLog(combat, `【哨卫模式】触发：将 ${sentryAmt} 张【扫荡凝视】加入手牌！`, 'info');
   }
 
   const neuroAmt = state.player.statuses?.neurosurge ?? 0;
@@ -493,11 +493,11 @@ registerTurnStartHook((state, meta = {}) => {
     if (applyStatus(state.player, 'doom', neuroAmt)) {
       pushCombatLog(
         combat,
-        `【神经激涌】触发：自身获得 ${neuroAmt} 层【灾厄】（当前 ${state.player.statuses.doom} 层）！`,
+        `【精神过载】触发：自身获得 ${neuroAmt} 层【灾厄】（当前 ${state.player.statuses.doom} 层）！`,
         'status'
       );
     } else {
-      pushCombatLog(combat, '【人工制品】抵消了【神经激涌】的【灾厄】！', 'status');
+      pushCombatLog(combat, '【人工制品】抵消了【精神过载】的【灾厄】！', 'status');
     }
   }
 
@@ -508,7 +508,7 @@ registerTurnStartHook((state, meta = {}) => {
     if (target) {
       pushCombatLog(
         combat,
-        `【倒计时】触发：对【${target.name}】施加 ${countdownAmt} 层【灾厄】！`,
+        `【倒数计时】触发：对【${target.name}】施加 ${countdownAmt} 层【灾厄】！`,
         'status'
       );
       applyDoomToEnemy(state, target, countdownAmt);
@@ -520,7 +520,7 @@ registerTurnStartHook((state, meta = {}) => {
   const friendshipAmt = state.player.statuses?.friendship ?? 0;
   if (friendshipAmt > 0) {
     bonusEnergy += friendshipAmt;
-    pushCombatLog(combat, `【挚友之契】生效：额外获得 ${friendshipAmt} 点能量！`, 'info');
+    pushCombatLog(combat, `【友谊】生效：额外获得 ${friendshipAmt} 点能量！`, 'info');
   }
   const demesneAmt = state.player.statuses?.demesne ?? 0;
   if (demesneAmt > 0) {
@@ -528,7 +528,7 @@ registerTurnStartHook((state, meta = {}) => {
     bonusDraw += demesneAmt;
     pushCombatLog(
       combat,
-      `【冥域领地】生效：额外获得 ${demesneAmt} 点能量并多抽 ${demesneAmt} 张牌！`,
+      `【领域】生效：额外获得 ${demesneAmt} 点能量并多抽 ${demesneAmt} 张牌！`,
       'info'
     );
   }
@@ -617,7 +617,7 @@ registerPlayerDamageInterceptor((state, remaining, meta) => {
       try {
         pushCombatLog(
           state.combat,
-          `【死灵精通】触发：奥斯提承伤 ${absorbed} 点，对所有存活敌人造成 ${absorbed} 点伤害！`,
+          `【亡灵精通】触发：奥斯提承伤 ${absorbed} 点，对所有存活敌人造成 ${absorbed} 点伤害！`,
           'attack'
         );
         for (const enemy of alive) {

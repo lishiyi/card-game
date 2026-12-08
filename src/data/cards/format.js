@@ -876,7 +876,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
   }
   if (stats.doubleHangOnTarget) {
     const hangNote = targetEnemy && hangMultiplier > 1 ? `（当前目标 ×${hangMultiplier}！）` : '';
-    parts.push(`使后续【绞刑】对同一目标造成的伤害翻倍${hangNote}。`);
+    parts.push(`使后续【吊杀】对同一目标造成的伤害翻倍${hangNote}。`);
   }
   if (stats.returnOnHighCostPlay) {
     parts.push(`每当你打出实际费用至少为 ${stats.returnOnHighCostPlay} 的牌时，将弃牌堆中的本牌返回手牌。`);
@@ -2019,7 +2019,7 @@ export function formatCardDescription(cardInstance, combatContext = null) {
       parts.push(`每当你打出 1 张【虚无】牌时，获得 ${stats.applySelfStatuses.spiritOfAsh} 点格挡。`);
     }
     if (stats.applySelfStatuses.sentryMode) {
-      parts.push(`每回合开始时，将 ${stats.applySelfStatuses.sentryMode} 张【扫视凝眸】加入手牌。`);
+      parts.push(`每回合开始时，将 ${stats.applySelfStatuses.sentryMode} 张【扫荡凝视】加入手牌。`);
     }
   }
   if (stats.increaseSelfCostThisCombat) {

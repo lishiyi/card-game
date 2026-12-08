@@ -180,7 +180,7 @@ test('N1b tactics & combat_interact render Doom-lethal preview badge and Osty sy
 });
 
 test('N1b helpers, glossary, and charts support Necrobinder', () => {
-  for (const kw of ['召唤', '奥斯提', '灾厄', '灵魂', '钙化', '倒计时']) {
+  for (const kw of ['召唤', '奥斯提', '灾厄', '灵魂', '钙化', '倒数计时']) {
     assert.ok(CARD_KEYWORD_DEFS[kw], `missing keyword def: ${kw}`);
     assert.match(formatCardDescHtml(`触发${kw}效果`), new RegExp(`<span class="card-kw-inline">${kw}</span>`));
   }

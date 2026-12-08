@@ -496,7 +496,7 @@ export const HERMIT_CARDS = {
     id: 'horror',
     character: 'hermit',
     origin: 'expansion',
-    name: '恐惧',
+    name: '惊骇',
     type: 'skill',
     rarity: 'uncommon',
     target: 'all_enemies',

@@ -100,15 +100,15 @@ export const CARD_KEYWORD_DEFS = Object.freeze({
   奥斯提: '亡灵契约师的骸骨巨手伙伴：敌方攻击穿透你的格挡后，溢出伤害优先由奥斯提代挡；奥斯提的攻击不受玩家力量、虚弱或姿态影响，受【钙化】加成。',
   灾厄: '不会衰减的致命诅咒：在敌方或玩家各自回合结束时，若目标身上的【灾厄】层数 ≥ 当前生命，将直接触发处决！',
   灵魂: '0 费衍生技能牌：抽 2 张牌（升级 3 张），【消耗】。',
-  扫视凝眸: '0 费衍生攻击牌：【虚无】，由【奥斯提】造成 10 点（升级 15 点）伤害。',
+  扫荡凝视: '0 费衍生攻击牌：【虚无】，由【奥斯提】造成 10 点（升级 15 点）伤害。',
   钙化: '亡灵契约师能力：使【奥斯提】的所有攻击基础伤害增加等同于层数的点数。',
-  倒计时: '亡灵契约师能力：每回合开始时，对一名随机存活敌人施加等同于层数的【灾厄】。',
+  倒数计时: '亡灵契约师能力：每回合开始时，对一名随机存活敌人施加等同于层数的【灾厄】。',
   穿帷: '使你打出的下对应张【虚无】牌费用变为 0。',
-  致死锋芒: '亡灵契约师能力：每回合打出的第 1 张攻击牌伤害提高对应百分比。',
+  致死性: '亡灵契约师能力：每回合打出的第 1 张攻击牌伤害提高对应百分比。',
 });
 
 const INLINE_KW_REGEX =
-  /(不能被打出|人工制品|多层护甲|等离子球|闪电球|冰霜球|黑暗球|君王之剑|仆从打击|仆从俯冲|仆从捐躯|扫视凝眸|致死锋芒|无实体|奥斯提|倒计时|固有|保留|虚无|消耗|斩杀|预见|真言|愤怒|平静|神格|印记|缓冲|眩晕|充能|激发|集中|锁定|精准|专注|瘀伤|坚固|赏金|狙击|恐惧|愈合|辉星|铸造|碎屑|召唤|灾厄|灵魂|钙化|穿帷|中毒|易伤|虚弱|脆弱|力量|敏捷)/g;
+  /(不能被打出|人工制品|多层护甲|等离子球|闪电球|冰霜球|黑暗球|君王之剑|仆从打击|仆从俯冲|仆从捐躯|扫荡凝视|倒数计时|无实体|奥斯提|致死性|固有|保留|虚无|消耗|斩杀|预见|真言|愤怒|平静|神格|印记|缓冲|眩晕|充能|激发|集中|锁定|精准|专注|瘀伤|坚固|赏金|狙击|恐惧|愈合|辉星|铸造|碎屑|召唤|灾厄|灵魂|钙化|穿帷|中毒|易伤|虚弱|脆弱|力量|敏捷)/g;
 
 export function formatCardDescHtml(text) {
   return escapeHtml(text).replace(
@@ -233,9 +233,9 @@ export function extractCardKeywords(stats, descText = '') {
         ),
     ],
     ['钙化', () => Boolean(stats?.applySelfStatuses?.calcify || descText.includes('钙化'))],
-    ['倒计时', () => Boolean(stats?.applySelfStatuses?.countdown || descText.includes('倒计时'))],
+    ['倒数计时', () => Boolean(stats?.applySelfStatuses?.countdown || descText.includes('倒数计时'))],
     ['穿帷', () => Boolean(stats?.applySelfStatuses?.freeEthereal || descText.includes('穿帷'))],
-    ['致死锋芒', () => Boolean(stats?.applySelfStatuses?.necroLethality || descText.includes('致死锋芒'))],
+    ['致死性', () => Boolean(stats?.applySelfStatuses?.necroLethality || descText.includes('致死性'))],
     ['无实体', () => descText.includes('无实体')],
     ['人工制品', () => descText.includes('人工制品')],
     ['中毒', () => descText.includes('中毒')],
@@ -264,7 +264,7 @@ export function extractCardKeywords(stats, descText = '') {
     '仆从捐躯',
     '碎屑',
     '灵魂',
-    '扫视凝眸',
+    '扫荡凝视',
   ];
   for (const tok of tokenChecks) {
     if (descText.includes(`【${tok}`)) {

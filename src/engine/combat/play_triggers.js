@@ -440,7 +440,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
   ) {
     const dmBlock = state.player.statuses.danseMacabre;
     addPlayerBlock(state, dmBlock);
-    pushCombatLog(combat, `【骷髅之舞】触发：获得 ${dmBlock} 点格挡！`, 'block');
+    pushCombatLog(combat, `【死亡之舞】触发：获得 ${dmBlock} 点格挡！`, 'block');
   }
 
   // Right Hand Hand: return from discard pile when playing a card with actual cost >= 2
@@ -475,14 +475,14 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
         if (cappedHaunt > 0) {
           pushCombatLog(
             combat,
-            `【纠缠幽灵】触发：【${victim.name}】无视格挡失去 ${cappedHaunt} 点生命！`,
+            `【纠缠】触发：【${victim.name}】无视格挡失去 ${cappedHaunt} 点生命！`,
             'attack'
           );
         }
         if (victim.hp <= 0 && !handleEnemyZeroHp(state, victim)) {
           victim.block = 0;
           victim.intent = null;
-          pushCombatLog(combat, `【${victim.name}】被【纠缠幽灵】吞噬！`, 'victory');
+          pushCombatLog(combat, `【${victim.name}】被【纠缠】吞噬！`, 'victory');
           handleEnemyDeathPassives(state, victim);
         } else if (loss > 0 && victim.hp > 0) {
           checkSlimeSplitTrigger(combat, victim);
@@ -491,7 +491,7 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
     }
     const devourAmt = state.player.statuses?.devourLife ?? 0;
     if (devourAmt > 0 && combat.status === 'ongoing' && state.player.hp > 0) {
-      summonOsty(state, devourAmt, '【噬命】');
+      summonOsty(state, devourAmt, '【吞噬生命】');
     }
   }
 

@@ -62,7 +62,7 @@ test('N2b Pool Integrity: 79 Necrobinder cards, 602 unique names, 10 status SVGs
   assert.equal(getNecrobinderCardArtKey('bury', CARD_LIBRARY.bury.base), 'necro_ritual');
 
   const sm = { cardId: 'sentry_mode', upgraded: false };
-  assert.ok(extractCardKeywords(getCardStats(sm), formatCardDescription(sm).text).some((k) => k.key === '扫视凝眸'));
+  assert.ok(extractCardKeywords(getCardStats(sm), formatCardDescription(sm).text).some((k) => k.key === '扫荡凝视'));
 });
 
 test('N2b Ethereal Engine: call_of_the_void, pagestorm, spirit_of_ash, veilpiercer, pull_from_below, banshees_cry', () => {

@@ -2945,50 +2945,50 @@ export const STATUS_METADATA = deepFreeze({
   },
   countdown: {
     id: 'countdown',
-    name: '倒计时',
+    name: '倒数计时',
     polarity: 'buff',
     describe: (v) => `每回合开始时，对随机一名敌人施加 ${v} 层【灾厄】。`,
   },
   // === Slay the Spire 2: The Necrobinder Statuses (N2a) ===
   shroud: {
     id: 'shroud',
-    name: '裹尸布',
+    name: '厄运之衣',
     polarity: 'buff',
     describe: (v) => `每当你对敌人施加【灾厄】时，获得 ${v} 点格挡。`,
   },
   haunt: {
     id: 'haunt',
-    name: '纠缠幽灵',
+    name: '纠缠',
     polarity: 'buff',
     describe: (v) => `每当你打出【灵魂】时，随机一名敌人无视格挡失去 ${v} 点生命。`,
   },
   danseMacabre: {
     id: 'danseMacabre',
-    name: '骷髅之舞',
+    name: '死亡之舞',
     polarity: 'buff',
     describe: (v) => `每当你打出实际费用至少为 2 的牌时，获得 ${v} 点格挡。`,
   },
   friendship: {
     id: 'friendship',
-    name: '挚友之契',
+    name: '友谊',
     polarity: 'buff',
     describe: (v) => `每回合开始时，额外获得 ${v} 点能量。`,
   },
   oblivion: {
     id: 'oblivion',
-    name: '湮灭印记',
+    name: '湮灭',
     polarity: 'debuff',
     describe: (v) => `本回合每当你打出一张牌，目标获得 ${v} 层【灾厄】（回合结束后清除）。`,
   },
   devourLife: {
     id: 'devourLife',
-    name: '噬命',
+    name: '吞噬生命',
     polarity: 'buff',
     describe: (v) => `每当你打出【灵魂】时，【召唤】${v}。`,
   },
   necroMastery: {
     id: 'necroMastery',
-    name: '死灵精通',
+    name: '亡灵精通',
     polarity: 'buff',
     describe: () => '每当奥斯提承受攻击伤害时，对所有存活敌人造成等量非攻击伤害。',
   },
@@ -3004,7 +3004,7 @@ export const STATUS_METADATA = deepFreeze({
   // === Slay the Spire 2: The Necrobinder Statuses (N2b) ===
   sicEm: {
     id: 'sicEm',
-    name: '扑咬',
+    name: '紧追不放',
     polarity: 'debuff',
     describe: (v) => `本回合每当奥斯提攻击并命中目标时，触发【召唤】${v}（下回合开始时清除）。`,
   },
@@ -3016,7 +3016,7 @@ export const STATUS_METADATA = deepFreeze({
   },
   necroLethality: {
     id: 'necroLethality',
-    name: '致死锋芒',
+    name: '致死性',
     polarity: 'buff',
     describe: (v) => `每回合打出的第 1 张攻击牌伤害提高 ${v}%。`,
   },
@@ -3034,19 +3034,19 @@ export const STATUS_METADATA = deepFreeze({
   },
   callOfTheVoid: {
     id: 'callOfTheVoid',
-    name: '虚空呼唤',
+    name: '虚空之唤',
     polarity: 'buff',
     describe: (v) => `每回合开始时，将 ${v} 张随机本职业卡牌加入手牌并赋予【虚无】。`,
   },
   demesne: {
     id: 'demesne',
-    name: '冥域领地',
+    name: '领域',
     polarity: 'buff',
     describe: (v) => `每回合开始时，额外获得 ${v} 点能量并多抽 ${v} 张牌。`,
   },
   neurosurge: {
     id: 'neurosurge',
-    name: '神经激涌',
+    name: '精神过载',
     polarity: 'buff',
     describe: (v) => `每回合开始时，自身获得 ${v} 层【灾厄】。`,
   },
@@ -3058,9 +3058,9 @@ export const STATUS_METADATA = deepFreeze({
   },
   sentryMode: {
     id: 'sentryMode',
-    name: '哨戒模式',
+    name: '哨卫模式',
     polarity: 'buff',
-    describe: (v) => `每回合开始时，将 ${v} 张【扫视凝眸】加入手牌。`,
+    describe: (v) => `每回合开始时，将 ${v} 张【扫荡凝视】加入手牌。`,
   },
 });
 
