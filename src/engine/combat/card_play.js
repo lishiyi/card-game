@@ -214,17 +214,27 @@ export function playCard(
       (targetEnemy.intent.type?.startsWith('attack') ||
         typeof targetEnemy.intent.damage === 'number')
   );
+  const monologueBefore = state.player.statuses?.monologue ?? 0;
   const usedFreeAttack =
     !internalOpts.forceFree &&
     stats.type === 'attack' &&
     !stats.isXCost &&
     (state.player.statuses?.freeAttackPower ?? 0) > 0;
-  const usedFreeEthereal =
+  let usedFreeEthereal = false;
+  if (
     !internalOpts.forceFree &&
     !internalOpts.fromDup &&
     Boolean(stats.ethereal) &&
     !stats.isXCost &&
-    (state.player.statuses?.freeEthereal ?? 0) > 0;
+    (state.player.statuses?.freeEthereal ?? 0) > 0
+  ) {
+    const costWithoutFreeEth = getEffectiveCardCost(
+      stats,
+      { ...state.player, statuses: { ...(state.player.statuses || {}), freeEthereal: 0 } },
+      combat
+    );
+    usedFreeEthereal = typeof costWithoutFreeEth === 'number' && costWithoutFreeEth > 0;
+  }
   const energySpent = internalOpts.forceFree
     ? 0
     : stats.isXCost
@@ -1040,6 +1050,7 @@ export function playCard(
       playCardFn: playCard,
       chokedEnemiesBefore,
       oblivionEnemiesBefore,
+      monologueBefore,
       energySpent,
       gainedCardBlockThisPass,
       pass,
@@ -1115,6 +1126,9 @@ export function playCard(
   ) {
     exhaustCardsBatch(state, [cardInstance]);
   } else if ((returnToHandByCombo || returnToHandSelf) && combat.hand.length < MAX_HAND_SIZE) {
+    if (returnToHandByCombo && !returnToHandSelf) {
+      combat.comboUsedThisTurn = (combat.comboUsedThisTurn ?? 0) + 1;
+    }
     combat.hand.push(cardInstance);
     pushCombatLog(
       combat,

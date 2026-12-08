@@ -725,7 +725,8 @@ export function executeEnemyTurn(state, onVictoryCallback = null) {
       } else if (
         (enemy.statuses?.stunned ?? 0) <= 0 &&
         intent?.id !== 'asleep_idle' &&
-        intent?.id !== 'stunned'
+        intent?.id !== 'stunned' &&
+        intent?.id !== 'stunned_keep_intent'
       ) {
         enemy.awakeTurnIndex = (enemy.awakeTurnIndex ?? 0) + 1;
       }

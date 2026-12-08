@@ -18,7 +18,14 @@ import {
   isCardDeadOnInHand,
   isHandIndexDeadOn,
 } from '../math.js';
-import { applyStatus, getAliveEnemies, hasRelic, MAX_HAND_SIZE, pushCombatLog } from './state.js';
+import {
+  applyStatus,
+  getAliveEnemies,
+  hasRelic,
+  MAX_HAND_SIZE,
+  notifyCardCreatedHandlers,
+  pushCombatLog,
+} from './state.js';
 
 export { countEntityDebuffs, getDeadOnRepeatCount, isCardDeadOnInHand, isHandIndexDeadOn };
 
@@ -145,7 +152,6 @@ export function onHermitDeadOnTriggered(
   let returnToHandByCombo = false;
   const comboLimit = state.player?.statuses?.combo ?? 0;
   if (comboLimit > 0 && (combat.comboUsedThisTurn ?? 0) < comboLimit && !stats.exhaust) {
-    combat.comboUsedThisTurn = (combat.comboUsedThisTurn ?? 0) + 1;
     returnToHandByCombo = true;
   }
 
@@ -350,14 +356,15 @@ export function handleHermitEndOfTurnHooks(
   const combat = state?.combat;
   if (!combat || combat.status !== 'ongoing') return;
 
-  // Impending Doom: if in hand at Dead On position at end of turn, deal 13 thorns damage to EVERYONE
+  // Impending Doom: if in hand at Dead On position (or Concentrated) at end of turn, deal 13 thorns damage to EVERYONE
   const handSnapshot = [...combat.hand];
+  const hasConcentration = (state.player.statuses?.concentration ?? 0) > 0;
   for (let i = 0; i < handSnapshot.length; i += 1) {
     if (state.player.hp <= 0 || combat.status !== 'ongoing') break;
     const c = handSnapshot[i];
     const cStats = getCardStats(c);
     const doomDmg = cStats.impendingDoomDamage || cStats.endOfTurnDeadOnDamageAll || 0;
-    if (doomDmg > 0 && isHandIndexDeadOn(i, handSnapshot.length)) {
+    if (doomDmg > 0 && (hasConcentration || isHandIndexDeadOn(i, handSnapshot.length))) {
       pushCombatLog(
         combat,
         `手牌【${cStats.name}】位于【精准】位置：对所有单位造成 ${doomDmg} 点伤害！`,
@@ -399,7 +406,6 @@ export function handleHermitEndOfTurnHooks(
 
   delete state.player.statuses.snipe;
   delete state.player.statuses.coalescence;
-  delete state.player.statuses.ryeStalkRetain;
 
   // Brass Tacks: gain 2 Block at end of turn
   if (hasRelic(state, 'brass_tacks') && typeof addPlayerBlockFn === 'function') {
@@ -444,24 +450,28 @@ export function handleEnemyTurnStartHermitHooks(state, enemy) {
 }
 
 /**
- * Adds a high-caliber upgraded Strike (+2 = 12 dmg, +3 = 15 dmg) to hand.
+ * Adds a high-caliber upgraded Strike (+1 = 9 dmg, +2 = 12 dmg, +3 = 15 dmg) to hand.
  */
 export function createHighCaliberStrikeInHand(state, plusLevel = 2) {
   const combat = state?.combat;
   if (!combat || !CARD_LIBRARY.strike) return null;
+  const level = Math.max(1, Math.floor(plusLevel));
   const strike = createCardInstance(state, 'strike', true);
   // Base Strike = 6, Strike+ = 9 (+3). Each extra upgrade level adds +3 damage (Strike+2 = 12, Strike+3 = 15).
-  const extraLevels = Math.max(1, Math.floor(plusLevel) - 1);
-  strike.combatDamageMod = extraLevels * 3;
-  strike.displayUpgradePlus = Math.floor(plusLevel);
+  const extraLevels = Math.max(0, level - 1);
+  if (extraLevels > 0) {
+    strike.combatDamageMod = extraLevels * 3;
+    strike.displayUpgradePlus = level;
+  }
   if (combat.hand.length < MAX_HAND_SIZE) {
     combat.hand.push(strike);
   } else {
     combat.discardPile.push(strike);
   }
+  notifyCardCreatedHandlers(state, 1);
   pushCombatLog(
     combat,
-    `将 1 张【打击+${Math.floor(plusLevel)}】（${9 + strike.combatDamageMod} 点伤害）加入${combat.hand.includes(strike) ? '手牌' : '弃牌堆'}！`,
+    `将 1 张【打击+${level}】（${9 + (strike.combatDamageMod ?? 0)} 点伤害）加入${combat.hand.includes(strike) ? '手牌' : '弃牌堆'}！`,
     'info'
   );
   return strike;
@@ -473,7 +483,8 @@ export function createHighCaliberStrikeInHand(state, plusLevel = 2) {
 export function createTakeCoverDefendInHand(state, upgradeCount = 0) {
   const combat = state?.combat;
   if (!combat || !CARD_LIBRARY.defend) return null;
-  const n = Math.max(0, Math.floor(upgradeCount));
+  const masterUp = (state.player?.statuses?.masterReality ?? 0) > 0;
+  const n = Math.max(masterUp ? 1 : 0, Math.floor(upgradeCount));
   const def = createCardInstance(state, 'defend', n > 0);
   def.combatCost = 0;
   if (n > 1) {
@@ -486,6 +497,7 @@ export function createTakeCoverDefendInHand(state, upgradeCount = 0) {
   } else {
     combat.discardPile.push(def);
   }
+  notifyCardCreatedHandlers(state, 1);
   const blockVal = 5 + n * 3;
   const label = n === 0 ? '防御' : n === 1 ? '防御+' : `防御+${n}`;
   pushCombatLog(

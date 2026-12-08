@@ -231,8 +231,8 @@ export function addCardsToHand(state, cardId, count, upgraded = false) {
     `将 ${count} 张【${cName}】加入手牌${overflow > 0 ? `（手牌已满，${overflow} 张溢入弃牌堆）` : ''}。`,
     'info'
   );
-  if (created.length > 0 && typeof _cardCreatedHandler === 'function') {
-    _cardCreatedHandler(state, created.length);
+  if (created.length > 0) {
+    notifyCardCreatedHandlers(state, created.length);
   }
   return created;
 }
@@ -541,14 +541,29 @@ export function getActivePendingCardChoice(combat) {
 
 let _playCardHandler = null;
 let _endPlayerTurnHandler = null;
-let _cardCreatedHandler = null;
+const _cardCreatedHandlers = [];
 
 export function registerPlayCardHandler(fn) {
   _playCardHandler = fn;
 }
 
 export function registerCardCreatedHandler(fn) {
-  _cardCreatedHandler = fn;
+  if (typeof fn !== 'function') return () => {};
+  if (!_cardCreatedHandlers.includes(fn)) {
+    _cardCreatedHandlers.push(fn);
+  }
+  return function unregister() {
+    const idx = _cardCreatedHandlers.indexOf(fn);
+    if (idx >= 0) _cardCreatedHandlers.splice(idx, 1);
+  };
+}
+
+export function notifyCardCreatedHandlers(state, count = 1) {
+  if (!count || count <= 0 || _cardCreatedHandlers.length === 0) return;
+  const snapshot = _cardCreatedHandlers.slice();
+  for (const fn of snapshot) {
+    fn(state, count);
+  }
 }
 
 export function invokePlayCard(state, instanceId, targetEnemyId = null, onVictoryCallback = null, internalOpts = {}) {

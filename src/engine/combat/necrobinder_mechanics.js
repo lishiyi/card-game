@@ -255,21 +255,36 @@ export function spreadEnemyDebuffsToOthers(state, sourceEnemy, snapshotStatuses)
           spreadCount += 1;
         }
       } else {
+        const effectiveVal =
+          statusKey === 'poison' && val > 0 && hasRelic(state, 'snecko_skull') ? val + 1 : val;
         const hadBefore =
-          statusKey === 'strength' && val < 0
+          statusKey === 'strength' && effectiveVal < 0
             ? (other.statuses?.strength ?? 0) < 0
             : (other.statuses?.[statusKey] ?? 0) > 0;
-        if (applyStatus(other, statusKey, val)) {
+        if (applyStatus(other, statusKey, effectiveVal)) {
           spreadCount += 1;
-          if (statusKey === 'strength' && val < 0 && sourceTempStrRestore > 0) {
-            const tempSpread = Math.min(Math.abs(val), sourceTempStrRestore);
+          if (statusKey === 'strength' && effectiveVal < 0 && sourceTempStrRestore > 0) {
+            const tempSpread = Math.min(Math.abs(effectiveVal), sourceTempStrRestore);
             if (tempSpread > 0) {
               applyStatus(other, 'gainStrengthEndTurn', tempSpread);
             }
           }
-          maybeTriggerRedScarfOnNewDebuff(state, other, statusKey, hadBefore, _addPlayerBlockFn, val);
+          maybeTriggerRedScarfOnNewDebuff(
+            state,
+            other,
+            statusKey,
+            hadBefore,
+            _addPlayerBlockFn,
+            effectiveVal
+          );
           if (typeof _triggerSadisticNatureFn === 'function') {
             _triggerSadisticNatureFn(state, other);
+          }
+          if (statusKey === 'vulnerable' && effectiveVal > 0 && hasRelic(state, 'champion_belt')) {
+            const hadWeak = (other.statuses?.weak ?? 0) > 0;
+            if (applyStatus(other, 'weak', 1)) {
+              maybeTriggerRedScarfOnNewDebuff(state, other, 'weak', hadWeak, _addPlayerBlockFn, 1);
+            }
           }
         } else {
           const sName = meta?.name ?? statusKey;
@@ -360,9 +375,16 @@ registerCombatStartHook((state) => {
   }
 
   if (hasRelic(state, 'funerary_mask')) {
+    let innateCount = 0;
+    while (
+      innateCount < combat.drawPile.length &&
+      getCardStats(combat.drawPile[innateCount]).innate
+    ) {
+      innateCount += 1;
+    }
     for (let i = 0; i < 3; i += 1) {
       const soulCard = createCardInstance(state, 'soul', false);
-      const insertIdx = randomInt(state, 0, combat.drawPile.length);
+      const insertIdx = randomInt(state, innateCount, combat.drawPile.length);
       combat.drawPile.splice(insertIdx, 0, soulCard);
     }
     pushCombatLog(
@@ -556,6 +578,8 @@ registerPlayerTurnEndHook((state) => {
   }
 });
 
+let _resolvingNecroMastery = false;
+
 registerPlayerDamageInterceptor((state, remaining, meta) => {
   if (meta?.isAttack !== true || !isOstyAlive(state) || remaining <= 0) {
     return remaining;
@@ -581,28 +605,30 @@ registerPlayerDamageInterceptor((state, remaining, meta) => {
     );
   }
 
+  const masteryStacks = state.player?.statuses?.necroMastery ?? 0;
   if (
-    (state.player?.statuses?.necroMastery ?? 0) > 0 &&
-    !state._resolvingNecroMastery &&
+    masteryStacks > 0 &&
+    !_resolvingNecroMastery &&
     typeof _dealDamageToEnemyFn === 'function' &&
     state.combat?.status === 'ongoing'
   ) {
     const alive = getAliveEnemies(state.combat);
     if (alive.length > 0) {
-      state._resolvingNecroMastery = true;
+      const masteryDmg = absorbed * masteryStacks;
+      _resolvingNecroMastery = true;
       try {
         pushCombatLog(
           state.combat,
-          `【亡灵精通】触发：奥斯提承伤 ${absorbed} 点，对所有存活敌人造成 ${absorbed} 点伤害！`,
+          `【亡灵精通】触发：奥斯提承伤 ${absorbed} 点，对所有存活敌人造成 ${masteryDmg} 点伤害！`,
           'attack'
         );
         for (const enemy of alive) {
           if (enemy.hp > 0 && state.combat.status === 'ongoing') {
-            _dealDamageToEnemyFn(state, enemy, absorbed, { isAttack: false });
+            _dealDamageToEnemyFn(state, enemy, masteryDmg, { isAttack: false });
           }
         }
       } finally {
-        delete state._resolvingNecroMastery;
+        _resolvingNecroMastery = false;
       }
     }
   }

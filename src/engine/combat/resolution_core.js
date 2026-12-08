@@ -840,17 +840,13 @@ export function dealDamageToPlayer(state, rawAmount, sourceLabel = '敌人', opt
     hpLoss = intercepted.remaining;
   }
 
-  if (options.isAttack !== false && hpLoss > 0 && (state.player.statuses?.rugged ?? 0) > 0) {
+  if (options.isAttack !== false && hpLoss > 2 && (state.player.statuses?.rugged ?? 0) > 0) {
     state.player.statuses.rugged -= 1;
     if (state.player.statuses.rugged <= 0) {
       delete state.player.statuses.rugged;
     }
-    if (hpLoss > 2) {
-      hpLoss = 2;
-      pushCombatLog(combat, '【坚固】生效：未格挡攻击伤害降至 2 点（消耗 1 层）。', 'block');
-    } else {
-      pushCombatLog(combat, '【坚固】触发并消耗 1 层。', 'block');
-    }
+    hpLoss = 2;
+    pushCombatLog(combat, '【坚固】生效：未格挡攻击伤害降至 2 点（消耗 1 层）。', 'block');
   }
 
   if (options.isAttack !== false && hpLoss > 1 && hpLoss <= 5 && hasRelic(state, 'torii')) {

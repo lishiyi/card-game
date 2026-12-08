@@ -355,11 +355,14 @@ export function resolveDrawAndReactiveTriggers(state, ctx) {
     }
   }
 
-  if ((state.player.statuses?.monologue ?? 0) > 0 && stats.cardId !== 'monologue') {
-    const monoGain = state.player.statuses.monologue;
-    applyStatus(state.player, 'strength', monoGain);
-    applyStatus(state.player, 'tempStrengthDown', monoGain);
-    pushCombatLog(combat, `【独白】触发：本回合临时获得 ${monoGain} 点【力量】！`, 'status');
+  const activeMonologue =
+    stats.cardId === 'monologue'
+      ? (ctx.monologueBefore ?? 0)
+      : (state.player.statuses?.monologue ?? 0);
+  if (activeMonologue > 0) {
+    applyStatus(state.player, 'strength', activeMonologue);
+    applyStatus(state.player, 'tempStrengthDown', activeMonologue);
+    pushCombatLog(combat, `【独白】触发：本回合临时获得 ${activeMonologue} 点【力量】！`, 'status');
   }
 
   if ((state.player.statuses.panache ?? 0) > 0 && stats.cardId !== 'panache') {

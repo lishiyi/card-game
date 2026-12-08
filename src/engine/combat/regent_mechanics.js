@@ -66,6 +66,8 @@ export function getEffectiveCardTarget(stats, player = null) {
   return stats.target || 'self';
 }
 
+let _resolvingBlackHole = false;
+
 function triggerBlackHoleIfActive(state, reasonLabel) {
   const combat = state?.combat;
   const bhDmg = state?.player?.statuses?.blackHole ?? 0;
@@ -74,14 +76,14 @@ function triggerBlackHoleIfActive(state, reasonLabel) {
     combat.status !== 'ongoing' ||
     state.player.hp <= 0 ||
     bhDmg <= 0 ||
-    state._resolvingBlackHole ||
+    _resolvingBlackHole ||
     typeof _dealDamageToEnemyFn !== 'function'
   ) {
     return;
   }
   const alive = getAliveEnemies(combat);
   if (alive.length === 0) return;
-  state._resolvingBlackHole = true;
+  _resolvingBlackHole = true;
   try {
     pushCombatLog(
       combat,
@@ -93,7 +95,7 @@ function triggerBlackHoleIfActive(state, reasonLabel) {
       _dealDamageToEnemyFn(state, enemy, bhDmg, { isAttack: false });
     }
   } finally {
-    delete state._resolvingBlackHole;
+    _resolvingBlackHole = false;
   }
 }
 
@@ -510,8 +512,12 @@ export function handleRegentTurnStartHooks(state, { addCardsToHandFn = addCardsT
       const bStats = getCardStats(bombCard);
       const target = pickRandom(state, alive);
       if (!target) break;
-      const flatBonus = getCardAttackFlatBonus(bStats, state.player, combat, { forceFree: true });
-      const dmg = calculateAttackDamage(bStats.damage, state.player, target, { flatBonus });
+      const playerNoVigor = {
+        ...state.player,
+        statuses: { ...(state.player.statuses || {}), vigor: 0 },
+      };
+      const flatBonus = getCardAttackFlatBonus(bStats, playerNoVigor, combat, { forceFree: true });
+      const dmg = calculateAttackDamage(bStats.damage, playerNoVigor, target, { flatBonus });
       pushCombatLog(
         combat,
         `【${bStats.name}】从消耗堆呼啸轰击【${target.name}】（造成 ${dmg} 点伤害）！`,

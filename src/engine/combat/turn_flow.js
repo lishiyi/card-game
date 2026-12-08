@@ -803,7 +803,6 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
   const keepHandByPyramid = hasRelic(state, 'runic_pyramid');
   const keepHandByEquilibrium =
     (state.player.statuses.equilibrium ?? 0) > 0 ||
-    (state.player.statuses.ryeStalkRetain ?? 0) > 0 ||
     Boolean(combat.retainHandThisTurn);
   const wellLaidPlansAmt = state.player.statuses.wellLaidPlans ?? 0;
   const coalescenceAmt = state.player.statuses.coalescence ?? 0;
