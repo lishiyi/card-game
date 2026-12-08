@@ -657,8 +657,8 @@
   /* Plan 2: Slimmed Unified Single-Row Combat Dock (Restart moved into HUD More drawer) */
   .combat-dock {
     position: relative;
-    padding: 5px 6px 4px;
-    gap: 4px;
+    padding: 4px 4px 4px;
+    gap: 3px;
   }
 
   .combat-dock #btn-restart-combat {
@@ -799,9 +799,13 @@
 
   .mobile-hand-bar {
     padding: 0 2px;
-    gap: 6px;
-    font-size: 0.67rem;
-    min-height: 18px;
+    gap: 5px;
+    font-size: 0.65rem;
+    min-height: 16px;
+  }
+
+  .mobile-hand-bar:not(.is-choice-active) .mobile-hand-hint {
+    opacity: 0.72;
   }
 
   .mobile-log-toggle {
@@ -809,7 +813,121 @@
     align-items: center;
     flex-shrink: 0;
     padding: 1px 6px;
-    font-size: 0.65rem;
+    font-size: 0.64rem;
+  }
+
+  /* Floating enlarged full-detail card preview above combat dock (tap-focus & live touch-scrub) */
+  .mobile-hand-preview-layer {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    z-index: 45;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+  }
+
+  .mobile-hand-preview-layer.is-open {
+    display: flex;
+    animation: mobilePreviewPop 0.14s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  }
+
+  body.spire-dragging .mobile-hand-preview-layer {
+    display: none !important;
+  }
+
+  .mobile-hand-preview-card-wrap {
+    pointer-events: auto;
+  }
+
+  .mobile-hand-preview-layer.is-scrubbing .mobile-hand-preview-card-wrap {
+    pointer-events: none;
+  }
+
+  .mobile-hand-preview-layer .game-card {
+    width: 172px;
+    min-height: 222px;
+    padding: 9px 9px 8px;
+    border-width: 1.5px;
+    border-color: hsla(42, 76%, 58%, 0.85);
+    box-shadow:
+      0 14px 34px hsla(20, 40%, 2%, 0.88),
+      0 0 0 1.5px hsla(42, 86%, 60%, 0.42),
+      0 0 22px hsla(38, 86%, 48%, 0.26);
+    transform: none !important;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-top {
+    gap: 5px;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-cost {
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-name {
+    font-size: 0.84rem;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-banner {
+    display: flex;
+    padding: 2px 5px;
+    margin: 4px 0 5px;
+    font-size: 0.63rem;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-art-frame {
+    height: 70px;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-desc {
+    font-size: 0.77rem;
+    line-height: 1.36;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-footer {
+    display: flex;
+    font-size: 0.62rem;
+    margin-top: 5px;
+    padding-top: 4px;
+  }
+
+  .mobile-hand-preview-hint {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: hsla(24, 22%, 10%, 0.94);
+    border: 1px solid hsla(42, 74%, 56%, 0.68);
+    color: hsl(44, 92%, 78%);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+  }
+
+  .mobile-hand-preview-hint.is-unplayable {
+    border-color: hsla(10, 62%, 52%, 0.65);
+    color: hsl(10, 86%, 76%);
+  }
+
+  @keyframes mobilePreviewPop {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(8px) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+  }
+
+  [data-anim-speed='off'] .mobile-hand-preview-layer.is-open {
+    animation: none;
   }
 
   .combat-log {
@@ -835,11 +953,11 @@
   }
 
   .hand-tray {
-    --fan-card-w: 116px;
+    --fan-card-w: 112px;
     --fan-min-step: 46px;
-    --fan-gap-max: 6px;
-    --fan-avail: calc(100vw - 44px);
-    padding: 25px 8px 8px;
+    --fan-gap-max: 8px;
+    --fan-avail: calc(100vw - 34px);
+    padding: 18px 4px 6px;
     gap: 8px;
   }
 
@@ -855,16 +973,31 @@
     --fan-min-step: 54px;
   }
 
+  /* Deeper unplayable sink on phone portrait so playable cards stand out at a glance */
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim,
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim:hover {
+    filter: saturate(0.24) brightness(0.52);
+    transform: translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card:is(.selected-card, .inspected-card, .scrub-focused) + .game-card.unplayable-dim {
+    transform: translateX(14px) translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim:has(+ .game-card:is(.selected-card, .inspected-card, .scrub-focused)) {
+    transform: translateX(-10px) translateY(calc(var(--fan-y, 0px) + 11px)) rotate(var(--fan-rot, 0deg)) scale(0.95);
+  }
+
   .hand-tray .game-card {
-    flex: 0 0 116px;
-    width: 116px;
-    min-height: 168px;
-    padding: 6px 6px 5px;
+    flex: 0 0 112px;
+    width: 112px;
+    min-height: 158px;
+    padding: 6px 6px 7px;
   }
 
   .hand-tray .game-card .card-top {
-    gap: 4px;
-    margin-bottom: 0;
+    gap: 3px;
+    margin-bottom: 4px;
   }
 
   .hand-tray .game-card .card-cost {
@@ -886,41 +1019,17 @@
     letter-spacing: -0.03em;
   }
 
+  /* Streamlined portrait hand card: hide redundant banner & footer (full info shown in floating preview) */
   .hand-tray .game-card .card-banner {
-    padding: 1.5px 4px;
-    margin: 3px 0 4px;
-    font-size: 0.59rem;
-    letter-spacing: 0;
-    gap: 2px;
-  }
-
-  .hand-tray .game-card .card-type-label {
-    gap: 2px;
-  }
-
-  .hand-tray .game-card .card-type-icon {
-    width: 9.5px;
-    height: 9.5px;
-  }
-
-  .hand-tray .game-card .rarity-badge {
-    font-size: 0.56rem;
-    padding: 1px 3.5px;
-    letter-spacing: 0;
-  }
-
-  .hand-tray .game-card .rarity-badge.badge-colorless {
-    font-size: 0.53rem;
-    padding: 1px 3px;
-    letter-spacing: -0.02em;
+    display: none;
   }
 
   .hand-tray .game-card .card-art-wrap {
-    margin-bottom: 3px;
+    margin-bottom: 5px;
   }
 
   .hand-tray .game-card .card-art-frame {
-    height: 52px;
+    height: 60px;
     margin-bottom: 0;
   }
 
@@ -949,27 +1058,13 @@
   }
 
   .hand-tray .game-card .card-desc {
-    font-size: 0.7rem;
-    line-height: 1.28;
+    font-size: 0.72rem;
+    line-height: 1.32;
+    padding: 0 1px;
   }
 
   .hand-tray .game-card .card-footer {
-    font-size: 0.56rem;
-    gap: 3px;
-    margin-top: 3px;
-    padding-top: 3px;
-  }
-
-  .hand-tray .game-card .card-kw-trigger {
-    font-size: 0.53rem;
-    padding: 0.5px 3.5px 0.5px 4px;
-    gap: 2px;
-  }
-
-  .hand-tray .game-card .card-kw-qmark {
-    width: 10px;
-    height: 10px;
-    font-size: 0.52rem;
+    display: none;
   }
 
   /* Crisp 2-column responsive showcase on phones for Shop, Rewards, Deck & Battle Report */
@@ -1869,6 +1964,16 @@
 
   .fighters-group.player-side.has-osty-companion #osty-companion {
     top: 0;
+  }
+
+  .mobile-hand-preview-layer .game-card {
+    width: 158px;
+    min-height: 200px;
+    padding: 8px 8px 7px;
+  }
+
+  .mobile-hand-preview-layer .game-card .card-art-frame {
+    height: 60px;
   }
 }
 

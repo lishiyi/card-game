@@ -990,6 +990,23 @@
     z-index: 25;
   }
 
+  /* Neighbor parting: gently spread left/right neighbors away from the focused card */
+  #hand-tray[data-hand-layout='fan'] .game-card:is(.selected-card, .inspected-card, .scrub-focused) + .game-card {
+    transform: translateX(14px) translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card:is(.selected-card, .inspected-card, .scrub-focused) + .game-card.unplayable-dim {
+    transform: translateX(14px) translateY(calc(var(--fan-y, 0px) + 5px)) rotate(var(--fan-rot, 0deg)) scale(0.97);
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card:has(+ .game-card:is(.selected-card, .inspected-card, .scrub-focused)) {
+    transform: translateX(-10px) translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim:has(+ .game-card:is(.selected-card, .inspected-card, .scrub-focused)) {
+    transform: translateX(-10px) translateY(calc(var(--fan-y, 0px) + 5px)) rotate(var(--fan-rot, 0deg)) scale(0.97);
+  }
+
   #hand-tray[data-hand-layout='fan'] .game-card.scrub-focused {
     box-shadow:
       0 14px 28px hsla(20, 35%, 3%, 0.86),

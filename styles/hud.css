@@ -464,6 +464,7 @@
 }
 
 .mobile-hand-bar,
-.mobile-log-peek {
+.mobile-log-peek,
+.mobile-hand-preview-layer {
   display: none;
 }
