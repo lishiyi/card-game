@@ -62,6 +62,7 @@ const PRECACHE_URLS = [
   './src/data/enemies/templates.js',
   './src/data/events.js',
   './src/data/relics.js',
+  './src/data/utils.js',
   './src/engine/achievements.js',
   './src/engine/combat.js',
   './src/engine/combat/card_choices.js',

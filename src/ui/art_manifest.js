@@ -1,3 +1,5 @@
+import { escapeAttr } from '../data/utils.js';
+
 /**
  * Dual-track bitmap art manifest & graceful SVG fallback renderer for the
  * "Simple Classic" illustrated art upgrade.
@@ -780,14 +782,6 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
 
 let activeArtStyle = 'illustrated';
 const failedBitmapUrls = new Set();
-
-function escapeAttr(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
 
 export function isStandaloneBuildRuntime() {
   if (globalThis.__SPIRE_STANDALONE__ === true) return true;

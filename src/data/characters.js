@@ -3,15 +3,7 @@
  * Extensible registry driving starter deck, vitals, relics, potions, card pools, and theme accents.
  */
 
-function deepFreeze(obj) {
-  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
-    Object.freeze(obj);
-    for (const val of Object.values(obj)) {
-      deepFreeze(val);
-    }
-  }
-  return obj;
-}
+import { deepFreeze } from './utils.js';
 
 export const DEFAULT_CHARACTER_ID = 'ironclad';
 

@@ -1,12 +1,4 @@
-function deepFreeze(obj) {
-  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
-    Object.freeze(obj);
-    for (const val of Object.values(obj)) {
-      deepFreeze(val);
-    }
-  }
-  return obj;
-}
+import { deepFreeze } from './utils.js';
 
 export const RELIC_TIER_LABELS = deepFreeze({
   starter: '初始遗物',

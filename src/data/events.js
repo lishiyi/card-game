@@ -1,15 +1,7 @@
 import { hasDailyModifier } from '../engine/daily.js';
 import { nextRandom, pickDistinct, pickRandom } from '../engine/rng.js';
 
-function deepFreeze(obj) {
-  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
-    Object.freeze(obj);
-    for (const val of Object.values(obj)) {
-      deepFreeze(val);
-    }
-  }
-  return obj;
-}
+import { deepFreeze } from './utils.js';
 
 export const TOTAL_FLOORS = 16;
 export const ACT4_TOTAL_FLOORS = 4;

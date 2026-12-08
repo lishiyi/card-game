@@ -7,15 +7,7 @@ import { REGENT_CARDS } from './regent.js';
 import { NECROBINDER_CARDS } from './necrobinder.js';
 import { COLORLESS_NEUTRAL_CARDS } from './colorless_neutral.js';
 
-function deepFreeze(obj) {
-  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
-    Object.freeze(obj);
-    for (const value of Object.values(obj)) {
-      deepFreeze(value);
-    }
-  }
-  return obj;
-}
+import { deepFreeze } from '../utils.js';
 
 export const CARD_LIBRARY = deepFreeze({
   ...IRONCLAD_CARDS,

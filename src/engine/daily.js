@@ -17,15 +17,7 @@ import {
 export const DAILY_MIN_ASCENSION = 0;
 export const DAILY_MAX_ASCENSION = 6;
 
-function deepFreeze(obj) {
-  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
-    Object.freeze(obj);
-    for (const val of Object.values(obj)) {
-      deepFreeze(val);
-    }
-  }
-  return obj;
-}
+import { deepFreeze } from '../data/utils.js';
 
 export const DAILY_MODIFIERS = deepFreeze({
   // === Category 1: Build / Starting Power ===

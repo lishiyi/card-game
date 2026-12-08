@@ -5,16 +5,16 @@ Compact repo map and guardrails for token-efficient cloud workflows. Keep this f
 ## 1. Tech Stack & Content Baseline
 - **Frontend:** Vanilla HTML5 + CSS + ES Modules (`"type": "module"`), zero third-party runtime dependencies.
 - **Runtime / Tests:** Node.js 24 (`>=20`), built-in `node --test`, `sim_bot` 100-run / 150-run fuzz tests, custom headless Chromium CDP E2E.
-- **PWA & Bundling:** Tiered Service Worker (`sw.js`, auto-generated) + zero-dep standalone HTML bundler (`scripts/build-standalone.mjs`).
-- **CI / Deploy:** `.github/workflows/ci.yml` runs SW check → `npm test` → `npm run build:standalone` → deploys `_site/` to GitHub Pages on `main`.
+- **PWA & Bundling:** Tiered Service Worker (`sw.js`, auto-generated) + per-file SHA-256 `version.json` delta manifest (`scripts/sync-sw-precache.mjs --emit-version`) + zero-dep standalone HTML bundler (`scripts/build-standalone.mjs`).
+- **CI / Deploy:** `.github/workflows/ci.yml` runs parallel `unit-tests` (syntax lint → SW check → unit/fuzz → standalone build) & `e2e-tests` (Chromium E2E) → deploys `_site/` to GitHub Pages on `main`.
 - **Content & Art Baseline:** 7 playable classes (Ironclad, Silent, Watcher, Defect + expansion Hermit, Regent, Necrobinder), 602 cards, 145 relics, 41 potions, 100% WebP coverage (`assets/art/` + mobile `cards_sm/`, 746 `BITMAP_ART_MANIFEST` entries, 40 core media items in `sw.js`).
 
 ## 2. Core Directory Map
 - `index.html`, `manifest.webmanifest`, `styles/` — entry HTML, PWA manifest, modular CSS.
-- `src/main.js` — mounts `mountSpireApp(root)` (`window.__SPIRE_APP__`), boot splash, SW registration & update banner.
-- `src/data/` — frozen game data: `cards/` (7 classes + `colorless_neutral.js` + `format.js` + `library.js`), `cards.js`, `characters.js`, `enemies/`, `enemies.js`, `events.js`, `relics.js`.
+- `src/main.js` — mounts `mountSpireApp(root)` (`window.__SPIRE_APP__`), boot splash, SW registration, `version.json` update check & update banner.
+- `src/data/` — frozen game data (`utils.js` shared `deepFreeze`/`escapeAttr`): `cards/` (7 classes + `colorless_neutral.js` + `format.js` + `library.js`), `cards.js`, `characters.js`, `enemies/`, `enemies.js`, `events.js`, `relics.js`.
 - `src/engine/` — pure game logic:
-  - `game.js`, `combat.js`, `combat/` (`card_play.js`, `play_attacks.js`, `play_effects.js`, `play_triggers.js`, `play_potions.js`, `turn_flow.js`, `turn_start.js`, `enemy_turn.js`, `resolution.js`, `resolution_core.js`, `card_choices.js`, `combat_hooks.js`, `state.js`, `orbs.js`, `hermit_mechanics.js`, `regent_mechanics.js`, `necrobinder_mechanics.js`; acyclic; extend new mechanics via `combat_hooks.js`), `run/` (run state machine, map, rewards).
+  - `game.js`, `combat.js` (re-export barrels), `combat/` (`card_play.js`, `play_attacks.js`, `play_effects.js`, `play_triggers.js`, `play_potions.js`, `turn_flow.js`, `turn_start.js`, `enemy_turn.js`, `resolution.js`, `resolution_core.js`, `card_choices.js`, `combat_hooks.js`, `state.js`, `orbs.js`, `hermit_mechanics.js`, `regent_mechanics.js`, `necrobinder_mechanics.js`; acyclic; extend new mechanics via `combat_hooks.js`), `run/` (`combat_flow.js`, `events_resolver.js`, `neow.js`, `outpost.js`, `state_helpers.js`).
   - `math.js`, `rng.js` (Mulberry32 + seed/URL codecs), `tactics.js`, `daily.js`, `meta.js`, `achievements.js`.
 - `src/ui/` — UI layer:
   - `app.js` (orchestrator), `app/` (`audio_bridge.js`, `combat_ui_bridge.js`, `dom_events.js`, `map_controller.js`, `modal_controller.js`, `run_lifecycle.js`, `storage.js`, `tooltip.js`), `actions/`, `screens/` (`character_select.js`, `hud.js`, `map.js`, `combat.js`, `event.js`, `outpost.js`, `modals.js`, `modals/`).

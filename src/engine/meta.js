@@ -21,15 +21,7 @@ export const MAX_ASCENSION = 10;
 export const MAX_RUN_HISTORY = 50;
 export const META_STORAGE_KEY = 'sts_lite_meta_v1';
 
-function deepFreeze(obj) {
-  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
-    Object.freeze(obj);
-    for (const val of Object.values(obj)) {
-      deepFreeze(val);
-    }
-  }
-  return obj;
-}
+import { deepFreeze } from '../data/utils.js';
 
 export const ASCENSION_DEFS = deepFreeze([
   {

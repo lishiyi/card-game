@@ -1,3 +1,5 @@
+import { escapeAttr } from '../data/utils.js';
+
 /**
  * Lazy-loading facade for the four heavy inline-SVG fallback vector art modules:
  * - `enemy_art.js` (~137 KB) — fallback enemy sprites when WebP is unavailable/disabled
@@ -30,14 +32,6 @@ export const VECTOR_ART_CHUNK_IDS = Object.freeze(['enemy', 'relic', 'status', '
 const loadedModules = new Map();
 const inflightChunks = new Map();
 const artListeners = new Set();
-
-function escapeAttr(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
 
 export function registerVectorArtChunk(chunkId, mod) {
   if (!VECTOR_ART_CHUNK_IDS.includes(chunkId) || !mod || typeof mod !== 'object') {
