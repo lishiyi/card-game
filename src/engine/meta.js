@@ -1260,25 +1260,96 @@ export function normalizeMetaData(parsed) {
   return loaded;
 }
 
+export const META_SCHEMA_VERSION = 2;
+
+export function backupCorruptedStorageEntry(storage, key, raw) {
+  if (!storage || !key || typeof raw !== 'string' || !raw.length) return null;
+  try {
+    const prefix = `${key}_corrupt_`;
+    const backupKey = `${prefix}${Date.now()}`;
+    // Prune older corrupt backups for this key to keep at most 1 previous + 1 new
+    if (typeof storage.length === 'number' && typeof storage.key === 'function') {
+      const existing = [];
+      for (let i = 0; i < storage.length; i += 1) {
+        const k = storage.key(i);
+        if (k && k.startsWith(prefix)) existing.push(k);
+      }
+      existing.sort();
+      while (existing.length > 1) {
+        const oldest = existing.shift();
+        if (oldest) storage.removeItem?.(oldest);
+      }
+    }
+    storage.setItem(backupKey, raw);
+    return backupKey;
+  } catch {
+    return null;
+  }
+}
+
+export function migrateMetaSchema(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return parsed;
+  const ver = Number(parsed.schemaVersion) || 1;
+  const out = { ...parsed };
+  if (ver < 2) {
+    out.schemaVersion = META_SCHEMA_VERSION;
+  }
+  return out;
+}
+
+function notifyStorageQuotaError(scope, err) {
+  try {
+    if (typeof globalThis !== 'undefined' && typeof globalThis.dispatchEvent === 'function') {
+      const Ctor = globalThis.CustomEvent;
+      if (typeof Ctor === 'function') {
+        globalThis.dispatchEvent(
+          new Ctor('spire:storage-quota-error', {
+            detail: { scope, error: String(err?.name || err?.message || 'QuotaExceededError') },
+          })
+        );
+      }
+    }
+  } catch {
+    // Ignore event dispatch failures in non-browser environments
+  }
+}
+
 export function loadSavedMeta(storage = globalThis?.localStorage) {
   const base = createDefaultMeta();
   if (!storage) return base;
+  let raw = null;
   try {
-    const raw = storage.getItem(META_STORAGE_KEY);
+    raw = storage.getItem(META_STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
-    return normalizeMetaData(parsed);
+    const migrated = migrateMetaSchema(parsed);
+    const normalized = normalizeMetaData(migrated);
+    normalized.schemaVersion = META_SCHEMA_VERSION;
+    return normalized;
   } catch {
+    if (raw) {
+      backupCorruptedStorageEntry(storage, META_STORAGE_KEY, raw);
+    }
+    base.schemaVersion = META_SCHEMA_VERSION;
     return base;
   }
 }
 
-export function saveMeta(meta, storage = globalThis?.localStorage) {
-  if (!storage || !meta) return;
+export function saveMeta(meta, storage = globalThis?.localStorage, { onQuotaError } = {}) {
+  if (!storage || !meta) return false;
   try {
-    storage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
-  } catch {
-    // Ignore storage quota errors
+    const payload =
+      meta.schemaVersion === META_SCHEMA_VERSION
+        ? meta
+        : { ...meta, schemaVersion: META_SCHEMA_VERSION };
+    storage.setItem(META_STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch (err) {
+    if (typeof onQuotaError === 'function') {
+      onQuotaError(err);
+    }
+    notifyStorageQuotaError('meta', err);
+    return false;
   }
 }
 

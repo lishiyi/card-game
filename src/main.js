@@ -57,12 +57,37 @@ function triggerSwReload(worker = null) {
   if (swRefreshing) return;
   swRefreshing = true;
   clearSwReloadFallback();
+  try {
+    window.__SPIRE_APP__?.flushPersist?.();
+  } catch {
+    // Ignore save flush errors before reload
+  }
   if (worker && typeof worker.postMessage === 'function') {
     worker.postMessage({ type: 'SKIP_WAITING' });
   }
   if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
     window.location.reload();
   }
+}
+
+let knownBuildId = null;
+function checkVersionManifestForUpdate(registration) {
+  if (typeof fetch !== 'function') return;
+  fetch('./version.json', { cache: 'no-store' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const remoteBuildId = data?.buildId;
+      if (!remoteBuildId) return;
+      if (knownBuildId === null) {
+        knownBuildId = remoteBuildId;
+        return;
+      }
+      if (remoteBuildId !== knownBuildId) {
+        knownBuildId = remoteBuildId;
+        registration?.update?.().catch(() => {});
+      }
+    })
+    .catch(() => {});
 }
 
 function isWaitingServiceWorker(worker) {
@@ -104,6 +129,11 @@ function showSwUpdateBanner(waitingWorker = null) {
       refreshBtn.disabled = true;
       refreshBtn.textContent = '正在刷新…';
       userRequestedSwReload = true;
+      try {
+        window.__SPIRE_APP__?.flushPersist?.();
+      } catch {
+        // Ignore save flush errors
+      }
       if (isWaitingServiceWorker(waitingWorker)) {
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });
         clearSwReloadFallback();
@@ -164,6 +194,7 @@ if (
       .register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((registration) => {
         registration.update().catch(() => {});
+        checkVersionManifestForUpdate(registration);
         flushPendingSwCharacterMediaWarm();
 
         if (registration.waiting && navigator.serviceWorker.controller) {
@@ -194,6 +225,7 @@ if (
           if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60000) {
             lastCheck = Date.now();
             registration.update().catch(() => {});
+            checkVersionManifestForUpdate(registration);
           }
         });
 

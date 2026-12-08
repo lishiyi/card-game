@@ -199,6 +199,15 @@ export function bindAppDomEvents({
     dispatchUiAction(action, actionCtx, target);
   });
 
+  let settingsSaveTimer = null;
+  const scheduleSaveSettings = (nextSettings) => {
+    if (settingsSaveTimer !== null) clearTimeout(settingsSaveTimer);
+    settingsSaveTimer = setTimeout(() => {
+      settingsSaveTimer = null;
+      saveSettings(nextSettings);
+    }, 120);
+  };
+
   // Live slider & text input handlers without losing focus / IME composition
   rootEl.addEventListener('input', (event) => {
     const target = event.target;
@@ -209,13 +218,13 @@ export function bindAppDomEvents({
     if (target.id === 'input-sound-volume' && target instanceof HTMLInputElement) {
       const vol = Math.max(0, Math.min(100, Math.round(Number(target.value) || 0)));
       settings.volume = vol;
-      saveSettings(settings);
+      scheduleSaveSettings(settings);
       const labelEl = rootEl.querySelector('#settings-volume-label');
       if (labelEl) labelEl.textContent = `${vol}%`;
     } else if (target.id === 'input-music-volume' && target instanceof HTMLInputElement) {
       const vol = Math.max(0, Math.min(100, Math.round(Number(target.value) || 0)));
       settings.musicVolume = vol;
-      saveSettings(settings);
+      scheduleSaveSettings(settings);
       const labelEl = rootEl.querySelector('#settings-music-volume-label');
       if (labelEl) labelEl.textContent = `${vol}%`;
       bgmEngine.unlock();
@@ -236,7 +245,7 @@ export function bindAppDomEvents({
           ...(settings.musicCategoryVolumes || {}),
           [cat]: vol,
         };
-        saveSettings(settings);
+        scheduleSaveSettings(settings);
         const labelEl = rootEl.querySelector(`#settings-music-vol-${cat}-label`);
         if (labelEl) labelEl.textContent = `${vol}%`;
         bgmEngine.unlock();

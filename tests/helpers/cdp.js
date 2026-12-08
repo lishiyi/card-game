@@ -75,6 +75,11 @@ export function resolveBrowserBinary() {
       return probe.stdout.trim();
     }
   }
+  if (process.env.CI) {
+    throw new Error(
+      'No Chromium/Chrome binary found in CI environment (set CHROME_BIN or install chromium).'
+    );
+  }
   return null;
 }
 

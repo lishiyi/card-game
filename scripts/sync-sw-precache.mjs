@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +14,43 @@ const PRECACHE_BLOCK_RE = /const PRECACHE_URLS = \[[\s\S]*?\];/;
 const LAZY_PRECACHE_BLOCK_RE = /const LAZY_PRECACHE_URLS = \[[\s\S]*?\];/;
 const CORE_MEDIA_BLOCK_RE = /const CORE_MEDIA_MANIFEST = \{[\s\S]*?\};/;
 const LAZY_MEDIA_BLOCK_RE = /const LAZY_MEDIA_MANIFEST = \{[\s\S]*?\};/;
+
+export function computeFileSha256Short(filePath) {
+  const buf = fs.readFileSync(filePath);
+  return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8);
+}
+
+export function computeCodeHashesManifest(repoRoot = REPO_ROOT) {
+  const urls = [
+    ...computeExpectedPrecacheUrls(repoRoot),
+    ...computeExpectedLazyPrecacheUrls(repoRoot),
+  ];
+  const hashes = {};
+  for (const url of urls) {
+    const rel = url.replace(/^\.\//, '');
+    if (!rel) continue;
+    const abs = path.resolve(repoRoot, rel);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      hashes[url] = computeFileSha256Short(abs);
+    }
+  }
+  return hashes;
+}
+
+export function buildVersionManifest(
+  repoRoot = REPO_ROOT,
+  { buildId = 'dev', builtAt = new Date().toISOString() } = {}
+) {
+  const codeHashes = computeCodeHashesManifest(repoRoot);
+  const coreMedia = computeExpectedCoreMediaManifest(repoRoot);
+  const lazyMedia = computeExpectedLazyMediaManifest(repoRoot);
+  return {
+    buildId,
+    builtAt,
+    codeHashes,
+    assetHashes: { ...coreMedia, ...lazyMedia },
+  };
+}
 
 export function formatPrecacheBlock(urls, varName = 'PRECACHE_URLS') {
   const lines = urls.map((u) => `  '${u}',`);
@@ -127,6 +165,23 @@ const isDirectCli =
   process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 
 if (isDirectCli) {
+  const emitIdx = process.argv.indexOf('--emit-version');
+  if (emitIdx >= 0) {
+    const outPath = path.resolve(REPO_ROOT, process.argv[emitIdx + 1] || 'version.json');
+    const buildIdIdx = process.argv.indexOf('--build-id');
+    const buildId =
+      buildIdIdx >= 0 && process.argv[buildIdIdx + 1]
+        ? process.argv[buildIdIdx + 1]
+        : `local-${Date.now()}`;
+    const manifest = buildVersionManifest(REPO_ROOT, { buildId });
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+    console.log(
+      `Emitted version manifest (${Object.keys(manifest.codeHashes).length} code + ${Object.keys(manifest.assetHashes).length} media hashes) -> ${outPath}`
+    );
+    process.exit(0);
+  }
+
   const checkOnly = process.argv.includes('--check');
   const res = syncSwPrecache(REPO_ROOT, { checkOnly });
   if (checkOnly && !res.inSync) {
