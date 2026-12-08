@@ -37,6 +37,7 @@ import {
   checkSlimeSplitTrigger,
   returnDiscardCardsByFlag,
   handleCombatDefeat,
+  resetCardTurnCost,
 } from './state.js';
 import {
   handleHermitCurseDrawn,
@@ -1003,6 +1004,7 @@ export function discardCardsBatch(state, cardInstances, { manual = true } = {}) 
   let totalDrawGain = 0;
 
   for (const c of valid) {
+    resetCardTurnCost(c);
     combat.discardPile.push(c);
     if (manual) {
       const cStats = getCardStats(c);
@@ -1172,6 +1174,7 @@ export function exhaustCardsBatch(state, cardInstances, options = {}) {
   let sentinelEnergy = 0;
   const returnToHandAfter = [];
   for (const c of valid) {
+    resetCardTurnCost(c);
     combat.exhaustPile.push(c);
     const cStats = getCardStats(c);
     pushCombatLog(combat, `【${cStats.name}】已消耗。`, 'info');

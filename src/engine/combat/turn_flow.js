@@ -32,6 +32,7 @@ import {
   requestEndTurnRetainChoice,
   captureCombatSnapshot,
   finalizeCombatVictory,
+  resetCardTurnCost,
 } from './state.js';
 import {
   addPlayerBlock,
@@ -274,6 +275,7 @@ function confirmPendingCardChoiceInner(state, explicitIds = null, onVictoryCallb
       if (hIdx === -1) continue;
       const [card] = combat.hand.splice(hIdx, 1);
       if (card) {
+        resetCardTurnCost(card);
         if (zeroCost && !getCardStats(card).isXCost && !getCardStats(card).unplayable) {
           card.zeroCostUntilPlayed = true;
         }
@@ -835,16 +837,13 @@ export function endPlayerTurn(state, onVictoryCallback = null, options = {}) {
   delete state.player.statuses.equilibrium;
   delete state.player.statuses.rebound;
 
-  for (const pileCard of [...combat.hand, ...combat.discardPile, ...combat.drawPile]) {
-    if (pileCard.tempZeroCostTurn) {
-      if (pileCard.prevCombatCost === null || pileCard.prevCombatCost === undefined) {
-        delete pileCard.combatCost;
-      } else {
-        pileCard.combatCost = pileCard.prevCombatCost;
-      }
-      delete pileCard.prevCombatCost;
-      delete pileCard.tempZeroCostTurn;
-    }
+  for (const pileCard of [
+    ...combat.hand,
+    ...combat.discardPile,
+    ...combat.drawPile,
+    ...combat.exhaustPile,
+  ]) {
+    resetCardTurnCost(pileCard);
   }
 
   // 0. Temporary Strength & Dexterity decay (Flex / Duality / Speed & Flex Potions — Artifact blocks the decay!)

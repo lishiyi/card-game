@@ -45,6 +45,17 @@ export function cloneCardForReveal(cardInstance) {
   };
 }
 
+export function resetCardTurnCost(card) {
+  if (!card || !card.tempZeroCostTurn) return;
+  if (card.prevCombatCost === null || card.prevCombatCost === undefined) {
+    delete card.combatCost;
+  } else {
+    card.combatCost = card.prevCombatCost;
+  }
+  delete card.prevCombatCost;
+  delete card.tempZeroCostTurn;
+}
+
 export function pushCardReveal(combat, reveal) {
   if (!combat || !reveal) return;
   if (!Array.isArray(combat.pendingCardReveals)) {

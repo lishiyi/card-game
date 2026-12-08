@@ -33,6 +33,7 @@ import {
   returnDiscardCardsByFlag,
   togglePendingCardChoice,
   finalizeCombatVictory,
+  resetCardTurnCost,
 } from './state.js';
 import {
   getEffectiveCardTarget,
@@ -400,6 +401,10 @@ export function requestHandCardChoice(
         const copy = createCardInstance(state, target.cardId, target.upgraded);
         if (Number.isInteger(target.upgradeLevel)) copy.upgradeLevel = target.upgradeLevel;
         if (typeof target.combatCost === 'number') copy.combatCost = target.combatCost;
+        if (target.tempZeroCostTurn) {
+          copy.tempZeroCostTurn = true;
+          copy.prevCombatCost = target.prevCombatCost ?? null;
+        }
         if (typeof target.combatDamageMod === 'number') copy.combatDamageMod = target.combatDamageMod;
         if (typeof target.combatBlockMod === 'number') copy.combatBlockMod = target.combatBlockMod;
         if (target.zeroCostUntilPlayed) copy.zeroCostUntilPlayed = true;
@@ -472,6 +477,7 @@ export function requestHandCardChoice(
       const allHand = [...combat.hand];
       combat.hand = [];
       for (const c of allHand) {
+        resetCardTurnCost(c);
         if (zeroCostUntilPlayed && !getCardStats(c).isXCost && !getCardStats(c).unplayable) {
           c.zeroCostUntilPlayed = true;
         }
@@ -531,6 +537,10 @@ export function requestHandCardChoice(
         const copy = createCardInstance(state, target.cardId, target.upgraded);
         if (Number.isInteger(target.upgradeLevel)) copy.upgradeLevel = target.upgradeLevel;
         if (typeof target.combatCost === 'number') copy.combatCost = target.combatCost;
+        if (target.tempZeroCostTurn) {
+          copy.tempZeroCostTurn = true;
+          copy.prevCombatCost = target.prevCombatCost ?? null;
+        }
         if (typeof target.combatDamageMod === 'number') copy.combatDamageMod = target.combatDamageMod;
         if (typeof target.combatBlockMod === 'number') copy.combatBlockMod = target.combatBlockMod;
         if (typeof target.ritualBonus === 'number') copy.ritualBonus = target.ritualBonus;
@@ -1035,6 +1045,7 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
         'info'
       );
     } else {
+      resetCardTurnCost(picked);
       combat.discardPile.push(picked);
       pushCombatLog(combat, `【${sourceName}】选择了【${pName}】（手牌已满，放入弃牌堆）。`, 'info');
     }
@@ -1373,6 +1384,10 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
       const copy = createCardInstance(state, card.cardId, card.upgraded);
       if (Number.isInteger(card.upgradeLevel)) copy.upgradeLevel = card.upgradeLevel;
       if (typeof card.combatCost === 'number') copy.combatCost = card.combatCost;
+      if (card.tempZeroCostTurn) {
+        copy.tempZeroCostTurn = true;
+        copy.prevCombatCost = card.prevCombatCost ?? null;
+      }
       if (typeof card.combatDamageMod === 'number') copy.combatDamageMod = card.combatDamageMod;
       if (typeof card.combatBlockMod === 'number') copy.combatBlockMod = card.combatBlockMod;
       if (card.zeroCostUntilPlayed) copy.zeroCostUntilPlayed = true;
@@ -1435,6 +1450,10 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
       const copy = createCardInstance(state, card.cardId, card.upgraded);
       if (Number.isInteger(card.upgradeLevel)) copy.upgradeLevel = card.upgradeLevel;
       if (typeof card.combatCost === 'number') copy.combatCost = card.combatCost;
+      if (card.tempZeroCostTurn) {
+        copy.tempZeroCostTurn = true;
+        copy.prevCombatCost = card.prevCombatCost ?? null;
+      }
       if (typeof card.combatDamageMod === 'number') copy.combatDamageMod = card.combatDamageMod;
       if (typeof card.combatBlockMod === 'number') copy.combatBlockMod = card.combatBlockMod;
       if (typeof card.ritualBonus === 'number') copy.ritualBonus = card.ritualBonus;
@@ -1600,6 +1619,7 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
     const zeroCost = Boolean(pending.zeroCostUntilPlayed);
     const sourceName = pending.sourceName || (isBottom ? '预谋' : '战吼');
     const [card] = combat.hand.splice(idx, 1);
+    resetCardTurnCost(card);
     if (zeroCost && !getCardStats(card).isXCost && !getCardStats(card).unplayable) {
       card.zeroCostUntilPlayed = true;
     }
@@ -1618,6 +1638,7 @@ function resolveCardChoiceInner(state, instanceId, onVictoryCallback = null) {
       combat.hand = [];
       setPendingCardChoice(combat, null);
       for (const c of rest) {
+        resetCardTurnCost(c);
         if (zeroCost && !getCardStats(c).isXCost && !getCardStats(c).unplayable) {
           c.zeroCostUntilPlayed = true;
         }

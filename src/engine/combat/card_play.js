@@ -36,6 +36,7 @@ import {
   requestWishChoice,
   resolveEnemyTarget,
   finalizeCombatVictory,
+  resetCardTurnCost,
 } from './state.js';
 import {
   addPlayerBlock,
@@ -279,6 +280,7 @@ export function playCard(
 
   // 1. Remove from hand before resolving effects (prevents self-draw and frees hand slot)
   combat.hand.splice(handIndex, 1);
+  resetCardTurnCost(cardInstance);
   if (cardInstance.zeroCostUntilPlayed) {
     delete cardInstance.zeroCostUntilPlayed;
   }
