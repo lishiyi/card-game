@@ -209,10 +209,31 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         src.playbackRate.value = clampedRate;
       }
       const amp = audioCtx.createGain();
-      const gainScale = cue === 'ui_click' ? 0.92 : cue === 'card_select' ? 0.78 : 2.15;
+      const SAMPLED_GAIN_SCALE = {
+        card_select: 0.78,
+        ui_click: 0.92,
+        card_draw: 1.15,
+        card_shuffle: 1.15,
+        gold: 1.2,
+        end_turn: 1.25,
+        shiv: 1.4,
+        block_deflect: 1.4,
+        relic_proc: 1.4,
+        test: 1.4,
+        block: 1.45,
+        card_skill: 1.45,
+        upgrade: 1.45,
+        smith: 1.5,
+      };
+      const gainScale = SAMPLED_GAIN_SCALE[cue] ?? 1.85;
       amp.gain.setValueAtTime(Math.min(0.95, baseGain * gainScale), audioCtx.currentTime);
       src.connect(amp);
-      const revSend = cue === 'card_select' ? 0.015 : cue === 'ui_click' || cue === 'card_draw' ? 0.04 : 0.14;
+      const revSend =
+        cue === 'card_select'
+          ? 0.015
+          : cue === 'ui_click' || cue === 'card_draw' || cue === 'gold'
+            ? 0.04
+            : 0.12;
       routeOutput(audioCtx, amp, revSend, activePan);
       src.start(audioCtx.currentTime);
       return true;
@@ -239,7 +260,17 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         finalNode = comp;
       }
 
-      masterIn.connect(finalNode);
+      // Gentle master warm lowpass prevents pitch-ramped samples or synth overtones from turning piercing
+      if (typeof audioCtx.createBiquadFilter === 'function') {
+        const masterWarmLp = audioCtx.createBiquadFilter();
+        masterWarmLp.type = 'lowpass';
+        masterWarmLp.frequency.value = 6200;
+        masterWarmLp.Q.value = 0.7;
+        masterIn.connect(masterWarmLp);
+        masterWarmLp.connect(finalNode);
+      } else {
+        masterIn.connect(finalNode);
+      }
       dryBus = masterIn;
 
       // Lightweight algorithmic stone-hall two-tap reverb send for Spire depth
@@ -257,15 +288,15 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
 
         const damp = audioCtx.createBiquadFilter();
         damp.type = 'lowpass';
-        damp.frequency.value = 2500;
+        damp.frequency.value = 2100;
 
         const fb1 = audioCtx.createGain();
-        fb1.gain.value = 0.24;
+        fb1.gain.value = 0.22;
         const fb2 = audioCtx.createGain();
-        fb2.gain.value = 0.2;
+        fb2.gain.value = 0.18;
 
         const wetReturn = audioCtx.createGain();
-        wetReturn.gain.value = 0.28;
+        wetReturn.gain.value = 0.24;
 
         send.connect(d1);
         send.connect(d2);
@@ -576,16 +607,16 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
     const audioCtx = ensureContext();
     if (!audioCtx) return true;
 
-    // Combo pitch ramp for rapid consecutive attack / shiv / orb / gold cues
+    // Combo pitch ramp for rapid consecutive attack / shiv / orb / gold cues (capped gently to avoid shrill pitch-up)
     if (COMBO_RAMP_CUES.has(cue)) {
       if (lastComboCue === cue && nowMs - lastComboAt <= 680) {
-        comboStep = Math.min(6, comboStep + 1);
+        comboStep = Math.min(5, comboStep + 1);
       } else {
         comboStep = 0;
       }
       lastComboCue = cue;
       lastComboAt = nowMs;
-      activePitchScale = Math.pow(2, (comboStep * 1.1) / 12);
+      activePitchScale = Math.pow(2, (comboStep * 0.75) / 12);
     } else {
       activePitchScale = 1;
     }
@@ -621,23 +652,23 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           break;
         }
         case 'card_select': {
-          const f = jitter(520, 0.04);
+          const f = jitter(440, 0.04);
           playNoiseBurst(audioCtx, {
             duration: 0.026,
-            filterFreq: 2100,
-            endFilterFreq: 3500,
+            filterFreq: 1350,
+            endFilterFreq: 2100,
             filterType: 'bandpass',
-            q: 2.2,
-            gain: baseGain * 0.16,
+            q: 1.8,
+            gain: baseGain * 0.15,
             reverb: 0.02,
           });
           playTone(audioCtx, {
             type: 'sine',
             freq: f,
-            endFreq: f * 1.12,
+            endFreq: f * 1.1,
             duration: 0.028,
             attack: 0.002,
-            filterFreq: 1800,
+            filterFreq: 1400,
             gain: baseGain * 0.14,
             reverb: 0.02,
           });
@@ -645,87 +676,91 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         }
         case 'card_draw': {
           playNoiseBurst(audioCtx, {
-            duration: 0.085,
+            duration: 0.078,
             attack: 0.01,
-            filterFreq: 1100,
-            endFilterFreq: 2900,
+            filterFreq: 680,
+            endFilterFreq: 1550,
             filterType: 'bandpass',
-            q: 1.6,
-            gain: baseGain * 0.55,
-            reverb: 0.08,
+            q: 1.3,
+            gain: baseGain * 0.38,
+            reverb: 0.06,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: jitter(420, 0.06),
-            endFreq: 560,
-            duration: 0.06,
-            gain: baseGain * 0.22,
-            reverb: 0.06,
+            freq: jitter(330, 0.05),
+            endFreq: 420,
+            duration: 0.055,
+            filterFreq: 1200,
+            gain: baseGain * 0.18,
+            reverb: 0.05,
           });
           break;
         }
         case 'card_shuffle': {
           for (let i = 0; i < 4; i += 1) {
             playNoiseBurst(audioCtx, {
-              start: i * 0.042,
-              duration: 0.048,
-              filterFreq: 1400 + i * 260,
-              endFilterFreq: 2600 + i * 240,
+              start: i * 0.044,
+              duration: 0.046,
+              filterFreq: 720 + i * 140,
+              endFilterFreq: 1450 + i * 150,
               filterType: 'bandpass',
-              q: 1.8,
-              gain: baseGain * 0.42,
-              reverb: 0.08,
+              q: 1.4,
+              gain: baseGain * 0.3,
+              reverb: 0.06,
             });
           }
           break;
         }
         case 'card_attack': {
-          const f = jitter(310, 0.06);
+          const f = jitter(280, 0.06);
           playNoiseBurst(audioCtx, {
-            duration: 0.095,
-            filterFreq: 2600,
-            endFilterFreq: 900,
+            duration: 0.09,
+            filterFreq: 1450,
+            endFilterFreq: 520,
             filterType: 'bandpass',
-            q: 1.4,
-            gain: baseGain * 0.85,
-            reverb: 0.14,
+            q: 1.2,
+            gain: baseGain * 0.68,
+            reverb: 0.12,
           });
           playTone(audioCtx, {
             type: 'sawtooth',
             freq: f,
-            endFreq: f * 0.3,
+            endFreq: f * 0.32,
             duration: 0.13,
-            attack: 0.003,
-            filterFreq: 1600,
-            gain: baseGain * 0.78,
-            reverb: 0.14,
+            attack: 0.004,
+            filterFreq: 1050,
+            gain: baseGain * 0.72,
+            reverb: 0.12,
           });
           break;
         }
         case 'card_skill': {
-          const base = jitter(440, 0.03);
+          const base = jitter(392, 0.03);
           playNoiseBurst(audioCtx, {
-            duration: 0.06,
-            filterFreq: 1900,
-            endFilterFreq: 3200,
-            gain: baseGain * 0.28,
-            reverb: 0.1,
+            duration: 0.055,
+            filterFreq: 850,
+            endFilterFreq: 1700,
+            gain: baseGain * 0.22,
+            reverb: 0.08,
+            noiseType: 'pink',
           });
           playTone(audioCtx, {
             type: 'sine',
             freq: base,
-            endFreq: base * 1.25,
-            duration: 0.12,
-            gain: baseGain * 0.65,
-            reverb: 0.18,
+            endFreq: base * 1.2,
+            duration: 0.11,
+            filterFreq: 1400,
+            gain: baseGain * 0.54,
+            reverb: 0.16,
           });
           playTone(audioCtx, {
             type: 'triangle',
             freq: base * 1.5,
             start: 0.04,
-            duration: 0.13,
-            gain: baseGain * 0.48,
-            reverb: 0.2,
+            duration: 0.12,
+            filterFreq: 1400,
+            gain: baseGain * 0.38,
+            reverb: 0.18,
           });
           break;
         }
@@ -735,9 +770,9 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
             freq: 220,
             duration: 0.28,
             attack: 0.015,
-            gain: baseGain * 0.68,
-            filterFreq: 1400,
-            reverb: 0.32,
+            gain: baseGain * 0.64,
+            filterFreq: 1200,
+            reverb: 0.3,
           });
           playTone(audioCtx, {
             type: 'triangle',
@@ -745,17 +780,18 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
             start: 0.055,
             duration: 0.28,
             attack: 0.012,
-            gain: baseGain * 0.65,
-            reverb: 0.32,
+            filterFreq: 1300,
+            gain: baseGain * 0.58,
+            reverb: 0.3,
           });
           playFmTone(audioCtx, {
-            carrierFreq: 523.25,
-            modFreq: 1046.5,
-            modDepth: 180,
+            carrierFreq: 440,
+            modFreq: 880,
+            modDepth: 45,
             start: 0.11,
-            duration: 0.36,
-            gain: baseGain * 0.65,
-            reverb: 0.38,
+            duration: 0.34,
+            gain: baseGain * 0.48,
+            reverb: 0.34,
           });
           break;
         }
@@ -792,7 +828,7 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         }
         case 'hit_heavy': {
           const f = jitter(128, 0.05);
-          // Seismic sub-bass body slam + metallic crunch + spire hall decay
+          // Seismic sub-bass body slam + warm crunch + spire hall decay
           playTone(audioCtx, {
             type: 'sine',
             freq: f,
@@ -814,20 +850,21 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           });
           playNoiseBurst(audioCtx, {
             duration: 0.16,
-            filterFreq: 1450,
+            filterFreq: 1300,
             endFilterFreq: 220,
             filterType: 'lowpass',
-            gain: baseGain * 1.05,
-            reverb: 0.28,
+            gain: baseGain * 0.98,
+            reverb: 0.26,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: jitter(420, 0.06),
-            modFreq: 690,
-            modDepth: 340,
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: jitter(310, 0.05),
+            endFreq: 95,
             start: 0.01,
             duration: 0.16,
-            gain: baseGain * 0.52,
-            reverb: 0.26,
+            filterFreq: 900,
+            gain: baseGain * 0.5,
+            reverb: 0.24,
           });
           break;
         }
@@ -835,7 +872,7 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           const count = Math.max(2, Math.min(4, opts.hits || 2));
           for (let i = 0; i < count; i += 1) {
             const delay = i * 0.065;
-            const pitch = jitter(185 + i * 28, 0.05);
+            const pitch = jitter(185 + i * 22, 0.05);
             playTone(audioCtx, {
               type: 'sine',
               freq: pitch,
@@ -843,17 +880,17 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
               start: delay,
               duration: 0.095,
               attack: 0.002,
-              gain: baseGain * 0.88,
+              gain: baseGain * 0.85,
               reverb: 0.12,
             });
             playNoiseBurst(audioCtx, {
               start: delay,
               duration: 0.055,
-              filterFreq: 1650 + i * 220,
-              endFilterFreq: 520,
+              filterFreq: 1200 + i * 160,
+              endFilterFreq: 460,
               filterType: 'bandpass',
-              gain: baseGain * 0.72,
-              reverb: 0.12,
+              gain: baseGain * 0.62,
+              reverb: 0.1,
             });
           }
           break;
@@ -865,47 +902,49 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
             endFreq: 34,
             duration: 0.28,
             attack: 0.002,
-            gain: baseGain * 1.15,
-            reverb: 0.3,
+            gain: baseGain * 1.12,
+            reverb: 0.28,
           });
           playNoiseBurst(audioCtx, {
             duration: 0.22,
-            filterFreq: 1800,
+            filterFreq: 1400,
             endFilterFreq: 190,
             filterType: 'lowpass',
-            gain: baseGain * 0.95,
-            reverb: 0.3,
+            gain: baseGain * 0.88,
+            reverb: 0.26,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: 660,
-            modFreq: 990,
-            modDepth: 210,
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 440,
+            endFreq: 220,
             start: 0.05,
             duration: 0.28,
-            gain: baseGain * 0.55,
-            reverb: 0.34,
+            filterFreq: 1100,
+            gain: baseGain * 0.48,
+            reverb: 0.3,
           });
           break;
         }
         case 'shiv': {
-          const f = jitter(2150, 0.06);
+          const f = jitter(960, 0.05);
           playNoiseBurst(audioCtx, {
-            duration: 0.065,
-            filterFreq: 4400,
-            endFilterFreq: 1400,
+            duration: 0.06,
+            filterFreq: 1900,
+            endFilterFreq: 720,
             filterType: 'bandpass',
-            q: 2.0,
-            gain: baseGain * 0.78,
-            reverb: 0.16,
+            q: 1.6,
+            gain: baseGain * 0.6,
+            reverb: 0.12,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: f,
-            modFreq: f * 1.48,
-            modDepth: 620,
-            duration: 0.095,
-            attack: 0.001,
-            gain: baseGain * 0.62,
-            reverb: 0.2,
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: f,
+            endFreq: f * 0.46,
+            duration: 0.08,
+            attack: 0.002,
+            filterFreq: 1900,
+            gain: baseGain * 0.46,
+            reverb: 0.14,
           });
           break;
         }
@@ -913,17 +952,17 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           playNoiseBurst(audioCtx, {
             duration: 0.18,
             attack: 0.015,
-            filterFreq: 2600,
-            endFilterFreq: 1100,
+            filterFreq: 1550,
+            endFilterFreq: 680,
             filterType: 'bandpass',
-            q: 2.4,
-            gain: baseGain * 0.6,
-            reverb: 0.18,
+            q: 1.8,
+            gain: baseGain * 0.5,
+            reverb: 0.16,
           });
           const bubbles = [
-            { t: 0.01, f1: 390, f2: 690 },
-            { t: 0.07, f1: 490, f2: 860 },
-            { t: 0.13, f1: 360, f2: 620 },
+            { t: 0.01, f1: 350, f2: 620 },
+            { t: 0.07, f1: 440, f2: 760 },
+            { t: 0.13, f1: 330, f2: 560 },
           ];
           for (const b of bubbles) {
             playTone(audioCtx, {
@@ -933,8 +972,9 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
               start: b.t,
               duration: 0.065,
               attack: 0.004,
-              gain: baseGain * 0.52,
-              reverb: 0.16,
+              filterFreq: 1400,
+              gain: baseGain * 0.48,
+              reverb: 0.14,
             });
           }
           break;
@@ -943,73 +983,77 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           playNoiseBurst(audioCtx, {
             duration: 0.24,
             attack: 0.018,
-            filterFreq: 2100,
+            filterFreq: 1550,
             endFilterFreq: 310,
             filterType: 'bandpass',
-            q: 1.5,
-            gain: baseGain * 0.78,
-            reverb: 0.28,
+            q: 1.3,
+            gain: baseGain * 0.68,
+            reverb: 0.24,
           });
           playTone(audioCtx, {
             type: 'triangle',
-            freq: 290,
-            endFreq: 92,
+            freq: 270,
+            endFreq: 88,
             duration: 0.22,
             attack: 0.01,
-            filterFreq: 900,
-            gain: baseGain * 0.55,
-            reverb: 0.26,
+            filterFreq: 850,
+            gain: baseGain * 0.52,
+            reverb: 0.22,
           });
           break;
         }
         case 'block': {
-          const f = jitter(640, 0.04);
-          playFmTone(audioCtx, {
-            carrierFreq: f,
-            modFreq: f * 1.41,
-            modDepth: 320,
-            duration: 0.13,
-            attack: 0.002,
-            gain: baseGain * 0.65,
-            reverb: 0.22,
+          // Solid oak-and-iron shield brace thump (warm, non-clanging)
+          const f = jitter(215, 0.04);
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: f,
+            endFreq: 94,
+            duration: 0.12,
+            attack: 0.004,
+            gain: baseGain * 0.68,
+            reverb: 0.14,
           });
           playTone(audioCtx, {
             type: 'triangle',
-            freq: f * 0.5,
-            endFreq: f * 0.38,
-            duration: 0.11,
-            attack: 0.002,
-            gain: baseGain * 0.58,
-            reverb: 0.16,
+            freq: f * 1.5,
+            endFreq: f * 0.78,
+            duration: 0.095,
+            attack: 0.004,
+            filterFreq: 900,
+            gain: baseGain * 0.4,
+            reverb: 0.12,
+          });
+          playNoiseBurst(audioCtx, {
+            duration: 0.045,
+            filterFreq: 920,
+            endFilterFreq: 360,
+            filterType: 'lowpass',
+            gain: baseGain * 0.3,
+            reverb: 0.1,
+            noiseType: 'pink',
           });
           break;
         }
         case 'shield_break': {
           playNoiseBurst(audioCtx, {
-            duration: 0.22,
-            filterFreq: 2800,
-            endFilterFreq: 900,
-            filterType: 'highpass',
-            gain: baseGain * 1.0,
-            reverb: 0.26,
-          });
-          playFmTone(audioCtx, {
-            carrierFreq: 740,
-            modFreq: 1180,
-            modDepth: 540,
-            duration: 0.19,
-            gain: baseGain * 0.72,
-            reverb: 0.26,
+            duration: 0.2,
+            filterFreq: 1450,
+            endFilterFreq: 420,
+            filterType: 'bandpass',
+            q: 1.2,
+            gain: baseGain * 0.78,
+            reverb: 0.22,
           });
           playTone(audioCtx, {
             type: 'sawtooth',
-            freq: 520,
-            endFreq: 115,
-            start: 0.03,
+            freq: 380,
+            endFreq: 105,
+            start: 0.02,
             duration: 0.2,
-            filterFreq: 1500,
-            gain: baseGain * 0.68,
-            reverb: 0.22,
+            filterFreq: 1150,
+            gain: baseGain * 0.62,
+            reverb: 0.2,
           });
           break;
         }
@@ -1144,175 +1188,178 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           break;
         }
         case 'potion': {
-          playFmTone(audioCtx, {
-            carrierFreq: 1480,
-            modFreq: 2220,
-            modDepth: 200,
-            duration: 0.075,
-            gain: baseGain * 0.42,
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 310,
+            endFreq: 680,
+            start: 0.02,
+            duration: 0.14,
+            attack: 0.008,
+            filterFreq: 1400,
+            gain: baseGain * 0.65,
             reverb: 0.2,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 340,
-            endFreq: 760,
-            start: 0.03,
-            duration: 0.14,
-            attack: 0.008,
-            gain: baseGain * 0.7,
-            reverb: 0.22,
-          });
-          playTone(audioCtx, {
-            type: 'sine',
-            freq: 520,
-            endFreq: 980,
-            start: 0.11,
+            freq: 460,
+            endFreq: 820,
+            start: 0.1,
             duration: 0.13,
             attack: 0.006,
-            gain: baseGain * 0.58,
-            reverb: 0.24,
+            filterFreq: 1500,
+            gain: baseGain * 0.54,
+            reverb: 0.22,
           });
           break;
         }
         case 'gold': {
-          const coins = [1567.98, 2093.0, 2637.02];
+          // Warm antique coin pouch clink (no piercing 2-3 kHz dings)
+          playNoiseBurst(audioCtx, {
+            duration: 0.045,
+            filterFreq: 820,
+            endFilterFreq: 480,
+            filterType: 'bandpass',
+            q: 1.2,
+            gain: baseGain * 0.22,
+            reverb: 0.08,
+            noiseType: 'pink',
+          });
+          const coins = [659.25, 830.61];
           coins.forEach((freq, idx) => {
-            playFmTone(audioCtx, {
-              carrierFreq: jitter(freq, 0.02),
-              modFreq: freq * 1.5,
-              modDepth: 260,
-              start: idx * 0.052,
-              duration: 0.14,
-              gain: baseGain * (0.54 + idx * 0.05),
-              reverb: 0.28,
+            playTone(audioCtx, {
+              type: 'sine',
+              freq: jitter(freq, 0.02),
+              start: idx * 0.068,
+              attack: 0.004,
+              duration: 0.11,
+              filterFreq: 1600,
+              gain: baseGain * (0.4 + idx * 0.04),
+              reverb: 0.18,
             });
           });
           break;
         }
         case 'upgrade': {
-          playNoiseBurst(audioCtx, {
-            duration: 0.065,
-            filterFreq: 3200,
-            filterType: 'highpass',
-            gain: baseGain * 0.52,
-            reverb: 0.24,
-          });
-          playFmTone(audioCtx, {
-            carrierFreq: 587.33,
-            modFreq: 1174.66,
-            modDepth: 240,
-            duration: 0.22,
-            gain: baseGain * 0.72,
-            reverb: 0.34,
-          });
-          playTone(audioCtx, {
-            type: 'sine',
-            freq: 1174.66,
-            start: 0.055,
-            duration: 0.28,
-            attack: 0.006,
-            gain: baseGain * 0.68,
-            reverb: 0.36,
+          const notes = [392.0, 493.88, 587.33];
+          notes.forEach((freq, idx) => {
+            playTone(audioCtx, {
+              type: idx === 0 ? 'triangle' : 'sine',
+              freq,
+              start: idx * 0.055,
+              attack: 0.008,
+              duration: 0.24,
+              filterFreq: 1600,
+              gain: baseGain * (0.5 + idx * 0.04),
+              reverb: 0.28,
+            });
           });
           break;
         }
         case 'smith': {
-          // Authentic blacksmith hammer-on-anvil ring + forge hiss
-          playNoiseBurst(audioCtx, {
-            duration: 0.05,
-            filterFreq: 3800,
-            filterType: 'highpass',
-            gain: baseGain * 0.8,
-            reverb: 0.24,
-          });
-          playFmTone(audioCtx, {
-            carrierFreq: 987.77,
-            modFreq: 2469.42,
-            modDepth: 680,
-            duration: 0.38,
-            attack: 0.001,
-            gain: baseGain * 0.85,
-            reverb: 0.42,
-          });
-          playFmTone(audioCtx, {
-            carrierFreq: 1479.98,
-            modFreq: 2959.96,
-            modDepth: 320,
-            start: 0.02,
-            duration: 0.34,
-            attack: 0.002,
-            gain: baseGain * 0.55,
-            reverb: 0.42,
+          // Warm forge hammer thud + mellow damped bronze temper glow (no piercing anvil screech)
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 195,
+            endFreq: 58,
+            duration: 0.16,
+            attack: 0.003,
+            gain: baseGain * 0.88,
+            reverb: 0.2,
           });
           playNoiseBurst(audioCtx, {
-            start: 0.07,
-            duration: 0.2,
-            filterFreq: 2400,
-            endFilterFreq: 1100,
+            start: 0.015,
+            duration: 0.14,
+            filterFreq: 1100,
+            endFilterFreq: 460,
             filterType: 'bandpass',
-            gain: baseGain * 0.38,
-            reverb: 0.26,
+            q: 1.2,
+            gain: baseGain * 0.34,
+            reverb: 0.18,
+            noiseType: 'pink',
+          });
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 440.0,
+            start: 0.02,
+            attack: 0.006,
+            duration: 0.26,
+            filterFreq: 1300,
+            gain: baseGain * 0.5,
+            reverb: 0.28,
+          });
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 659.25,
+            start: 0.07,
+            attack: 0.008,
+            duration: 0.28,
+            filterFreq: 1500,
+            gain: baseGain * 0.44,
+            reverb: 0.3,
           });
           break;
         }
         case 'dig': {
-          // Earthy shovel plunge + metallic relic discovery glint
+          // Earthy shovel plunge + warm relic discovery chime
           playNoiseBurst(audioCtx, {
             duration: 0.14,
             filterFreq: 760,
             endFilterFreq: 320,
             filterType: 'lowpass',
-            gain: baseGain * 0.9,
+            gain: baseGain * 0.85,
             reverb: 0.16,
           });
           playNoiseBurst(audioCtx, {
             start: 0.11,
             duration: 0.1,
-            filterFreq: 1150,
-            endFilterFreq: 520,
+            filterFreq: 1050,
+            endFilterFreq: 480,
             filterType: 'bandpass',
-            gain: baseGain * 0.62,
-            reverb: 0.18,
+            gain: baseGain * 0.56,
+            reverb: 0.16,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: 1318.51,
-            modFreq: 1977.77,
-            modDepth: 220,
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 659.25,
             start: 0.17,
+            attack: 0.006,
             duration: 0.22,
-            gain: baseGain * 0.58,
-            reverb: 0.32,
+            filterFreq: 1500,
+            gain: baseGain * 0.48,
+            reverb: 0.28,
           });
           break;
         }
         case 'chest_open': {
-          // Brass latch snap + wooden creak + golden treasure arpeggio
+          // Warm wooden latch + golden treasure arpeggio
           playTone(audioCtx, {
             type: 'triangle',
             freq: 220,
             endFreq: 310,
             duration: 0.11,
             filterFreq: 900,
-            gain: baseGain * 0.65,
-            reverb: 0.22,
+            gain: baseGain * 0.62,
+            reverb: 0.2,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: 1046.5,
-            modFreq: 1567.98,
-            modDepth: 260,
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 523.25,
             start: 0.08,
-            duration: 0.2,
-            gain: baseGain * 0.65,
-            reverb: 0.34,
+            attack: 0.006,
+            duration: 0.22,
+            filterFreq: 1600,
+            gain: baseGain * 0.54,
+            reverb: 0.3,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: 1567.98,
-            modFreq: 2351.97,
-            modDepth: 220,
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 783.99,
             start: 0.16,
+            attack: 0.008,
             duration: 0.28,
-            gain: baseGain * 0.72,
-            reverb: 0.38,
+            filterFreq: 1800,
+            gain: baseGain * 0.56,
+            reverb: 0.34,
           });
           break;
         }
@@ -1449,15 +1496,15 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
               reverb: 0.52,
             });
           });
-          playFmTone(audioCtx, {
-            carrierFreq: 1567.98,
-            modFreq: 3135.96,
-            modDepth: 140,
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 783.99,
             start: 0.34,
-            attack: 0.015,
+            attack: 0.02,
             duration: 1.05,
-            gain: baseGain * 0.36,
-            reverb: 0.5,
+            filterFreq: 1800,
+            gain: baseGain * 0.34,
+            reverb: 0.48,
           });
           break;
         }
@@ -1496,89 +1543,100 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           break;
         }
         case 'test': {
-          playFmTone(audioCtx, {
-            carrierFreq: 523.25,
-            modFreq: 1046.5,
-            modDepth: 140,
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 440.0,
             duration: 0.16,
-            gain: baseGain * 0.7,
-            reverb: 0.3,
+            attack: 0.006,
+            filterFreq: 1400,
+            gain: baseGain * 0.54,
+            reverb: 0.26,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 659.25,
+            freq: 554.37,
             start: 0.09,
+            attack: 0.006,
             duration: 0.2,
-            gain: baseGain * 0.7,
-            reverb: 0.32,
-          });
-          playTone(audioCtx, {
-            type: 'triangle',
-            freq: 783.99,
-            start: 0.18,
-            duration: 0.26,
-            gain: baseGain * 0.74,
-            reverb: 0.36,
-          });
-          break;
-        }
-        case 'orb_channel': {
-          playFmTone(audioCtx, {
-            carrierFreq: 480,
-            modFreq: 720,
-            modDepth: 110,
-            duration: 0.14,
-            gain: baseGain * 0.65,
+            filterFreq: 1500,
+            gain: baseGain * 0.54,
             reverb: 0.28,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 640,
-            endFreq: 960,
+            freq: 659.25,
+            start: 0.18,
+            attack: 0.008,
+            duration: 0.24,
+            filterFreq: 1600,
+            gain: baseGain * 0.56,
+            reverb: 0.32,
+          });
+          break;
+        }
+        case 'orb_channel': {
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 440,
+            endFreq: 523.25,
+            duration: 0.14,
+            attack: 0.006,
+            filterFreq: 1400,
+            gain: baseGain * 0.54,
+            reverb: 0.26,
+          });
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 587.33,
+            endFreq: 783.99,
             start: 0.03,
             duration: 0.14,
-            gain: baseGain * 0.55,
-            reverb: 0.3,
+            filterFreq: 1600,
+            gain: baseGain * 0.46,
+            reverb: 0.28,
           });
           break;
         }
         case 'orb_lightning': {
           playTone(audioCtx, {
             type: 'sawtooth',
-            freq: 920,
-            endFreq: 260,
+            freq: 680,
+            endFreq: 210,
             duration: 0.13,
-            filterFreq: 2400,
-            gain: baseGain * 0.72,
-            reverb: 0.24,
+            filterFreq: 1500,
+            gain: baseGain * 0.64,
+            reverb: 0.22,
           });
           playFmTone(audioCtx, {
-            carrierFreq: 1180,
-            modFreq: 310,
-            modDepth: 340,
+            carrierFreq: 620,
+            modFreq: 240,
+            modDepth: 90,
             start: 0.02,
             duration: 0.11,
-            gain: baseGain * 0.55,
-            reverb: 0.22,
+            gain: baseGain * 0.44,
+            reverb: 0.2,
           });
           break;
         }
         case 'orb_frost': {
-          playFmTone(audioCtx, {
-            carrierFreq: 1046.5,
-            modFreq: 2093,
-            modDepth: 160,
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 587.33,
             duration: 0.2,
-            gain: baseGain * 0.6,
-            reverb: 0.38,
+            attack: 0.008,
+            filterFreq: 1600,
+            gain: baseGain * 0.5,
+            reverb: 0.34,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 1318.5,
+            freq: 783.99,
             start: 0.05,
+            attack: 0.008,
             duration: 0.18,
-            gain: baseGain * 0.48,
-            reverb: 0.36,
+            filterFreq: 1600,
+            gain: baseGain * 0.42,
+            reverb: 0.34,
           });
           break;
         }
@@ -1596,32 +1654,33 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         }
         case 'orb_plasma': {
           playFmTone(audioCtx, {
-            carrierFreq: 587.3,
-            modFreq: 880,
-            modDepth: 190,
+            carrierFreq: 493.88,
+            modFreq: 740,
+            modDepth: 65,
             duration: 0.22,
-            gain: baseGain * 0.68,
-            reverb: 0.34,
+            gain: baseGain * 0.56,
+            reverb: 0.3,
           });
           playTone(audioCtx, {
             type: 'triangle',
-            freq: 880,
-            endFreq: 1320,
+            freq: 659.25,
+            endFreq: 880,
             start: 0.06,
             duration: 0.2,
-            gain: baseGain * 0.52,
-            reverb: 0.34,
+            filterFreq: 1600,
+            gain: baseGain * 0.44,
+            reverb: 0.3,
           });
           break;
         }
         case 'orb_evoke': {
           playFmTone(audioCtx, {
-            carrierFreq: 740,
-            modFreq: 1480,
-            modDepth: 260,
+            carrierFreq: 493.88,
+            modFreq: 987.77,
+            modDepth: 55,
             duration: 0.22,
-            gain: baseGain * 0.72,
-            reverb: 0.36,
+            gain: baseGain * 0.58,
+            reverb: 0.32,
           });
           break;
         }
@@ -1629,20 +1688,20 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           playTone(audioCtx, {
             type: 'triangle',
             freq: 330,
-            endFreq: 660,
+            endFreq: 587.33,
             duration: 0.16,
-            filterFreq: 1800,
-            gain: baseGain * 0.62,
-            reverb: 0.3,
+            filterFreq: 1400,
+            gain: baseGain * 0.56,
+            reverb: 0.28,
           });
-          playFmTone(audioCtx, {
-            carrierFreq: 660,
-            modFreq: 990,
-            modDepth: 120,
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: 587.33,
             start: 0.05,
             duration: 0.16,
-            gain: baseGain * 0.54,
-            reverb: 0.34,
+            filterFreq: 1600,
+            gain: baseGain * 0.46,
+            reverb: 0.3,
           });
           break;
         }
@@ -1661,6 +1720,7 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
             endFreq: 783.99,
             start: 0.04,
             duration: 0.14,
+            filterFreq: 1600,
             gain: baseGain * 0.44,
             reverb: 0.34,
           });
@@ -1668,22 +1728,23 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
         }
         case 'mantra': {
           playFmTone(audioCtx, {
-            carrierFreq: 587.33,
-            modFreq: 1762.0,
-            modDepth: 95,
+            carrierFreq: 440.0,
+            modFreq: 880.0,
+            modDepth: 35,
             duration: 0.34,
             attack: 0.014,
-            gain: baseGain * 0.64,
-            reverb: 0.48,
+            gain: baseGain * 0.54,
+            reverb: 0.44,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 880.0,
+            freq: 659.25,
             start: 0.05,
             attack: 0.015,
             duration: 0.3,
-            gain: baseGain * 0.42,
-            reverb: 0.48,
+            filterFreq: 1600,
+            gain: baseGain * 0.4,
+            reverb: 0.44,
           });
           break;
         }
@@ -1714,12 +1775,12 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
             start: 0,
             attack: 0.001,
             duration: 0.16,
-            filterFreq: 2100,
-            endFilterFreq: 380,
+            filterFreq: 1650,
+            endFilterFreq: 360,
             filterType: 'bandpass',
             q: 0.9,
-            gain: baseGain * 1.08,
-            reverb: 0.36,
+            gain: baseGain * 1.0,
+            reverb: 0.32,
           });
           playTone(audioCtx, {
             type: 'sawtooth',
@@ -1738,77 +1799,76 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
             start: 0,
             attack: 0.002,
             duration: 0.04,
-            filterFreq: 3600,
-            filterType: 'highpass',
-            q: 2.2,
-            gain: baseGain * 0.48,
+            filterFreq: 1450,
+            filterType: 'bandpass',
+            q: 1.6,
+            gain: baseGain * 0.38,
+            reverb: 0.12,
+          });
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 460,
+            endFreq: 660,
+            start: 0.045,
+            duration: 0.055,
+            filterFreq: 1400,
+            gain: baseGain * 0.38,
             reverb: 0.14,
           });
           playTone(audioCtx, {
             type: 'triangle',
-            freq: 620,
-            endFreq: 980,
-            start: 0.045,
-            duration: 0.06,
-            gain: baseGain * 0.42,
-            reverb: 0.16,
-          });
-          playTone(audioCtx, {
-            type: 'triangle',
-            freq: 840,
-            endFreq: 1240,
+            freq: 560,
+            endFreq: 780,
             start: 0.105,
             duration: 0.055,
-            gain: baseGain * 0.45,
-            reverb: 0.18,
+            filterFreq: 1500,
+            gain: baseGain * 0.4,
+            reverb: 0.16,
           });
           break;
         }
         case 'dead_on_chime': {
-          playFmTone(audioCtx, {
-            carrierFreq: 880.0,
-            modFreq: 1760.0,
-            modDepth: 110,
-            duration: 0.24,
-            attack: 0.006,
-            gain: baseGain * 0.62,
-            reverb: 0.44,
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 587.33,
+            duration: 0.2,
+            attack: 0.008,
+            filterFreq: 1500,
+            gain: baseGain * 0.48,
+            reverb: 0.36,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 1318.5,
+            freq: 783.99,
             start: 0.055,
             attack: 0.008,
-            duration: 0.22,
-            gain: baseGain * 0.48,
-            reverb: 0.46,
+            duration: 0.2,
+            filterFreq: 1600,
+            gain: baseGain * 0.42,
+            reverb: 0.38,
           });
           break;
         }
         case 'bounty_coin': {
           playTone(audioCtx, {
             type: 'sine',
-            freq: 1046.5,
+            freq: 659.25,
             start: 0,
-            duration: 0.11,
-            gain: baseGain * 0.56,
-            reverb: 0.3,
+            attack: 0.004,
+            duration: 0.1,
+            filterFreq: 1600,
+            gain: baseGain * 0.42,
+            reverb: 0.22,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 1567.98,
-            start: 0.065,
-            duration: 0.18,
-            gain: baseGain * 0.62,
-            reverb: 0.38,
-          });
-          playTone(audioCtx, {
-            type: 'triangle',
-            freq: 2093.0,
-            start: 0.13,
-            duration: 0.16,
+            freq: 830.61,
+            start: 0.068,
+            attack: 0.004,
+            duration: 0.14,
+            filterFreq: 1600,
             gain: baseGain * 0.44,
-            reverb: 0.42,
+            reverb: 0.26,
           });
           break;
         }
@@ -1846,58 +1906,60 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
           break;
         }
         case 'block_deflect': {
-          // Crisp metallic shield parry clang when player's Block absorbs enemy blow
-          const root = jitter(740, 0.05);
-          playFmTone(audioCtx, {
-            carrierFreq: root,
-            modFreq: root * 1.48,
-            modDepth: 290,
-            duration: 0.19,
-            attack: 0.002,
+          // Solid muffled shield parry absorb knock (no piercing metallic clang)
+          const root = jitter(240, 0.04);
+          playTone(audioCtx, {
+            type: 'sine',
+            freq: root,
+            endFreq: 88,
+            duration: 0.12,
+            attack: 0.003,
             gain: baseGain * 0.66,
-            reverb: 0.26,
+            reverb: 0.14,
           });
           playTone(audioCtx, {
             type: 'triangle',
-            freq: root * 1.5,
-            endFreq: root * 1.25,
-            start: 0.01,
-            duration: 0.11,
-            attack: 0.002,
+            freq: root * 1.7,
+            endFreq: root * 1.05,
+            start: 0.008,
+            duration: 0.095,
+            attack: 0.003,
+            filterFreq: 1150,
             gain: baseGain * 0.36,
-            reverb: 0.24,
+            reverb: 0.14,
           });
           playNoiseBurst(audioCtx, {
             duration: 0.045,
-            filterFreq: 3400,
-            endFilterFreq: 1800,
+            filterFreq: 1200,
+            endFilterFreq: 520,
             filterType: 'bandpass',
-            q: 2.4,
-            gain: baseGain * 0.34,
-            reverb: 0.14,
-            noiseType: 'white',
+            q: 1.4,
+            gain: baseGain * 0.3,
+            reverb: 0.1,
+            noiseType: 'pink',
           });
           break;
         }
         case 'relic_proc': {
-          // Crystalline Spire relic resonance chime (Pen Nib / Happy Flower / Sundial / Feather)
-          playFmTone(audioCtx, {
-            carrierFreq: 1174.66,
-            modFreq: 2349.32,
-            modDepth: 115,
-            duration: 0.22,
-            attack: 0.004,
-            gain: baseGain * 0.54,
-            reverb: 0.42,
+          // Warm mellow Spire relic resonance (no piercing high bell ding)
+          playTone(audioCtx, {
+            type: 'triangle',
+            freq: 523.25,
+            duration: 0.2,
+            attack: 0.006,
+            filterFreq: 1500,
+            gain: baseGain * 0.46,
+            reverb: 0.32,
           });
           playTone(audioCtx, {
             type: 'sine',
-            freq: 1760.0,
+            freq: 659.25,
             start: 0.06,
-            attack: 0.005,
-            duration: 0.24,
-            gain: baseGain * 0.44,
-            reverb: 0.46,
+            attack: 0.008,
+            duration: 0.22,
+            filterFreq: 1600,
+            gain: baseGain * 0.42,
+            reverb: 0.34,
           });
           break;
         }

@@ -125,23 +125,29 @@ def sweep_sine(t, f0, f1, exp_curve=True):
     return np.sin(phase).astype(np.float32)
 
 
-def add_metallic_ring(t, base_freq, ratios, decay=0.14, gain=0.4):
+def add_metallic_ring(t, base_freq, ratios, decay=0.14, gain=0.4, lp_hz=2600.0):
     sig = np.zeros_like(t)
+    # Soft 2.5ms onset avoids digital click transients; higher partials decay much faster
+    # and roll off steeply like damped warm bronze/wood-backed iron instead of shrill sine whistles.
+    onset = 1.0 - np.exp(-t / 0.0025)
     for idx, r in enumerate(ratios):
         f = base_freq * r
-        if f < SR * 0.45:
-            sig += np.sin(2.0 * np.pi * f * t) * np.exp(-t / (decay / (1.0 + idx * 0.22))) * (1.0 / (1.0 + idx * 0.35))
-    return (sig * gain).astype(np.float32)
+        if f < min(SR * 0.45, lp_hz * 1.15):
+            partial_decay = decay / (1.0 + idx * 0.85)
+            partial_amp = 1.0 / (1.0 + idx * 1.15)
+            sig += np.sin(2.0 * np.pi * f * t) * np.exp(-t / max(0.008, partial_decay)) * partial_amp
+    sig = (sig * onset * gain).astype(np.float32)
+    return lp(sig, lp_hz, order=2)
 
 
 def add_room_tail(x, wet=0.22):
-    # Subtle natural stone hall reflections (3 short prime taps)
+    # Subtle natural stone hall reflections (3 short prime taps, warm damped)
     out = x.copy()
-    for ms, g in [(19, wet * 0.55), (37, wet * 0.38), (61, wet * 0.24)]:
+    for ms, g in [(19, wet * 0.52), (37, wet * 0.34), (61, wet * 0.20)]:
         d = int(ms * SR / 1000)
         if d < len(x):
             delayed = np.zeros_like(x)
-            delayed[d:] = lp(x[:-d], 3600.0) * g
+            delayed[d:] = lp(x[:-d], 2600.0) * g
             out += delayed
     return out
 
@@ -153,53 +159,55 @@ def mix_at(dst, src, start_sec, gain=1.0):
         dst[i0:i1] += src[:i1 - i0] * gain
 
 
+# (category, hall_wet, target_rms, warm_lp_hz)
 SFX_CATEGORIES = {
-    'ui_click': ('ui', 0.04, 0.11),
-    'card_select': ('ui', 0.015, 0.065),
-    'card_draw': ('card', 0.08, 0.15),
-    'card_shuffle': ('card', 0.10, 0.16),
-    'card_attack': ('card', 0.12, 0.19),
-    'card_skill': ('card', 0.12, 0.17),
-    'card_power': ('magic', 0.18, 0.20),
-    'end_turn': ('ui', 0.10, 0.15),
-    'hit': ('impact', 0.14, 0.21),
-    'hit_heavy': ('impact', 0.16, 0.23),
-    'hit_multi': ('impact', 0.14, 0.20),
-    'player_hurt': ('impact', 0.15, 0.21),
-    'block': ('defense', 0.14, 0.18),
-    'block_deflect': ('defense', 0.14, 0.19),
-    'shield_break': ('impact', 0.16, 0.21),
-    'enemy_kill': ('impact', 0.18, 0.21),
-    'shiv': ('card', 0.10, 0.17),
-    'poison': ('magic', 0.14, 0.17),
-    'exhaust': ('magic', 0.15, 0.17),
-    'buff': ('magic', 0.16, 0.18),
-    'debuff': ('magic', 0.16, 0.18),
-    'stance_calm': ('magic', 0.18, 0.17),
-    'stance_wrath': ('impact', 0.16, 0.20),
-    'stance_divinity': ('fanfare', 0.20, 0.20),
-    'orb_channel': ('magic', 0.16, 0.18),
-    'orb_evoke': ('magic', 0.16, 0.19),
-    'gunshot': ('impact', 0.15, 0.22),
-    'reload': ('card', 0.10, 0.16),
-    'heal': ('magic', 0.18, 0.17),
-    'potion': ('magic', 0.14, 0.17),
-    'gold': ('card', 0.12, 0.16),
-    'relic_proc': ('magic', 0.18, 0.18),
-    'upgrade': ('fanfare', 0.18, 0.19),
-    'smith': ('impact', 0.16, 0.20),
-    'chest_open': ('fanfare', 0.20, 0.20),
-    'boss_intro': ('fanfare', 0.20, 0.22),
-    'victory': ('fanfare', 0.20, 0.20),
-    'defeat': ('fanfare', 0.20, 0.19),
+    'ui_click': ('ui', 0.04, 0.105, 1600.0),
+    'card_select': ('ui', 0.015, 0.062, 2800.0),
+    'card_draw': ('card', 0.05, 0.105, 2600.0),
+    'card_shuffle': ('card', 0.06, 0.115, 2600.0),
+    'card_attack': ('card', 0.10, 0.155, 3200.0),
+    'card_skill': ('card', 0.10, 0.138, 3000.0),
+    'card_power': ('magic', 0.16, 0.165, 3400.0),
+    'end_turn': ('ui', 0.08, 0.125, 2600.0),
+    'hit': ('impact', 0.12, 0.185, 3600.0),
+    'hit_heavy': ('impact', 0.15, 0.205, 3800.0),
+    'hit_multi': ('impact', 0.12, 0.170, 3400.0),
+    'player_hurt': ('impact', 0.14, 0.195, 3200.0),
+    'block': ('defense', 0.10, 0.145, 2400.0),
+    'block_deflect': ('defense', 0.10, 0.145, 2600.0),
+    'shield_break': ('impact', 0.14, 0.175, 3200.0),
+    'enemy_kill': ('impact', 0.16, 0.190, 3600.0),
+    'shiv': ('card', 0.08, 0.135, 3200.0),
+    'poison': ('magic', 0.12, 0.140, 3200.0),
+    'exhaust': ('magic', 0.12, 0.145, 3000.0),
+    'buff': ('magic', 0.14, 0.150, 3000.0),
+    'debuff': ('magic', 0.14, 0.160, 3200.0),
+    'stance_calm': ('magic', 0.16, 0.145, 2800.0),
+    'stance_wrath': ('impact', 0.14, 0.180, 3600.0),
+    'stance_divinity': ('fanfare', 0.18, 0.175, 3400.0),
+    'orb_channel': ('magic', 0.14, 0.145, 2800.0),
+    'orb_evoke': ('magic', 0.14, 0.155, 3000.0),
+    'gunshot': ('impact', 0.14, 0.195, 4200.0),
+    'reload': ('card', 0.08, 0.125, 2600.0),
+    'heal': ('magic', 0.16, 0.150, 3200.0),
+    'potion': ('magic', 0.12, 0.145, 3000.0),
+    'gold': ('card', 0.08, 0.120, 2400.0),
+    'relic_proc': ('magic', 0.14, 0.145, 2800.0),
+    'upgrade': ('fanfare', 0.15, 0.150, 3000.0),
+    'smith': ('impact', 0.14, 0.155, 2800.0),
+    'chest_open': ('fanfare', 0.16, 0.165, 3200.0),
+    'boss_intro': ('fanfare', 0.18, 0.205, 4200.0),
+    'victory': ('fanfare', 0.18, 0.185, 4800.0),
+    'defeat': ('fanfare', 0.18, 0.175, 3800.0),
 }
 
 
 def master_sfx_for_mix(name, mono, peak_target=0.88):
-    _, hall_wet, target_rms = SFX_CATEGORIES.get(name, ('card', 0.12, 0.17))
-    # Match orchestral BGM hall warmth (gentle 14.5 kHz roll-off + prime-tap hall ambience)
-    x = hp(mono, 28.0)
-    x = lp(x, 14500.0)
+    _, hall_wet, target_rms, warm_lp_hz = SFX_CATEGORIES.get(name, ('card', 0.10, 0.145, 3200.0))
+    # Warm studio mastering: clean DC/sub-rumble cut + category-tuned high-frequency roll-off
+    # to eliminate ear-fatiguing 2.5-6 kHz sibilance and metallic screech.
+    x = hp(mono, 32.0)
+    x = lp(x, warm_lp_hz, order=2)
     if hall_wet > 0.0:
         x = add_room_tail(x, wet=hall_wet)
     # Active-energy RMS loudness normalization (ignore trailing silence below -36 dB)
@@ -207,7 +215,7 @@ def master_sfx_for_mix(name, mono, peak_target=0.88):
     active = x[np.abs(x) > peak_raw * 0.04]
     cur_rms = float(np.sqrt(np.mean(active ** 2))) if len(active) > 16 else float(np.sqrt(np.mean(x ** 2)))
     if cur_rms > 1e-6:
-        gain = min(3.2, target_rms / cur_rms)
+        gain = min(3.0, target_rms / cur_rms)
         x = x * gain
     # Soft-knee limiter to keep true peak cleanly under peak_target without harsh clipping
     x = peak_target * np.tanh(x / max(0.2, peak_target * 1.04))
@@ -258,9 +266,9 @@ def save_sfx_mp3(name, mono, bitrate='64k', peak_target=0.88, tail_fade_sec=0.02
 # ---------------------------------------------------------------------------
 def build_card_select_sfx():
     t = make_time(0.085)
-    paper = bp(noise_seed(len(t), 12), 2000, 4800) * env_exp(t, 0.003, 0.014) * 0.55
-    tick = sweep_sine(t, 520, 620) * env_exp(t, 0.0015, 0.012) * 0.22
-    return lp(paper + tick, 5200)
+    paper = bp(noise_seed(len(t), 12), 900, 2400) * env_exp(t, 0.004, 0.015) * 0.50
+    tick = sweep_sine(t, 420, 500) * env_exp(t, 0.002, 0.013) * 0.24
+    return lp(paper + tick, 2600)
 
 
 def build_all_sfx():
@@ -276,78 +284,79 @@ def build_all_sfx():
     # 2. card_select — Light, delicate fingertip parchment tap (distinct from heavier card play cues)
     sfx['card_select'] = build_card_select_sfx()
 
-    # 3. card_draw — Silky parchment slide out of draw pile
-    t = make_time(0.24)
-    whoosh = bp(noise_seed(len(t), 13), 1200, 4200) * env_exp(t, 0.022, 0.062) * 0.9
-    flick = bp(noise_seed(len(t), 14), 2800, 7200) * np.exp(-((t - 0.045) ** 2) / (2 * 0.014 ** 2)) * 0.55
-    sfx['card_draw'] = whoosh + flick
+    # 3. card_draw — Soft, warm parchment slide (used on draw pile & claiming reward cards)
+    t = make_time(0.22)
+    whoosh = bp(noise_seed(len(t), 13), 450, 1850) * env_exp(t, 0.018, 0.055) * 0.75
+    flick = bp(noise_seed(len(t), 14), 1050, 2500) * np.exp(-((t - 0.042) ** 2) / (2 * 0.015 ** 2)) * 0.30
+    warm_tap = sweep_sine(t, 290, 390) * env_exp(t, 0.006, 0.032) * 0.24
+    sfx['card_draw'] = lp(whoosh + flick + warm_tap, 2500)
 
-    # 4. card_shuffle — Multi-card riffle cascade
-    t = make_time(0.46)
+    # 4. card_shuffle — Soft papery multi-card riffle cascade (warm, non-hissy)
+    t = make_time(0.44)
     out = np.zeros_like(t)
-    for k in range(7):
-        st = k * 0.046
+    for k in range(6):
+        st = k * 0.050
         ts = make_time(0.08)
-        n = bp(noise_seed(len(ts), 20 + k), 1400 + k * 240, 5200 + k * 220) * env_exp(ts, 0.004, 0.022)
-        mix_at(out, n, st, 0.75 + (k % 2) * 0.2)
-    sfx['card_shuffle'] = out
+        n = bp(noise_seed(len(ts), 20 + k), 550 + k * 90, 2100 + k * 110) * env_exp(ts, 0.005, 0.022)
+        mix_at(out, n, st, 0.68 + (k % 2) * 0.16)
+    sfx['card_shuffle'] = lp(out, 2500)
 
-    # 5. card_attack — Steel draw whoosh + blade whistle
-    t = make_time(0.32)
-    air = bp(noise_seed(len(t), 31), 900, 4800) * env_exp(t, 0.015, 0.08) * 0.8
-    blade = add_metallic_ring(t, 1380, [1.0, 1.48, 2.13, 3.05], decay=0.09, gain=0.42) * env_exp(t, 0.008, 0.09)
-    low = sweep_sine(t, 340, 120) * env_exp(t, 0.004, 0.08) * 0.5
-    sfx['card_attack'] = add_room_tail(air + blade + low, 0.2)
+    # 5. card_attack — Weighty cloth/steel draw whoosh + low punch (no piercing whistle)
+    t = make_time(0.30)
+    air = bp(noise_seed(len(t), 31), 450, 2200) * env_exp(t, 0.014, 0.075) * 0.78
+    blade = add_metallic_ring(t, 640, [1.0, 1.5], decay=0.05, gain=0.18, lp_hz=2000.0) * env_exp(t, 0.006, 0.06)
+    low = sweep_sine(t, 280, 105) * env_exp(t, 0.004, 0.085) * 0.65
+    sfx['card_attack'] = add_room_tail(air + blade + low, 0.16)
 
-    # 6. card_skill — Tactile arcane parchment + harp harmonic glint
-    t = make_time(0.36)
-    harp = render_midi_one_shot([(0, 46, 69, 0.0, 0.22, 86), (0, 46, 76, 0.045, 0.24, 92)], 0.36)
-    whoosh = bp(noise_seed(len(t), 32), 1600, 5800) * env_exp(t, 0.012, 0.05) * 0.45
-    sfx['card_skill'] = harp * 0.9 + whoosh
+    # 6. card_skill — Soft tactile parchment + mellow warm harp pluck (also used for boss card pick)
+    t = make_time(0.34)
+    harp = render_midi_one_shot([(0, 46, 62, 0.0, 0.22, 74), (0, 46, 69, 0.045, 0.24, 78)], 0.34)
+    whoosh = bp(noise_seed(len(t), 32), 600, 2100) * env_exp(t, 0.012, 0.045) * 0.36
+    sfx['card_skill'] = lp(harp * 0.85 + whoosh, 2800)
 
-    # 7. card_power — Grand resonant Spire power chord + bronze bell bloom
-    t = make_time(0.92)
+    # 7. card_power — Grand warm Spire horn & harp chord (no harsh tubular bell)
+    t = make_time(0.88)
     orch = render_midi_one_shot([
-        (0, 46, 62, 0.0, 0.65, 96), (0, 46, 69, 0.04, 0.65, 94), (0, 46, 74, 0.08, 0.72, 102),
-        (1, 60, 50, 0.02, 0.72, 86), (2, 14, 74, 0.06, 0.8, 76),
-    ], 0.92)
-    shimmer = sweep_sine(t, 440, 880) * env_exp(t, 0.08, 0.35) * 0.18
-    sfx['card_power'] = orch + shimmer
+        (0, 46, 57, 0.0, 0.62, 84), (0, 46, 62, 0.04, 0.64, 86), (0, 46, 69, 0.08, 0.70, 90),
+        (1, 60, 50, 0.02, 0.70, 82), (2, 11, 69, 0.06, 0.72, 64),
+    ], 0.88)
+    shimmer = sweep_sine(t, 293.66, 440.0) * env_exp(t, 0.06, 0.32) * 0.14
+    sfx['card_power'] = lp(orch + shimmer, 3200)
 
-    # 8. end_turn — Crisp orchestral chime + parchment sweep
-    t = make_time(0.45)
-    bell = render_midi_one_shot([(0, 9, 76, 0.0, 0.32, 82), (0, 9, 71, 0.09, 0.32, 74)], 0.45)
-    whoosh = bp(noise_seed(len(t), 33), 700, 2600) * env_exp(t, 0.01, 0.09) * 0.38
-    sfx['end_turn'] = bell + whoosh
+    # 8. end_turn — Warm muted marimba descending fifth + soft parchment sweep (no glockenspiel ding)
+    t = make_time(0.42)
+    chime = render_midi_one_shot([(0, 12, 64, 0.0, 0.24, 76), (0, 12, 57, 0.085, 0.28, 70)], 0.42)
+    whoosh = bp(noise_seed(len(t), 33), 420, 1600) * env_exp(t, 0.012, 0.085) * 0.34
+    sfx['end_turn'] = lp(chime * 0.9 + whoosh, 2400)
 
-    # 9. hit — Punchy sword slash + meaty sub thump + crisp impact crack
+    # 9. hit — Punchy sword slash + meaty sub thump + controlled impact crack
     t = make_time(0.36)
-    drum = render_midi_one_shot([(0, 47, 45, 0.0, 0.24, 106), (9, 0, 38, 0.0, 0.14, 96)], 0.36)
-    sub = sweep_sine(t, 185, 52) * env_exp(t, 0.002, 0.095) * 0.85
-    crack = bp(noise_seed(len(t), 41), 1100, 6200) * env_exp(t, 0.001, 0.042) * 0.95
-    steel = add_metallic_ring(t, 1120, [1.0, 1.56, 2.38], decay=0.075, gain=0.35)
-    sfx['hit'] = add_room_tail(drum * 0.55 + sub + crack + steel, 0.2)
+    drum = render_midi_one_shot([(0, 47, 45, 0.0, 0.24, 102), (9, 0, 38, 0.0, 0.14, 86)], 0.36)
+    sub = sweep_sine(t, 185, 52) * env_exp(t, 0.002, 0.095) * 0.90
+    crack = bp(noise_seed(len(t), 41), 650, 2600) * env_exp(t, 0.002, 0.042) * 0.78
+    steel = add_metallic_ring(t, 580, [1.0, 1.5], decay=0.05, gain=0.16, lp_hz=2000.0)
+    sfx['hit'] = add_room_tail(drum * 0.55 + sub + crack + steel, 0.18)
 
     # 10. hit_heavy — Massive Bludgeon/Carnage seismic slam + orchestral timpani crash
     t = make_time(0.68)
     orch = render_midi_one_shot([
-        (0, 47, 38, 0.0, 0.52, 122), (1, 116, 42, 0.0, 0.45, 118), (9, 0, 49, 0.01, 0.55, 86),
+        (0, 47, 38, 0.0, 0.52, 118), (1, 116, 42, 0.0, 0.45, 114), (9, 0, 49, 0.01, 0.55, 68),
     ], 0.68)
     boom = sweep_sine(t, 145, 34) * env_exp(t, 0.002, 0.22) * 1.05
-    crunch = lp(noise_seed(len(t), 42), 2600) * env_exp(t, 0.002, 0.12) * 0.92
-    snap = hp(noise_seed(len(t), 43), 2400) * env_exp(t, 0.001, 0.03) * 0.72
-    sfx['hit_heavy'] = add_room_tail(orch * 0.75 + boom + crunch + snap, 0.28)
+    crunch = lp(noise_seed(len(t), 42), 1800) * env_exp(t, 0.003, 0.12) * 0.85
+    snap = bp(noise_seed(len(t), 43), 1100, 3000) * env_exp(t, 0.002, 0.03) * 0.42
+    sfx['hit_heavy'] = add_room_tail(orch * 0.72 + boom + crunch + snap, 0.24)
 
-    # 11. hit_multi — Crisp rapid twin/triple blade flurry impacts
+    # 11. hit_multi — Crisp rapid twin/triple blade flurry impacts (warmed, non-shrill)
     t = make_time(0.42)
     out = np.zeros_like(t)
     for k, st in enumerate([0.0, 0.085, 0.17]):
         ts = make_time(0.18)
-        th = sweep_sine(ts, 210 + k * 25, 68) * env_exp(ts, 0.002, 0.065) * 0.75
-        sl = bp(noise_seed(len(ts), 44 + k), 1400, 6400) * env_exp(ts, 0.001, 0.035) * 0.82
-        mt = add_metallic_ring(ts, 1260 + k * 140, [1.0, 1.52, 2.28], decay=0.06, gain=0.35)
-        mix_at(out, th + sl + mt, st, 0.9 + k * 0.08)
-    sfx['hit_multi'] = add_room_tail(out, 0.2)
+        th = sweep_sine(ts, 195 + k * 20, 64) * env_exp(ts, 0.002, 0.065) * 0.80
+        sl = bp(noise_seed(len(ts), 44 + k), 720, 2600) * env_exp(ts, 0.002, 0.035) * 0.66
+        mt = add_metallic_ring(ts, 620 + k * 60, [1.0, 1.5], decay=0.045, gain=0.14, lp_hz=2000.0)
+        mix_at(out, th + sl + mt, st, 0.9 + k * 0.06)
+    sfx['hit_multi'] = add_room_tail(out, 0.16)
 
     # 12. player_hurt — Heavy armor thud + grim low cello hit
     t = make_time(0.42)
@@ -356,69 +365,71 @@ def build_all_sfx():
     grit = lp(noise_seed(len(t), 48), 950) * env_exp(t, 0.002, 0.1) * 0.72
     sfx['player_hurt'] = low_hit * 0.7 + thud + grit
 
-    # 13. block — Solid forged iron shield raise & lock clank
-    t = make_time(0.38)
-    bell = render_midi_one_shot([(0, 14, 57, 0.0, 0.28, 86), (9, 0, 56, 0.0, 0.12, 74)], 0.38)
-    clang = add_metallic_ring(t, 520, [1.0, 1.41, 2.02, 2.79], decay=0.14, gain=0.68)
-    body = sweep_sine(t, 260, 140) * env_exp(t, 0.003, 0.09) * 0.55
-    sfx['block'] = add_room_tail(bell * 0.55 + clang + body, 0.24)
+    # 13. block — Solid oak-and-iron shield raise & brace thump (NO cowbell/clang!)
+    t = make_time(0.32)
+    thump = render_midi_one_shot([(0, 47, 45, 0.0, 0.18, 76)], 0.32)
+    wood_body = sweep_sine(t, 215, 96) * env_exp(t, 0.004, 0.085) * 0.85
+    brace = sweep_sine(t, 330, 168) * env_exp(t, 0.004, 0.055) * 0.38
+    leather = bp(noise_seed(len(t), 47), 260, 1150) * env_exp(t, 0.003, 0.038) * 0.34
+    latch = add_metallic_ring(t, 340, [1.0, 1.5], decay=0.055, gain=0.16, lp_hz=1400.0)
+    sfx['block'] = lp(add_room_tail(thump * 0.45 + wood_body + brace + leather + latch, 0.14), 2200)
 
-    # 14. block_deflect — Sharp ringing steel parry spark!
-    t = make_time(0.36)
-    clang = add_metallic_ring(t, 880, [1.0, 1.49, 2.17, 3.11, 4.2], decay=0.13, gain=0.85)
-    spark = bp(noise_seed(len(t), 49), 2600, 8200) * env_exp(t, 0.001, 0.032) * 0.72
-    sfx['block_deflect'] = add_room_tail(clang + spark, 0.24)
+    # 14. block_deflect — Solid muffled shield parry absorb knock (NO piercing high steel ring!)
+    t = make_time(0.30)
+    absorb = sweep_sine(t, 245, 86) * env_exp(t, 0.003, 0.075) * 0.85
+    knock = bp(noise_seed(len(t), 49), 380, 1650) * env_exp(t, 0.002, 0.036) * 0.52
+    iron = add_metallic_ring(t, 410, [1.0, 1.48], decay=0.058, gain=0.22, lp_hz=1750.0)
+    sfx['block_deflect'] = lp(add_room_tail(absorb + knock + iron, 0.14), 2400)
 
-    # 15. shield_break — Dramatic crystalline armor shatter
-    t = make_time(0.56)
-    cymbal = render_midi_one_shot([(9, 0, 55, 0.0, 0.4, 88), (0, 47, 43, 0.0, 0.32, 98)], 0.56)
+    # 15. shield_break — Heavy stone/wooden armor crack & crumble (no shrill glass shatter)
+    t = make_time(0.54)
+    thud = render_midi_one_shot([(0, 47, 41, 0.0, 0.34, 102), (9, 0, 38, 0.0, 0.18, 78)], 0.54)
     shatter = np.zeros_like(t)
-    for k in range(6):
-        ts = make_time(0.22)
-        shard = add_metallic_ring(ts, 1600 + k * 340, [1.0, 1.37, 2.09], decay=0.07, gain=0.4)
-        cr = bp(noise_seed(len(ts), 50 + k), 2200, 8800) * env_exp(ts, 0.001, 0.035) * 0.65
-        mix_at(shatter, shard + cr, k * 0.032, 1.0 - k * 0.1)
-    sfx['shield_break'] = add_room_tail(cymbal * 0.5 + shatter, 0.26)
+    for k in range(5):
+        ts = make_time(0.20)
+        shard = add_metallic_ring(ts, 460 + k * 95, [1.0, 1.42], decay=0.055, gain=0.22, lp_hz=2000.0)
+        cr = bp(noise_seed(len(ts), 50 + k), 650, 2400) * env_exp(ts, 0.002, 0.038) * 0.55
+        mix_at(shatter, shard + cr, k * 0.036, 0.95 - k * 0.12)
+    sfx['shield_break'] = lp(add_room_tail(thud * 0.65 + shatter, 0.20), 3000)
 
     # 16. enemy_kill — Visceral final vanquish boom + descending spirit dissolve
     t = make_time(0.76)
     orch = render_midi_one_shot([
-        (0, 47, 45, 0.0, 0.45, 114), (0, 47, 38, 0.14, 0.52, 108), (1, 14, 62, 0.04, 0.65, 82),
+        (0, 47, 45, 0.0, 0.45, 110), (0, 47, 38, 0.14, 0.52, 104), (1, 14, 57, 0.04, 0.60, 62),
     ], 0.76)
-    dissolve = bp(noise_seed(len(t), 57), 600, 3200) * env_exp(t, 0.04, 0.26) * 0.5
-    sub = sweep_sine(t, 150, 36) * env_exp(t, 0.003, 0.24) * 0.75
-    sfx['enemy_kill'] = add_room_tail(orch * 0.85 + dissolve + sub, 0.28)
+    dissolve = bp(noise_seed(len(t), 57), 450, 2100) * env_exp(t, 0.04, 0.26) * 0.45
+    sub = sweep_sine(t, 150, 36) * env_exp(t, 0.003, 0.24) * 0.78
+    sfx['enemy_kill'] = add_room_tail(orch * 0.80 + dissolve + sub, 0.24)
 
-    # 17. shiv — Razor-fast throwing knife zip & metallic glint
-    t = make_time(0.24)
-    zip_n = bp(noise_seed(len(t), 60), 2800, 9200) * env_exp(t, 0.002, 0.038) * 0.85
-    zing = sweep_sine(t, 2900, 1150) * env_exp(t, 0.001, 0.065) * 0.55
-    ring = add_metallic_ring(t, 2240, [1.0, 1.54, 2.18], decay=0.055, gain=0.45)
-    sfx['shiv'] = zip_n + zing + ring
+    # 17. shiv — Sleek fast throwing dart/knife air-slice (no 4 kHz metallic shriek)
+    t = make_time(0.22)
+    zip_n = bp(noise_seed(len(t), 60), 850, 2800) * env_exp(t, 0.003, 0.036) * 0.78
+    zing = sweep_sine(t, 1180, 440) * env_exp(t, 0.002, 0.055) * 0.48
+    ring = add_metallic_ring(t, 880, [1.0, 1.5], decay=0.04, gain=0.16, lp_hz=2400.0)
+    sfx['shiv'] = lp(zip_n + zing + ring, 3000)
 
-    # 18. poison — Bubbling acidic venom hiss + liquid glugs
+    # 18. poison — Bubbling acidic venom hiss + liquid glugs (softened hiss band)
     t = make_time(0.46)
-    hiss = bp(noise_seed(len(t), 61), 1800, 7400) * env_exp(t, 0.02, 0.18) * 0.75
+    hiss = bp(noise_seed(len(t), 61), 850, 2900) * env_exp(t, 0.02, 0.18) * 0.62
     bubbles = np.zeros_like(t)
-    for k, (st, f0, f1) in enumerate([(0.02, 340, 760), (0.09, 460, 980), (0.17, 390, 880), (0.25, 520, 1120)]):
+    for k, (st, f0, f1) in enumerate([(0.02, 320, 680), (0.09, 420, 840), (0.17, 360, 760), (0.25, 460, 920)]):
         ts = make_time(0.08)
-        b = sweep_sine(ts, f0, f1) * env_exp(ts, 0.008, 0.028) * 0.55
+        b = sweep_sine(ts, f0, f1) * env_exp(ts, 0.008, 0.028) * 0.62
         mix_at(bubbles, b, st, 1.0)
-    sfx['poison'] = hiss + bubbles
+    sfx['poison'] = lp(hiss + bubbles, 3000)
 
-    # 19. exhaust — Dark ash combustion whoosh & ember dissolve
+    # 19. exhaust — Dark ash combustion whoosh & warm ember dissolve
     t = make_time(0.48)
-    flame = lp(noise_seed(len(t), 62), 2400) * env_exp(t, 0.035, 0.16) * 0.88
-    cinder = hp(noise_seed(len(t), 63), 3600) * env_exp(t, 0.05, 0.14) * 0.45
-    drop = sweep_sine(t, 380, 95) * env_exp(t, 0.01, 0.18) * 0.42
-    sfx['exhaust'] = add_room_tail(flame + cinder + drop, 0.25)
+    flame = lp(noise_seed(len(t), 62), 1800) * env_exp(t, 0.035, 0.16) * 0.88
+    cinder = bp(noise_seed(len(t), 63), 1100, 2800) * env_exp(t, 0.05, 0.13) * 0.25
+    drop = sweep_sine(t, 340, 88) * env_exp(t, 0.01, 0.18) * 0.45
+    sfx['exhaust'] = lp(add_room_tail(flame + cinder + drop, 0.20), 2800)
 
-    # 20. buff — Bright heroic harp & chime rising fifth
-    t = make_time(0.54)
-    sfx['buff'] = render_midi_one_shot([
-        (0, 46, 67, 0.0, 0.35, 88), (0, 46, 74, 0.06, 0.38, 94), (0, 46, 79, 0.12, 0.42, 98),
-        (1, 8, 79, 0.12, 0.4, 78),
-    ], 0.54)
+    # 20. buff — Warm heroic harp & mellow vibraphone rising fifth
+    sfx['buff'] = lp(render_midi_one_shot([
+        (0, 46, 62, 0.0, 0.34, 82), (0, 46, 69, 0.06, 0.36, 86), (0, 46, 74, 0.12, 0.40, 88),
+        (1, 11, 69, 0.12, 0.38, 66),
+    ], 0.54), 2800)
 
     # 21. debuff — Ominous descending tritone brass/strings sting
     t = make_time(0.56)
@@ -428,141 +439,154 @@ def build_all_sfx():
     dark = sweep_sine(t, 280, 105) * env_exp(t, 0.01, 0.22) * 0.35
     sfx['debuff'] = orch + dark
 
-    # 22. stance_calm — Serene bamboo flute + warm singing bowl harmonic
+    # 22. stance_calm — Serene bamboo flute + warm soft singing bowl
     t = make_time(0.74)
     orch = render_midi_one_shot([
-        (0, 73, 74, 0.0, 0.52, 84), (1, 46, 62, 0.0, 0.58, 86), (1, 46, 69, 0.08, 0.58, 82),
+        (0, 73, 69, 0.0, 0.52, 78), (1, 46, 62, 0.0, 0.58, 82), (1, 46, 69, 0.08, 0.58, 78),
     ], 0.74)
-    bowl = add_metallic_ring(t, 587.33, [1.0, 2.0, 2.756], decay=0.35, gain=0.32)
-    sfx['stance_calm'] = orch * 0.85 + bowl
+    bowl = add_metallic_ring(t, 440.0, [1.0, 2.0], decay=0.28, gain=0.20, lp_hz=1800.0)
+    sfx['stance_calm'] = lp(orch * 0.85 + bowl, 2600)
 
     # 23. stance_wrath — Explosive fiery taiko roar + blazing brass stab
     t = make_time(0.66)
     orch = render_midi_one_shot([
-        (0, 61, 50, 0.0, 0.45, 114), (0, 61, 57, 0.0, 0.45, 110), (1, 116, 45, 0.0, 0.42, 118),
+        (0, 61, 50, 0.0, 0.45, 110), (0, 61, 57, 0.0, 0.45, 106), (1, 116, 45, 0.0, 0.42, 114),
     ], 0.66)
-    roar = bp(noise_seed(len(t), 64), 320, 2800) * env_exp(t, 0.012, 0.22) * 0.68
-    sfx['stance_wrath'] = add_room_tail(orch * 0.85 + roar, 0.26)
+    roar = bp(noise_seed(len(t), 64), 280, 2100) * env_exp(t, 0.012, 0.22) * 0.62
+    sfx['stance_wrath'] = add_room_tail(orch * 0.85 + roar, 0.22)
 
-    # 24. stance_divinity — Transcendent angelic choir & golden temple bell chord (with lush hall decay)
-    sfx['stance_divinity'] = render_midi_one_shot([
-        (0, 52, 62, 0.0, 0.85, 98), (0, 52, 69, 0.0, 0.85, 98), (0, 52, 74, 0.04, 0.90, 104), (0, 52, 78, 0.08, 0.90, 100),
-        (1, 14, 74, 0.0, 0.95, 96), (2, 8, 86, 0.06, 0.78, 88),
-    ], 1.75)
+    # 24. stance_divinity — Transcendent warm choir & golden harp chord (no piercing high bell/celesta)
+    sfx['stance_divinity'] = lp(render_midi_one_shot([
+        (0, 52, 62, 0.0, 0.85, 94), (0, 52, 69, 0.0, 0.85, 94), (0, 52, 74, 0.04, 0.90, 96), (0, 52, 78, 0.08, 0.90, 90),
+        (1, 46, 62, 0.0, 0.85, 84), (1, 46, 69, 0.06, 0.85, 84), (2, 11, 74, 0.08, 0.75, 68),
+    ], 1.75), 3200)
 
-    # 25. orb_channel — Futuristic crystalline celesta-synth hum & chime
+    # 25. orb_channel — Warm crystalline vibraphone & arcane hum (no shrill celesta)
+    t = make_time(0.54)
+    vib = render_midi_one_shot([(0, 11, 60, 0.0, 0.28, 78), (0, 11, 67, 0.07, 0.30, 82)], 0.54)
+    hum = sweep_sine(t, 280, 520) * env_exp(t, 0.02, 0.16) * 0.38
+    sfx['orb_channel'] = lp(vib * 0.85 + hum, 2600)
+
+    # 26. orb_evoke — Surging arcane discharge burst + warm low punch (no 8 kHz crackle)
+    t = make_time(0.60)
+    orch = render_midi_one_shot([(0, 11, 69, 0.0, 0.30, 82), (1, 47, 48, 0.02, 0.34, 94)], 0.60)
+    zap = sweep_sine(t, 680, 180) * env_exp(t, 0.005, 0.16) * 0.55
+    crackle = bp(noise_seed(len(t), 65), 750, 2600) * env_exp(t, 0.006, 0.11) * 0.45
+    sfx['orb_evoke'] = lp(add_room_tail(orch * 0.78 + zap + crackle, 0.20), 2900)
+
+    # 27. gunshot — Punchy Old-West Hermit revolver crack & cavern echo
     t = make_time(0.56)
-    cel = render_midi_one_shot([(0, 8, 72, 0.0, 0.28, 88), (0, 8, 79, 0.07, 0.30, 96)], 0.56)
-    hum = sweep_sine(t, 360, 720) * env_exp(t, 0.02, 0.16) * 0.38
-    sfx['orb_channel'] = cel * 0.85 + hum
-
-    # 26. orb_evoke — Surging arcane discharge burst + electric crackle
-    t = make_time(0.62)
-    orch = render_midi_one_shot([(0, 8, 84, 0.0, 0.32, 96), (1, 47, 50, 0.02, 0.34, 98)], 0.62)
-    zap = sweep_sine(t, 1200, 240) * env_exp(t, 0.004, 0.16) * 0.55
-    crackle = bp(noise_seed(len(t), 65), 2400, 8800) * env_exp(t, 0.005, 0.12) * 0.65
-    sfx['orb_evoke'] = add_room_tail(orch * 0.75 + zap + crackle, 0.24)
-
-    # 27. gunshot — Punchy Old-West Hermit revolver crack & cavern echo!
-    t = make_time(0.56)
-    crack = hp(noise_seed(len(t), 66), 900) * env_exp(t, 0.001, 0.026) * 1.1
-    blast = lp(noise_seed(len(t), 67), 1800) * env_exp(t, 0.002, 0.095) * 0.92
+    crack = bp(noise_seed(len(t), 66), 700, 3200) * env_exp(t, 0.001, 0.026) * 0.95
+    blast = lp(noise_seed(len(t), 67), 1600) * env_exp(t, 0.002, 0.095) * 0.92
     punch = sweep_sine(t, 260, 52) * env_exp(t, 0.001, 0.06) * 0.88
-    sfx['gunshot'] = add_room_tail(crack + blast + punch, 0.34)
+    sfx['gunshot'] = add_room_tail(crack + blast + punch, 0.30)
 
-    # 28. reload — Mechanical revolver cylinder spin clicks & lock snap
-    t = make_time(0.46)
+    # 28. reload — Warm mechanical brass/wood cylinder clicks & solid lock snap
+    t = make_time(0.44)
     out = np.zeros_like(t)
     for k, st in enumerate([0.0, 0.055, 0.11, 0.165, 0.22]):
         ts = make_time(0.05)
-        clk = add_metallic_ring(ts, 2400 + k * 140, [1.0, 1.68], decay=0.016, gain=0.6)
-        mix_at(out, clk, st, 0.85)
-    # Final crisp steel cylinder snap shut
+        clk = add_metallic_ring(ts, 560 + k * 55, [1.0, 1.5], decay=0.015, gain=0.45, lp_hz=2000.0)
+        tap = bp(noise_seed(len(ts), 72 + k), 700, 2000) * env_exp(ts, 0.002, 0.012) * 0.35
+        mix_at(out, clk + tap, st, 0.82)
     ts2 = make_time(0.14)
-    snap = add_metallic_ring(ts2, 1180, [1.0, 1.48, 2.24], decay=0.045, gain=0.95) + bp(noise_seed(len(ts2), 68), 1600, 6200) * env_exp(ts2, 0.001, 0.02) * 0.7
-    mix_at(out, snap, 0.29, 1.0)
-    sfx['reload'] = out
+    snap = (
+        add_metallic_ring(ts2, 460, [1.0, 1.5], decay=0.04, gain=0.52, lp_hz=1800.0)
+        + sweep_sine(ts2, 260, 120) * env_exp(ts2, 0.002, 0.03) * 0.55
+        + bp(noise_seed(len(ts2), 68), 600, 2000) * env_exp(ts2, 0.002, 0.02) * 0.45
+    )
+    mix_at(out, snap, 0.29, 0.95)
+    sfx['reload'] = lp(out, 2400)
 
     # 29. heal — Gentle rising emerald harp glissando + warm flute glow
-    sfx['heal'] = render_midi_one_shot([
-        (0, 46, 62, 0.0, 0.42, 78), (0, 46, 66, 0.07, 0.42, 82), (0, 46, 69, 0.14, 0.45, 86),
-        (0, 46, 74, 0.21, 0.48, 92), (1, 73, 78, 0.18, 0.42, 72),
-    ], 1.15)
+    sfx['heal'] = lp(render_midi_one_shot([
+        (0, 46, 62, 0.0, 0.42, 74), (0, 46, 66, 0.07, 0.42, 78), (0, 46, 69, 0.14, 0.45, 82),
+        (0, 46, 74, 0.21, 0.48, 86), (1, 73, 74, 0.18, 0.42, 66),
+    ], 1.15), 3000)
 
-    # 30. potion — Cork pop + refreshing liquid gulp + magical sparkle
-    t = make_time(0.68)
+    # 30. potion — Cork pop + refreshing liquid gulp + soft warm sparkle (no high celesta ding)
+    t = make_time(0.66)
     out = np.zeros_like(t)
     ts_pop = make_time(0.08)
-    pop = sweep_sine(ts_pop, 320, 860) * env_exp(ts_pop, 0.003, 0.022) * 0.9
+    pop = sweep_sine(ts_pop, 300, 740) * env_exp(ts_pop, 0.003, 0.022) * 0.85
     mix_at(out, pop, 0.0, 1.0)
     for k, st in enumerate([0.11, 0.21]):
         ts_g = make_time(0.1)
-        gulp = sweep_sine(ts_g, 280 + k * 60, 560 + k * 80) * env_exp(ts_g, 0.012, 0.032) * 0.65
+        gulp = sweep_sine(ts_g, 270 + k * 55, 520 + k * 70) * env_exp(ts_g, 0.012, 0.032) * 0.65
         mix_at(out, gulp, st, 1.0)
-    chime = render_midi_one_shot([(0, 8, 81, 0.28, 0.24, 76), (0, 8, 86, 0.34, 0.24, 82)], 0.68)
-    sfx['potion'] = out + chime * 0.75
+    chime = render_midi_one_shot([(0, 11, 69, 0.28, 0.24, 62), (0, 11, 74, 0.34, 0.24, 66)], 0.66)
+    sfx['potion'] = lp(out + chime * 0.65, 2800)
 
-    # 31. gold — Bright metallic gold coin clinks!
-    t = make_time(0.46)
+    # 31. gold — Warm antique gold coin pouch clink (NO piercing 3-4 kHz ding-ding!)
+    t = make_time(0.34)
     out = np.zeros_like(t)
-    for k, (st, f) in enumerate([(0.0, 2680), (0.068, 3180), (0.14, 3560)]):
-        ts = make_time(0.26)
-        coin = add_metallic_ring(ts, f, [1.0, 1.44, 2.08, 2.86], decay=0.09, gain=0.75)
-        mix_at(out, coin, st, 0.9 + k * 0.06)
-    sfx['gold'] = add_room_tail(out, 0.22)
+    pouch = bp(noise_seed(len(t), 69), 340, 1300) * env_exp(t, 0.008, 0.046) * 0.42
+    out += pouch
+    for k, (st, f) in enumerate([(0.0, 660.0), (0.075, 825.0)]):
+        ts = make_time(0.18)
+        coin = add_metallic_ring(ts, f, [1.0, 1.5], decay=0.048, gain=0.46, lp_hz=1800.0)
+        mix_at(out, coin, st, 0.82 + k * 0.08)
+    sfx['gold'] = lp(add_room_tail(out, 0.12), 1900)
 
-    # 32. relic_proc — Crystalline mystical Spire relic bell chime
-    sfx['relic_proc'] = render_midi_one_shot([
-        (0, 8, 74, 0.0, 0.36, 92), (0, 8, 81, 0.06, 0.40, 98), (1, 14, 86, 0.09, 0.42, 72),
+    # 32. relic_proc — Warm mystical vibraphone & harp resonance (no piercing high bell ding)
+    sfx['relic_proc'] = lp(render_midi_one_shot([
+        (0, 11, 62, 0.0, 0.36, 76), (0, 11, 69, 0.065, 0.40, 80), (1, 46, 74, 0.095, 0.42, 70),
+    ], 0.90), 2700)
+
+    # 33. upgrade — Warm triumphant harp & vibraphone chord (no piercing high celesta ding)
+    sfx['upgrade'] = lp(render_midi_one_shot([
+        (0, 46, 57, 0.0, 0.42, 78), (0, 46, 62, 0.055, 0.44, 82), (0, 46, 69, 0.11, 0.48, 86),
+        (1, 11, 74, 0.15, 0.46, 70),
+    ], 1.05), 2900)
+
+    # 34. smith — Warm forge hammer thud + mellow damped bronze temper glow (NO screeching anvil!)
+    t = make_time(0.95)
+    thud = sweep_sine(t, 210, 62) * env_exp(t, 0.003, 0.095) * 0.90
+    drum = render_midi_one_shot([
+        (0, 47, 45, 0.0, 0.28, 92),
+        (1, 46, 62, 0.06, 0.42, 76),
+        (1, 46, 69, 0.12, 0.46, 80),
     ], 0.95)
+    bronze = add_metallic_ring(t, 440.0, [1.0, 1.5, 2.0], decay=0.14, gain=0.30, lp_hz=1650.0)
+    ember = bp(noise_seed(len(t), 70), 480, 1850) * env_exp(t, 0.015, 0.12) * 0.32
+    sfx['smith'] = lp(add_room_tail(thud + drum * 0.62 + bronze + ember, 0.20), 2600)
 
-    # 33. upgrade — Triumphant bright forging sparkle chord
-    sfx['upgrade'] = render_midi_one_shot([
-        (0, 46, 62, 0.0, 0.45, 88), (0, 46, 69, 0.06, 0.48, 92), (0, 46, 74, 0.12, 0.50, 98),
-        (1, 8, 81, 0.16, 0.48, 92), (1, 8, 86, 0.22, 0.46, 96),
-    ], 1.2)
-
-    # 34. smith — Heavy blacksmith hammer strike on resonant iron anvil!
-    t = make_time(1.15)
-    anvil1 = add_metallic_ring(t, 1040, [1.0, 1.47, 2.13, 2.91, 3.84], decay=0.32, gain=0.88)
-    thud = sweep_sine(t, 240, 68) * env_exp(t, 0.002, 0.08) * 0.72
-    spark = bp(noise_seed(len(t), 70), 3200, 9200) * env_exp(t, 0.002, 0.045) * 0.55
-    bell = render_midi_one_shot([(0, 14, 72, 0.0, 0.62, 82), (0, 47, 45, 0.0, 0.26, 86)], 1.15)
-    sfx['smith'] = add_room_tail(anvil1 + thud + spark + bell * 0.48, 0.3)
-
-    # 35. chest_open — Heavy latch click + golden treasure harp fanfare with natural shimmer decay!
-    t = make_time(1.55)
+    # 35. chest_open — Warm wooden/brass latch click + golden harp fanfare
+    t = make_time(1.50)
     out = np.zeros_like(t)
-    ts_l = make_time(0.1)
-    latch = add_metallic_ring(ts_l, 720, [1.0, 1.56, 2.3], decay=0.04, gain=0.75)
+    ts_l = make_time(0.10)
+    latch = (
+        add_metallic_ring(ts_l, 440.0, [1.0, 1.5], decay=0.035, gain=0.38, lp_hz=1700.0)
+        + sweep_sine(ts_l, 220, 120) * env_exp(ts_l, 0.003, 0.035) * 0.48
+    )
     mix_at(out, latch, 0.0, 1.0)
     fanfare = render_midi_one_shot([
-        (0, 46, 62, 0.09, 0.48, 86), (0, 46, 66, 0.15, 0.48, 90), (0, 46, 69, 0.21, 0.52, 94),
-        (0, 46, 74, 0.27, 0.58, 102), (1, 8, 81, 0.30, 0.56, 92), (1, 8, 86, 0.36, 0.56, 98),
-    ], 1.55)
-    sfx['chest_open'] = out + fanfare
+        (0, 46, 62, 0.09, 0.46, 82), (0, 46, 66, 0.15, 0.46, 84), (0, 46, 69, 0.21, 0.50, 88),
+        (0, 46, 74, 0.27, 0.56, 92), (1, 11, 74, 0.30, 0.52, 68),
+    ], 1.50)
+    sfx['chest_open'] = lp(out + fanfare, 3000)
 
     # 36. boss_intro — Thunderous Spire War Horn + Timpani doom impact with full hall decay!
     t = make_time(2.35)
     orch = render_midi_one_shot([
         (0, 60, 45, 0.04, 1.15, 114), (0, 60, 52, 0.08, 1.10, 108), (1, 61, 33, 0.06, 1.15, 112),
-        (2, 47, 33, 0.0, 0.72, 124), (3, 116, 42, 0.0, 0.65, 120), (4, 14, 57, 0.04, 1.25, 96),
+        (2, 47, 33, 0.0, 0.72, 124), (3, 116, 42, 0.0, 0.65, 120), (4, 14, 57, 0.04, 1.25, 86),
     ], 2.35)
     boom = sweep_sine(t, 110, 32) * env_exp(t, 0.004, 0.35) * 0.65
     sfx['boss_intro'] = orch + boom
 
-    # 37. victory — Radiant orchestral brass + harp + strings triumph fanfare with 1.5s natural hall ring-out!
+    # 37. victory — Radiant orchestral brass + harp + strings triumph fanfare with natural hall ring-out!
     sfx['victory'] = render_midi_one_shot([
-        (0, 60, 62, 0.0, 0.20, 96), (0, 60, 66, 0.21, 0.20, 100), (0, 60, 69, 0.42, 0.24, 106),
-        (0, 60, 74, 0.66, 0.82, 112),
-        (1, 48, 50, 0.64, 0.92, 92), (1, 48, 57, 0.64, 0.92, 92), (1, 48, 66, 0.64, 0.92, 92),
-        (2, 46, 74, 0.66, 0.75, 90), (2, 46, 78, 0.73, 0.75, 92), (2, 46, 81, 0.80, 0.75, 96), (2, 46, 86, 0.87, 0.78, 102),
-        (3, 47, 50, 0.64, 0.55, 104), (9, 0, 49, 0.66, 0.75, 78),
+        (0, 60, 62, 0.0, 0.20, 94), (0, 60, 66, 0.21, 0.20, 98), (0, 60, 69, 0.42, 0.24, 102),
+        (0, 60, 74, 0.66, 0.82, 108),
+        (1, 48, 50, 0.64, 0.92, 90), (1, 48, 57, 0.64, 0.92, 90), (1, 48, 66, 0.64, 0.92, 90),
+        (2, 46, 69, 0.66, 0.75, 84), (2, 46, 74, 0.73, 0.75, 86), (2, 46, 78, 0.80, 0.75, 88), (2, 46, 81, 0.87, 0.78, 90),
+        (3, 47, 50, 0.64, 0.55, 100), (9, 0, 49, 0.66, 0.75, 62),
     ], 2.90)
 
     # 38. defeat — Solemn cathedral bell toll + somber low minor cello natural fade
     sfx['defeat'] = render_midi_one_shot([
-        (0, 14, 50, 0.0, 1.35, 100), (1, 42, 50, 0.06, 0.55, 90), (1, 42, 48, 0.48, 0.48, 84),
+        (0, 14, 50, 0.0, 1.35, 96), (1, 42, 50, 0.06, 0.55, 90), (1, 42, 48, 0.48, 0.48, 84),
         (1, 42, 45, 0.86, 0.62, 82), (2, 48, 38, 0.06, 1.30, 74), (2, 48, 41, 0.06, 1.30, 70),
     ], 2.65)
 
@@ -586,8 +610,17 @@ STINGER_TAIL_FADES = {
 
 
 SFX_PEAK_TARGETS = {
-    'ui_click': 0.56,
-    'card_select': 0.42,
+    'ui_click': 0.54,
+    'card_select': 0.40,
+    'card_draw': 0.52,
+    'card_shuffle': 0.54,
+    'gold': 0.56,
+    'end_turn': 0.60,
+    'block': 0.68,
+    'block_deflect': 0.68,
+    'smith': 0.72,
+    'upgrade': 0.70,
+    'relic_proc': 0.68,
 }
 
 
