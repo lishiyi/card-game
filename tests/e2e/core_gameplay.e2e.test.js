@@ -179,7 +179,7 @@ test('Real Chromium browser E2E flow: map -> modal -> combat -> play card -> pot
       assert.deepEqual(restartedAudit.handIds, initialHandIds);
       assert.equal(restartedAudit.potion0, 'fury_potion');
       assert.ok(restartedAudit.energyText.startsWith('3/3'));
-      assert.ok(restartedAudit.bannerText.includes('已重启本场战斗'));
+      assert.ok(restartedAudit.bannerText.includes('已重启本房间'));
     }
 
     // 5. Verify zero runtime exceptions or console.error messages

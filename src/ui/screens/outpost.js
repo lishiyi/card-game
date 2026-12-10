@@ -10,7 +10,6 @@ import {
   getCurrentBossName,
   getCurrentPurgeCost,
   getUpgradableDeckCards,
-  hasShopChanges,
 } from '../../engine/game.js';
 import {
   buildRunReportFromState,
@@ -37,7 +36,7 @@ function renderOptionalSceneBanner(sceneId, bannerClass, alt) {
   return `<div class="outpost-scene-banner ${bannerClass} scene-bitmap-only" aria-hidden="true">${artHtml}</div>`;
 }
 
-export function renderTreasureScreen({ state }) {
+export function renderTreasureScreen({ state, ui }) {
   const ts = state.treasureState;
   if (!ts) return '';
   const hasCursedKey = state.player.relics.includes('cursed_key');
@@ -58,6 +57,9 @@ export function renderTreasureScreen({ state }) {
     'treasure-scene-banner',
     '远古宝箱室'
   );
+  const noticeHtml = ui?.notice
+    ? `<div class="toast-banner ${ui.noticeTone === 'warn' ? 'warn' : ''}" style="margin-bottom:12px;">${escapeHtml(ui.notice)}</div>`
+    : '';
 
   if (!ts.opened) {
     return `
@@ -77,6 +79,7 @@ export function renderTreasureScreen({ state }) {
           </button>
         </div>
 
+        ${noticeHtml}
         ${
           hasCursedKey
             ? `<div class="toast-banner warn" style="margin-bottom:14px;">注意：你持有【诅咒钥匙】，开启宝箱时会将 1 张随机【诅咒】牌加入牌组（也可选择跳过宝箱直接离开）。</div>`
@@ -688,7 +691,7 @@ export function renderRewardScreen({ state, ui }) {
   `;
 }
 
-export function renderRestScreen({ state }) {
+export function renderRestScreen({ state, ui }) {
   const healPct = 30;
   const healAmount = Math.max(1, Math.floor(state.player.maxHp * (healPct / 100)));
   const upgradable = getUpgradableDeckCards(state);
@@ -721,6 +724,7 @@ export function renderRestScreen({ state }) {
         </div>
       </div>
 
+      ${ui?.notice ? `<div class="toast-banner ${ui.noticeTone === 'warn' ? 'warn' : ''}" style="margin-bottom:12px;">${escapeHtml(ui.notice)}</div>` : ''}
       ${
         featherHealed > 0
           ? `<div class="toast-banner" style="margin-bottom:14px;color:var(--jade-upgrade);">【永恒羽毛】共鸣：踏入营地时自动为你回复了 ${escapeHtml(featherHealed)} 点生命！</div>`
@@ -904,7 +908,6 @@ export function renderShopScreen({ state, ui }) {
     ...state,
     purgeCount: (state.purgeCount ?? 0) + 1,
   });
-  const canResetShop = hasShopChanges(state);
 
   const shopBannerInner = renderSceneArtMarkup('shop', getShopSceneSvg(), {
     alt: '神秘商人地毯小铺',
@@ -922,18 +925,6 @@ export function renderShopScreen({ state, ui }) {
           <p class="stage-subtitle">“欢迎来到我的地毯小铺，尖塔行者！看中什么尽管挑，商店专属无色秘牌与商店专属遗物也在货架上。”</p>
         </div>
         <div class="shop-header-actions">
-          <button
-            type="button"
-            id="btn-reset-shop"
-            class="btn-stone btn-with-icon"
-            data-action="reset-shop"
-            ${canResetShop ? '' : 'disabled'}
-            data-tooltip-title="重新购买"
-            data-tooltip-tag="重新选购"
-            data-tooltip-desc="撤销本次进店后的所有购买、移牌与弃药水操作，将商品货架、价格、金币、牌组与遗物完整恢复到刚进入商店时的状态。"
-          >
-            ${getUiIconSvg('restart', { size: 15 })}<span>重新购买</span>
-          </button>
           <button type="button" id="btn-leave-shop" class="btn-brass" data-action="leave-shop">
             离开商店 →
           </button>
@@ -1019,15 +1010,6 @@ export function renderShopScreen({ state, ui }) {
       </div>
 
       <div class="shop-bottom-actions">
-        <button
-          type="button"
-          id="btn-reset-shop-bottom"
-          class="btn-stone btn-with-icon"
-          data-action="reset-shop"
-          ${canResetShop ? '' : 'disabled'}
-        >
-          ${getUiIconSvg('restart', { size: 15 })}<span>重新购买</span>
-        </button>
         <button type="button" id="btn-leave-shop-bottom" class="btn-brass" data-action="leave-shop">
           离开商店 →
         </button>

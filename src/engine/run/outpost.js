@@ -15,7 +15,7 @@ import {
 import { ENCOUNTERS } from '../../data/enemies.js';
 import { generateAct4Map, generateSpireMap } from '../../data/events.js';
 import { RELIC_LIBRARY } from '../../data/relics.js';
-import { hasRelic } from '../combat.js';
+import { hasRelic, restartCombat } from '../combat.js';
 import { hasDailyModifier } from '../daily.js';
 import { nextRandom, pickRandom, randomInt } from '../rng.js';
 import {
@@ -206,6 +206,7 @@ export function leaveTreasureRoom(state) {
     return { ok: false, reason: '当前不在宝箱界面' };
   }
   state.treasureState = null;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true };
 }
@@ -283,6 +284,7 @@ export function proceedToNextAct(state) {
   state.lastUnknownOutcome = null;
   state.bossReward = null;
   state.combat = null;
+  state.roomSnapshot = null;
   if (nextAct === 4) {
     state.map = generateAct4Map();
     state.bossEncounterId = ENCOUNTERS.act4Boss[0].id;
@@ -306,6 +308,7 @@ export function settleVictory(state) {
   }
   state.bossReward = null;
   state.combat = null;
+  state.roomSnapshot = null;
   state.screen = 'game_over';
   state.runOutcome = 'victory';
   return { ok: true };
@@ -500,6 +503,7 @@ export function proceedFromReward(state, options = {}) {
   }
   state.reward = null;
   state.combat = null;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true, singingBowlGain };
 }
@@ -519,6 +523,7 @@ export function restHeal(state) {
   state.player.hp = Math.min(state.player.maxHp, state.player.hp + healAmount);
   state.restState.completed = true;
   state.restState.lastAction = `回复了 ${state.player.hp - before} 点生命`;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true, healed: state.player.hp - before };
 }
@@ -537,6 +542,7 @@ export function restUpgradeCard(state, instanceId) {
   upgradeCardInstance(card);
   state.restState.completed = true;
   state.restState.lastAction = `升级了【${getCardStats(card).name}】`;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true, card };
 }
@@ -556,6 +562,7 @@ export function liftAtCampfire(state) {
   state.relicCounters.girya = current + 1;
   state.restState.completed = true;
   state.restState.lastAction = `举重锻炼（初始力量 +1，当前 ${state.relicCounters.girya}/3）`;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true, lifts: state.relicCounters.girya };
 }
@@ -613,6 +620,7 @@ export function tokeAtCampfire(state, instanceId) {
   const side = applyCardRemovalSideEffects(state, removed);
   state.restState.completed = true;
   state.restState.lastAction = `吞云移除了【${getCardStats(removed).name}】`;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true, removed, lostMaxHp: side.lostMaxHp };
 }
@@ -631,6 +639,7 @@ export function recallRubyKey(state) {
   keys.ruby = true;
   state.restState.completed = true;
   state.restState.lastAction = '召回并取得了【红宝石钥匙】';
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true, key: 'ruby' };
 }
@@ -639,6 +648,7 @@ export function leaveRestSite(state) {
   if (state.screen !== 'rest') {
     return { ok: false, reason: '当前不在营地界面' };
   }
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true };
 }
@@ -806,13 +816,8 @@ export function hasShopChanges(state) {
   return false;
 }
 
-export function resetShop(state) {
-  if (!state || state.screen !== 'shop' || !state.shop || !state.shopSnapshot) {
-    return { ok: false, reason: '当前没有可恢复的商店状态' };
-  }
-  if (!hasShopChanges(state)) {
-    return { ok: false, reason: '尚未进行任何购买或改动，无需重新购买' };
-  }
+function restoreShopFromSnapshot(state) {
+  const prevCombatRestarts = state.stats?.combatRestarts;
   const snap = structuredClone(state.shopSnapshot);
   state.rngState = snap.rngState;
   state.nextUid = snap.nextUid;
@@ -820,12 +825,25 @@ export function resetShop(state) {
   state.player = snap.player;
   state.shop = snap.shop;
   state.stats = snap.stats || {};
+  if (typeof prevCombatRestarts === 'number') {
+    state.stats.combatRestarts = prevCombatRestarts;
+  }
   if (snap.relicCounters) state.relicCounters = snap.relicCounters;
   if (snap.relicFlags) state.relicFlags = snap.relicFlags;
   state._relicPickupSeq = snap._relicPickupSeq || 0;
   state.lastRelicPickup = snap.lastRelicPickup || null;
   state.screen = 'shop';
-  return { ok: true, gold: state.player.gold };
+  return { ok: true, roomType: 'shop', gold: state.player.gold };
+}
+
+export function resetShop(state) {
+  if (!state || state.screen !== 'shop' || !state.shop || !state.shopSnapshot) {
+    return { ok: false, reason: '当前没有可恢复的商店状态' };
+  }
+  if (!hasShopChanges(state)) {
+    return { ok: false, reason: '尚未进行任何购买或改动，无需重启本房间' };
+  }
+  return restoreShopFromSnapshot(state);
 }
 
 export function leaveShop(state) {
@@ -834,8 +852,87 @@ export function leaveShop(state) {
   }
   state.shop = null;
   state.shopSnapshot = null;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true };
+}
+
+export function canRestartCurrentRoom(state) {
+  if (!state) return false;
+  switch (state.screen) {
+    case 'combat':
+      return Boolean(state.combat?.status === 'ongoing' && state.combatSnapshot);
+    case 'shop':
+      return Boolean(state.shop && state.shopSnapshot);
+    case 'event':
+      return Boolean(state.eventState && state.roomSnapshot?.screen === 'event');
+    case 'rest':
+      return Boolean(state.restState && state.roomSnapshot?.screen === 'rest');
+    case 'treasure':
+      return Boolean(state.treasureState && state.roomSnapshot?.screen === 'treasure');
+    case 'reward':
+      return Boolean(
+        state.reward &&
+          state.roomSnapshot &&
+          (state.roomSnapshot.screen === 'reward' ||
+            (state.reward.source === 'campfire_dig' && state.roomSnapshot.screen === 'rest'))
+      );
+    case 'boss_reward':
+      return Boolean(
+        state.bossReward &&
+          !state.bossReward.isAct4Gate &&
+          state.roomSnapshot?.screen === 'boss_reward'
+      );
+    default:
+      return false;
+  }
+}
+
+export function restartCurrentRoom(state) {
+  if (!state) {
+    return { ok: false, reason: '当前没有可重启的房间' };
+  }
+  if (state.screen === 'combat') {
+    const res = restartCombat(state);
+    return res.ok ? { ...res, roomType: 'combat' } : res;
+  }
+  if (state.screen === 'shop') {
+    if (!state.shop || !state.shopSnapshot) {
+      return { ok: false, reason: '当前没有可恢复的商店状态' };
+    }
+    return restoreShopFromSnapshot(state);
+  }
+  if (!canRestartCurrentRoom(state)) {
+    return { ok: false, reason: '当前房间不支持重启' };
+  }
+
+  const prevCombatRestarts = state.stats?.combatRestarts;
+  const snap = structuredClone(state.roomSnapshot);
+  state.rngState = snap.rngState;
+  state.nextUid = snap.nextUid;
+  state.purgeCount = snap.purgeCount ?? 0;
+  state.rarePityBonus = snap.rarePityBonus ?? 0;
+  state.potionDropChance = snap.potionDropChance ?? 40;
+  if (snap.keys) state.keys = snap.keys;
+  state.player = snap.player;
+  state.stats = snap.stats || {};
+  if (typeof prevCombatRestarts === 'number') {
+    state.stats.combatRestarts = prevCombatRestarts;
+  }
+  if (snap.relicCounters) state.relicCounters = snap.relicCounters;
+  if (snap.relicFlags) state.relicFlags = snap.relicFlags;
+  state._relicPickupSeq = snap._relicPickupSeq || 0;
+  state.lastRelicPickup = snap.lastRelicPickup || null;
+  state.eventCombatReward = snap.eventCombatReward || null;
+  state.treasureState = snap.treasureState || null;
+  state.restState = snap.restState || null;
+  state.eventState = snap.eventState || null;
+  state.reward = snap.reward || null;
+  state.bossReward = snap.bossReward || null;
+  state.screen = snap.screen;
+  state.runOutcome = null;
+
+  return { ok: true, roomType: snap.screen };
 }
 
 // === Event Actions ===

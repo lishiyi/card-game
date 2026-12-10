@@ -74,7 +74,7 @@ test('Real Chromium E2E: Mobile portrait (<=768px) modal top-row clearance & ove
       const menuOpen = document.getElementById('hud-more-menu').classList.contains('open');
       const newRunBtn = document.getElementById('btn-new-run')?.getBoundingClientRect();
       const newRunVisibleInMenu = Boolean(newRunBtn) && newRunBtn.width > 0 && newRunBtn.right <= window.innerWidth && newRunBtn.left >= 0;
-      const hudRestartBtn = document.getElementById('btn-hud-restart-combat')?.getBoundingClientRect();
+      const hudRestartBtn = document.getElementById('btn-hud-restart-room')?.getBoundingClientRect();
       const hudRestartVisibleInMenu = Boolean(hudRestartBtn) && hudRestartBtn.width > 0 && hudRestartBtn.right <= window.innerWidth && hudRestartBtn.left >= 0;
       document.getElementById('btn-hud-more').click();
 
@@ -852,7 +852,7 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
       const bannerText = bannerVisible ? (bannerEl?.innerText?.trim() || '') : '';
       const enemyGrad = Boolean(document.querySelector('.enemy-side .unit-svg linearGradient, .enemy-side .unit-svg radialGradient, .enemy-side img.unit-bitmap'));
 
-      // Switch to Shop to verify #btn-reset-shop-bottom & #btn-leave-shop-bottom work cleanly on 390px mobile
+      // Switch to Shop to verify #btn-hud-restart-room (inside top-right More menu) & #btn-leave-shop-bottom work cleanly on 390px mobile
       const app = window.__SPIRE_APP__;
       const st = app.getState();
       st.screen = 'map';
@@ -864,13 +864,14 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
       app.render();
       document.getElementById('map-node-' + shopNode.id).click();
       const shopOverflowX = document.documentElement.scrollWidth - window.innerWidth;
-      const hasBottomReset = Boolean(document.getElementById('btn-reset-shop-bottom'));
-      const bottomResetInitiallyDisabled = Boolean(document.getElementById('btn-reset-shop-bottom')?.disabled);
+      const hasOldBottomReset = Boolean(document.getElementById('btn-reset-shop-bottom'));
       const deckLenBeforeShopBuy = st.player.deck.length;
       document.querySelector('#shop-class-cards .game-card')?.click();
       const goldAfterCardBuy = st.player.gold;
-      const bottomResetEnabledAfterBuy = document.getElementById('btn-reset-shop-bottom')?.disabled === false;
-      document.getElementById('btn-reset-shop-bottom')?.click();
+      document.getElementById('btn-hud-more')?.click();
+      const hudRestartInMenu = Boolean(document.getElementById('btn-hud-restart-room'));
+      const hudRestartEnabledAfterBuy = document.getElementById('btn-hud-restart-room')?.disabled === false;
+      document.getElementById('btn-hud-restart-room')?.click();
       const goldAfterMobileReset = st.player.gold;
       const deckLenAfterMobileReset = st.player.deck.length;
       const hasBottomLeave = Boolean(document.getElementById('btn-leave-shop-bottom'));
@@ -886,10 +887,10 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
         bannerHasKeyboardHint: bannerText.includes('数字键'),
         enemyGrad,
         shopOverflowX,
-        hasBottomReset,
-        bottomResetInitiallyDisabled,
+        hasOldBottomReset,
+        hudRestartInMenu,
         goldDecreasedOnBuy: goldAfterCardBuy < 400,
-        bottomResetEnabledAfterBuy,
+        hudRestartEnabledAfterBuy,
         goldRestoredOnMobileReset: goldAfterMobileReset === 400,
         deckRestoredOnMobileReset: deckLenAfterMobileReset === deckLenBeforeShopBuy,
         hasBottomLeave,
@@ -902,13 +903,13 @@ test('Stage 1.1 & Stage 2 Real Chromium E2E: 3-hero Character Select, Watcher St
     assert.equal(mobileCombatPolish.endTurnText, '结束回合', 'Mobile End Turn button should hide desktop (E) shortcut');
     assert.equal(mobileCombatPolish.bannerHasKeyboardHint, false, 'Mobile combat banner should hide desktop keyboard hints');
     assert.equal(mobileCombatPolish.enemyGrad, true, 'Enemy SVG should render hero-tier gradient shading');
-    assert.ok(mobileCombatPolish.shopOverflowX <= 1, `Mobile shop with Reset button must have zero horizontal overflow (got ${mobileCombatPolish.shopOverflowX}px)`);
-    assert.equal(mobileCombatPolish.hasBottomReset, true, 'Shop must include bottom Reset Shop button');
-    assert.equal(mobileCombatPolish.bottomResetInitiallyDisabled, true);
+    assert.ok(mobileCombatPolish.shopOverflowX <= 1, `Mobile shop must have zero horizontal overflow (got ${mobileCombatPolish.shopOverflowX}px)`);
+    assert.equal(mobileCombatPolish.hasOldBottomReset, false, 'Shop must not render legacy bottom Reset Shop button');
+    assert.equal(mobileCombatPolish.hudRestartInMenu, true, 'Mobile shop must expose Restart Room inside top-right More menu');
     assert.equal(mobileCombatPolish.goldDecreasedOnBuy, true);
-    assert.equal(mobileCombatPolish.bottomResetEnabledAfterBuy, true);
-    assert.equal(mobileCombatPolish.goldRestoredOnMobileReset, true, 'Mobile Reset Shop must restore gold to entry amount');
-    assert.equal(mobileCombatPolish.deckRestoredOnMobileReset, true, 'Mobile Reset Shop must restore deck to entry state');
+    assert.equal(mobileCombatPolish.hudRestartEnabledAfterBuy, true);
+    assert.equal(mobileCombatPolish.goldRestoredOnMobileReset, true, 'Mobile Restart Room in shop must restore gold to entry amount');
+    assert.equal(mobileCombatPolish.deckRestoredOnMobileReset, true, 'Mobile Restart Room in shop must restore deck to entry state');
     assert.equal(mobileCombatPolish.hasBottomLeave, true, 'Shop must include bottom Leave Shop button');
     assert.equal(mobileCombatPolish.snapshotClearedOnLeave, true, 'Leaving shop must clear shopSnapshot');
     assert.equal(mobileCombatPolish.leftShopScreen, 'map', 'Clicking bottom Leave Shop button must return to map');

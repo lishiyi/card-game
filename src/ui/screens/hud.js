@@ -10,7 +10,7 @@ import {
   RELIC_TIER_LABELS,
 } from '../../data/relics.js';
 import { getDailyModifierDefs } from '../../engine/daily.js';
-import { getActTotalFloors, getCollectedKeyCount } from '../../engine/game.js';
+import { canRestartCurrentRoom, getActTotalFloors, getCollectedKeyCount } from '../../engine/game.js';
 import { ASCENSION_DEFS } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
 import { escapeHtml } from '../helpers.js';
@@ -390,19 +390,49 @@ export function renderTopHud({ state, ui }) {
               <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('seed', { size: 15 })}</span><span class="nav-btn-text">种子 ${escapeHtml(seedCode)}</span>
             </button>
             <span class="hud-menu-divider" aria-hidden="true"></span>
-            ${
-              state.screen === 'combat' && state.combat?.status === 'ongoing'
-                ? `<button
+            ${(() => {
+              const isCombatRoom = state.screen === 'combat' && state.combat?.status === 'ongoing';
+              const showRestartRoomBtn =
+                isCombatRoom ||
+                state.screen === 'shop' ||
+                state.screen === 'event' ||
+                state.screen === 'rest' ||
+                state.screen === 'treasure' ||
+                state.screen === 'reward' ||
+                (state.screen === 'boss_reward' && !state.bossReward?.isAct4Gate);
+              if (!showRestartRoomBtn) return '';
+              const canRestartRoom = canRestartCurrentRoom(state);
+              const restartRoomDescMap = {
+                combat:
+                  '放弃当前回合进度，恢复到本场战斗第 1 回合初始状态。重启次数将自动记入最终战报与历史记录。',
+                shop:
+                  '撤销本次进店后的所有购买、移牌与弃药水操作，将商品货架、价格、金币、牌组与遗物完整恢复到刚进入商店时的状态。',
+                event: '撤销本事件中已做的选择，恢复到刚进入事件房间时的初始状态，可重新抉择。',
+                rest: '恢复到刚进入篝火营地时的初始状态（可撤销弃药水或营地挖掘）。',
+                treasure:
+                  '恢复到刚进入远古宝箱室时的未开启状态，可重新决定是否开启或选择钥匙/遗物。',
+                reward:
+                  '恢复到刚进入本战利品界面时的初始状态，可重新挑选奖励（营地挖掘将退回篝火营地）。',
+                boss_reward: '恢复到刚进入首领祭坛时的初始状态，可重新挑选稀有卡牌与首领遗物。',
+              };
+              const restartCountSuffix =
+                isCombatRoom && (state.stats?.combatRestarts ?? 0) > 0
+                  ? ` (${escapeHtml(state.stats.combatRestarts)})`
+                  : '';
+              return `<button
                     type="button"
-                    id="btn-hud-restart-combat"
-                    class="btn-stone hud-menu-restart-btn"
-                    data-action="restart-combat"
-                    ${state.combatSnapshot ? '' : 'disabled'}
+                    id="btn-hud-restart-room"
+                    class="btn-stone hud-menu-restart-btn${isCombatRoom ? ' is-combat-room' : ''}"
+                    data-action="restart-room"
+                    data-room-type="${escapeHtml(state.screen)}"
+                    ${canRestartRoom ? '' : 'disabled'}
+                    data-tooltip-title="重启本房间"
+                    data-tooltip-tag="房间操作"
+                    data-tooltip-desc="${escapeHtml(restartRoomDescMap[state.screen] || '恢复到刚进入本房间时的初始状态。')}"
                   >
-                    <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('restart', { size: 15 })}</span><span class="nav-btn-text">重启本场战斗${(state.stats?.combatRestarts ?? 0) > 0 ? ` (${escapeHtml(state.stats.combatRestarts)})` : ''}</span>
-                  </button>`
-                : ''
-            }
+                    <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('restart', { size: 15 })}</span><span class="nav-btn-text">重启本房间${restartCountSuffix}</span>
+                  </button>`;
+            })()}
             <button type="button" id="btn-new-run" class="btn-stone" data-action="new-run">
               <span class="nav-btn-emoji" aria-hidden="true">${getUiIconSvg('new_run', { size: 15 })}</span><span class="nav-btn-text">新<span class="hud-btn-long">的一</span>局</span>
             </button>

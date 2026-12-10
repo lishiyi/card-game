@@ -758,6 +758,7 @@ export function createNewRun(options = {}) {
     restState: null,
     shop: null,
     shopSnapshot: null,
+    roomSnapshot: null,
     eventState: null,
     stats: {
       floorsCleared: 0,

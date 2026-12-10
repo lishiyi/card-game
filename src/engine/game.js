@@ -85,6 +85,8 @@ export {
   hasShopChanges,
   resetShop,
   leaveShop,
+  canRestartCurrentRoom,
+  restartCurrentRoom,
 } from './run/outpost.js';
 
 export {

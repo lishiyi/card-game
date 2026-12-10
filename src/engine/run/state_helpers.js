@@ -609,6 +609,30 @@ export function captureShopSnapshot(state) {
   });
 }
 
+export function captureRoomSnapshot(state) {
+  return structuredClone({
+    screen: state.screen,
+    rngState: state.rngState,
+    nextUid: state.nextUid,
+    purgeCount: state.purgeCount ?? 0,
+    rarePityBonus: state.rarePityBonus ?? 0,
+    potionDropChance: state.potionDropChance ?? 40,
+    keys: state.keys ? { ...state.keys } : null,
+    player: state.player,
+    stats: state.stats || {},
+    relicCounters: state.relicCounters || {},
+    relicFlags: state.relicFlags || {},
+    _relicPickupSeq: state._relicPickupSeq || 0,
+    lastRelicPickup: state.lastRelicPickup || null,
+    eventCombatReward: state.eventCombatReward || null,
+    treasureState: state.treasureState || null,
+    restState: state.restState || null,
+    eventState: state.eventState || null,
+    reward: state.reward || null,
+    bossReward: state.bossReward || null,
+  });
+}
+
 export function discardPotion(state, slotIndex) {
   if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= state.player.potions.length) {
     return { ok: false, reason: '药水栏位无效' };

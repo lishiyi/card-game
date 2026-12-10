@@ -1596,6 +1596,7 @@ export function continueFromEvent(state) {
     return { ok: false, reason: '请先完成当前事件抉择' };
   }
   state.eventState = null;
+  state.roomSnapshot = null;
   state.screen = 'map';
   return { ok: true };
 }

@@ -776,7 +776,7 @@ test('Real Chromium E2E: Concise card keyword tooltips (no card play), Map click
     assert.equal(hudAcAudit.menuOpen, true, 'Tapping ☰ opens More menu drawer');
     assert.equal(hudAcAudit.menuLabels.length, 7, 'Combat More menu holds all 7 secondary navigation items including Seed and Restart Combat');
     assert.ok(hudAcAudit.menuLabels.some((t) => t.includes('种子')), `Expected Seed item inside More menu, got ${JSON.stringify(hudAcAudit.menuLabels)}`);
-    assert.ok(hudAcAudit.menuLabels.some((t) => t.includes('重启本场战斗')), `Expected Restart Combat item inside More menu, got ${JSON.stringify(hudAcAudit.menuLabels)}`);
+    assert.ok(hudAcAudit.menuLabels.some((t) => t.includes('重启本房间')), `Expected Restart Room item inside More menu, got ${JSON.stringify(hudAcAudit.menuLabels)}`);
     assert.ok(hudAcAudit.menuLabels.some((t) => t.includes('新的一局')), `Expected unbroken '新的一局' label, got ${JSON.stringify(hudAcAudit.menuLabels)}`);
     assert.equal(hudAcAudit.menuClosedAfterOutsideTap, true, 'Tapping outside dismisses More menu drawer');
 
@@ -3076,7 +3076,7 @@ test('E2E Plan 2: Mobile portrait stacked fan hand (5-6 cards 1-screen, opaque d
       // HUD More drawer Restart Combat works on 390px phone and closes menu
       const restartsBefore = st.stats.combatRestarts || 0;
       document.getElementById('btn-hud-more')?.click();
-      document.getElementById('btn-hud-restart-combat')?.click();
+      document.getElementById('btn-hud-restart-room')?.click();
       const restartsAfter = st.stats.combatRestarts || 0;
       const moreMenuClosedAfterRestart = !document.getElementById('hud-more-menu')?.classList.contains('open');
 

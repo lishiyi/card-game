@@ -130,8 +130,15 @@ export function migrateLegacyRunCards(run) {
   }
   if (run.shopSnapshot && typeof run.shopSnapshot === 'object') {
     migrateCardList(run.shopSnapshot.deck);
+    migrateCardList(run.shopSnapshot.player?.deck);
     migrateCardList(run.shopSnapshot.shop?.cards);
     migrateCardList(run.shopSnapshot.shop?.colorlessCards);
+  }
+  if (run.roomSnapshot && typeof run.roomSnapshot === 'object') {
+    migrateCardList(run.roomSnapshot.player?.deck);
+    migrateCardList(run.roomSnapshot.reward?.cardChoices);
+    migrateCardList(run.roomSnapshot.bossReward?.cardChoices);
+    migrateCardList(run.roomSnapshot.eventState?.libraryChoices);
   }
   if (run.combatStartSnapshot && typeof run.combatStartSnapshot === 'object') {
     migrateCardList(run.combatStartSnapshot.player?.deck);

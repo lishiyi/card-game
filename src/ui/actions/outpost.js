@@ -42,6 +42,7 @@ import {
   proceedToNextAct,
   recallRubyKey,
   resetShop,
+  restartCurrentRoom,
   restHeal,
   restUpgradeCard,
   revealTreasureChest,
@@ -717,17 +718,53 @@ export const OUTPOST_ACTIONS = {
 
   'reset-shop'(ctx) {
     const { ui, state, soundEngine } = ctx;
+    ui.hudMenuOpen = false;
     const res = resetShop(state);
     if (res.ok) {
       ui.modal = null;
       ui.activePotionPopoverSlot = null;
       soundEngine.play('ui_click');
-      ctx.setNotice('已恢复至刚进入商店时的商品、牌组与金币状态，可重新选购！');
+      ctx.setNotice('已重启本房间，恢复至刚进入商店时的商品、牌组与金币状态！');
     } else {
       soundEngine.play('error');
       ctx.setNotice(res.reason, 'warn');
     }
     ctx.render();
+  },
+
+  'restart-room'(ctx) {
+    const { ui, state, soundEngine } = ctx;
+    ui.hudMenuOpen = false;
+    const prevScreen = state?.screen;
+    const res = restartCurrentRoom(state);
+    if (res.ok) {
+      ui.modal = null;
+      ui.activePotionPopoverSlot = null;
+      if (res.roomType === 'combat') {
+        ctx.clearCombatSelection();
+      }
+      soundEngine.play('ui_click');
+      const noticeMap = {
+        combat: `已重启本房间，恢复至第 1 回合初始状态（本局累计重启 ${res.combatRestarts ?? state.stats?.combatRestarts ?? 1} 次）。`,
+        shop: '已重启本房间，恢复至刚进入商店时的商品、牌组与金币状态！',
+        event: '已重启本房间，恢复至刚进入事件时的初始状态！',
+        rest:
+          prevScreen === 'reward'
+            ? '已重启本房间，撤销营地挖掘并恢复至篝火营地初始状态！'
+            : '已重启本房间，恢复至刚进入篝火营地时的初始状态！',
+        treasure: '已重启本房间，恢复至未开启宝箱时的初始状态！',
+        reward: '已重启本房间，恢复至战利品结算初始状态！',
+        boss_reward: '已重启本房间，恢复至首领祭坛初始状态！',
+      };
+      ctx.setNotice(noticeMap[res.roomType] || '已重启本房间，恢复至进入房间时的初始状态！');
+    } else {
+      soundEngine.play('error');
+      ctx.setNotice(res.reason, 'warn');
+    }
+    ctx.render();
+    if (res.ok && res.roomType === 'combat' && ctx.fxManager) {
+      ctx.fxManager.spawnTurnTransitionFx(null, state, soundEngine);
+    }
   },
 
   'leave-shop'(ctx) {

@@ -44,6 +44,7 @@ import {
   rollUnownedRelicId,
   rollRewardCards,
   buildShopState,
+  captureRoomSnapshot,
   captureShopSnapshot,
   rollDistinctRareCards,
 } from './state_helpers.js';
@@ -127,6 +128,7 @@ function enterTreasureNode(state) {
     outcomeText: '',
   };
   state.screen = 'treasure';
+  state.roomSnapshot = captureRoomSnapshot(state);
 }
 
 function enterShopNode(state) {
@@ -139,6 +141,7 @@ function enterShopNode(state) {
   state.shop = buildShopState(state);
   state.shop.mealTicketHealed = mealTicketHealed;
   state.shopSnapshot = captureShopSnapshot(state);
+  state.roomSnapshot = null;
   state.screen = 'shop';
 }
 
@@ -168,6 +171,7 @@ function enterEventNode(state, act) {
     addedCardIds: [],
   };
   state.screen = 'event';
+  state.roomSnapshot = captureRoomSnapshot(state);
 }
 
 export function transitionCombatVictory(state) {
@@ -227,6 +231,7 @@ export function transitionCombatVictory(state) {
           pickedRelicId: null,
         };
         state.screen = 'boss_reward';
+        state.roomSnapshot = null;
         return;
       }
       state.screen = 'game_over';
@@ -259,6 +264,7 @@ export function transitionCombatVictory(state) {
       pickedRelicId: null,
     };
     state.screen = 'boss_reward';
+    state.roomSnapshot = captureRoomSnapshot(state);
     return;
   }
 
@@ -326,6 +332,7 @@ export function transitionCombatVictory(state) {
     pickedCardId: null,
   };
   state.screen = 'reward';
+  state.roomSnapshot = captureRoomSnapshot(state);
 }
 
 function meetsEventSpawnPrereq(state, eventId) {
@@ -380,6 +387,8 @@ export function selectMapNode(state, nodeId) {
   state.floor = node.floor;
   state.stats.floorsCleared = (state.stats.floorsCleared ?? 0) + 1;
   state.lastUnknownOutcome = null;
+  state.roomSnapshot = null;
+  state.shopSnapshot = null;
 
   const act = state.act ?? 1;
 
@@ -454,6 +463,7 @@ export function selectMapNode(state, nodeId) {
       }
       state.restState = { completed: false, lastAction: null, featherHealed };
       state.screen = 'rest';
+      state.roomSnapshot = captureRoomSnapshot(state);
       return { ok: true, screen: state.screen };
     }
     case 'shop': {

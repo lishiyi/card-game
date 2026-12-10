@@ -16,7 +16,7 @@ export const COMBAT_ACTIONS = {
       ctx.clearCombatSelection();
       soundEngine.play('ui_click');
       ctx.setNotice(
-        `已重启本场战斗，恢复至第 1 回合初始状态（本局累计重启 ${res.combatRestarts ?? state.stats?.combatRestarts ?? 1} 次）。`
+        `已重启本房间，恢复至第 1 回合初始状态（本局累计重启 ${res.combatRestarts ?? state.stats?.combatRestarts ?? 1} 次）。`
       );
     } else {
       ctx.setNotice(res.reason, 'warn');

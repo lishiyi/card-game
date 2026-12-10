@@ -336,7 +336,7 @@
 .hud-more-btn,
 .hud-menu-divider,
 .hud-menu-seed-btn,
-.hud-menu-restart-btn,
+.hud-menu-restart-btn.is-combat-room,
 .pile-label-short {
   display: none;
 }

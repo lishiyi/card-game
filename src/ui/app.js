@@ -442,10 +442,10 @@ export function mountSpireApp(rootEl) {
         mainHtml = renderBossRewardScreen({ state, ui });
         break;
       case 'treasure':
-        mainHtml = renderTreasureScreen({ state });
+        mainHtml = renderTreasureScreen({ state, ui });
         break;
       case 'rest':
-        mainHtml = renderRestScreen({ state });
+        mainHtml = renderRestScreen({ state, ui });
         break;
       case 'shop':
         mainHtml = renderShopScreen({ state, ui });

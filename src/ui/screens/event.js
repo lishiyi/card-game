@@ -325,7 +325,7 @@ export function renderEventScreen({ state, ui }) {
           <h2 id="event-heading" class="stage-heading">未知事件 · ${escapeHtml(evDef.title)}</h2>
           ${useStorybookLayout ? '' : `<p class="stage-subtitle">${escapeHtml(evDef.description)}</p>`}
         </div>
-        ${ui.notice ? `<span class="floor-indicator" style="color:var(--rust-warn);">${escapeHtml(ui.notice)}</span>` : ''}
+        ${ui.notice ? `<span class="floor-indicator" style="color:${ui.noticeTone === 'warn' ? 'var(--rust-warn)' : 'var(--jade-upgrade)'};">${escapeHtml(ui.notice)}</span>` : ''}
       </div>
       ${
         useStorybookLayout

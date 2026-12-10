@@ -1305,11 +1305,11 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
                   data-action="restart-combat"
                   ${
                     state.combatSnapshot
-                      ? `data-tooltip-title="重启本场战斗" data-tooltip-tag="战斗操作${restartsSoFar > 0 ? ` · 本局已重启 ${restartsSoFar} 次` : ''}" data-tooltip-desc="放弃当前回合进度，恢复到本场战斗第 1 回合初始状态。重启次数将自动记入最终战报与历史记录。"`
+                      ? `data-tooltip-title="重启本房间" data-tooltip-tag="房间操作${restartsSoFar > 0 ? ` · 本局已重启 ${restartsSoFar} 次` : ''}" data-tooltip-desc="放弃当前回合进度，恢复到本场战斗第 1 回合初始状态。重启次数将自动记入最终战报与历史记录。"`
                       : 'disabled'
                   }
                 >
-                  重启本场战斗${restartsSoFar > 0 ? ` (${restartsSoFar})` : ''}
+                  重启本房间${restartsSoFar > 0 ? ` (${restartsSoFar})` : ''}
                 </button>`
               : ''
           }
