@@ -1035,6 +1035,11 @@
     padding: 1px 4px 1px 5px;
   }
 
+  .card-showcase .game-card .card-upg-trigger {
+    font-size: 0.59rem;
+    padding: 1px 5px;
+  }
+
   .card-showcase .card-art-frame,
   .card-showcase .compendium-silhouette-art {
     height: 78px;

@@ -42,6 +42,13 @@ export const MODAL_ACTIONS = {
     ctx.render();
   },
 
+  'toggle-card-upgrade-preview'(ctx) {
+    const { ui, soundEngine } = ctx;
+    ui.showCardUpgradePreview = !ui.showCardUpgradePreview;
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
   'set-meta-tab'(ctx, target) {
     const { ui, soundEngine } = ctx;
     const nextTab = target.dataset.metaTab || 'overview';

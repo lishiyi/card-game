@@ -1,9 +1,9 @@
-import { canRemoveCard, CARD_LIBRARY, getCardStats } from '../../../data/cards.js';
+import { canRemoveCard, canUpgradeCard, CARD_LIBRARY, getCardStats } from '../../../data/cards.js';
 import { getCharacterDef, isExpansionCharacter } from '../../../data/characters.js';
 import { getDailyChallengeSpec } from '../../../engine/daily.js';
 import { formatRelicUpgradeSummary, getUnclaimedImportantRewards, getUpgradableDeckCards } from '../../../engine/game.js';
 import { formatSeedCode } from '../../../engine/rng.js';
-import { escapeHtml, renderCardHtml } from '../../helpers.js';
+import { escapeHtml, renderCardHtml, renderUpgradePreviewToggleHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
 import { getRelicSvg } from '../../lazy_art.js';
 import { renderMapBoardHtml, renderMapTypeFilterBar } from '../map.js';
@@ -327,14 +327,17 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
 
     let cards = [];
     let showUpgradePreview = false;
-    if (action.type === 'pick_card') {
+    const isPickCard = action.type === 'pick_card';
+    if (isPickCard) {
       cards = action.cards || [];
+      showUpgradePreview = Boolean(ui?.showCardUpgradePreview);
     } else if (action.type === 'upgrade') {
       cards = getUpgradableDeckCards(state);
       showUpgradePreview = true;
     } else {
       cards = state.player.deck.filter((c) => canRemoveCard(c));
     }
+    const hasUpgradableNeowCard = isPickCard && cards.some((c) => canUpgradeCard(c));
 
     const cardsHtml =
       cards.length > 0
@@ -346,6 +349,7 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
                 playable: true,
                 disabled: false,
                 showUpgradePreview,
+                allowUpgradeInspect: isPickCard,
                 characterId: state?.characterId,
               })
             )
@@ -353,7 +357,12 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
         : '<p class="stage-subtitle">当前没有可选卡牌。</p>';
 
     const headerActions = [];
-    if (action.type === 'pick_card') {
+    if (hasUpgradableNeowCard) {
+      headerActions.push(
+        renderUpgradePreviewToggleHtml(showUpgradePreview, { id: 'btn-neow-toggle-upgrade' })
+      );
+    }
+    if (isPickCard) {
       headerActions.push(
         `<button type="button" id="btn-neow-skip-card" class="btn-stone" data-action="skip-neow-card">跳过卡牌</button>`
       );
@@ -621,6 +630,12 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
     )
     .join('');
 
+  const isSmithModal = ui.modal === 'smith';
+  const effectiveShowUpgradePreview = isSmithModal
+    ? true
+    : Boolean(ui?.showCardUpgradePreview);
+  const hasUpgradableDeckCard = !isSmithModal && cards.some((c) => canUpgradeCard(c));
+
   const deckToolbarHtml =
     cards.length > 0
       ? `
@@ -639,13 +654,22 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
           </div>
           <div class="deck-controls-bar">
             <div class="glossary-filter-chips" role="group" aria-label="排序方式">${sortChipsHtml}</div>
-            <button
-              type="button"
-              id="btn-toggle-deck-stack"
-              class="filter-chip filter-chip-toggle ${stackCopies ? 'active' : ''}"
-              data-action="toggle-deck-stack"
-              aria-pressed="${stackCopies ? 'true' : 'false'}"
-            >${stackCopies ? '✓ 合并同名 (×N)' : '展开全部单张'}</button>
+            <div class="deck-controls-toggles">
+              ${
+                hasUpgradableDeckCard
+                  ? renderUpgradePreviewToggleHtml(effectiveShowUpgradePreview, {
+                      id: 'btn-deck-toggle-upgrade',
+                    })
+                  : ''
+              }
+              <button
+                type="button"
+                id="btn-toggle-deck-stack"
+                class="filter-chip filter-chip-toggle ${stackCopies ? 'active' : ''}"
+                data-action="toggle-deck-stack"
+                aria-pressed="${stackCopies ? 'true' : 'false'}"
+              >${stackCopies ? '✓ 合并同名 (×N)' : '展开全部单张'}</button>
+            </div>
           </div>
         </div>
       `
@@ -660,7 +684,8 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
               action: cardAction,
               playable,
               disabled: !playable,
-              showUpgradePreview,
+              showUpgradePreview: effectiveShowUpgradePreview,
+              allowUpgradeInspect: !isSmithModal,
               stackCount: stackCopies ? item.count : undefined,
               characterId: state?.characterId,
             })

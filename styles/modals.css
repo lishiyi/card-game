@@ -801,6 +801,24 @@ body.spire-modal-open {
   line-height: 1.25;
 }
 
+.card-upgrade-toggle-btn {
+  min-width: 9.8em;
+}
+
+.card-upgrade-toggle-btn.active {
+  border-color: hsla(148, 62%, 56%, 0.82);
+  background: linear-gradient(180deg, hsl(150, 32%, 23%), hsl(150, 24%, 15%));
+  color: hsl(146, 86%, 78%);
+  box-shadow: 0 0 0 1px hsla(148, 64%, 52%, 0.42);
+}
+
+.deck-controls-toggles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 #btn-compendium-toggle-upgrade {
   min-width: 11em;
 }

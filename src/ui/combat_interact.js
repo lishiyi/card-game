@@ -655,7 +655,7 @@ export function createCombatDragController({
       return null;
     }
 
-    if (targetEl?.closest('.card-kw-trigger')) return null;
+    if (targetEl?.closest('.card-kw-trigger, .card-upg-trigger')) return null;
     const trayEl = targetEl ? targetEl.closest('#hand-tray') : null;
     const cardEl = targetEl ? targetEl.closest('#hand-tray .game-card[data-instance-id]') : null;
     if (!cardEl || !trayEl) return null;

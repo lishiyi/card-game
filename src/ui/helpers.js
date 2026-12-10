@@ -276,6 +276,21 @@ export function extractCardKeywords(stats, descText = '') {
   return found;
 }
 
+export function renderUpgradePreviewToggleHtml(isActive, options = {}) {
+  const idAttr = options.id ? `id="${escapeHtml(options.id)}"` : '';
+  const active = Boolean(isActive);
+  const labelText = active
+    ? options.activeLabel || '✓ 升级预览 (+)'
+    : options.label || '查看升级 (+)';
+  return `<button
+    type="button"
+    ${idAttr}
+    class="filter-chip filter-chip-toggle card-upgrade-toggle-btn ${active ? 'active' : ''}"
+    data-action="toggle-card-upgrade-preview"
+    aria-pressed="${active ? 'true' : 'false'}"
+  >${escapeHtml(labelText)}</button>`;
+}
+
 export function renderCardHtml(cardInstance, options = {}) {
   const stats = getCardStats(cardInstance);
   const combatCtx = options.combatContext ?? null;
@@ -335,20 +350,34 @@ export function renderCardHtml(cardInstance, options = {}) {
         ? 'reduced'
         : '';
 
+  const canUp = (options.showUpgradePreview || options.allowUpgradeInspect) && canUpgradeCard(cardInstance);
+  const upgPreview = canUp ? formatUpgradePreview(cardInstance, combatCtx) : null;
+
   let upgradePreviewNote = '';
-  if (options.showUpgradePreview && canUpgradeCard(cardInstance)) {
-    const upgPreview = formatUpgradePreview(cardInstance, combatCtx);
-    if (upgPreview) {
-      const diffBodyHtml = (upgPreview.segments || [{ text: upgPreview.text, changed: true }])
-        .map((seg) =>
-          seg.changed
-            ? `<span class="upgrade-diff-hl">${escapeHtml(seg.text)}</span>`
-            : escapeHtml(seg.text)
-        )
-        .join('');
-      upgradePreviewNote = `<div class="card-upgrade-preview"><span class="upgrade-diff-label">升级后</span>：${diffBodyHtml}</div>`;
-    }
+  if (options.showUpgradePreview && upgPreview) {
+    const diffBodyHtml = (upgPreview.segments || [{ text: upgPreview.text, changed: true }])
+      .map((seg) =>
+        seg.changed
+          ? `<span class="upgrade-diff-hl">${escapeHtml(seg.text)}</span>`
+          : escapeHtml(seg.text)
+      )
+      .join('');
+    upgradePreviewNote = `<div class="card-upgrade-preview"><span class="upgrade-diff-label">升级后</span>：${diffBodyHtml}</div>`;
   }
+
+  const upgTriggerHtml =
+    !options.showUpgradePreview && options.allowUpgradeInspect && upgPreview
+      ? `<span
+          class="card-upg-trigger"
+          tabindex="0"
+          role="button"
+          aria-label="${escapeHtml(`查看【${stats.name}】升级后变化`)}"
+          data-tooltip-title="${escapeHtml(`${stats.name} → ${upgPreview.nextName || `${stats.name}+`}`)}"
+          data-tooltip-tag="升级后变化"
+          data-tooltip-desc="${escapeHtml(upgPreview.text)}"
+          data-tooltip-tone="buff"
+        >升级+</span>`
+      : '';
 
   let costTooltipAttrs = '';
   if (desc.costIncreasedNow) {
@@ -562,11 +591,15 @@ export function renderCardHtml(cardInstance, options = {}) {
       </div>
       ${upgradePreviewNote}
       ${
-        upgradePreviewNote && !kwTriggerHtml
+        upgradePreviewNote && !kwTriggerHtml && !upgTriggerHtml
           ? ''
           : `<div class="card-footer">
               <span class="card-target-label">${escapeHtml(targetLabel)}</span>
-              ${kwTriggerHtml}
+              ${
+                upgTriggerHtml || kwTriggerHtml
+                  ? `<span class="card-footer-triggers">${upgTriggerHtml}${kwTriggerHtml}</span>`
+                  : ''
+              }
             </div>`
       }
     </button>

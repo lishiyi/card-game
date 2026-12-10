@@ -2,7 +2,7 @@
  * Non-combat Outpost & Progression screens: Treasure, Boss Relic Altar, Reward, Rest, Shop, and Game Over.
  */
 
-import { CARD_LIBRARY, getCardCharacter } from '../../data/cards.js';
+import { canUpgradeCard, CARD_LIBRARY, getCardCharacter } from '../../data/cards.js';
 import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getDailyModifierDefs, hasDailyModifier } from '../../engine/daily.js';
 import {
@@ -19,7 +19,7 @@ import {
 import { formatSeedCode } from '../../engine/rng.js';
 import { renderSceneArtMarkup } from '../art_manifest.js';
 import { renderRunTelemetryPanelHtml } from '../charts.js';
-import { escapeHtml, renderCardHtml } from '../helpers.js';
+import { escapeHtml, renderCardHtml, renderUpgradePreviewToggleHtml } from '../helpers.js';
 import {
   getCampfireSceneSvg,
   getKeyIconSvg,
@@ -336,6 +336,8 @@ export function renderBossRewardScreen({ state, ui }) {
 
   const isAct2Altar = actCleared >= 2;
   const cardChoices = Array.isArray(br.cardChoices) ? br.cardChoices : [];
+  const showUpgradePreview = Boolean(ui?.showCardUpgradePreview);
+  const hasUpgradableChoice = cardChoices.some((c) => canUpgradeCard(c));
 
   const cardsHtml = cardChoices
     .map((card) =>
@@ -346,6 +348,8 @@ export function renderBossRewardScreen({ state, ui }) {
         selected: br.pickedCardId === card.instanceId,
         dimmed: br.cardClaimed && br.pickedCardId !== card.instanceId,
         disabled: br.cardClaimed,
+        showUpgradePreview,
+        allowUpgradeInspect: true,
       })
     )
     .join('');
@@ -420,9 +424,12 @@ export function renderBossRewardScreen({ state, ui }) {
 
       ${
         cardChoices.length > 0
-          ? `<h3 style="margin:0 0 10px;font-size:0.95rem;color:hsl(43, 86%, 72%);">
-              ${br.cardClaimed ? '已收入首领稀有卡牌：' : '首领稀有卡牌奖励（三选一 · 必出金色稀有牌，可跳过）：'}
-            </h3>
+          ? `<div class="card-section-header">
+              <h3 style="margin:0;font-size:0.95rem;color:hsl(43, 86%, 72%);">
+                ${br.cardClaimed ? '已收入首领稀有卡牌：' : '首领稀有卡牌奖励（三选一 · 必出金色稀有牌，可跳过）：'}
+              </h3>
+              ${hasUpgradableChoice ? renderUpgradePreviewToggleHtml(showUpgradePreview, { id: 'btn-boss-reward-toggle-upgrade' }) : ''}
+            </div>
             <div class="card-showcase" id="boss-reward-cards" style="margin-bottom:18px;">${cardsHtml}</div>`
           : ''
       }
@@ -629,6 +636,8 @@ export function renderRewardScreen({ state, ui }) {
 
   const cardChoices = Array.isArray(rw.cardChoices) ? rw.cardChoices : [];
   const hasCardChoices = cardChoices.length > 0;
+  const showUpgradePreview = Boolean(ui?.showCardUpgradePreview);
+  const hasUpgradableChoice = cardChoices.some((c) => canUpgradeCard(c));
   const cardsHtml = cardChoices
     .map((card, idx) =>
       renderCardHtml(card, {
@@ -638,6 +647,8 @@ export function renderRewardScreen({ state, ui }) {
         selected: rw.pickedCardId === card.instanceId,
         dimmed: rw.cardClaimed && rw.pickedCardId !== card.instanceId,
         disabled: rw.cardClaimed,
+        showUpgradePreview,
+        allowUpgradeInspect: true,
         dealIndex: idx,
       })
     )
@@ -679,10 +690,13 @@ export function renderRewardScreen({ state, ui }) {
       ${
         hasCardChoices
           ? `
-            <h3 class="reward-section-heading">
-              ${rw.cardClaimed ? '已选择加入牌组的卡牌：' : '卡牌奖励（三选一）：'}
-              ${pityPct > 0 ? `<span style="font-size:0.78rem;color:var(--accent-brass);font-weight:600;margin-left:8px;">稀有牌动态保底 +${pityPct}%</span>` : ''}
-            </h3>
+            <div class="card-section-header">
+              <h3 class="reward-section-heading" style="margin:0;">
+                ${rw.cardClaimed ? '已选择加入牌组的卡牌：' : '卡牌奖励（三选一）：'}
+                ${pityPct > 0 ? `<span style="font-size:0.78rem;color:var(--accent-brass);font-weight:600;margin-left:8px;">稀有牌动态保底 +${pityPct}%</span>` : ''}
+              </h3>
+              ${hasUpgradableChoice ? renderUpgradePreviewToggleHtml(showUpgradePreview, { id: 'btn-reward-toggle-upgrade' }) : ''}
+            </div>
             <div class="card-showcase">${cardsHtml}</div>
           `
           : ''
@@ -852,6 +866,12 @@ export function renderShopScreen({ state, ui }) {
   const shop = state.shop;
   if (!shop) return '';
 
+  const colorlessOffers = Array.isArray(shop.colorlessCards) ? shop.colorlessCards : [];
+  const showUpgradePreview = Boolean(ui?.showCardUpgradePreview);
+  const hasUpgradableShopCard =
+    shop.cards.some((offer) => canUpgradeCard(offer.card)) ||
+    colorlessOffers.some((offer) => canUpgradeCard(offer.card));
+
   const cardsHtml = shop.cards
     .map((offer, idx) => {
       const canAfford = !offer.sold && state.player.gold >= offer.price;
@@ -864,6 +884,8 @@ export function renderShopScreen({ state, ui }) {
             playable: canAfford,
             dimmed: offer.sold || !canAfford,
             disabled: offer.sold || !canAfford,
+            showUpgradePreview,
+            allowUpgradeInspect: true,
           })}
           <span class="price-tag ${offer.onSale ? 'sale' : ''}">
             ${offer.sold ? '已售罄' : `${offer.onSale ? '特惠 ' : ''}${offer.price} 金币`}
@@ -873,7 +895,6 @@ export function renderShopScreen({ state, ui }) {
     })
     .join('');
 
-  const colorlessOffers = Array.isArray(shop.colorlessCards) ? shop.colorlessCards : [];
   const colorlessHtml = colorlessOffers
     .map((offer, idx) => {
       const canAfford = !offer.sold && state.player.gold >= offer.price;
@@ -886,6 +907,8 @@ export function renderShopScreen({ state, ui }) {
             playable: canAfford,
             dimmed: offer.sold || !canAfford,
             disabled: offer.sold || !canAfford,
+            showUpgradePreview,
+            allowUpgradeInspect: true,
           })}
           <span class="price-tag colorless-price">
             ${offer.sold ? '已售罄' : `${offer.price} 金币`}
@@ -939,7 +962,10 @@ export function renderShopScreen({ state, ui }) {
       ${ui.notice ? `<div class="toast-banner ${ui.noticeTone === 'warn' ? 'warn' : ''}" style="margin-bottom:12px;">${escapeHtml(ui.notice)}</div>` : ''}
 
       <div class="shop-section">
-        <h3>精选职业卡牌</h3>
+        <div class="shop-section-head">
+          <h3>精选职业卡牌</h3>
+          ${hasUpgradableShopCard ? renderUpgradePreviewToggleHtml(showUpgradePreview, { id: 'btn-shop-toggle-upgrade' }) : ''}
+        </div>
         <div class="card-showcase" id="shop-class-cards">${cardsHtml}</div>
       </div>
 

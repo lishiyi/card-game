@@ -150,6 +150,7 @@ export function mountSpireApp(rootEl) {
     compendiumCharFilter: 'all',
     compendiumRelicTier: 'all',
     compendiumShowUpgraded: false,
+    showCardUpgradePreview: false,
     metaTab: 'overview',
     historyCharFilter: 'all',
     historyOutcomeFilter: 'all',

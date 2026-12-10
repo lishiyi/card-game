@@ -2212,5 +2212,6 @@ export function formatUpgradePreview(cardInstance, combatContext = null) {
     ),
     baseCost: baseDesc.displayCost,
     nextCost: nextDesc.displayCost,
+    nextName: nextStats.name,
   };
 }

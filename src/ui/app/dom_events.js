@@ -140,7 +140,8 @@ export function bindAppDomEvents({
       tipAnchor !== target &&
       (target.dataset.action === 'select-character' ||
         tipAnchor.classList.contains('intent-badge') ||
-        tipAnchor.classList.contains('card-kw-trigger'));
+        tipAnchor.classList.contains('card-kw-trigger') ||
+        tipAnchor.classList.contains('card-upg-trigger'));
 
     // Mobile / touch tap-to-inspect support for passive badges (relics, potions, daily chips, locked Ascension pills, statuses, intents, card keywords)
     const isPassiveClick =

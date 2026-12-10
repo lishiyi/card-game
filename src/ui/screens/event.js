@@ -2,7 +2,7 @@
  * Unknown Event screen renderer (narrative choices, card upgrade/transform/purge sub-flows, and Library draft).
  */
 
-import { canRemoveCard, getCardStats } from '../../data/cards.js';
+import { canRemoveCard, canUpgradeCard, getCardStats } from '../../data/cards.js';
 import {
   EVENT_LIBRARY,
   getEventChoicesForAscension,
@@ -11,7 +11,7 @@ import {
 import { RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getUpgradableDeckCards, playerHasHeavyAttackCard } from '../../engine/game.js';
 import { renderEventArtMarkup } from '../art_manifest.js';
-import { escapeHtml, renderCardHtml } from '../helpers.js';
+import { escapeHtml, renderCardHtml, renderUpgradePreviewToggleHtml } from '../helpers.js';
 import { getLootIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
 
@@ -83,19 +83,26 @@ export function renderEventScreen({ state, ui }) {
       <button type="button" id="btn-cancel-event-purge" class="btn-stone" data-action="cancel-event-purge">返回重选</button>
     `;
   } else if (Array.isArray(evState.libraryChoices)) {
+    const showUpgradePreview = Boolean(ui?.showCardUpgradePreview);
+    const hasUpgradableChoice = evState.libraryChoices.some((c) => canUpgradeCard(c));
     const libHtml = evState.libraryChoices
       .map((c) =>
         renderCardHtml(c, {
           idPrefix: 'event-library-card',
           action: 'pick-event-library-card',
           playable: true,
+          showUpgradePreview,
+          allowUpgradeInspect: true,
           characterId: state?.characterId,
         })
       )
       .join('');
 
     bodyHtml = `
-      <p class="stage-subtitle" style="margin-bottom:12px;">请从以下 3 张卡牌中挑选 1 张加入你的牌组：</p>
+      <div class="card-section-header">
+        <p class="stage-subtitle" style="margin:0;">请从以下 3 张卡牌中挑选 1 张加入你的牌组：</p>
+        ${hasUpgradableChoice ? renderUpgradePreviewToggleHtml(showUpgradePreview, { id: 'btn-event-toggle-upgrade' }) : ''}
+      </div>
       <div class="card-showcase" id="event-library-choices">${libHtml}</div>
     `;
   } else if (evState.resolved) {
