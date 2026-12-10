@@ -129,19 +129,19 @@ export const BGM_TRACK_CATEGORIES = Object.freeze({
 });
 
 export const BGM_MOOD_TO_TRACK = Object.freeze({
-  menu: { trackId: 'menu_theme', gainScale: 0.94, filterHz: 11800 },
-  map_act1: { trackId: 'spire_explore', gainScale: 0.88, filterHz: 9600 },
-  combat_act1: { trackId: 'exordium_battle', gainScale: 0.98, filterHz: 12500 },
-  map_act2: { trackId: 'spire_explore', gainScale: 0.9, filterHz: 10800 },
-  combat_act2: { trackId: 'city_battle', gainScale: 1.0, filterHz: 13000 },
-  map_act3: { trackId: 'spire_explore', gainScale: 0.88, filterHz: 8800 },
-  combat_act3: { trackId: 'beyond_battle', gainScale: 0.98, filterHz: 12800 },
-  elite: { trackId: 'elite_ambush', gainScale: 1.0, filterHz: 13000 },
-  boss: { trackId: 'boss_clash', gainScale: 1.04, filterHz: 13800 },
-  act4_heart: { trackId: 'heart_sanctum', gainScale: 1.03, filterHz: 12600 },
-  campfire: { trackId: 'campfire_rest', gainScale: 0.9, filterHz: 10400 },
-  shop: { trackId: 'merchant_shop', gainScale: 0.92, filterHz: 11800 },
-  victory: { trackId: 'victory_fanfare', gainScale: 0.98, filterHz: 13200 },
+  menu: { trackId: 'menu_theme', gainScale: 0.94, filterHz: 15200 },
+  map_act1: { trackId: 'spire_explore', gainScale: 0.88, filterHz: 14200 },
+  combat_act1: { trackId: 'exordium_battle', gainScale: 0.98, filterHz: 15600 },
+  map_act2: { trackId: 'spire_explore', gainScale: 0.9, filterHz: 14800 },
+  combat_act2: { trackId: 'city_battle', gainScale: 1.0, filterHz: 16000 },
+  map_act3: { trackId: 'spire_explore', gainScale: 0.88, filterHz: 13500 },
+  combat_act3: { trackId: 'beyond_battle', gainScale: 0.98, filterHz: 15800 },
+  elite: { trackId: 'elite_ambush', gainScale: 1.0, filterHz: 16000 },
+  boss: { trackId: 'boss_clash', gainScale: 1.04, filterHz: 16500 },
+  act4_heart: { trackId: 'heart_sanctum', gainScale: 1.03, filterHz: 15600 },
+  campfire: { trackId: 'campfire_rest', gainScale: 0.9, filterHz: 14400 },
+  shop: { trackId: 'merchant_shop', gainScale: 0.92, filterHz: 15200 },
+  victory: { trackId: 'victory_fanfare', gainScale: 0.98, filterHz: 16200 },
   defeat: { trackId: 'spire_explore', gainScale: 0.66, filterHz: 3200 },
 });
 
@@ -243,7 +243,7 @@ export function getBgmTrackById(trackId) {
   if (!isSampledAudioEnabled() || !trackId) return null;
   const url = resolveBgmUrlForTrack(trackId);
   if (!url) return null;
-  return { trackId, url, gainScale: 0.95, filterHz: 12500 };
+  return { trackId, url, gainScale: 0.95, filterHz: 15500 };
 }
 
 export function getAllManifestAudioUrls() {
