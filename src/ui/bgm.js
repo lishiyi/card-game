@@ -2,7 +2,7 @@
  * Dual-track adaptive Dark Fantasy BGM & ambient soundscape engine.
  * Plays 11 seamless looping orchestral MP3 suites (FluidR3_GM + stereo concert-hall IR reverb
  * with Loop-2 seamless tail wrap) featuring smooth crossfades, per-mood EQ/gain sculpting,
- * modal low-pass muffling, dynamic combat intensity (low HP / Boss Phase 2), Main Menu jukebox
+ * modal gentle volume ducking, dynamic combat intensity (low HP / Boss Phase 2), Main Menu jukebox
  * track preview, SFX ducking, and background-tab auto-suspend, while seamlessly falling back to
  * zero-dependency procedural Web Audio synthesis in Classic Synth mode, standalone builds, or
  * while tracks are still buffering/offline.
@@ -309,8 +309,9 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       ? 100
       : Math.max(0, Math.min(100, settings.musicCategoryVolumes?.[cat] ?? 100));
     const effectiveVol = (vol * catVol) / 100;
+    const synthModalScale = !sampledTrackNode && modalMuffled && !jukeboxTrackId ? 0.8 : 1;
     // Soft restrained gain curve so BGM stays comfortably underneath SFX
-    return Math.pow(effectiveVol / 100, 1.35) * (sampledTrackNode ? 0.42 : 0.16);
+    return Math.pow(effectiveVol / 100, 1.35) * (sampledTrackNode ? 0.42 : 0.16) * synthModalScale;
   }
 
   function ensureGraph() {
@@ -761,17 +762,21 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
     let filterHz = baseFilterHz || 11800;
     let gainScale = baseGainScale || 1.0;
     let playbackRate = 1.0;
-    if (modalMuffled && !jukeboxTrackId) {
-      filterHz = Math.min(filterHz, 1850);
-      gainScale *= 0.78;
-    } else if (combatIntensity >= 2) {
-      filterHz = Math.min(18000, filterHz + 1800);
-      gainScale = Math.min(1.16, gainScale * 1.06);
-      playbackRate = 1.032;
-    } else if (combatIntensity === 1) {
-      filterHz = Math.min(17000, filterHz + 1000);
-      gainScale = Math.min(1.12, gainScale * 1.03);
-      playbackRate = 1.016;
+    if (!jukeboxTrackId) {
+      if (combatIntensity >= 2) {
+        filterHz = Math.min(18000, filterHz + 1800);
+        gainScale = Math.min(1.16, gainScale * 1.06);
+        playbackRate = 1.032;
+      } else if (combatIntensity === 1) {
+        filterHz = Math.min(17000, filterHz + 1000);
+        gainScale = Math.min(1.12, gainScale * 1.03);
+        playbackRate = 1.016;
+      }
+      if (modalMuffled) {
+        // Gentle pure-volume attenuation while a modal/menu is open:
+        // preserve full frequency clarity (no low-pass muffling) and steady pitch.
+        gainScale *= 0.8;
+      }
     }
     return {
       filterHz: Math.max(400, filterHz),
@@ -829,19 +834,8 @@ export function createBgmEngine(getSettings, { getAudioContext } = {}) {
       }
       return;
     }
-    // Procedural synth fallback: gently muffle master filter when modal is open
-    if (mainFilter && mainFilter.frequency) {
-      try {
-        mainFilter.frequency.cancelScheduledValues(now);
-        mainFilter.frequency.setValueAtTime(Math.max(400, mainFilter.frequency.value || 2400), now);
-        mainFilter.frequency.exponentialRampToValueAtTime(
-          modalMuffled ? 1100 : 2400,
-          now + safeRamp
-        );
-      } catch {
-        // Ignore synth filter ramp race
-      }
-    }
+    // Procedural synth fallback: gently attenuate volume without muffling tone
+    applyGainNow(safeRamp);
   }
 
   function startDecodedSampledTrack(audioCtx, mood, trackSpec, buffer, fadeOutSec = 1.4, fadeInSec = 1.4) {
