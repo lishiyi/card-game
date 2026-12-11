@@ -256,6 +256,13 @@
   box-shadow: 0 0 12px hsla(44, 92%, 56%, 0.42);
 }
 
+.fx-float-popup.fx-tone-doom {
+  color: hsl(172, 92%, 82%);
+  background: linear-gradient(90deg, hsla(278, 52%, 18%, 0.94), hsla(176, 52%, 14%, 0.94));
+  border: 1px solid hsla(282, 72%, 68%, 0.85);
+  box-shadow: 0 0 14px hsla(280, 68%, 54%, 0.44);
+}
+
 .fx-shield-shatter {
   position: fixed;
   width: 84px;
@@ -1602,6 +1609,37 @@
   background: radial-gradient(ellipse 48% 68% at 22% 52%, hsla(46, 96%, 60%, 0.09), hsla(226, 86%, 54%, 0.07) 48%, transparent 72%);
 }
 
+.combat-arena[data-character='necrobinder'][data-osty-alive='true']:not([data-arena-stance='calm']):not([data-arena-stance='wrath']):not([data-arena-stance='divinity']) .arena-class-aura {
+  opacity: 0.86;
+  box-shadow:
+    inset 24px 0 60px -18px hsla(164, 54%, 44%, 0.3),
+    inset 0 0 46px hsla(278, 38%, 46%, 0.16);
+  background: radial-gradient(ellipse 46% 68% at 22% 54%, hsla(164, 52%, 48%, 0.09), hsla(276, 36%, 44%, 0.05) 50%, transparent 72%);
+  animation: arenaAuraBreathe calc(3600ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.combat-arena[data-character='necrobinder'][data-has-doom-lethal='true']:not([data-arena-stance='calm']):not([data-arena-stance='wrath']):not([data-arena-stance='divinity']) .arena-class-aura {
+  opacity: 0.94;
+  box-shadow:
+    inset 26px 0 64px -18px hsla(164, 58%, 46%, 0.34),
+    inset -26px 0 64px -18px hsla(280, 48%, 50%, 0.36),
+    inset 0 0 54px hsla(278, 42%, 44%, 0.22);
+  background:
+    radial-gradient(ellipse 44% 66% at 22% 54%, hsla(164, 54%, 48%, 0.09), transparent 68%),
+    radial-gradient(ellipse 46% 68% at 78% 52%, hsla(280, 46%, 50%, 0.11), transparent 70%);
+  animation: arenaAuraBreathe calc(2600ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
+.combat-arena[data-character='hermit'][data-hermit-dead-on='true']:not([data-arena-stance='calm']):not([data-arena-stance='wrath']):not([data-arena-stance='divinity']) .arena-class-aura,
+.combat-arena[data-character='hermit']:not([data-hermit-concentration='0']):not([data-arena-stance='calm']):not([data-arena-stance='wrath']):not([data-arena-stance='divinity']) .arena-class-aura {
+  opacity: 0.88;
+  box-shadow:
+    inset 28px -18px 64px -20px hsla(36, 84%, 52%, 0.34),
+    inset 0 -16px 46px -22px hsla(44, 88%, 58%, 0.2);
+  background: radial-gradient(ellipse 52% 60% at 16% 84%, hsla(38, 86%, 54%, 0.12), hsla(28, 70%, 42%, 0.05) 52%, transparent 74%);
+  animation: arenaAuraBreathe calc(3000ms * var(--anim-scale, 1)) ease-in-out infinite;
+}
+
 @keyframes arenaAuraBreathe {
   0%,
   100% {
@@ -1774,10 +1812,56 @@
   }
 }
 
+/* Necrobinder Osty Summon / Absorb Hit / Down Feedback */
+#osty-companion.fx-osty-summon {
+  animation: ostySummonPulse calc(480ms * var(--anim-scale, 1)) cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+#osty-companion.fx-hit-shake {
+  animation: unitHitShake calc(380ms * var(--anim-scale, 1)) ease-out;
+}
+
+#osty-companion.fx-osty-down {
+  animation: ostyDownCollapse calc(480ms * var(--anim-scale, 1)) ease-out;
+}
+
+@keyframes ostySummonPulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 hsla(166, 74%, 58%, 0.78);
+  }
+  42% {
+    transform: scale(1.08);
+    box-shadow: 0 0 20px 3px hsla(166, 72%, 56%, 0.64), 0 0 12px hsla(278, 60%, 60%, 0.45);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 hsla(166, 74%, 58%, 0);
+  }
+}
+
+@keyframes ostyDownCollapse {
+  0% {
+    transform: scale(1.04);
+    filter: brightness(1.35) drop-shadow(0 0 10px hsla(280, 68%, 56%, 0.75));
+  }
+  45% {
+    transform: translateY(4px) scale(0.92);
+    filter: brightness(0.82) saturate(0.55);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    filter: none;
+  }
+}
+
 #app[data-anim-speed='off'] .arena-class-aura,
 #app[data-anim-speed='off'] .unit-warning-ring,
 #app[data-anim-speed='off'] .fighter-unit .unit-figure-stage::before,
-#app[data-anim-speed='off'] #star-orb.fx-star-pulse {
+#app[data-anim-speed='off'] #star-orb.fx-star-pulse,
+#app[data-anim-speed='off'] #osty-companion.fx-osty-summon,
+#app[data-anim-speed='off'] #osty-companion.fx-hit-shake,
+#app[data-anim-speed='off'] #osty-companion.fx-osty-down {
   animation: none !important;
 }
 
@@ -1785,7 +1869,10 @@
   .arena-class-aura,
   .unit-warning-ring,
   .fighter-unit .unit-figure-stage::before,
-  #star-orb.fx-star-pulse {
+  #star-orb.fx-star-pulse,
+  #osty-companion.fx-osty-summon,
+  #osty-companion.fx-hit-shake,
+  #osty-companion.fx-osty-down {
     animation: none !important;
   }
 }

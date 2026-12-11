@@ -651,6 +651,7 @@ registerEnemyTurnEndHook((state, enemy) => {
   }
   enemy.block = 0;
   enemy.intent = null;
+  enemy.killedByDoom = true;
   pushCombatLog(
     combat,
     `【灾厄】处决触发（${doomStacks} 层）：【${enemy.name}】在回合末被瞬间吞噬！`,

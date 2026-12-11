@@ -187,12 +187,25 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     const inCombat = Boolean(state && state.screen === 'combat' && state.combat);
     const scale = getAnimScale();
     const enabled = inCombat && isBitmapArtEnabled() && scale > 0;
+    const ostyAlive =
+      (state?.combat?.osty?.hp ?? 0) > 0 && (state?.combat?.osty?.maxHp ?? 0) > 0;
+    const hasDoomLethal = Boolean(
+      state?.combat?.enemies?.some(
+        (enemy) =>
+          enemy &&
+          enemy.hp > 0 &&
+          (enemy.statuses?.doom ?? 0) > 0 &&
+          (enemy.statuses?.doom ?? 0) >= enemy.hp
+      )
+    );
     arenaParticles.sync(canvas, {
       act: state?.act ?? 1,
       stance: state?.combat?.stance || state?.player?.stance || 'neutral',
       characterId: state?.characterId || '',
       stars: state?.player?.stars ?? 0,
       orbCount: Array.isArray(state?.player?.orbs) ? state.player.orbs.length : 0,
+      ostyAlive,
+      hasDoomLethal,
       rootEl,
       enabled,
       animScale: scale,
@@ -240,6 +253,16 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       rect: pRects.rect,
       figRect: pRects.figRect,
     };
+    const ostyEl = rootEl.querySelector('#osty-companion');
+    const ostyFigEl = ostyEl ? ostyEl.querySelector('.osty-companion-figure') : null;
+    const ostyRect = ostyEl ? ostyEl.getBoundingClientRect() : null;
+    const ostyFigRect = ostyFigEl ? ostyFigEl.getBoundingClientRect() : ostyRect;
+    const ostySnap = {
+      hp: Math.max(0, state.combat.osty?.hp ?? 0),
+      maxHp: Math.max(0, state.combat.osty?.maxHp ?? 0),
+      rect: ostyRect,
+      figRect: ostyFigRect,
+    };
     const enemies = new Map();
     for (const enemy of state.combat.enemies) {
       const el = rootEl.querySelector(`#enemy-unit-${CSS.escape(enemy.id)}`);
@@ -280,10 +303,17 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     }
     const discardBtn = rootEl.querySelector('#btn-discard-pile');
     const drawBtn = rootEl.querySelector('#btn-draw-pile');
+    let soulExhaustCount = 0;
+    for (const card of state.combat.exhaustPile || []) {
+      if (card?.cardId === 'soul') soulExhaustCount += 1;
+    }
     return {
       player: playerSnap,
+      osty: ostySnap,
       enemies,
       sovereignBladeBonus: state.combat.sovereignBladeBonus ?? 0,
+      deadOnTriggeredThisCombat: state.combat.deadOnTriggeredThisCombat ?? 0,
+      soulExhaustCount,
       exhaustCount: state.combat.exhaustPile?.length ?? 0,
       handCount: state.combat.hand?.length ?? 0,
       handInstanceIds: new Set((state.combat.hand || []).map((c) => String(c.instanceId))),
@@ -594,6 +624,74 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       playedBuff = true;
     }
 
+    // Necrobinder Osty summon / revive / absorb-hit / down FX
+    if (nextState.combat) {
+      const prevOstyHp = prevSnap.osty?.hp ?? 0;
+      const prevOstyMax = prevSnap.osty?.maxHp ?? 0;
+      const nextOstyHp = Math.max(0, nextState.combat.osty?.hp ?? 0);
+      const nextOstyMax = Math.max(0, nextState.combat.osty?.maxHp ?? 0);
+      const nextOstyEl = rootEl.querySelector('#osty-companion');
+      const nextOstyFigEl = nextOstyEl ? nextOstyEl.querySelector('.osty-companion-figure') : null;
+      const ostyRect =
+        (nextOstyEl ? nextOstyEl.getBoundingClientRect() : null) || prevSnap.osty?.rect || playerRect;
+      const ostyFigRect =
+        (nextOstyFigEl ? nextOstyFigEl.getBoundingClientRect() : null) ||
+        prevSnap.osty?.figRect ||
+        ostyRect;
+
+      if ((prevOstyHp <= 0 && nextOstyHp > 0) || (prevOstyHp > 0 && nextOstyMax > prevOstyMax)) {
+        arenaParticles.burstAtClientRect(ostyFigRect, 'osty_summon');
+        triggerUnitClass('#osty-companion', 'fx-osty-summon', 480);
+      } else if (prevOstyHp > 0 && nextOstyHp <= 0) {
+        arenaParticles.burstAtClientRect(ostyFigRect, 'osty_down');
+        triggerUnitClass('#osty-companion', 'fx-osty-down', 480);
+        spawnFloatingPopup(ostyRect, `-${prevOstyHp} 倒地`, 'doom', 0);
+        if (kind === 'endTurn' && playerHpDelta === 0) {
+          playedBlockDeflect = true;
+        }
+      } else if (prevOstyHp > 0 && nextOstyHp < prevOstyHp) {
+        const ostyDmg = prevOstyHp - nextOstyHp;
+        spawnFloatingPopup(ostyRect, `-${ostyDmg}`, 'damage', 0);
+        spawnImpactSvg(ostyFigRect, 'slash');
+        triggerUnitClass('#osty-companion', 'fx-hit-shake', 380);
+        if (kind === 'endTurn' && playerHpDelta === 0) {
+          playedBlockDeflect = true;
+        }
+      }
+    }
+
+    // Necrobinder Soul wisp FX when playing or exhausting Soul cards
+    let nextSoulExhaustCount = prevSnap.soulExhaustCount ?? 0;
+    if (nextState.combat?.exhaustPile) {
+      nextSoulExhaustCount = 0;
+      for (const card of nextState.combat.exhaustPile) {
+        if (card?.cardId === 'soul') nextSoulExhaustCount += 1;
+      }
+    }
+    if (
+      (kind === 'card' && meta?.cardId === 'soul') ||
+      nextSoulExhaustCount > (prevSnap.soulExhaustCount ?? 0)
+    ) {
+      arenaParticles.burstAtClientRect(playerFigRect, 'soul_wisp');
+    }
+
+    // Hermit Dead On (正中靶心) golden reticle burst FX
+    const triggeredDeadOn =
+      kind === 'card' &&
+      ((nextState.combat?.deadOnTriggeredThisCombat ?? 0) > (prevSnap.deadOnTriggeredThisCombat ?? 0) ||
+        Boolean(meta?.cardStats?.deadOn && nextState.combat?.lastCardTriggeredDeadOn));
+    if (triggeredDeadOn) {
+      let deadOnRect = playerFigRect;
+      if (meta?.targetEnemyId) {
+        const targetDom = rootEl.querySelector(`#enemy-unit-${CSS.escape(meta.targetEnemyId)}`);
+        const targetRects = getRectPair(targetDom);
+        const prevTarget = prevSnap.enemies.get(meta.targetEnemyId);
+        deadOnRect = targetRects.figRect || prevTarget?.figRect || prevTarget?.rect || playerFigRect;
+      }
+      arenaParticles.burstAtClientRect(deadOnRect, 'dead_on');
+      triggerUnitClass('#player-unit', 'fx-buff-pulse', 340);
+    }
+
     // Exhaust pile growth visual wisp
     const nextExhaustCount = nextState.combat?.exhaustPile?.length ?? prevSnap.exhaustCount;
     if ((kind === 'card' || kind === 'potion') && nextExhaustCount > prevSnap.exhaustCount) {
@@ -610,6 +708,7 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
     }
 
     let playerStruckAnyEnemy = false;
+    let playedDoomExecute = false;
     const attackingEnemySelectors = [];
     let enemyHitIndex = 0;
 
@@ -629,6 +728,9 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       const prevPoison = prevEnemy.statuses?.poison ?? 0;
       const nextPoison = nextEnemy?.statuses?.poison ?? 0;
       const poisonDelta = nextPoison - prevPoison;
+      const prevDoom = prevEnemy.statuses?.doom ?? 0;
+      const nextDoom = nextEnemy ? (nextEnemy.statuses?.doom ?? 0) : prevDoom;
+      const doomDelta = nextEnemy ? nextDoom - prevDoom : 0;
 
       if (kind === 'endTurn' && !prevEnemy.dead && prevEnemy.intentType.includes('attack')) {
         attackingEnemySelectors.push(domSelector);
@@ -662,6 +764,13 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
         maxDamageDealt = Math.max(maxDamageDealt, dmgAbs);
         hitEnemyCount += 1;
         const isKo = !prevEnemy.dead && nextHp <= 0;
+        const isDoomExecution =
+          isKo &&
+          (Boolean(nextEnemy?.killedByDoom) ||
+            (kind === 'endTurn' &&
+              nextDoom > 0 &&
+              nextDoom >= prevEnemy.hp &&
+              !(prevPoison > 0 && prevPoison >= prevEnemy.hp)));
         const impactType =
           kind === 'endTurn' && prevPoison > 0 && dmgAbs <= prevPoison
             ? 'poison'
@@ -670,8 +779,14 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
               : pickAttackImpactKind(meta, dmgAbs, nextState.characterId);
         if (impactType === 'shiv') playedShiv = true;
         spawnFloatingPopup(rect, `${hpDelta}`, dmgAbs >= 15 ? 'heavy' : 'damage', eStack++);
-        spawnImpactSvg(figRect, impactType);
-        triggerUnitClass(domSelector, dmgAbs >= 15 ? 'fx-hit-heavy' : 'fx-hit-shake', 440);
+        if (isDoomExecution) {
+          arenaParticles.burstAtClientRect(figRect, 'doom_execute');
+          spawnFloatingPopup(rect, '灾厄处决!', 'doom', eStack++, { ignoreDamageSetting: true });
+          playedDoomExecute = true;
+        } else {
+          spawnImpactSvg(figRect, impactType);
+        }
+        triggerUnitClass(domSelector, dmgAbs >= 15 || isDoomExecution ? 'fx-hit-heavy' : 'fx-hit-shake', 440);
         triggerUnitClass(domSelector, 'fx-hit-flash', 260);
         if (isKo) {
           triggerUnitClass(domSelector, 'fx-enemy-ko', 520);
@@ -713,6 +828,16 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
         triggerUnitClass(domSelector, 'fx-hit-flash', 220);
         playedPoison = true;
         playerStruckAnyEnemy = true;
+      }
+
+      if (doomDelta > 0 && nextHp > 0) {
+        arenaParticles.burstAtClientRect(figRect, 'doom_apply');
+        spawnFloatingPopup(rect, `+${doomDelta} 灾厄`, 'doom', eStack++);
+        triggerUnitClass(domSelector, 'fx-hit-flash', 220);
+        playedDebuff = true;
+        if (kind === 'card' || kind === 'potion') {
+          playerStruckAnyEnemy = true;
+        }
       }
 
       // Enemy Artifact blocked a debuff (card, potion, or turn-start power like Noxious Fumes)
@@ -778,11 +903,12 @@ export function createFxManager(rootEl, fxLayerEl, getSettings) {
       const isHeavyImpact =
         maxDamageDealt >= 15 ||
         playedShieldBreak ||
+        playedDoomExecute ||
         (playedKill && (nextState.combat?.encounterRole === 'boss' || nextState.combat?.encounterRole === 'elite')) ||
         playerHpDelta <= -12;
       if (isHeavyImpact) {
         const shakeClass =
-          maxDamageDealt >= 22 || playerHpDelta <= -18 || playedKill
+          maxDamageDealt >= 22 || playerHpDelta <= -18 || playedKill || playedDoomExecute
             ? 'fx-stage-shake-lg'
             : 'fx-stage-shake-sm';
         triggerUnitClass('.combat-arena', shakeClass, 220);

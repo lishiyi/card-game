@@ -239,6 +239,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
     }
   }
   const heavyThreshold = Math.max(18, Math.round(state.player.maxHp * 0.28));
+  let hasEnemyDoomLethal = false;
 
   const enemiesHtml = visibleEnemies
     .map((enemy) => {
@@ -349,6 +350,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
 
       const enemyDoom = enemy.hp > 0 ? Math.max(0, enemy.statuses?.doom ?? 0) : 0;
       const isDoomLethalNow = enemy.hp > 0 && enemyDoom > 0 && enemyDoom >= enemy.hp;
+      if (isDoomLethalNow) hasEnemyDoomLethal = true;
       const doomOverlayPct =
         enemyDoom > 0 ? Math.min(100, Math.round((enemyDoom / Math.max(1, enemy.maxHp)) * 100)) : 0;
 
@@ -1220,6 +1222,14 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
       </div>`
     : '';
 
+  const hermitConcentration = Math.max(0, state.player.statuses?.concentration ?? 0);
+  const hasHermitDeadOnReady =
+    combat.status === 'ongoing' &&
+    combat.hand.some((card) => {
+      const cStats = getCardStats(card);
+      return Boolean(cStats.deadOn && isCardDeadOnInHand(combat, state.player, card));
+    });
+
   return `
     ${
       wrathUnblockedDanger > 0
@@ -1227,7 +1237,7 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         : ''
     }
 
-    <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" data-act="${arenaAct}" data-combat-role="${escapeHtml(arenaRole)}" data-arena-stance="${escapeHtml(currentStance)}" data-character="${escapeHtml(state.characterId || '')}" data-regent-stars="${Math.max(0, state.player.stars ?? 0)}" data-orb-count="${playerOrbs.length}" aria-label="战斗舞台">
+    <section class="combat-arena" id="combat-arena" data-enemy-count="${enemyDensity}" data-act="${arenaAct}" data-combat-role="${escapeHtml(arenaRole)}" data-arena-stance="${escapeHtml(currentStance)}" data-character="${escapeHtml(state.characterId || '')}" data-regent-stars="${Math.max(0, state.player.stars ?? 0)}" data-orb-count="${playerOrbs.length}" data-osty-alive="${ostyAlive ? 'true' : 'false'}" data-has-doom-lethal="${hasEnemyDoomLethal ? 'true' : 'false'}" data-hermit-dead-on="${hasHermitDeadOnReady ? 'true' : 'false'}" data-hermit-concentration="${hermitConcentration}" aria-label="战斗舞台">
       <div class="arena-backdrop" aria-hidden="true">${renderBackdropArtMarkup(arenaAct, arenaRole, renderArenaBackdropSvg(arenaAct, arenaRole))}</div>
       <div class="arena-class-aura" aria-hidden="true"></div>
       <canvas class="arena-particle-canvas" id="combat-particle-canvas" aria-hidden="true"></canvas>

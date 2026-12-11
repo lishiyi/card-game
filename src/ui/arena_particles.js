@@ -29,7 +29,7 @@ const ORB_ARC_COLORS = Object.freeze({
   plasma: Object.freeze({ core: '#fef9c3', halo: '#fb923c' }),
 });
 
-const IMPACT_BURST_PALETTES = Object.freeze({
+export const IMPACT_BURST_PALETTES = Object.freeze({
   slash: Object.freeze({ colors: ['#fef08a', '#fb923c', '#ffffff'], ring: '#fbbf24', count: 22, gravity: 280 }),
   heavy: Object.freeze({ colors: ['#fde047', '#f97316', '#ef4444', '#ffffff'], ring: '#f97316', count: 34, gravity: 320 }),
   block: Object.freeze({ colors: ['#bae6fd', '#38bdf8', '#e0f2fe'], ring: '#38bdf8', count: 22, gravity: -30 }),
@@ -43,6 +43,12 @@ const IMPACT_BURST_PALETTES = Object.freeze({
   forge: Object.freeze({ colors: ['#fef08a', '#fb923c', '#f59e0b', '#ffffff'], ring: '#fbbf24', count: 34, gravity: 340 }),
   star_gain: Object.freeze({ colors: ['#fef08a', '#93c5fd', '#60a5fa', '#ffffff'], ring: '#fde047', count: 26, gravity: -75 }),
   boss_phase2: Object.freeze({ colors: ['#5eead4', '#fde047', '#c084fc', '#ffffff'], ring: '#2dd4bf', count: 48, gravity: -40 }),
+  doom_apply: Object.freeze({ colors: ['#c084fc', '#a855f7', '#5eead4', '#4ade80'], ring: '#a855f7', count: 22, gravity: -55 }),
+  doom_execute: Object.freeze({ colors: ['#d8b4fe', '#a855f7', '#2dd4bf', '#99f6e4', '#f8fafc'], ring: '#c084fc', count: 44, gravity: -40 }),
+  osty_summon: Object.freeze({ colors: ['#5eead4', '#34d399', '#e2e8f0', '#c084fc'], ring: '#2dd4bf', count: 26, gravity: -120 }),
+  osty_down: Object.freeze({ colors: ['#cbd5e1', '#94a3b8', '#7e22ce', '#a855f7'], ring: '#9333ea', count: 30, gravity: 290 }),
+  soul_wisp: Object.freeze({ colors: ['#ccfbf1', '#5eead4', '#e0f2fe', '#ffffff'], ring: '#5eead4', count: 20, gravity: -95 }),
+  dead_on: Object.freeze({ colors: ['#fef08a', '#f59e0b', '#fbbf24', '#ffffff'], ring: '#fbbf24', count: 28, gravity: 140 }),
 });
 
 const DEFAULT_SHATTER_COLORS = Object.freeze([
@@ -116,6 +122,8 @@ export function createArenaParticleController() {
   let activeCharacterId = '';
   let activeStars = 0;
   let activeOrbCount = 0;
+  let activeOstyAlive = false;
+  let activeHasDoomLethal = false;
   let hostRootEl = null;
   let speedMul = 1;
   let rafId = 0;
@@ -124,6 +132,7 @@ export function createArenaParticleController() {
 
   let cachedOrbPoints = [];
   let cachedPlayerAnchor = null;
+  let cachedOstyAnchor = null;
 
   const ambient = [];
   const bursts = [];
@@ -190,8 +199,9 @@ export function createArenaParticleController() {
   function scanClassAnchors() {
     cachedOrbPoints = [];
     cachedPlayerAnchor = null;
+    cachedOstyAnchor = null;
     if (!canvas || !canvas.isConnected) return;
-    const arenaEl = canvas.closest('#combat-arena') || hostRootEl;
+    const arenaEl = (typeof canvas.closest === 'function' ? canvas.closest('#combat-arena') : null) || hostRootEl;
     if (!arenaEl) return;
     const cRect = canvas.getBoundingClientRect();
     if (cRect.width < 4 || cRect.height < 4) return;
@@ -232,6 +242,25 @@ export function createArenaParticleController() {
             y: fr.top + fr.height * 0.48 - cRect.top,
             rx: Math.max(36, fr.width * 0.62),
             ry: Math.max(22, fr.height * 0.3),
+          };
+        }
+      }
+    }
+
+    const ostyAliveEffective = activeOstyAlive || arenaEl.dataset?.ostyAlive === 'true';
+    if (activeCharacterId === 'necrobinder' && ostyAliveEffective) {
+      const ostyAnchorEl =
+        arenaEl.querySelector('#osty-companion .osty-companion-figure') ||
+        arenaEl.querySelector('#osty-companion') ||
+        arenaEl.querySelector('#player-unit .unit-figure');
+      if (ostyAnchorEl) {
+        const or = ostyAnchorEl.getBoundingClientRect();
+        if (or.width >= 8 && or.height >= 8) {
+          cachedOstyAnchor = {
+            x: or.left + or.width * 0.5 - cRect.left,
+            y: or.top + or.height * 0.44 - cRect.top,
+            rx: Math.max(24, Math.min(48, or.width * 0.6)),
+            ry: Math.max(16, Math.min(34, or.height * 0.42)),
           };
         }
       }
@@ -339,6 +368,39 @@ export function createArenaParticleController() {
     }
   }
 
+  function drawNecrobinderSoulWisps(ts) {
+    if (!cachedOstyAnchor || activeCharacterId !== 'necrobinder') return;
+    const wispCount = activeHasDoomLethal ? 4 : 3;
+    const { x: cx, y: cy, rx, ry } = cachedOstyAnchor;
+    const baseAngle = ts * 0.00085;
+
+    for (let i = 0; i < wispCount; i += 1) {
+      const ang = baseAngle + (i / wispCount) * Math.PI * 2;
+      const driftY = Math.sin(ts * 0.0022 + i * 2.3) * 5;
+      const wx = cx + Math.cos(ang) * rx;
+      const wy = cy + Math.sin(ang) * ry + driftY;
+      const depth = (Math.sin(ang) + 1) * 0.5;
+      const pulse = 0.62 + 0.38 * Math.sin(ts * 0.0042 + i * 1.7);
+      const radius = 1.9 + depth * 1.4;
+      const alpha = (0.28 + depth * 0.44) * pulse;
+      const isVioletWisp = activeHasDoomLethal && i === wispCount - 1;
+
+      // Two-pass halo (zero shadowBlur)
+      ctx.globalAlpha = alpha * 0.3;
+      ctx.fillStyle = isVioletWisp ? '#c084fc' : '#2dd4bf';
+      ctx.beginPath();
+      ctx.arc(wx, wy, radius * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Restrained spectral core
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = isVioletWisp ? '#f3e8ff' : '#ccfbf1';
+      ctx.beginPath();
+      ctx.arc(wx, wy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function stopLoop() {
     if (rafId && typeof window !== 'undefined' && window.cancelAnimationFrame) {
       window.cancelAnimationFrame(rafId);
@@ -386,9 +448,10 @@ export function createArenaParticleController() {
       ctx.fill();
     }
 
-    // 2. Class-specific persistent stage VFX (Defect orb arcs & Regent starlight orbit)
+    // 2. Class-specific persistent stage VFX (Defect orb arcs, Regent starlight orbit & Necrobinder soul wisps)
     drawDefectOrbArcs(ts);
     drawRegentStarlightOrbit(ts);
+    drawNecrobinderSoulWisps(ts);
 
     // 3. Shockwave rings
     for (let i = rings.length - 1; i >= 0; i -= 1) {
@@ -489,6 +552,8 @@ export function createArenaParticleController() {
       characterId = '',
       stars = 0,
       orbCount = 0,
+      ostyAlive = false,
+      hasDoomLethal = false,
       rootEl = null,
       enabled = false,
       animScale = 1,
@@ -507,8 +572,11 @@ export function createArenaParticleController() {
       canvas = null;
       ctx = null;
       hostRootEl = null;
+      activeOstyAlive = false;
+      activeHasDoomLethal = false;
       cachedOrbPoints = [];
       cachedPlayerAnchor = null;
+      cachedOstyAnchor = null;
       bursts.length = 0;
       shards.length = 0;
       rings.length = 0;
@@ -525,6 +593,8 @@ export function createArenaParticleController() {
     activeCharacterId = characterId || '';
     activeStars = Math.max(0, Number(stars) || 0);
     activeOrbCount = Math.max(0, Number(orbCount) || 0);
+    activeOstyAlive = Boolean(ostyAlive);
+    activeHasDoomLethal = Boolean(hasDoomLethal);
     hostRootEl = rootEl || hostRootEl;
     speedMul = animScale < 0.7 ? 1.55 : 1;
 
@@ -571,23 +641,50 @@ export function createArenaParticleController() {
       maxR:
         effectType === 'boss_phase2'
           ? 122
-          : effectType === 'heavy' || effectType === 'ko' || effectType === 'forge'
-            ? 92
-            : 68,
-      lineWidth: effectType === 'boss_phase2' ? 6 : 4.5,
+          : effectType === 'doom_execute'
+            ? 112
+            : effectType === 'heavy' || effectType === 'ko' || effectType === 'forge'
+              ? 92
+              : effectType === 'dead_on'
+                ? 78
+                : 68,
+      lineWidth: effectType === 'boss_phase2' ? 6 : effectType === 'doom_execute' ? 5.5 : 4.5,
       life: 0,
-      maxLife: effectType === 'boss_phase2' ? 0.52 : 0.36,
+      maxLife: effectType === 'boss_phase2' ? 0.52 : effectType === 'doom_execute' ? 0.48 : 0.36,
     });
+    if (effectType === 'doom_execute') {
+      rings.push({
+        x,
+        y,
+        color: '#2dd4bf',
+        maxR: 78,
+        lineWidth: 3.2,
+        life: 0,
+        maxLife: 0.36,
+      });
+    }
     for (let i = 0; i < spec.count; i += 1) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = (effectType === 'forge' ? 95 : 65) + Math.random() * 210;
+      const spd =
+        (effectType === 'forge' || effectType === 'doom_execute'
+          ? 95
+          : effectType === 'dead_on'
+            ? 85
+            : 65) +
+        Math.random() * 210;
       bursts.push({
         x: x + (Math.random() - 0.5) * 14,
         y: y + (Math.random() - 0.5) * 14,
         vx: Math.cos(ang) * spd,
         vy:
           Math.sin(ang) * spd +
-          (effectType === 'forge' ? -115 : spec.gravity < 0 ? -45 : -20),
+          (effectType === 'forge'
+            ? -115
+            : effectType === 'osty_summon' || effectType === 'soul_wisp'
+              ? -65
+              : spec.gravity < 0
+                ? -45
+                : -20),
         gravity: spec.gravity,
         size: 1.8 + Math.random() * 3.4,
         color: spec.colors[Math.floor(Math.random() * spec.colors.length)],
