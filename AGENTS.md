@@ -7,7 +7,7 @@ Compact repo map and guardrails for token-efficient cloud workflows. Keep this f
 - **Runtime / Tests:** Node.js 24 (`>=20`), built-in `node --test`, `sim_bot` 100-run / 150-run fuzz tests, custom headless Chromium CDP E2E.
 - **PWA & Bundling:** Tiered Service Worker (`sw.js`, auto-generated) + per-file SHA-256 `version.json` delta manifest (`scripts/sync-sw-precache.mjs --emit-version`) + zero-dep standalone HTML bundler (`scripts/build-standalone.mjs`).
 - **CI / Deploy:** `.github/workflows/ci.yml` runs parallel `unit-tests` (syntax lint → SW check → unit/fuzz → standalone build) & `e2e-tests` (Chromium E2E) → deploys `_site/` to GitHub Pages on `main`.
-- **Content & Art Baseline:** 7 playable classes (Ironclad, Silent, Watcher, Defect + expansion Hermit, Regent, Necrobinder), 602 cards, 145 relics, 41 potions, 100% WebP coverage (`assets/art/` + mobile `cards_sm/`, 787 `BITMAP_ART_MANIFEST` entries, 40 core media items in `sw.js`).
+- **Content & Art Baseline:** 7 playable classes (Ironclad, Silent, Watcher, Defect + expansion Hermit, Regent, Necrobinder), 602 cards, 145 relics, 41 potions, 100% WebP coverage (`assets/art/` + mobile `cards_sm/`, 933 `BITMAP_ART_MANIFEST` entries, 40 core media items in `sw.js`).
 
 ## 2. Core Directory Map
 - `index.html`, `manifest.webmanifest`, `styles/` — entry HTML, PWA manifest, modular CSS.
