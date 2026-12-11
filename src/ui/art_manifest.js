@@ -778,6 +778,28 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     wing_statue: './assets/art/events/wing_statue.webp',
     world_of_goop: './assets/art/events/world_of_goop.webp',
   }),
+  potions: Object.freeze({
+    ambrosia: './assets/art/potions/ambrosia.webp',
+    ancient_potion: './assets/art/potions/ancient_potion.webp',
+    block_potion: './assets/art/potions/block_potion.webp',
+    cunning_potion: './assets/art/potions/cunning_potion.webp',
+    dexterity_potion: './assets/art/potions/dexterity_potion.webp',
+    energy_potion: './assets/art/potions/energy_potion.webp',
+    explosive_potion: './assets/art/potions/explosive_potion.webp',
+    fear_potion: './assets/art/potions/fear_potion.webp',
+    fire_potion: './assets/art/potions/fire_potion.webp',
+    flex_potion: './assets/art/potions/flex_potion.webp',
+    fury_potion: './assets/art/potions/fury_potion.webp',
+    gamblers_brew: './assets/art/potions/gamblers_brew.webp',
+    heart_of_iron: './assets/art/potions/heart_of_iron.webp',
+    miracle_potion: './assets/art/potions/miracle_potion.webp',
+    poison_potion: './assets/art/potions/poison_potion.webp',
+    regen_potion: './assets/art/potions/regen_potion.webp',
+    speed_potion: './assets/art/potions/speed_potion.webp',
+    strength_potion: './assets/art/potions/strength_potion.webp',
+    swift_potion: './assets/art/potions/swift_potion.webp',
+    weak_potion: './assets/art/potions/weak_potion.webp',
+  }),
 });
 
 let activeArtStyle = 'illustrated';
@@ -934,6 +956,25 @@ export function renderEventArtMarkup(eventId, { alt = '' } = {}) {
   const url = getBitmapArtUrl('events', eventId);
   if (!url) return '';
   return `<img class="event-art-bitmap" src="${escapeAttr(url)}" alt="${escapeAttr(alt)}" loading="eager" decoding="async" draggable="false" data-art-kind="event" data-art-key="${escapeAttr(eventId)}" data-art-url="${escapeAttr(url)}" />`;
+}
+
+/**
+ * Renders potion icon markup:
+ * - Falls back seamlessly to `fallbackSvg` when `potionId` is empty, vector/standalone mode is active,
+ *   the potion is not yet registered in `BITMAP_ART_MANIFEST.potions`, or the image previously failed.
+ * - Preserves `.potion-icon-svg`, `data-potion-icon`, and `data-loot-icon="potion"` so all HUD/modal/
+ *   responsive CSS rules and E2E selectors work uniformly for both bitmap and vector icons.
+ */
+export function renderPotionArtMarkup(potionId, size = 20, fallbackSvg = '', options = {}) {
+  const url = potionId ? getBitmapArtUrl('potions', potionId) : null;
+  if (!url) {
+    return typeof fallbackSvg === 'function' ? fallbackSvg() : fallbackSvg;
+  }
+  const s = Number(size) || 20;
+  const cls = ['potion-icon-svg', 'potion-icon-bitmap', options?.className].filter(Boolean).join(' ');
+  const lootAttr = options?.lootIcon ? ' data-loot-icon="potion"' : '';
+  const alt = options?.alt ?? '';
+  return `<img class="${escapeAttr(cls)}" src="${escapeAttr(url)}" width="${s}" height="${s}" alt="${escapeAttr(alt)}" loading="lazy" decoding="async" draggable="false" data-potion-icon="${escapeAttr(potionId)}"${lootAttr} data-art-kind="potion" data-art-key="${escapeAttr(potionId)}" data-art-url="${escapeAttr(url)}" />`;
 }
 
 /**

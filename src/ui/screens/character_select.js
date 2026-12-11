@@ -27,7 +27,7 @@ import {
   getMaxAscensionForCharacter,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
-import { isBitmapArtEnabled, renderUnitArtMarkup } from '../art_manifest.js';
+import { isBitmapArtEnabled, renderPotionArtMarkup, renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
@@ -646,7 +646,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
                   data-tooltip-tag="初始药水"
                   data-tooltip-desc="${escapeHtml(starterPotion.description)}"
                   data-tooltip-tone="potion"
-                ><span class="potion-inline-sm" aria-hidden="true">${getPotionIconSvg(starterPotion.id, 18, { scope: `char-pot-${def.id}` })}</span><span>药水 · ${escapeHtml(starterPotion.name)}</span></span>`
+                ><span class="potion-inline-sm" aria-hidden="true">${renderPotionArtMarkup(starterPotion.id, 18, () => getPotionIconSvg(starterPotion.id, 18, { scope: `char-pot-${def.id}` }), { scope: `char-pot-${def.id}` })}</span><span>药水 · ${escapeHtml(starterPotion.name)}</span></span>`
               : ''
           }
         </div>

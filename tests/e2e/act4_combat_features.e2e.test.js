@@ -38,7 +38,7 @@ test('E2E: Distinct Bespoke Potion SVGs (HUD/Reward/Shop/Compendium/CharSelect) 
       app.render();
       document.getElementById('btn-menu-standard')?.click();
       const charPotionIcons = ['ironclad', 'silent', 'watcher'].map(
-        (cid) => document.querySelector('#char-card-' + cid + ' .char-potion-pill svg.potion-icon-svg')?.dataset?.potionIcon || ''
+        (cid) => document.querySelector('#char-card-' + cid + ' .char-potion-pill .potion-icon-svg')?.dataset?.potionIcon || ''
       );
 
       document.getElementById('btn-start-character-run')?.click();
@@ -63,7 +63,7 @@ test('E2E: Distinct Bespoke Potion SVGs (HUD/Reward/Shop/Compendium/CharSelect) 
         cardClaimed: true,
       };
       app.render();
-      const rewardPotionIcon = document.querySelector('#btn-claim-potion svg[data-loot-icon="potion"]')?.dataset?.potionIcon || '';
+      const rewardPotionIcon = document.querySelector('#btn-claim-potion [data-loot-icon="potion"]')?.dataset?.potionIcon || '';
 
       // Shop shelf
       st.screen = 'shop';
@@ -78,12 +78,12 @@ test('E2E: Distinct Bespoke Potion SVGs (HUD/Reward/Shop/Compendium/CharSelect) 
         mealTicketHealed: 0,
       };
       app.render();
-      const shopPotionIcon = document.querySelector('#btn-buy-potion svg.potion-icon-svg')?.dataset?.potionIcon || '';
+      const shopPotionIcon = document.querySelector('#btn-buy-potion .potion-icon-svg')?.dataset?.potionIcon || '';
 
       // Compendium Potions tab open simultaneously with duplicate HUD potions -> zero duplicate gradient IDs!
       document.getElementById('btn-open-compendium')?.click();
       document.getElementById('btn-comp-tab-potions')?.click();
-      const compDiscoveredPotions = document.querySelectorAll('#compendium-potions-grid article[data-discovered="true"] svg.potion-icon-svg').length;
+      const compDiscoveredPotions = document.querySelectorAll('#compendium-potions-grid article[data-discovered="true"] .potion-icon-svg').length;
       const compUndiscoveredPotions = document.querySelectorAll('#compendium-potions-grid article[data-discovered="false"] svg[data-potion-icon="undiscovered"]').length;
       const potDefIds = [...document.querySelectorAll('svg.potion-icon-svg defs [id]')].map((el) => el.id);
       const dupPotDefIds = potDefIds.length - new Set(potDefIds).size;

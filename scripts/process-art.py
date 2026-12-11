@@ -11,6 +11,8 @@ Specs (locked in Phase 0):
   (auto-derived when dst is under `assets/art/cards/` unless `--no-sm` is passed)
 - Non-combat scene banners (`scene`): 960x540 RGB WebP (q=78, method=6), budget <= 45 KB
 - Event storybook plates (`event`):  480x360 RGB WebP (q=78, method=6), budget <= 28 KB
+- Potion icons (`potion`):           128x128 RGBA WebP (q=80, method=6), budget <= 8 KB
+  with edge flood-fill pure-white removal, enclosed pure-white hole cleanup, 2px white-matte decontamination, and centered square padding.
 
 Usage:
   python3 scripts/process-art.py bg     input.jpg assets/art/bg/act1.webp
@@ -21,6 +23,7 @@ Usage:
   python3 scripts/process-art.py card   raw_dir/  assets/art/cards/necrobinder/ --no-sm
   python3 scripts/process-art.py scene  input.jpg assets/art/scenes/campfire.webp
   python3 scripts/process-art.py event  input.jpg assets/art/events/golden_idol.webp
+  python3 scripts/process-art.py potion input.png assets/art/potions/fire_potion.webp
 """
 
 import argparse
@@ -38,6 +41,7 @@ BUDGET_KB = {
     "card_sm": 12.0,
     "scene": 45.0,
     "event": 28.0,
+    "potion": 8.0,
 }
 
 SUPPORTED_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -95,7 +99,12 @@ def brighten_sprite_rgba(
     return out
 
 
-def remove_white_bg(img_path: str, target_height: int = 512, remove_interior_holes: bool = True) -> Image.Image:
+def remove_white_bg(
+    img_path: str,
+    target_height: int = 512,
+    remove_interior_holes: bool = True,
+    require_ink_border: bool = False,
+) -> Image.Image:
     im = Image.open(img_path).convert("RGBA")
     w, h = im.size
     px = im.load()
@@ -156,8 +165,40 @@ def remove_white_bg(img_path: str, target_height: int = 512, remove_interior_hol
                                     hole_vis[ny][nx] = True
                                     hq.append((nx, ny))
                     if len(comp) >= 15:
-                        for cx, cy in comp:
-                            bg[cy][cx] = True
+                        is_true_hole = True
+                        if require_ink_border:
+                            comp_set = set(comp)
+                            pure_white_cnt = sum(
+                                1
+                                for cx, cy in comp
+                                if min(px[cx, cy][:3]) >= 250
+                                and (max(px[cx, cy][:3]) - min(px[cx, cy][:3])) <= 4
+                            )
+                            if pure_white_cnt / len(comp) < 0.50:
+                                is_true_hole = False
+                            else:
+                                dark_cnt = 0
+                                total_bpts = 0
+                                for cx, cy in comp:
+                                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                                        nx, ny = cx + dx, cy + dy
+                                        if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in comp_set and not bg[ny][nx]:
+                                            total_bpts += 1
+                                            min_lum = 255.0
+                                            for step in range(1, 6):
+                                                sx, sy = cx + dx * step, cy + dy * step
+                                                if 0 <= sx < w and 0 <= sy < h:
+                                                    rr, gg, bb, _ = px[sx, sy]
+                                                    lum = 0.299 * rr + 0.587 * gg + 0.114 * bb
+                                                    if lum < min_lum:
+                                                        min_lum = lum
+                                            if min_lum < 110.0:
+                                                dark_cnt += 1
+                                if total_bpts == 0 or (dark_cnt / total_bpts) < 0.85:
+                                    is_true_hole = False
+                        if is_true_hole:
+                            for cx, cy in comp:
+                                bg[cy][cx] = True
 
     alpha = [[0 if bg[y][x] else 255 for x in range(w)] for y in range(h)]
 
@@ -291,6 +332,19 @@ def process_asset(
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=38, allow_downscale=True)
+    elif kind == "potion":
+        cut = remove_white_bg(
+            src_path, target_height=116, remove_interior_holes=True, require_ink_border=True
+        )
+        if flip_x:
+            cut = cut.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        canvas = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+        ox = (128 - cut.width) // 2
+        oy = (128 - cut.height) // 2
+        canvas.paste(cut, (ox, oy), cut)
+        used_q, used_dim = save_webp_within_budget(
+            canvas, dst_path, initial_quality=80, budget_kb=budget, min_quality=50, allow_downscale=False
+        )
     else:
         raise ValueError(f"Unknown asset kind: {kind}")
 
@@ -319,7 +373,7 @@ def process_asset(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Process art into standard-tier Simple Classic WebP.")
-    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event"])
+    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event", "potion"])
     parser.add_argument("src", help="Input raw image path or source directory for batch mode")
     parser.add_argument("dst", help="Output .webp path or destination directory for batch mode")
     parser.add_argument("--flip-x", action="store_true", help="Mirror image horizontally")

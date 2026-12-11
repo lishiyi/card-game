@@ -14,7 +14,7 @@ import { getMaxAscensionForCharacter, saveMeta } from '../../engine/meta.js';
 import { dispatchUiAction } from '../actions/index.js';
 import { markBitmapArtFailed } from '../art_manifest.js';
 import { formatCardDescHtml } from '../helpers.js';
-import { getCharacterSvg } from '../icons.js';
+import { getCharacterSvg, getPotionIconSvg } from '../icons.js';
 import { renderGlossaryItemsHtml } from '../screens/modals.js';
 import { saveSettings } from '../settings.js';
 import { isCompactHudViewport, isMapCompactViewport } from './tooltip.js';
@@ -34,6 +34,18 @@ export function bindArtFallbackListener(rootEl) {
         const mode = img.dataset.artMode || 'normal';
         if (key && img.parentNode) {
           img.outerHTML = getCharacterSvg(key, mode);
+        }
+      } else if (kind === 'potion') {
+        const key = img.dataset.artKey || img.dataset.potionIcon || '';
+        const size = Number(img.getAttribute('width')) || 20;
+        const lootIcon = img.dataset.lootIcon === 'potion';
+        if (key && img.parentNode) {
+          img.outerHTML = getPotionIconSvg(key, size, {
+            scope: `fallback-${key}`,
+            lootIcon,
+          });
+        } else {
+          img.remove();
         }
       } else if (kind === 'event') {
         const plate = img.closest('.event-art-plate');

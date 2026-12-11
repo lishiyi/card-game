@@ -3,7 +3,7 @@ import { CHARACTER_LIBRARY, getEnabledCharacterIds, isExpansionCharacter } from 
 import { ENEMY_TEMPLATES } from '../../../data/enemies.js';
 import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../../data/relics.js';
 import { ensureCompendium } from '../../../engine/meta.js';
-import { renderUnitArtMarkup } from '../../art_manifest.js';
+import { renderPotionArtMarkup, renderUnitArtMarkup } from '../../art_manifest.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getPotionIconSvg, getUndiscoveredPotionSvg } from '../../icons.js';
 import { getEnemySvg, getRelicSvg, getUndiscoveredRelicSvg } from '../../lazy_art.js';
@@ -273,7 +273,7 @@ export function renderCompendiumModal({ meta, settings, ui }) {
         return `
           <article class="compendium-entry-card compendium-medallion-card potion-tier-${potRarity}" data-compendium-id="${escapeHtml(potionId)}" data-discovered="true">
             <div class="compendium-medallion-row">
-              <span class="comp-medallion potion-medallion potion-tier-${potRarity}" aria-hidden="true">${getPotionIconSvg(potionId, 32, { scope: `comp-${potionId}` })}</span>
+              <span class="comp-medallion potion-medallion potion-tier-${potRarity}" aria-hidden="true">${renderPotionArtMarkup(potionId, 32, () => getPotionIconSvg(potionId, 32, { scope: `comp-${potionId}` }), { scope: `comp-${potionId}` })}</span>
               <div class="compendium-medallion-body">
                 <div class="compendium-entry-head">
                   <span class="compendium-entry-name"><span>${escapeHtml(p.name)}</span></span>

@@ -651,7 +651,7 @@ test('Real Chromium E2E: Concise card keyword tooltips (no card play), Map click
       const pot0 = document.getElementById('potion-slot-0');
       const pot0Rect = pot0.getBoundingClientRect();
       const pot0Border = getComputedStyle(pot0).borderStyle;
-      const pot0Svg = pot0.querySelector('svg[data-potion-icon="fire_potion"]');
+      const pot0Svg = pot0.querySelector('[data-potion-icon="fire_potion"]');
       const pot0SvgW = pot0Svg ? Math.round(pot0Svg.getBoundingClientRect().width) : 0;
       st.player.potions[2] = null;
       app.render();
@@ -2124,7 +2124,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       const rewardBadge = document.querySelector('#btn-claim-relic .loot-badge-relic');
       const rewardSvg = rewardBadge?.querySelector('svg.relic-svg');
       const rewardPotionBadge = document.querySelector('#btn-claim-potion .loot-badge-potion');
-      const rewardPotionSvg = rewardPotionBadge?.querySelector('svg.potion-icon-svg');
+      const rewardPotionSvg = rewardPotionBadge?.querySelector('.potion-icon-svg');
       const extraRewardSvg = document.querySelector('#btn-claim-extra-relic .loot-badge-relic svg.relic-svg');
       const rewardKey = rewardSvg?.dataset?.relicSvg || '';
       const rewardW = rewardSvg ? Math.round(rewardSvg.getBoundingClientRect().width) : 0;

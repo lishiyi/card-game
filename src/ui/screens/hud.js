@@ -13,6 +13,7 @@ import { getDailyModifierDefs } from '../../engine/daily.js';
 import { canRestartCurrentRoom, getActTotalFloors, getCollectedKeyCount } from '../../engine/game.js';
 import { ASCENSION_DEFS } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
+import { renderPotionArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getKeysEmblemSvg, getPotionAccentColor, getPotionIconSvg, getUiIconSvg, getVitalIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
@@ -155,7 +156,7 @@ export function renderTopHud({ state, ui }) {
               ${canDrinkNow ? '' : 'disabled'}
               style="--potion-accent: ${escapeHtml(accent)};${selected ? ' outline: 2px solid var(--accent-brass);' : ''}"
             >
-              <span class="potion-icon" aria-hidden="true">${getPotionIconSvg(potionId, 20, { scope: `hud-${idx}` })}</span><span class="potion-name-label">${escapeHtml(pot.name)}</span>
+              <span class="potion-icon" aria-hidden="true">${renderPotionArtMarkup(potionId, 20, () => getPotionIconSvg(potionId, 20, { scope: `hud-${idx}` }), { scope: `hud-${idx}` })}</span><span class="potion-name-label">${escapeHtml(pot.name)}</span>
             </button>
           </span>
           ${
@@ -196,7 +197,7 @@ export function renderTopHud({ state, ui }) {
           style="--potion-accent: ${escapeHtml(accent)};"
         >
           <div class="hud-potion-popover-head">
-            <span class="hud-potion-popover-icon" aria-hidden="true">${getPotionIconSvg(activePotId, 26, { scope: 'popover' })}</span>
+            <span class="hud-potion-popover-icon" aria-hidden="true">${renderPotionArtMarkup(activePotId, 26, () => getPotionIconSvg(activePotId, 26, { scope: 'popover' }), { scope: 'popover' })}</span>
             <div class="hud-potion-popover-title-wrap">
               <strong class="hud-potion-popover-title">${escapeHtml(activePot.name)}</strong>
               <span class="hud-potion-popover-tag">${escapeHtml(`药水 · ${targetLabel}`)}</span>
