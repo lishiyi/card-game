@@ -2413,7 +2413,7 @@ test('E2E: Event & Relic card-upgrade smith audio parity + Combat Buff/Debuff SV
       document.getElementById('btn-close-upgrade-reveal')?.click();
       const colosseumRelicCard = document.querySelector('#event-relic-loot-list .loot-reward-card.loot-kind-relic.loot-claimed');
       const colosseumGoldCard = document.querySelector('#event-relic-loot-list .loot-reward-card.loot-kind-gold.loot-claimed');
-      const colosseumHasSvg = Boolean(colosseumRelicCard?.querySelector('.loot-badge-relic svg'));
+      const colosseumHasSvg = Boolean(colosseumRelicCard?.querySelector('.loot-badge-relic [data-relic-svg], .loot-badge-relic svg'));
       const colosseumHasDesc = Boolean((colosseumRelicCard?.querySelector('.loot-card-desc')?.textContent || '').trim().length >= 4);
 
       st.player.relics.push('golden_idol_relic');

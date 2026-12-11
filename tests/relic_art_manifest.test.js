@@ -35,7 +35,7 @@ function isTransparentWebp(bytes) {
   return false;
 }
 
-test('R1+R2 registered 62 starter + boss + common relics exist on disk as valid transparent <= 8 KB WebP and route to lazy SW media', () => {
+test('R1+R2+R3 registered 94 starter + boss + common + uncommon relics exist on disk as valid transparent <= 8 KB WebP and route to lazy SW media', () => {
   const allRelics = Object.values(RELIC_LIBRARY);
   assert.equal(allRelics.length, 145, 'Expected 145 total relics in RELIC_LIBRARY');
 
@@ -45,24 +45,34 @@ test('R1+R2 registered 62 starter + boss + common relics exist on disk as valid 
     .sort((a, b) => a.localeCompare(b));
   assert.equal(commonRelicIds.length, 31, 'Expected exact 31 R2 common relics');
 
-  const expectedR1R2 = allRelics
-    .filter((r) => r.tier === 'starter' || r.tier === 'boss' || r.tier === 'common')
+  const uncommonRelicIds = allRelics
+    .filter((r) => r.tier === 'uncommon')
     .map((r) => r.id)
     .sort((a, b) => a.localeCompare(b));
-  assert.equal(expectedR1R2.length, 62, 'Expected 7 starter + 24 boss + 31 common = 62 R1+R2 relics');
+  assert.equal(uncommonRelicIds.length, 32, 'Expected exact 32 R3 uncommon relics');
+
+  const expectedR1R2R3 = allRelics
+    .filter((r) => r.tier === 'starter' || r.tier === 'boss' || r.tier === 'common' || r.tier === 'uncommon')
+    .map((r) => r.id)
+    .sort((a, b) => a.localeCompare(b));
+  assert.equal(expectedR1R2R3.length, 94, 'Expected 7 starter + 24 boss + 31 common + 32 uncommon = 94 R1+R2+R3 relics');
 
   const manifestKeys = Object.keys(BITMAP_ART_MANIFEST.relics);
   assert.deepEqual(
     manifestKeys,
-    expectedR1R2,
-    'BITMAP_ART_MANIFEST.relics must register all 62 starter + boss + common relics in alphabetical order'
+    expectedR1R2R3,
+    'BITMAP_ART_MANIFEST.relics must register all 94 starter + boss + common + uncommon relics in alphabetical order'
   );
 
   for (const relicId of commonRelicIds) {
     assert.ok(BITMAP_ART_MANIFEST.relics[relicId], `Missing R2 common relic in manifest: ${relicId}`);
   }
 
-  for (const relicId of expectedR1R2) {
+  for (const relicId of uncommonRelicIds) {
+    assert.ok(BITMAP_ART_MANIFEST.relics[relicId], `Missing R3 uncommon relic in manifest: ${relicId}`);
+  }
+
+  for (const relicId of expectedR1R2R3) {
     const relUrl = BITMAP_ART_MANIFEST.relics[relicId];
     assert.equal(relUrl, `./assets/art/relics/${relicId}.webp`);
     const fullPath = path.resolve(REPO_ROOT, relUrl.slice(2));
@@ -79,21 +89,21 @@ test('R1+R2 registered 62 starter + boss + common relics exist on disk as valid 
   const coreRelics = core.filter((u) => u.startsWith('./assets/art/relics/'));
   const lazyRelics = lazy.filter((u) => u.startsWith('./assets/art/relics/'));
   assert.equal(coreRelics.length, 0, 'Relic WebP assets must never bloat CORE_MEDIA_MANIFEST');
-  assert.equal(lazyRelics.length, 62, 'All 62 R1+R2 relic WebP assets must route to LAZY_MEDIA_MANIFEST');
+  assert.equal(lazyRelics.length, 94, 'All 94 R1+R2+R3 relic WebP assets must route to LAZY_MEDIA_MANIFEST');
 });
 
-test('renderRelicArtMarkup renders bitmap img for R1+R2 relics and falls back to SVG for unregistered/empty/vector/error', () => {
+test('renderRelicArtMarkup renders bitmap img for R1+R2+R3 relics and falls back to SVG for unregistered/empty/vector/error', () => {
   resetFailedBitmapArt();
   setActiveArtStyle('illustrated');
 
   const allRelics = Object.values(RELIC_LIBRARY);
   const registeredIds = allRelics
-    .filter((r) => r.tier === 'starter' || r.tier === 'boss' || r.tier === 'common')
+    .filter((r) => r.tier === 'starter' || r.tier === 'boss' || r.tier === 'common' || r.tier === 'uncommon')
     .map((r) => r.id);
   const unregisteredIds = allRelics
-    .filter((r) => r.tier !== 'starter' && r.tier !== 'boss' && r.tier !== 'common')
+    .filter((r) => r.tier !== 'starter' && r.tier !== 'boss' && r.tier !== 'common' && r.tier !== 'uncommon')
     .map((r) => r.id);
-  assert.equal(unregisteredIds.length, 83, 'Expected 83 remaining unregistered relics for R3-R5');
+  assert.equal(unregisteredIds.length, 51, 'Expected 51 remaining unregistered relics for R4-R5');
 
   // Registered relic in illustrated mode emits <img> preserving all style & test attributes
   const bloodHtml = renderRelicArtMarkup(
@@ -114,9 +124,13 @@ test('renderRelicArtMarkup renders bitmap img for R1+R2 relics and falls back to
   assert.ok(bloodHtml.includes('data-art-key="burning_blood"'));
   assert.ok(bloodHtml.includes('data-art-url="./assets/art/relics/burning_blood.webp"'));
 
-  // Spot-check R2 common relic rendering
+  // Spot-check R2 common & R3 uncommon relic rendering
   const akabekoHtml = renderRelicArtMarkup('akabeko', () => '<svg></svg>');
   assert.ok(akabekoHtml.startsWith('<img ') && akabekoHtml.includes('src="./assets/art/relics/akabeko.webp"'));
+  const kunaiHtml = renderRelicArtMarkup('kunai', () => '<svg></svg>');
+  assert.ok(kunaiHtml.startsWith('<img ') && kunaiHtml.includes('src="./assets/art/relics/kunai.webp"'));
+  const shurikenHtml = renderRelicArtMarkup('shuriken', () => '<svg></svg>');
+  assert.ok(shurikenHtml.startsWith('<img ') && shurikenHtml.includes('src="./assets/art/relics/shuriken.webp"'));
 
   // Without lootIcon option, data-loot-icon must not be emitted
   const hudHtml = renderRelicArtMarkup('snecko_eye', () => '<svg></svg>');
@@ -127,10 +141,10 @@ test('renderRelicArtMarkup renders bitmap img for R1+R2 relics and falls back to
   assert.equal(renderRelicArtMarkup(null, () => '<svg data-relic-svg="none"></svg>'), '<svg data-relic-svg="none"></svg>');
   assert.equal(renderRelicArtMarkup('', '<svg data-relic-svg="empty"></svg>'), '<svg data-relic-svg="empty"></svg>');
 
-  // All 83 unregistered relics automatically fall back to SVG without resolving a bitmap URL
+  // All 51 unregistered relics automatically fall back to SVG without resolving a bitmap URL
   for (const relicId of unregisteredIds) {
     assert.equal(getBitmapArtUrl('relics', relicId), null, `Unregistered relic ${relicId} must not resolve bitmap URL`);
-    const html = renderRelicArtMarkup(relicId, () => getRelicSvg(relicId, { scope: `r3-${relicId}` }));
+    const html = renderRelicArtMarkup(relicId, () => getRelicSvg(relicId, { scope: `r4-${relicId}` }));
     assert.ok(html.includes('<svg ') && html.includes(`data-relic-svg="${relicId}"`), `${relicId} must fall back to SVG`);
   }
 
@@ -143,7 +157,7 @@ test('renderRelicArtMarkup renders bitmap img for R1+R2 relics and falls back to
     'Other relics remain bitmap when a single relic URL fails'
   );
 
-  // Switching to vector mode forces all 62 registered relics to fall back to SVG
+  // Switching to vector mode forces all 94 registered relics to fall back to SVG
   resetFailedBitmapArt();
   setActiveArtStyle('vector');
   try {
