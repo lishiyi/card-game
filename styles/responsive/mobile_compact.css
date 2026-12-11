@@ -169,8 +169,8 @@
   }
 
   .map-node-btn.node-kind-boss {
-    width: 62px;
-    height: 62px;
+    width: 74px;
+    height: 74px;
   }
 
   .node-icon-wrap {
@@ -184,8 +184,8 @@
   }
 
   .map-node-btn.node-kind-boss .node-icon-wrap svg {
-    width: 38px;
-    height: 38px;
+    width: 68px;
+    height: 68px;
   }
 
   .combat-arena {

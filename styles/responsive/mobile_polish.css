@@ -146,7 +146,7 @@
   top: 50%;
   z-index: 3;
   transform: translateY(-50%);
-  max-width: calc(46% - 46px);
+  max-width: calc(46% - 56px);
   padding: 3px 10px;
   border-radius: 4px;
   overflow: hidden;
@@ -288,6 +288,11 @@
 .map-confirm-icon svg {
   width: 26px;
   height: 26px;
+}
+
+.map-confirm-icon.node-type-boss svg {
+  width: 34px;
+  height: 34px;
 }
 
 .map-confirm-info {
@@ -622,7 +627,7 @@
   .map-boss-name {
     font-size: 0.68rem;
     padding: 2px 7px;
-    max-width: calc(44% - 44px);
+    max-width: calc(48% - 44px);
   }
 
   /* --- Unified right-edge vertical rail: mid-screen thumb zone, walnut & bronze 42px medallions --- */

@@ -10,10 +10,12 @@ import { getDailyModifierDefs } from '../../engine/daily.js';
 import {
   getActTotalFloors,
   getAvailableNodeIds,
+  getCurrentBossEncounter,
   getCurrentBossName,
   hasPendingNeowBlessing,
 } from '../../engine/game.js';
 import { getBitmapArtUrl, renderSceneArtMarkup } from '../art_manifest.js';
+import { getBossMapEmblemSvg } from '../boss_map_art.js';
 import { escapeHtml } from '../helpers.js';
 import { getNodeIconSvg, getVitalIconSvg } from '../icons.js';
 
@@ -39,6 +41,9 @@ const HAND_DRAWN_VISITED_RING_SVG = `<svg class="node-brush-ring-svg" viewBox="0
 
 // Bold double-loop vermilion ink ring for the current floor room
 const HAND_DRAWN_CURRENT_RING_SVG = `<svg class="node-brush-ring-svg" viewBox="0 0 60 60" width="60" height="60" fill="none" aria-hidden="true"><path d="M31.2 5.2C45.0 4.6 54.6 14.8 54.2 29.1C53.8 43.4 43.7 54.4 29.2 54.2C14.8 54.0 5.1 43.8 5.6 29.6C6.1 16.0 15.8 6.4 28.6 5.4C33.8 5.0 38.8 6.6 42.6 9.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.8 9.2C38.4 7.8 49.4 16.1 50.3 28.4C51.2 40.6 42.3 50.8 29.8 51.1C17.4 51.4 8.5 42.2 9.1 29.9C9.6 18.8 17.6 10.6 28.2 9.3" stroke="currentColor" stroke-width="1.9" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// Hand-drawn vermilion brush ring + crossed X mark stamped over defeated Act bosses
+const HAND_DRAWN_BOSS_DEFEATED_SVG = `<svg class="node-brush-ring-svg boss-defeated-stamp-svg" viewBox="0 0 96 96" width="96" height="96" fill="none" aria-hidden="true"><path d="M51 7C73 6 89 23 88 47C87 72 70 90 46 89C23 88 7 71 8 48C9 25 25 9 47 7C55 6 62 9 68 13" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 22C38 38 57 56 76 75" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/><path d="M77 20C58 38 39 58 19 76" stroke="currentColor" stroke-width="4.8" stroke-linecap="round"/></svg>`;
 
 // Crisp dark-emerald hand-drawn flame mark for burning elite rooms
 const BURNING_ELITE_FLAME_SVG = `<svg class="burning-elite-flame-svg" viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10.4 1.6C12.8 4.4 15.6 7.0 15.6 11.1C15.6 14.8 13.0 17.8 9.9 17.8C6.6 17.8 4.4 15.1 4.4 11.7C4.4 9.2 5.8 7.2 7.2 5.8C7.0 7.4 7.7 8.4 8.4 8.8C8.1 6.2 9.2 3.8 10.4 1.6ZM10.1 10.4C8.9 11.6 8.2 12.7 8.2 13.9C8.2 15.1 9.0 15.9 10.0 15.9C11.1 15.9 12.0 15.0 12.0 13.8C12.0 12.5 11.1 11.4 10.1 10.4Z"/></svg>`;
@@ -358,6 +363,8 @@ export function renderMapBoardHtml(
 ) {
   const availableIds = new Set(getAvailableNodeIds(state));
   const totalRows = state.map.length;
+  const bossEncounter = getCurrentBossEncounter(state);
+  const bossEncounterId = bossEncounter?.id || '';
   const bossName = getCurrentBossName(state);
   const { reachableNodes, reachableEdges } = computeReachableGraph(state);
 
@@ -375,17 +382,18 @@ export function renderMapBoardHtml(
 
   // Row geometry is computed here and applied inline (rows are absolutely positioned),
   // so the SVG edge layer and the node rows always share the exact same coordinates.
-  // Desktop: uniform 52px rows / 24px gaps. Compact (phone portrait): tighter 18px gaps and
-  // fully-climbed floors below the current room collapse to 34px rows.
+  // Desktop: uniform 52px rows / 24px gaps with a taller 104px boss crown row.
+  // Compact (phone portrait): 18px gaps, 84px boss row, and passed floors collapse to 34px rows.
   const ROW_H = 52;
+  const BOSS_ROW_H = compact ? 84 : 104;
   const PASSED_ROW_H = 34;
   const baseGap = compact ? 18 : 24;
   const passedGap = 12;
   const NODE_HALF_H = 21;
-  const BOSS_NODE_HALF_H = compact ? 27 : 31;
+  const BOSS_NODE_HALF_H = compact ? 38 : 46;
   const PASSED_NODE_HALF_H = 16;
   // Scroll paper head/foot margins keep torn paper edges and enlarged boss emblem safely inside .map-board
-  const TOP_PAD = compact ? 30 : 38;
+  const TOP_PAD = compact ? 34 : 42;
   const BOTTOM_PAD = compact ? 24 : 30;
 
   let currentRowIdx = -1;
@@ -397,8 +405,14 @@ export function renderMapBoardHtml(
     }
   });
 
+  const isBossRowAt = (rIdx) => {
+    const row = state.map[rIdx];
+    return Boolean(row && row.length === 1 && row[0].type === 'boss');
+  };
   const isPassedRow = (rIdx) => compact && currentRowIdx > 0 && rIdx < currentRowIdx;
-  const rowHeights = state.map.map((_, rIdx) => (isPassedRow(rIdx) ? PASSED_ROW_H : ROW_H));
+  const rowHeights = state.map.map((_, rIdx) =>
+    isBossRowAt(rIdx) ? BOSS_ROW_H : isPassedRow(rIdx) ? PASSED_ROW_H : ROW_H
+  );
   // gapAbove[r] = vertical gap between row r and row r + 1
   const gapAbove = state.map.map((_, rIdx) =>
     rIdx === totalRows - 1 ? 0 : isPassedRow(rIdx) ? passedGap : baseGap
@@ -510,6 +524,7 @@ export function renderMapBoardHtml(
       const nodesHtml = row
         .map((node) => {
           const metaInfo = NODE_TYPE_META[node.type] || { label: node.type, shortLabel: node.type };
+          const isBossNode = node.type === 'boss';
           const isAvailable = availableIds.has(node.id);
           const isCurrent = state.currentNodeId === node.id;
           const isUnreachable =
@@ -534,7 +549,7 @@ export function renderMapBoardHtml(
             ? '当前位置'
             : node.visited
               ? '已通过'
-              : node.type === 'boss'
+              : isBossNode
                 ? bossName
                 : isBurningElite
                   ? '燃烧精英 · 绿宝石钥匙'
@@ -552,6 +567,12 @@ export function renderMapBoardHtml(
           if (brief.showTooltip) {
             nodeTooltip = `data-tooltip-title="${escapeHtml(brief.title)}" data-tooltip-tag="${escapeHtml(brief.tag)}" data-tooltip-desc="${escapeHtml(brief.desc)}"${brief.tone ? ` data-tooltip-tone="${escapeHtml(brief.tone)}"` : ''}`;
           }
+          const nodeIconHtml = isBossNode
+            ? getBossMapEmblemSvg(bossEncounterId)
+            : getNodeIconSvg(node.type);
+          const visitedStampHtml = isBossNode
+            ? HAND_DRAWN_BOSS_DEFEATED_SVG
+            : HAND_DRAWN_VISITED_RING_SVG;
 
           return `
             <button
@@ -560,6 +581,7 @@ export function renderMapBoardHtml(
               class="${cls}"
               style="left: ${coord.xPct}%;"
               data-node-type="${escapeHtml(node.type)}"
+              ${isBossNode ? `data-boss-id="${escapeHtml(bossEncounterId)}"` : ''}
               ${isBurningElite ? `data-burning-elite="true" data-burning-buff="${escapeHtml(node.burningBuff || 'strength')}"` : ''}
               data-action="${interactive ? 'select-node' : 'inspect-map-node'}"
               data-node-id="${escapeHtml(node.id)}"
@@ -568,16 +590,16 @@ export function renderMapBoardHtml(
               ${nodeTooltip}
               aria-disabled="${interactive && isAvailable ? 'false' : 'true'}"
             >
-              <span class="node-icon-wrap node-type-${escapeHtml(node.type)}">${getNodeIconSvg(node.type)}</span>
+              <span class="node-icon-wrap node-type-${escapeHtml(node.type)}">${nodeIconHtml}</span>
               ${isBurningElite ? `<span class="burning-elite-flame" aria-hidden="true">${BURNING_ELITE_FLAME_SVG}</span>` : ''}
               ${isCurrent ? `<span class="node-current-ring" aria-hidden="true">${HAND_DRAWN_CURRENT_RING_SVG}</span>` : ''}
-              ${node.visited && !isCurrent ? `<span class="node-visited-check" aria-hidden="true">${HAND_DRAWN_VISITED_RING_SVG}</span>` : ''}
+              ${node.visited && !isCurrent ? `<span class="node-visited-check" aria-hidden="true">${visitedStampHtml}</span>` : ''}
             </button>
           `;
         })
         .join('');
 
-      const isBossRow = row.length === 1 && row[0].type === 'boss';
+      const isBossRow = isBossRowAt(rIdx);
       const rowCls = [
         'map-row',
         isPassedRow(rIdx) ? 'map-row-passed' : '',
@@ -588,7 +610,7 @@ export function renderMapBoardHtml(
         .filter(Boolean)
         .join(' ');
       const bossXPct = isBossRow ? nodeCoords.get(row[0].id)?.xPct ?? 50 : 50;
-      const bossLabelOffset = compact ? 36 : 44;
+      const bossLabelOffset = compact ? 44 : 56;
 
       return `
         <div class="${rowCls}" style="top: ${rowTops[rIdx]}px; height: ${rowHeights[rIdx]}px;">
@@ -799,9 +821,13 @@ function findPendingMapNode(state, ui) {
 function renderMapConfirmBar(state, node) {
   const brief = getMapNodeBrief(state, node);
   const toneCls = brief.tone ? `tone-${brief.tone}` : '';
+  const confirmIconHtml =
+    node.type === 'boss'
+      ? getBossMapEmblemSvg(getCurrentBossEncounter(state)?.id || '')
+      : getNodeIconSvg(node.type);
   return `
     <div class="map-confirm-bar node-kind-${escapeHtml(node.type)} ${toneCls}" id="map-confirm-bar" role="dialog" aria-label="${escapeHtml(`确认前往第 ${node.floor} 层 · ${brief.title}`)}">
-      <span class="map-confirm-icon node-icon-wrap node-type-${escapeHtml(node.type)}" aria-hidden="true">${getNodeIconSvg(node.type)}</span>
+      <span class="map-confirm-icon node-icon-wrap node-type-${escapeHtml(node.type)}" aria-hidden="true">${confirmIconHtml}</span>
       <div class="map-confirm-info">
         <div class="map-confirm-head">
           <strong class="map-confirm-title">F${escapeHtml(node.floor)} · ${escapeHtml(brief.title)}</strong>

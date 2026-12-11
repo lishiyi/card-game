@@ -112,6 +112,7 @@ const PRECACHE_URLS = [
   './src/ui/audio_manifest.js',
   './src/ui/audio.js',
   './src/ui/bgm.js',
+  './src/ui/boss_map_art.js',
   './src/ui/card_art.js',
   './src/ui/card_art/themes.js',
   './src/ui/card_art/wrap.js',

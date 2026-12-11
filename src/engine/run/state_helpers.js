@@ -160,8 +160,13 @@ export function getCurrentBossEncounter(state) {
 
 export function getCurrentBossName(state) {
   const enc = getCurrentBossEncounter(state);
-  const tplId = enc?.enemies?.[0]?.templateId;
-  return ENEMY_TEMPLATES[tplId]?.name || enc?.name || '尖塔首领';
+  const names = (enc?.enemies || [])
+    .map((e) => ENEMY_TEMPLATES[e.templateId]?.name)
+    .filter(Boolean);
+  if (names.length > 1) {
+    return names.join('与');
+  }
+  return names[0] || enc?.name || '尖塔首领';
 }
 
 export function formatRelicUpgradeSummary(pickup) {

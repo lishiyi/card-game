@@ -379,8 +379,8 @@
 }
 
 .map-node-btn.node-kind-boss {
-  width: 74px;
-  height: 74px;
+  width: 92px;
+  height: 92px;
 }
 
 .map-node-btn[aria-disabled='true'] {
@@ -432,6 +432,17 @@
   background: radial-gradient(circle, rgba(255, 250, 234, 0.78) 30%, rgba(184, 41, 30, 0.18) 68%, transparent 78%);
 }
 
+.map-node-btn.node-kind-boss.available:hover {
+  transform: translate(-50%, -50%) scale(1.09);
+}
+
+.map-node-btn.node-kind-boss.available::before {
+  inset: -4px;
+  border-width: 2.5px;
+  border-color: rgba(176, 30, 22, 0.82);
+  background: radial-gradient(circle, rgba(255, 248, 226, 0.56) 28%, rgba(176, 30, 22, 0.14) 66%, transparent 78%);
+}
+
 .node-icon-wrap {
   position: relative;
   z-index: 2;
@@ -457,8 +468,8 @@
 }
 
 .map-node-btn.node-kind-boss .node-icon-wrap svg {
-  width: 46px;
-  height: 46px;
+  width: 86px;
+  height: 86px;
 }
 
 /* Bright icon defaults (used on dark surfaces such as #map-confirm-bar) */
@@ -488,6 +499,8 @@
 
 .node-icon-wrap.node-type-boss {
   color: hsl(40, 100%, 68%);
+  --boss-emblem-accent: #e05242;
+  --boss-emblem-paper: #261910;
 }
 
 /* High-contrast charcoal & dark-ink semantic pigments stamped directly onto aged parchment */
@@ -516,7 +529,83 @@
 }
 
 .map-board .node-icon-wrap.node-type-boss {
-  color: #3a1210;
+  color: #241812;
+  --boss-emblem-accent: #8f241c;
+  --boss-emblem-paper: #e6d6ae;
+  mix-blend-mode: multiply;
+}
+
+.map-board .map-node-btn.node-kind-boss .boss-map-emblem-svg {
+  filter: drop-shadow(0 1px 0 rgba(255, 248, 228, 0.45));
+  transform-origin: center center;
+}
+
+.map-board .map-node-btn.node-kind-boss.available .node-icon-wrap.node-type-boss {
+  color: #9c1d16;
+  --boss-emblem-accent: #c4271d;
+  --boss-emblem-paper: #f1e3bd;
+}
+
+.map-board .map-node-btn.node-kind-boss.available .boss-map-emblem-svg {
+  animation: bossEmblemBreathe 2.6s ease-in-out infinite;
+}
+
+.map-board .map-node-btn.node-kind-boss.visited .node-icon-wrap.node-type-boss {
+  opacity: 0.76;
+}
+
+.map-board .map-node-btn.node-kind-boss[data-boss-id='corrupt_heart_boss']:not(.visited) .node-icon-wrap.node-type-boss {
+  color: #3d1014;
+  --boss-emblem-accent: #9e1b1f;
+}
+
+.map-board .map-node-btn.node-kind-boss[data-boss-id='corrupt_heart_boss']:not(.visited) .boss-map-emblem-svg {
+  animation: heartEmblemBeat 2.2s ease-in-out infinite;
+}
+
+.map-board .map-node-btn.node-kind-boss.available[data-boss-id='corrupt_heart_boss'] .node-icon-wrap.node-type-boss {
+  color: #a6191b;
+  --boss-emblem-accent: #c92524;
+}
+
+@keyframes bossEmblemBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.055);
+  }
+}
+
+@keyframes heartEmblemBeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.045);
+  }
+  26% {
+    transform: scale(1.005);
+  }
+  38% {
+    transform: scale(1.032);
+  }
+  56% {
+    transform: scale(1);
+  }
+}
+
+html[data-anim-speed='off'] .map-board .map-node-btn.node-kind-boss .boss-map-emblem-svg,
+[data-anim-speed='off'] .map-board .map-node-btn.node-kind-boss .boss-map-emblem-svg {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-board .map-node-btn.node-kind-boss .boss-map-emblem-svg {
+    animation: none !important;
+  }
 }
 
 .map-board .map-node-btn.available:hover .node-icon-wrap {
@@ -551,5 +640,5 @@
 
 .map-node-btn.node-kind-boss .node-visited-check,
 .map-node-btn.node-kind-boss .node-current-ring {
-  inset: -5px;
+  inset: -6px;
 }
