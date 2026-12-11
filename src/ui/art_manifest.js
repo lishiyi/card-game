@@ -821,6 +821,39 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     tonic: './assets/art/potions/tonic.webp',
     weak_potion: './assets/art/potions/weak_potion.webp',
   }),
+  relics: Object.freeze({
+    bartender_glass: './assets/art/relics/bartender_glass.webp',
+    black_blood: './assets/art/relics/black_blood.webp',
+    black_star: './assets/art/relics/black_star.webp',
+    bound_phylactery: './assets/art/relics/bound_phylactery.webp',
+    burning_blood: './assets/art/relics/burning_blood.webp',
+    clasped_locket: './assets/art/relics/clasped_locket.webp',
+    coffee_dripper: './assets/art/relics/coffee_dripper.webp',
+    cracked_core: './assets/art/relics/cracked_core.webp',
+    cursed_key: './assets/art/relics/cursed_key.webp',
+    dented_plate: './assets/art/relics/dented_plate.webp',
+    divine_destiny: './assets/art/relics/divine_destiny.webp',
+    divine_right: './assets/art/relics/divine_right.webp',
+    frozen_core: './assets/art/relics/frozen_core.webp',
+    holy_water: './assets/art/relics/holy_water.webp',
+    hovering_kite: './assets/art/relics/hovering_kite.webp',
+    inserter: './assets/art/relics/inserter.webp',
+    memento: './assets/art/relics/memento.webp',
+    nuclear_battery: './assets/art/relics/nuclear_battery.webp',
+    philosophers_stone: './assets/art/relics/philosophers_stone.webp',
+    phylactery_unbound: './assets/art/relics/phylactery_unbound.webp',
+    pure_water: './assets/art/relics/pure_water.webp',
+    ring_of_the_serpent: './assets/art/relics/ring_of_the_serpent.webp',
+    ring_of_the_snake: './assets/art/relics/ring_of_the_snake.webp',
+    runic_cube: './assets/art/relics/runic_cube.webp',
+    runic_pyramid: './assets/art/relics/runic_pyramid.webp',
+    sacred_bark: './assets/art/relics/sacred_bark.webp',
+    slavers_collar: './assets/art/relics/slavers_collar.webp',
+    snecko_eye: './assets/art/relics/snecko_eye.webp',
+    velvet_choker: './assets/art/relics/velvet_choker.webp',
+    violet_lotus: './assets/art/relics/violet_lotus.webp',
+    wrist_blade: './assets/art/relics/wrist_blade.webp',
+  }),
 });
 
 let activeArtStyle = 'illustrated';
@@ -996,6 +1029,24 @@ export function renderPotionArtMarkup(potionId, size = 20, fallbackSvg = '', opt
   const lootAttr = options?.lootIcon ? ' data-loot-icon="potion"' : '';
   const alt = options?.alt ?? '';
   return `<img class="${escapeAttr(cls)}" src="${escapeAttr(url)}" width="${s}" height="${s}" alt="${escapeAttr(alt)}" loading="lazy" decoding="async" draggable="false" data-potion-icon="${escapeAttr(potionId)}"${lootAttr} data-art-kind="potion" data-art-key="${escapeAttr(potionId)}" data-art-url="${escapeAttr(url)}" />`;
+}
+
+/**
+ * Renders relic icon markup:
+ * - Falls back seamlessly to `fallbackSvg` when `relicId` is empty, vector/standalone mode is active,
+ *   the relic is not yet registered in `BITMAP_ART_MANIFEST.relics`, or the image previously failed.
+ * - Preserves `.relic-svg`, `width="36" height="36"`, `data-relic-svg`, and `data-loot-icon="relic"`
+ *   so all HUD/modal/responsive CSS rules and E2E selectors work uniformly for bitmap and vector icons.
+ */
+export function renderRelicArtMarkup(relicId, fallbackSvg = '', options = {}) {
+  const url = relicId ? getBitmapArtUrl('relics', relicId) : null;
+  if (!url) {
+    return typeof fallbackSvg === 'function' ? fallbackSvg() : fallbackSvg;
+  }
+  const cls = ['relic-svg', 'relic-bitmap', options?.className].filter(Boolean).join(' ');
+  const lootAttr = options?.lootIcon ? ' data-loot-icon="relic"' : '';
+  const alt = options?.alt ?? '';
+  return `<img class="${escapeAttr(cls)}" src="${escapeAttr(url)}" width="36" height="36" alt="${escapeAttr(alt)}" loading="lazy" decoding="async" draggable="false" data-relic-svg="${escapeAttr(relicId)}"${lootAttr} data-art-kind="relic" data-art-key="${escapeAttr(relicId)}" data-art-url="${escapeAttr(url)}" />`;
 }
 
 /**

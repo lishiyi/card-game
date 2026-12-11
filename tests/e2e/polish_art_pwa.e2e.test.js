@@ -2017,7 +2017,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       document.getElementById('btn-menu-standard')?.click();
       const charRelicSvgs = ['ironclad', 'silent', 'watcher'].map((cid) => {
         document.getElementById('mobile-char-tab-' + cid)?.click();
-        const svg = document.querySelector('#char-card-' + cid + ' .relic-badge svg.relic-svg');
+        const svg = document.querySelector('#char-card-' + cid + ' .relic-badge .relic-svg');
         const rect = svg ? svg.getBoundingClientRect() : null;
         return {
           cid,
@@ -2029,7 +2029,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       document.getElementById('mobile-char-tab-ironclad')?.click();
       document.getElementById('btn-back-main-menu')?.click();
       document.getElementById('btn-menu-daily')?.click();
-      const dailySvg = document.querySelector('#daily-challenge-screen svg.relic-svg');
+      const dailySvg = document.querySelector('#daily-challenge-screen .relic-svg');
       const dailyRect = dailySvg ? dailySvg.getBoundingClientRect() : null;
       return {
         charRelicSvgs,
@@ -2074,7 +2074,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
         pickedRelicId: null,
       };
       app.render();
-      const bossKeys = [...document.querySelectorAll('.boss-relic-card .boss-relic-art svg.relic-svg')].map((el) => ({
+      const bossKeys = [...document.querySelectorAll('.boss-relic-card .boss-relic-art .relic-svg')].map((el) => ({
         key: el.dataset.relicSvg,
         w: Math.round(el.getBoundingClientRect().width),
       }));
@@ -2092,17 +2092,17 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
         mealTicketHealed: 0,
       };
       app.render();
-      const shopRelicKey = document.querySelector('#btn-buy-relic svg.relic-svg')?.dataset?.relicSvg || '';
-      const shopExKey = document.querySelector('#btn-buy-shop-relic svg.relic-svg')?.dataset?.relicSvg || '';
+      const shopRelicKey = document.querySelector('#btn-buy-relic .relic-svg')?.dataset?.relicSvg || '';
+      const shopExKey = document.querySelector('#btn-buy-shop-relic .relic-svg')?.dataset?.relicSvg || '';
 
       // 2c. Campfire with Girya, Shovel & Peace Pipe
       st.screen = 'rest';
       st.restState = { completed: false };
       app.render();
       const restKeys = [
-        document.querySelector('#btn-rest-lift svg.relic-svg')?.dataset?.relicSvg || '',
-        document.querySelector('#btn-rest-dig svg.relic-svg')?.dataset?.relicSvg || '',
-        document.querySelector('#btn-rest-toke svg.relic-svg')?.dataset?.relicSvg || '',
+        document.querySelector('#btn-rest-lift .relic-svg')?.dataset?.relicSvg || '',
+        document.querySelector('#btn-rest-dig .relic-svg')?.dataset?.relicSvg || '',
+        document.querySelector('#btn-rest-toke .relic-svg')?.dataset?.relicSvg || '',
       ];
 
       // 2d. Combat Reward / Campfire Dig relic plaque
@@ -2122,10 +2122,10 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       };
       app.render();
       const rewardBadge = document.querySelector('#btn-claim-relic .loot-badge-relic');
-      const rewardSvg = rewardBadge?.querySelector('svg.relic-svg');
+      const rewardSvg = rewardBadge?.querySelector('.relic-svg');
       const rewardPotionBadge = document.querySelector('#btn-claim-potion .loot-badge-potion');
       const rewardPotionSvg = rewardPotionBadge?.querySelector('.potion-icon-svg');
-      const extraRewardSvg = document.querySelector('#btn-claim-extra-relic .loot-badge-relic svg.relic-svg');
+      const extraRewardSvg = document.querySelector('#btn-claim-extra-relic .loot-badge-relic .relic-svg');
       const rewardKey = rewardSvg?.dataset?.relicSvg || '';
       const rewardW = rewardSvg ? Math.round(rewardSvg.getBoundingClientRect().width) : 0;
       const rewardBadgeBorder = rewardBadge ? getComputedStyle(rewardBadge).borderStyle : '';
@@ -2135,7 +2135,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
 
       // Claim War Paint -> triggers Relic Upgrade Reveal modal with bespoke war_paint SVG
       document.getElementById('btn-claim-relic')?.click();
-      const revealSvg = document.querySelector('#relic-upgrade-reveal-modal .relic-modal-icon svg.relic-svg');
+      const revealSvg = document.querySelector('#relic-upgrade-reveal-modal .relic-modal-icon .relic-svg');
       const revealKey = revealSvg?.dataset?.relicSvg || '';
       const revealW = revealSvg ? Math.round(revealSvg.getBoundingClientRect().width) : 0;
       document.getElementById('btn-close-upgrade-reveal')?.click();
@@ -2143,7 +2143,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       // 2e. Compendium Relics tab open simultaneously with HUD -> verify discovered + undiscovered SVGs & zero duplicate SVG gradient IDs!
       document.getElementById('btn-open-compendium')?.click();
       document.getElementById('btn-comp-tab-relics')?.click();
-      const compDiscoveredCount = document.querySelectorAll('#compendium-relics-grid article[data-discovered="true"] svg.relic-svg').length;
+      const compDiscoveredCount = document.querySelectorAll('#compendium-relics-grid article[data-discovered="true"] .relic-svg').length;
       const compUndiscoveredCount = document.querySelectorAll('#compendium-relics-grid article[data-discovered="false"] svg[data-relic-svg="undiscovered"]').length;
       const allSvgDefIds = [...document.querySelectorAll('svg defs [id]')].map((el) => el.id);
       const uniqueDefIds = new Set(allSvgDefIds).size;
@@ -2203,7 +2203,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
       const hudBadges = [...document.querySelectorAll('.top-hud .relic-badge')];
       const maxBadgeW = Math.max(...hudBadges.map((el) => Math.round(el.getBoundingClientRect().width)));
       const maxBadgeH = Math.max(...hudBadges.map((el) => Math.round(el.getBoundingClientRect().height)));
-      const hudSvgs = [...document.querySelectorAll('.top-hud .relic-badge svg.relic-svg')];
+      const hudSvgs = [...document.querySelectorAll('.top-hud .relic-badge .relic-svg')];
       const minSvgW = Math.min(...hudSvgs.map((el) => Math.round(el.getBoundingClientRect().width)));
       const firstBadgeStyle = hudBadges[0] ? getComputedStyle(hudBadges[0]) : null;
       const mobileOverflow = document.documentElement.scrollWidth - window.innerWidth;
@@ -2244,7 +2244,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
 
     const tapOpenAudit = await cdp.evaluate(`(() => {
       const badge = document.querySelector('.top-hud .relic-badge');
-      const svg = badge?.querySelector('svg.relic-svg');
+      const svg = badge?.querySelector('.relic-svg');
       const tip = document.getElementById('spire-tooltip');
       const badgeCs = badge ? getComputedStyle(badge) : null;
       const svgCs = svg ? getComputedStyle(svg) : null;
@@ -2286,7 +2286,7 @@ test('E2E: Bespoke Relic SVGs across Character Select, 390px Mobile HUD, Reward,
     const tapCloseAudit = await cdp.evaluate(`(() => {
       const badge = document.querySelector('.top-hud .relic-badge');
       const tip = document.getElementById('spire-tooltip');
-      const svgs = [...document.querySelectorAll('.top-hud .relic-badge svg.relic-svg')];
+      const svgs = [...document.querySelectorAll('.top-hud .relic-badge .relic-svg')];
       return {
         tooltipHidden: Boolean(tip && tip.hidden),
         hasActiveClass: badge?.classList.contains('tooltip-active') ?? false,

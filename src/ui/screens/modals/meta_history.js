@@ -6,6 +6,7 @@ import { getActTotalFloors } from '../../../engine/game.js';
 import { ASCENSION_DEFS, computeCardWinRateRows, getCharacterProgress, getMaxAscensionForCharacter, getScoreGrade, getScoreGradeInfo, getScoreGradeInfoByGrade, MAX_ASCENSION, UNLOCK_TIERS } from '../../../engine/meta.js';
 import { ACHIEVEMENT_DEFS, ensureAchievementsMap, getAchievementProgress } from '../../../engine/achievements.js';
 import { formatSeedCode } from '../../../engine/rng.js';
+import { renderRelicArtMarkup } from '../../art_manifest.js';
 import { renderClassAscensionTelemetrySvg, renderRunTelemetryPanelHtml } from '../../charts.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
@@ -639,7 +640,7 @@ export function renderHistoryDetailModal({ meta, settings, ui }) {
         data-tooltip-tag="${escapeHtml(tierLabel)}"
         data-tooltip-desc="${escapeHtml(r.description)}"
         data-tooltip-tone="relic"
-      ><span class="relic-icon" aria-hidden="true">${getRelicSvg(rid, { scope: 'report' })}</span><span>${escapeHtml(r.name)}</span></span>`;
+      ><span class="relic-icon" aria-hidden="true">${renderRelicArtMarkup(rid, () => getRelicSvg(rid, { scope: 'report' }), { scope: 'report' })}</span><span>${escapeHtml(r.name)}</span></span>`;
     })
     .join('');
 

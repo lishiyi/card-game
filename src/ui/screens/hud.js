@@ -13,7 +13,7 @@ import { getDailyModifierDefs } from '../../engine/daily.js';
 import { canRestartCurrentRoom, getActTotalFloors, getCollectedKeyCount } from '../../engine/game.js';
 import { ASCENSION_DEFS } from '../../engine/meta.js';
 import { formatSeedCode } from '../../engine/rng.js';
-import { renderPotionArtMarkup } from '../art_manifest.js';
+import { renderPotionArtMarkup, renderRelicArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getKeysEmblemSvg, getPotionAccentColor, getPotionIconSvg, getUiIconSvg, getVitalIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
@@ -97,7 +97,7 @@ export function renderTopHud({ state, ui }) {
         data-tooltip-tag="${escapeHtml(tierLabel)}"
         data-tooltip-desc="${escapeHtml(`${r.description}${tooltipExtra}`)}"
         data-tooltip-tone="relic"
-      ><span class="relic-icon" aria-hidden="true">${getRelicSvg(id, { scope: `hud-${idx}` })}</span><span class="relic-name-label">${escapeHtml(r.name)}</span>${counterHtml}</span>`;
+      ><span class="relic-icon" aria-hidden="true">${renderRelicArtMarkup(id, () => getRelicSvg(id, { scope: `hud-${idx}` }), { scope: `hud-${idx}` })}</span><span class="relic-name-label">${escapeHtml(r.name)}</span>${counterHtml}</span>`;
     })
     .join('');
 

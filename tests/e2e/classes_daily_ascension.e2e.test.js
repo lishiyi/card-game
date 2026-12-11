@@ -443,7 +443,7 @@ test('Real Chromium E2E: Character Select screen (Desktop & Mobile), The Silent 
       const neowBossSwap = document.getElementById('neow-choice-3')?.textContent || '';
       const relicEl = document.querySelector('.relic-badge');
       const relicText = relicEl?.textContent?.trim() || '';
-      const relicSvgKey = relicEl?.querySelector('svg.relic-svg')?.dataset?.relicSvg || '';
+      const relicSvgKey = relicEl?.querySelector('.relic-svg')?.dataset?.relicSvg || '';
       const potionTitle = document.getElementById('potion-slot-0')?.parentElement?.dataset?.tooltipTitle || '';
       return {
         characterId: st.characterId,

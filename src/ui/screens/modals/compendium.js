@@ -3,7 +3,7 @@ import { CHARACTER_LIBRARY, getEnabledCharacterIds, isExpansionCharacter } from 
 import { ENEMY_TEMPLATES } from '../../../data/enemies.js';
 import { POTION_LIBRARY, RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../../data/relics.js';
 import { ensureCompendium } from '../../../engine/meta.js';
-import { renderPotionArtMarkup, renderUnitArtMarkup } from '../../art_manifest.js';
+import { renderPotionArtMarkup, renderRelicArtMarkup, renderUnitArtMarkup } from '../../art_manifest.js';
 import { escapeHtml, renderCardHtml } from '../../helpers.js';
 import { getPotionIconSvg, getUndiscoveredPotionSvg } from '../../icons.js';
 import { getEnemySvg, getRelicSvg, getUndiscoveredRelicSvg } from '../../lazy_art.js';
@@ -219,7 +219,7 @@ export function renderCompendiumModal({ meta, settings, ui }) {
         return `
           <article class="compendium-entry-card compendium-medallion-card tier-${tierClass}" data-compendium-id="${escapeHtml(relicId)}" data-discovered="true">
             <div class="compendium-medallion-row">
-              <span class="comp-medallion relic-medallion tier-${tierClass}" aria-hidden="true">${getRelicSvg(relicId, { scope: 'comp', className: 'relic-svg-lg' })}</span>
+              <span class="comp-medallion relic-medallion tier-${tierClass}" aria-hidden="true">${renderRelicArtMarkup(relicId, () => getRelicSvg(relicId, { scope: 'comp', className: 'relic-svg-lg' }), { scope: 'comp', className: 'relic-svg-lg' })}</span>
               <div class="compendium-medallion-body">
                 <div class="compendium-entry-head">
                   <span class="compendium-entry-name"><span>${escapeHtml(r.name)}</span></span>

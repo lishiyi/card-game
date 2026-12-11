@@ -15,6 +15,7 @@ import { dispatchUiAction } from '../actions/index.js';
 import { markBitmapArtFailed } from '../art_manifest.js';
 import { formatCardDescHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg } from '../icons.js';
+import { getRelicSvg } from '../lazy_art.js';
 import { renderGlossaryItemsHtml } from '../screens/modals.js';
 import { saveSettings } from '../settings.js';
 import { isCompactHudViewport, isMapCompactViewport } from './tooltip.js';
@@ -42,6 +43,21 @@ export function bindArtFallbackListener(rootEl) {
         if (key && img.parentNode) {
           img.outerHTML = getPotionIconSvg(key, size, {
             scope: `fallback-${key}`,
+            lootIcon,
+          });
+        } else {
+          img.remove();
+        }
+      } else if (kind === 'relic') {
+        const key = img.dataset.artKey || img.dataset.relicSvg || '';
+        const lootIcon = img.dataset.lootIcon === 'relic';
+        const extraClass = [...img.classList]
+          .filter((cls) => cls !== 'relic-svg' && cls !== 'relic-bitmap')
+          .join(' ');
+        if (key && img.parentNode) {
+          img.outerHTML = getRelicSvg(key, {
+            scope: `fallback-${key}`,
+            className: extraClass,
             lootIcon,
           });
         } else {

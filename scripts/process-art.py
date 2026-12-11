@@ -13,6 +13,8 @@ Specs (locked in Phase 0):
 - Event storybook plates (`event`):  480x360 RGB WebP (q=78, method=6), budget <= 28 KB
 - Potion icons (`potion`):           128x128 RGBA WebP (q=80, method=6), budget <= 8 KB
   with edge flood-fill pure-white removal, enclosed pure-white hole cleanup, 2px white-matte decontamination, and centered square padding.
+- Relic icons (`relic`):             128x128 RGBA WebP (q=80, method=6), budget <= 8 KB
+  sharing the potion centered square transparent pipeline with ink-bordered interior hole protection.
 
 Usage:
   python3 scripts/process-art.py bg     input.jpg assets/art/bg/act1.webp
@@ -24,6 +26,7 @@ Usage:
   python3 scripts/process-art.py scene  input.jpg assets/art/scenes/campfire.webp
   python3 scripts/process-art.py event  input.jpg assets/art/events/golden_idol.webp
   python3 scripts/process-art.py potion input.png assets/art/potions/fire_potion.webp
+  python3 scripts/process-art.py relic  input.png assets/art/relics/burning_blood.webp
 """
 
 import argparse
@@ -42,6 +45,7 @@ BUDGET_KB = {
     "scene": 45.0,
     "event": 28.0,
     "potion": 8.0,
+    "relic": 8.0,
 }
 
 SUPPORTED_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -332,7 +336,7 @@ def process_asset(
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=38, allow_downscale=True)
-    elif kind == "potion":
+    elif kind in ("potion", "relic"):
         cut = remove_white_bg(
             src_path, target_height=116, remove_interior_holes=True, require_ink_border=True
         )
@@ -373,7 +377,7 @@ def process_asset(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Process art into standard-tier Simple Classic WebP.")
-    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event", "potion"])
+    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event", "potion", "relic"])
     parser.add_argument("src", help="Input raw image path or source directory for batch mode")
     parser.add_argument("dst", help="Output .webp path or destination directory for batch mode")
     parser.add_argument("--flip-x", action="store_true", help="Mirror image horizontally")

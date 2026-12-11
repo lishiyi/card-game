@@ -3,6 +3,7 @@ import { getCharacterDef, isExpansionCharacter } from '../../../data/characters.
 import { getDailyChallengeSpec } from '../../../engine/daily.js';
 import { formatRelicUpgradeSummary, getUnclaimedImportantRewards, getUpgradableDeckCards } from '../../../engine/game.js';
 import { formatSeedCode } from '../../../engine/rng.js';
+import { renderRelicArtMarkup } from '../../art_manifest.js';
 import { escapeHtml, renderCardHtml, renderUpgradePreviewToggleHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
 import { getRelicSvg } from '../../lazy_art.js';
@@ -456,7 +457,7 @@ export function renderRunModalContent({ state, meta, settings, ui }) {
           <div class="modal-header">
             <div>
               <h2 id="modal-title" class="stage-heading modal-heading-with-relic" style="color: var(--jade-upgrade);">
-                <span class="relic-modal-icon" aria-hidden="true">${getRelicSvg(pickup.relicId, { scope: 'reveal', className: 'relic-svg-lg' })}</span>
+                <span class="relic-modal-icon" aria-hidden="true">${renderRelicArtMarkup(pickup.relicId, () => getRelicSvg(pickup.relicId, { scope: 'reveal', className: 'relic-svg-lg' }), { scope: 'reveal', className: 'relic-svg-lg' })}</span>
                 <span>【${escapeHtml(pickup.relicName)}】升级卡牌</span>
               </h2>
               <p id="relic-upgrade-reveal-summary" class="stage-subtitle" style="margin-top:6px;font-size:0.92rem;color:var(--text-ivory);">

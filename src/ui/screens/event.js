@@ -10,7 +10,7 @@ import {
 } from '../../data/events.js';
 import { RELIC_LIBRARY, RELIC_TIER_LABELS } from '../../data/relics.js';
 import { getUpgradableDeckCards, playerHasHeavyAttackCard } from '../../engine/game.js';
-import { renderEventArtMarkup } from '../art_manifest.js';
+import { renderEventArtMarkup, renderRelicArtMarkup } from '../art_manifest.js';
 import { escapeHtml, renderCardHtml, renderUpgradePreviewToggleHtml } from '../helpers.js';
 import { getLootIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
@@ -133,7 +133,7 @@ export function renderEventScreen({ state, ui }) {
                     data-tooltip-desc="${escapeHtml(relicObj.description)}"
                     data-tooltip-tone="relic"
                   >
-                    <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(relicObj.tier || 'event')}">${getRelicSvg(relicObj.id, { scope: `event-${relicObj.id}`, className: 'relic-svg-lg', lootIcon: true })}</span>
+                    <span class="loot-icon-badge loot-badge-relic relic-medallion tier-${escapeHtml(relicObj.tier || 'event')}">${renderRelicArtMarkup(relicObj.id, () => getRelicSvg(relicObj.id, { scope: `event-${relicObj.id}`, className: 'relic-svg-lg', lootIcon: true }), { scope: `event-${relicObj.id}`, className: 'relic-svg-lg', lootIcon: true })}</span>
                     <span class="loot-card-body">
                       <span class="loot-card-title">
                         已装备遗物：${escapeHtml(relicObj.name)}

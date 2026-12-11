@@ -27,7 +27,7 @@ import {
   getMaxAscensionForCharacter,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
-import { isBitmapArtEnabled, renderPotionArtMarkup, renderUnitArtMarkup } from '../art_manifest.js';
+import { isBitmapArtEnabled, renderPotionArtMarkup, renderRelicArtMarkup, renderUnitArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
@@ -634,7 +634,7 @@ function renderStandardCharacterSelectScreen({ meta, settings, ui }) {
                   data-tooltip-tag="${escapeHtml(RELIC_TIER_LABELS.starter)}"
                   data-tooltip-desc="${escapeHtml(starterRelic.description)}"
                   data-tooltip-tone="relic"
-                ><span class="relic-icon" aria-hidden="true">${getRelicSvg(starterRelic.id, { scope: `char-${def.id}` })}</span><span>遗物 · ${escapeHtml(starterRelic.name)}</span></span>`
+                ><span class="relic-icon" aria-hidden="true">${renderRelicArtMarkup(starterRelic.id, () => getRelicSvg(starterRelic.id, { scope: `char-${def.id}` }), { scope: `char-${def.id}` })}</span><span>遗物 · ${escapeHtml(starterRelic.name)}</span></span>`
               : ''
           }
           ${
@@ -882,7 +882,7 @@ function renderDailyChallengeScreen({ meta, ui }) {
               <strong>${escapeHtml(dailyAscDef.name)}</strong>：${escapeHtml(dailyAscDef.description)}
               ${
                 starterRelic
-                  ? ` · 初始遗物 <span class="relic-inline-icon relic-inline-sm" aria-hidden="true">${getRelicSvg(starterRelic.id, { scope: 'daily' })}</span>【${escapeHtml(starterRelic.name)}】`
+                  ? ` · 初始遗物 <span class="relic-inline-icon relic-inline-sm" aria-hidden="true">${renderRelicArtMarkup(starterRelic.id, () => getRelicSvg(starterRelic.id, { scope: 'daily' }), { scope: 'daily' })}</span>【${escapeHtml(starterRelic.name)}】`
                   : ''
               }
             </p>
