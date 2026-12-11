@@ -49,7 +49,7 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 818, `Expected exact 818 Phase-2+3+4+6+R3+P7+N3+Potions+RelicsR1 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 849, `Expected exact 849 Phase-2+3+4+6+R3+P7+N3+Potions+RelicsR1R2 WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 9, 'Expected all 7 hero sprites + Osty normal/down');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
@@ -57,7 +57,7 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.potions).length, 41, 'Expected all 41 Simple Classic potion WebP icons');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.relics).length, 31, 'Expected 31 R1 Simple Classic starter + boss relic WebP icons');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.relics).length, 62, 'Expected 62 R1+R2 Simple Classic starter + boss + common relic WebP icons');
 
   for (const actNum of [1, 2, 3, 4]) {
     assert.ok(BITMAP_ART_MANIFEST.bg[`act${actNum}`], `Missing Act ${actNum} normal bg`);
