@@ -22,6 +22,7 @@ import {
 } from '../src/ui/art_manifest.js';
 import { ENEMY_TEMPLATES } from '../src/data/enemies.js';
 import { EVENT_LIBRARY } from '../src/data/events.js';
+import { POTION_LIBRARY } from '../src/data/relics.js';
 import { CARD_LIBRARY } from '../src/data/cards.js';
 import { IRONCLAD_CARDS } from '../src/data/cards/ironclad.js';
 import { SILENT_CARDS } from '../src/data/cards/silent.js';
@@ -47,14 +48,14 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 766, `Expected exact 766 Phase-2+3+4+6+R3+P7+N3+PotionsB1 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 787, `Expected exact 787 Phase-2+3+4+6+R3+P7+N3+Potions WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 9, 'Expected all 7 hero sprites + Osty normal/down');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 614, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 81 Necrobinder = 614 cards');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.potions).length, 20, 'Expected 20 Batch-1 Simple Classic potion WebP icons');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.potions).length, 41, 'Expected all 41 Simple Classic potion WebP icons');
 
   for (const actNum of [1, 2, 3, 4]) {
     assert.ok(BITMAP_ART_MANIFEST.bg[`act${actNum}`], `Missing Act ${actNum} normal bg`);
@@ -68,6 +69,10 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
 
   for (const eventId of Object.keys(EVENT_LIBRARY)) {
     assert.ok(BITMAP_ART_MANIFEST.events[eventId], `Missing Phase-6 event manifest entry for EVENT_LIBRARY.${eventId}`);
+  }
+
+  for (const potionId of Object.keys(POTION_LIBRARY)) {
+    assert.ok(BITMAP_ART_MANIFEST.potions[potionId], `Missing potion WebP manifest entry for POTION_LIBRARY.${potionId}`);
   }
 
   for (const [enemyId, tmpl] of Object.entries(ENEMY_TEMPLATES)) {
