@@ -734,6 +734,7 @@ export const BITMAP_ART_MANIFEST = Object.freeze({
     boss_treasure: './assets/art/scenes/boss_treasure.webp',
     campfire: './assets/art/scenes/campfire.webp',
     defeat: './assets/art/scenes/defeat.webp',
+    map_parchment: './assets/art/scenes/map_parchment.webp',
     neow: './assets/art/scenes/neow.webp',
     shop: './assets/art/scenes/shop.webp',
     title: './assets/art/scenes/title.webp',

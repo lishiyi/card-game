@@ -49,12 +49,12 @@ const SIZE_BUDGET_BYTES = {
 
 test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within standard-tier size budgets', () => {
   const allUrls = getAllManifestBitmapUrls();
-  assert.equal(allUrls.length, 849, `Expected exact 849 Phase-2+3+4+6+R3+P7+N3+Potions+RelicsR1R2 WebP assets in manifest, got ${allUrls.length}`);
+  assert.equal(allUrls.length, 850, `Expected exact 850 Phase-2+3+4+6+R3+P7+N3+Potions+RelicsR1R2+MapParchment WebP assets in manifest, got ${allUrls.length}`);
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.bg).length, 12, 'Expected all 4 Act × (normal + elite + boss) backgrounds');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.heroes).length, 9, 'Expected all 7 hero sprites + Osty normal/down');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.enemies).length, 67, 'Expected all 64 enemy templates + Guardian defensive + Awakened One P2 + Time Eater P2');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.cards).length, 614, 'Expected 75 Ironclad + 76 Silent + 59 Common + 82 Watcher + 75 Defect + 77 Hermit + 89 Regent + 81 Necrobinder = 614 cards');
-  assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 8, 'Expected all 8 Phase-6 non-combat & finale scenes');
+  assert.equal(Object.keys(BITMAP_ART_MANIFEST.scenes).length, 9, 'Expected all 8 Phase-6 scenes + 1 map_parchment seamless scroll tile');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.events).length, 36, 'Expected all 36 Phase-6 unknown event illustrations');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.potions).length, 41, 'Expected all 41 Simple Classic potion WebP icons');
   assert.equal(Object.keys(BITMAP_ART_MANIFEST.relics).length, 62, 'Expected 62 R1+R2 Simple Classic starter + boss + common relic WebP icons');
@@ -65,8 +65,8 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     assert.ok(BITMAP_ART_MANIFEST.bg[`act${actNum}__boss`], `Missing Act ${actNum} boss bg`);
   }
 
-  for (const sceneId of ['title', 'campfire', 'shop', 'treasure', 'boss_treasure', 'neow', 'victory', 'defeat']) {
-    assert.ok(BITMAP_ART_MANIFEST.scenes[sceneId], `Missing Phase-6 scene manifest entry: ${sceneId}`);
+  for (const sceneId of ['title', 'campfire', 'shop', 'treasure', 'boss_treasure', 'neow', 'victory', 'defeat', 'map_parchment']) {
+    assert.ok(BITMAP_ART_MANIFEST.scenes[sceneId], `Missing scene manifest entry: ${sceneId}`);
   }
 
   for (const eventId of Object.keys(EVENT_LIBRARY)) {
@@ -179,7 +179,12 @@ test('BITMAP_ART_MANIFEST entries all exist on disk as valid WebP files within s
     const groupBudget = SIZE_BUDGET_BYTES[group];
     assert.ok(groupBudget > 0, `Missing budget for group ${group}`);
     for (const [key, relUrl] of Object.entries(entries)) {
-      const budget = group === 'scenes' && key !== 'title' ? 45 * 1024 : groupBudget;
+      const budget =
+        group === 'scenes' && key === 'map_parchment'
+          ? 25 * 1024
+          : group === 'scenes' && key !== 'title'
+            ? 45 * 1024
+            : groupBudget;
       assert.ok(relUrl.startsWith('./assets/art/') && relUrl.endsWith('.webp'), `Invalid WebP URL for ${group}.${key}: ${relUrl}`);
       const fullPath = path.resolve(REPO_ROOT, relUrl.slice(2));
       assert.ok(fs.existsSync(fullPath), `Missing bitmap asset on disk: ${relUrl}`);

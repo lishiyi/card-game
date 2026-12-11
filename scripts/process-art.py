@@ -10,6 +10,7 @@ Specs (locked in Phase 0):
 - Card mobile thumbnails (`card_sm`): 240x180 RGB WebP (q=76, method=6), budget <= 12 KB
   (auto-derived when dst is under `assets/art/cards/` unless `--no-sm` is passed)
 - Non-combat scene banners (`scene`): 960x540 RGB WebP (q=78, method=6), budget <= 45 KB
+- Seamless repeating textures (`tile`): 512x512 RGB WebP (q=78, method=6), budget <= 25 KB
 - Event storybook plates (`event`):  480x360 RGB WebP (q=78, method=6), budget <= 28 KB
 - Potion icons (`potion`):           128x128 RGBA WebP (q=80, method=6), budget <= 8 KB
   with edge flood-fill pure-white removal, enclosed pure-white hole cleanup, 2px white-matte decontamination, and centered square padding.
@@ -24,6 +25,7 @@ Usage:
   python3 scripts/process-art.py card   raw_dir/  assets/art/cards/necrobinder/ --strict
   python3 scripts/process-art.py card   raw_dir/  assets/art/cards/necrobinder/ --no-sm
   python3 scripts/process-art.py scene  input.jpg assets/art/scenes/campfire.webp
+  python3 scripts/process-art.py tile   input.jpg assets/art/scenes/map_parchment.webp
   python3 scripts/process-art.py event  input.jpg assets/art/events/golden_idol.webp
   python3 scripts/process-art.py potion input.png assets/art/potions/fire_potion.webp
   python3 scripts/process-art.py relic  input.png assets/art/relics/burning_blood.webp
@@ -43,6 +45,7 @@ BUDGET_KB = {
     "card": 25.0,
     "card_sm": 12.0,
     "scene": 45.0,
+    "tile": 25.0,
     "event": 28.0,
     "potion": 8.0,
     "relic": 8.0,
@@ -331,6 +334,11 @@ def process_asset(
         if flip_x:
             im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=42, allow_downscale=True)
+    elif kind == "tile":
+        im = Image.open(src_path).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+        if flip_x:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        used_q, used_dim = save_webp_within_budget(im, dst_path, initial_quality=78, budget_kb=budget, min_quality=40, allow_downscale=False)
     elif kind == "event":
         im = Image.open(src_path).convert("RGB").resize((480, 360), Image.Resampling.LANCZOS)
         if flip_x:
@@ -377,7 +385,7 @@ def process_asset(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Process art into standard-tier Simple Classic WebP.")
-    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "event", "potion", "relic"])
+    parser.add_argument("kind", choices=["bg", "sprite", "card", "scene", "tile", "event", "potion", "relic"])
     parser.add_argument("src", help="Input raw image path or source directory for batch mode")
     parser.add_argument("dst", help="Output .webp path or destination directory for batch mode")
     parser.add_argument("--flip-x", action="store_true", help="Mirror image horizontally")

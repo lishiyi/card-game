@@ -21,12 +21,12 @@
   align-items: center;
   gap: 8px 10px;
   width: min(820px, 100%);
-  margin: 0 auto 12px;
-  padding: 7px 10px;
+  margin: 0 auto 10px;
+  padding: 7px 11px;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, hsla(26, 18%, 16%, 0.94), hsla(24, 16%, 11%, 0.96));
-  border: 1px solid hsla(34, 28%, 36%, 0.56);
-  box-shadow: 0 6px 18px hsla(20, 30%, 4%, 0.52);
+  background: linear-gradient(180deg, rgba(46, 33, 22, 0.96), rgba(30, 21, 14, 0.98));
+  border: 1px solid rgba(186, 142, 74, 0.54);
+  box-shadow: 0 6px 18px rgba(10, 6, 3, 0.58), inset 0 1px 0 rgba(242, 214, 160, 0.14);
   backdrop-filter: blur(8px);
 }
 
@@ -61,9 +61,9 @@
   font-size: 0.82rem;
   font-weight: 800;
   line-height: 1;
-  color: hsl(40, 82%, 80%);
-  background: linear-gradient(180deg, hsla(34, 24%, 22%, 0.94), hsla(28, 20%, 14%, 0.96));
-  border: 1px solid hsla(38, 54%, 54%, 0.58);
+  color: #f3ddb0;
+  background: linear-gradient(180deg, rgba(64, 46, 30, 0.96), rgba(40, 28, 18, 0.98));
+  border: 1px solid rgba(196, 152, 82, 0.64);
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
 }
@@ -71,18 +71,19 @@
 .map-help-btn:hover,
 .map-help-btn:focus-visible {
   transform: translateY(-1px);
-  color: hsl(44, 100%, 92%);
-  border-color: hsla(42, 88%, 64%, 0.88);
-  box-shadow: 0 0 0 1px hsla(42, 88%, 62%, 0.28), 0 4px 12px hsla(24, 34%, 4%, 0.45);
+  color: #fff3d6;
+  border-color: rgba(232, 186, 102, 0.9);
+  box-shadow: 0 0 0 1px rgba(220, 174, 92, 0.3), 0 4px 12px rgba(12, 7, 3, 0.45);
 }
 
 .map-help-btn.active {
-  color: hsl(26, 36%, 10%);
-  background: linear-gradient(180deg, hsl(42, 88%, 62%), hsl(35, 80%, 46%));
-  border-color: hsl(44, 96%, 74%);
-  box-shadow: 0 0 12px hsla(40, 92%, 58%, 0.5);
+  color: #24160b;
+  background: linear-gradient(180deg, #e5be74, #c18d3d);
+  border-color: #f4d898;
+  box-shadow: 0 0 12px rgba(212, 162, 76, 0.48);
 }
 
+/* Warm antique field-journal popover coordinated with parchment map */
 .map-help-popover {
   position: absolute;
   top: calc(100% + 8px);
@@ -92,12 +93,12 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, hsla(26, 20%, 15%, 0.98), hsla(24, 18%, 10%, 0.99));
-  border: 1px solid hsla(38, 62%, 56%, 0.62);
-  box-shadow: 0 16px 38px hsla(20, 42%, 2%, 0.82);
-  backdrop-filter: blur(12px);
+  color: #2b1d12;
+  background: linear-gradient(180deg, #efe2c4 0%, #e1cea4 100%);
+  border: 1.5px solid #8a6436;
+  box-shadow: 0 16px 38px rgba(10, 6, 2, 0.78), inset 0 1px 0 rgba(255, 248, 232, 0.65);
 }
 
 .map-help-popover-head {
@@ -116,8 +117,8 @@
 
 .map-help-act-name {
   font-family: var(--font-display);
-  font-size: 0.94rem;
-  color: var(--text-ivory);
+  font-size: 0.95rem;
+  color: #2a190e;
   letter-spacing: 0.02em;
 }
 
@@ -128,15 +129,15 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-sand);
-  background: hsla(28, 18%, 20%, 0.9);
-  border: 1px solid hsla(34, 24%, 40%, 0.52);
+  color: #46311d;
+  background: rgba(122, 88, 46, 0.14);
+  border: 1px solid rgba(122, 88, 46, 0.36);
 }
 
 .map-help-pill.pill-boss {
-  color: hsl(36, 96%, 84%);
-  background: hsla(14, 42%, 20%, 0.88);
-  border-color: hsla(18, 66%, 54%, 0.56);
+  color: #7c1c15;
+  background: rgba(164, 42, 32, 0.13);
+  border-color: rgba(154, 42, 32, 0.44);
 }
 
 .map-help-close-btn {
@@ -148,17 +149,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: hsla(26, 16%, 20%, 0.86);
-  border: 1px solid hsla(32, 22%, 40%, 0.5);
-  color: var(--text-sand);
+  background: rgba(96, 68, 36, 0.14);
+  border: 1px solid rgba(112, 78, 40, 0.42);
+  color: #3f2b19;
   font-size: 0.96rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .map-help-close-btn:hover {
-  color: var(--text-ivory);
-  border-color: hsla(38, 60%, 56%, 0.72);
+  color: #1f130a;
+  background: rgba(96, 68, 36, 0.24);
+  border-color: #7a5429;
 }
 
 .map-help-camp-row {
@@ -166,32 +168,39 @@
   border-radius: var(--radius-sm);
   font-size: 0.76rem;
   font-weight: 700;
-  color: hsl(40, 92%, 78%);
-  background: hsla(30, 40%, 16%, 0.72);
-  border: 1px solid hsla(36, 62%, 50%, 0.42);
+  color: #7a340a;
+  background: rgba(186, 98, 28, 0.14);
+  border: 1px solid rgba(168, 86, 24, 0.38);
 }
 
 .map-help-legend {
   width: 100%;
   margin: 0;
   gap: 8px 14px;
-  padding: 6px 9px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
-  background: hsla(24, 16%, 8%, 0.58);
-  border: 1px solid hsla(32, 20%, 28%, 0.42);
+  color: #3a2919;
+  background: rgba(116, 84, 42, 0.12);
+  border: 1px solid rgba(116, 84, 42, 0.32);
   font-size: 0.73rem;
 }
 
 .map-help-guide-text {
   margin: 0;
   font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--text-sand);
+  line-height: 1.52;
+  color: #3c2b1b;
 }
 
 .map-help-footer {
   display: flex;
   justify-content: flex-end;
+}
+
+.map-help-footer .btn-stone {
+  background: linear-gradient(180deg, #4b3522, #322215);
+  border-color: rgba(168, 124, 62, 0.64);
+  color: #f6e7c8;
 }
 
 .map-type-filter-btn {
@@ -200,9 +209,9 @@
   gap: 5px;
   padding: 4px 9px 4px 6px;
   border-radius: 999px;
-  background: hsla(26, 16%, 18%, 0.88);
-  border: 1px solid hsla(32, 22%, 38%, 0.52);
-  color: var(--text-sand);
+  background: rgba(54, 39, 26, 0.88);
+  border: 1px solid rgba(168, 128, 72, 0.42);
+  color: #e4d3b3;
   font-size: 0.74rem;
   font-weight: 600;
   line-height: 1.2;
@@ -212,59 +221,59 @@
 
 .map-type-filter-btn:hover,
 .map-type-filter-btn.hover-preview {
-  border-color: hsla(42, 82%, 62%, 0.75);
-  background: hsla(32, 26%, 24%, 0.96);
-  color: var(--text-ivory);
+  border-color: rgba(224, 178, 98, 0.82);
+  background: rgba(74, 53, 34, 0.96);
+  color: #fff4dc;
   transform: translateY(-1px);
 }
 
 .map-type-filter-btn.active {
-  color: var(--text-ivory);
-  border-color: hsl(42, 95%, 64%);
-  background: linear-gradient(180deg, hsla(38, 48%, 28%, 0.96), hsla(32, 36%, 18%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(42, 95%, 62%, 0.34), 0 3px 10px hsla(38, 80%, 30%, 0.32);
+  color: #fff6e0;
+  border-color: #e4ba6a;
+  background: linear-gradient(180deg, rgba(114, 78, 36, 0.96), rgba(74, 48, 22, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(228, 186, 106, 0.34), 0 3px 10px rgba(32, 18, 6, 0.42);
 }
 
 .map-type-filter-btn.active.filter-type-combat {
-  border-color: hsl(156, 70%, 58%);
-  background: linear-gradient(180deg, hsla(156, 38%, 24%, 0.95), hsla(156, 30%, 15%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(156, 70%, 55%, 0.32);
+  border-color: #d6c29a;
+  background: linear-gradient(180deg, rgba(84, 66, 46, 0.96), rgba(52, 40, 28, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(214, 194, 154, 0.34);
 }
 
 .map-type-filter-btn.active.filter-type-elite {
-  border-color: hsl(8, 88%, 62%);
-  background: linear-gradient(180deg, hsla(8, 46%, 26%, 0.95), hsla(8, 36%, 16%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(8, 88%, 58%, 0.34);
+  border-color: #df6958;
+  background: linear-gradient(180deg, rgba(114, 38, 30, 0.96), rgba(72, 22, 18, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(223, 105, 88, 0.34);
 }
 
 .map-type-filter-btn.active.filter-type-rest {
-  border-color: hsl(26, 94%, 62%);
-  background: linear-gradient(180deg, hsla(26, 52%, 26%, 0.95), hsla(24, 40%, 16%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(26, 94%, 58%, 0.34);
+  border-color: #e8914a;
+  background: linear-gradient(180deg, rgba(118, 58, 22, 0.96), rgba(76, 36, 14, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(232, 145, 74, 0.34);
 }
 
 .map-type-filter-btn.active.filter-type-shop {
-  border-color: hsl(45, 96%, 62%);
-  background: linear-gradient(180deg, hsla(44, 52%, 26%, 0.95), hsla(40, 38%, 16%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(45, 96%, 58%, 0.34);
+  border-color: #e6be58;
+  background: linear-gradient(180deg, rgba(116, 82, 24, 0.96), rgba(74, 50, 14, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(230, 190, 88, 0.34);
 }
 
 .map-type-filter-btn.active.filter-type-event {
-  border-color: hsl(268, 82%, 72%);
-  background: linear-gradient(180deg, hsla(268, 42%, 28%, 0.95), hsla(268, 34%, 17%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(268, 82%, 68%, 0.34);
+  border-color: #b48ae4;
+  background: linear-gradient(180deg, rgba(86, 52, 118, 0.96), rgba(54, 32, 76, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(180, 138, 228, 0.34);
 }
 
 .map-type-filter-btn.active.filter-type-treasure {
-  border-color: hsl(38, 94%, 64%);
-  background: linear-gradient(180deg, hsla(38, 52%, 26%, 0.95), hsla(34, 38%, 16%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(38, 94%, 60%, 0.34);
+  border-color: #e5ad54;
+  background: linear-gradient(180deg, rgba(114, 76, 26, 0.96), rgba(74, 48, 16, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(229, 173, 84, 0.34);
 }
 
 .map-type-filter-btn.active.filter-type-boss {
-  border-color: hsl(352, 86%, 64%);
-  background: linear-gradient(180deg, hsla(352, 46%, 26%, 0.95), hsla(352, 34%, 16%, 0.98));
-  box-shadow: 0 0 0 1.5px hsla(352, 86%, 60%, 0.34);
+  border-color: #e06b74;
+  background: linear-gradient(180deg, rgba(108, 34, 40, 0.96), rgba(68, 20, 24, 0.98));
+  box-shadow: 0 0 0 1.5px rgba(224, 107, 116, 0.34);
 }
 
 .map-type-filter-icon {
@@ -281,115 +290,113 @@
   height: 15px;
 }
 
-.map-type-filter-icon.node-type-combat { color: hsl(156, 62%, 64%); }
+.map-type-filter-icon.node-type-combat { color: #e2cfa9; }
 
-.map-type-filter-icon.node-type-elite { color: hsl(8, 88%, 66%); }
+.map-type-filter-icon.node-type-elite { color: #eb7664; }
 
-.map-type-filter-icon.node-type-rest { color: hsl(26, 94%, 64%); }
+.map-type-filter-icon.node-type-rest { color: #f09c56; }
 
-.map-type-filter-icon.node-type-shop { color: hsl(45, 96%, 64%); }
+.map-type-filter-icon.node-type-shop { color: #f0cb66; }
 
-.map-type-filter-icon.node-type-event { color: hsl(268, 82%, 76%); }
+.map-type-filter-icon.node-type-event { color: #c49ee8; }
 
-.map-type-filter-icon.node-type-treasure { color: hsl(38, 94%, 66%); }
+.map-type-filter-icon.node-type-treasure { color: #eeb65c; }
 
-.map-type-filter-icon.node-type-boss { color: hsl(352, 88%, 68%); }
+.map-type-filter-icon.node-type-boss { color: #eb7882; }
 
 .map-type-filter-count {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   padding: 0 4px;
   border-radius: 999px;
-  background: hsla(0, 0%, 0%, 0.34);
-  color: var(--text-ash);
+  background: rgba(12, 8, 4, 0.42);
+  color: #cbb58f;
 }
 
 .map-type-filter-btn.active .map-type-filter-count {
-  background: hsla(0, 0%, 0%, 0.42);
-  color: var(--text-ivory);
+  background: rgba(12, 8, 4, 0.48);
+  color: #fff6e2;
 }
 
-/* === Map Direct-Connection Inspect & Room-Type Highlight States === */
+/* === Map Direct-Connection Inspect & Room-Type Highlight States (Light Parchment Ink Rings) === */
 
 .map-node-btn[aria-disabled='true'] {
   cursor: pointer;
 }
 
 .map-board.has-node-inspect .map-edge-path:not(.edge-hover-highlight) {
-  opacity: 0.24;
+  opacity: 0.2;
 }
 
 .map-board.has-node-inspect .map-node-btn:not(.map-node-inspected):not(.map-node-connected):not(.map-node-type-match) {
-  opacity: 0.34;
+  opacity: 0.28;
 }
 
 .map-node-btn.map-node-inspected {
   opacity: 1 !important;
   filter: none !important;
   z-index: 4;
-  transform: translate(-50%, -50%) scale(1.1);
-  color: var(--text-ivory);
-  border-color: hsl(46, 100%, 70%) !important;
-  background: linear-gradient(180deg, hsl(36, 36%, 28%), hsl(30, 26%, 18%)) !important;
-  box-shadow: 0 0 0 2.5px hsla(46, 100%, 66%, 0.48), 0 6px 18px hsla(42, 92%, 44%, 0.34) !important;
+  transform: translate(-50%, -50%) scale(1.14);
+  border-color: #b8291e !important;
+  background: radial-gradient(circle, rgba(255, 250, 234, 0.86) 36%, rgba(184, 41, 30, 0.16) 72%, transparent) !important;
+  box-shadow: 0 0 0 2.5px rgba(184, 41, 30, 0.45), 0 0 12px rgba(255, 246, 222, 0.85) !important;
 }
 
 .map-node-btn.map-node-connected {
   opacity: 1 !important;
   filter: none !important;
   z-index: 3;
-  color: var(--text-ivory);
-  border-color: hsl(188, 88%, 66%) !important;
-  background: linear-gradient(180deg, hsl(192, 34%, 24%), hsl(194, 28%, 16%)) !important;
-  box-shadow: 0 0 0 2px hsla(188, 88%, 60%, 0.42), 0 0 14px hsla(188, 86%, 54%, 0.28) !important;
+  border-color: #1f5382 !important;
+  background: radial-gradient(circle, rgba(255, 250, 236, 0.8) 34%, rgba(31, 83, 130, 0.14) 70%, transparent) !important;
+  box-shadow: 0 0 0 2px rgba(31, 83, 130, 0.38), 0 0 10px rgba(255, 246, 224, 0.78) !important;
 }
 
 .map-board.has-type-filter .map-node-btn:not(.map-node-type-match):not(.map-node-inspected):not(.map-node-connected) {
-  opacity: 0.22;
-  filter: saturate(0.35);
+  opacity: 0.2;
+  filter: saturate(0.25);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match {
   opacity: 1 !important;
   filter: none !important;
   z-index: 3;
-  color: var(--text-ivory);
-  transform: translate(-50%, -50%) scale(1.12);
+  transform: translate(-50%, -50%) scale(1.14);
+  background: radial-gradient(circle, rgba(255, 250, 234, 0.88) 38%, rgba(244, 230, 194, 0.34) 74%, transparent);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-combat {
-  border-color: hsl(156, 74%, 60%);
-  box-shadow: 0 0 0 2px hsla(156, 74%, 56%, 0.44), 0 0 14px hsla(156, 70%, 50%, 0.34);
+  border-color: #2b2016;
+  box-shadow: 0 0 0 2.5px rgba(43, 32, 22, 0.38), 0 0 12px rgba(255, 248, 228, 0.85);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-elite {
-  border-color: hsl(8, 92%, 64%);
-  box-shadow: 0 0 0 2px hsla(8, 92%, 60%, 0.48), 0 0 16px hsla(8, 88%, 52%, 0.4);
+  border-color: #a61e18;
+  box-shadow: 0 0 0 2.5px rgba(166, 30, 24, 0.42), 0 0 12px rgba(255, 246, 224, 0.85);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-rest {
-  border-color: hsl(26, 96%, 64%);
-  box-shadow: 0 0 0 2px hsla(26, 96%, 60%, 0.48), 0 0 16px hsla(26, 92%, 52%, 0.4);
+  border-color: #b5450c;
+  box-shadow: 0 0 0 2.5px rgba(181, 69, 12, 0.42), 0 0 12px rgba(255, 246, 224, 0.85);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-shop {
-  border-color: hsl(45, 96%, 64%);
-  box-shadow: 0 0 0 2px hsla(45, 96%, 60%, 0.48), 0 0 16px hsla(45, 92%, 52%, 0.38);
+  border-color: #8f5c08;
+  box-shadow: 0 0 0 2.5px rgba(143, 92, 8, 0.42), 0 0 12px rgba(255, 246, 224, 0.85);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-event {
-  border-color: hsl(268, 86%, 74%);
-  box-shadow: 0 0 0 2px hsla(268, 86%, 70%, 0.46), 0 0 16px hsla(268, 80%, 60%, 0.38);
+  border-color: #542878;
+  box-shadow: 0 0 0 2.5px rgba(84, 40, 120, 0.42), 0 0 12px rgba(255, 246, 224, 0.85);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-treasure {
-  border-color: hsl(38, 96%, 66%);
-  box-shadow: 0 0 0 2px hsla(38, 96%, 62%, 0.48), 0 0 16px hsla(38, 92%, 52%, 0.38);
+  border-color: #825008;
+  box-shadow: 0 0 0 2.5px rgba(130, 80, 8, 0.42), 0 0 12px rgba(255, 246, 224, 0.85);
 }
 
 .map-board.has-type-filter .map-node-btn.map-node-type-match.node-kind-boss {
-  border-color: hsl(352, 90%, 66%);
-  box-shadow: 0 0 0 2.5px hsla(352, 90%, 62%, 0.5), 0 0 18px hsla(352, 86%, 54%, 0.42);
+  border-color: #8c1714;
+  box-shadow: 0 0 0 3px rgba(140, 23, 20, 0.45), 0 0 14px rgba(255, 246, 224, 0.88);
 }
 
 /* === Two-Level Main Menu Hall, Submenu Navigation, Collapsible Seed Drawer & Daily Screen === */
@@ -1292,30 +1299,37 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   font-variant-numeric: tabular-nums;
 }
 
-/* Burning Elite Emerald Flame Aura on Map */
+/* Burning Elite Emerald Flame Aura on Aged Parchment Map */
 
 .map-node-btn.node-burning-elite {
-  border-color: hsl(142, 90%, 58%) !important;
+  border-color: #157540 !important;
+  border-style: dashed;
+  background: radial-gradient(circle, rgba(24, 152, 80, 0.22) 28%, rgba(18, 118, 62, 0.08) 64%, transparent 76%);
   animation: burning-elite-pulse 2.2s ease-in-out infinite;
 }
 
 .burning-elite-flame {
   position: absolute;
-  top: -7px;
-  right: -7px;
+  top: -6px;
+  right: -6px;
+  z-index: 4;
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: radial-gradient(circle, hsl(142, 92%, 44%) 0%, hsl(160, 78%, 18%) 100%);
-  border: 1.4px solid hsl(136, 98%, 74%);
+  background: radial-gradient(circle at 40% 35%, #1d8a4c 0%, #0f4f2b 100%);
+  border: 1.5px solid #e6f9eb;
+  color: #a4f8be;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.66rem;
-  line-height: 1;
-  filter: hue-rotate(96deg) saturate(1.45);
-  box-shadow: 0 0 8px hsla(142, 96%, 54%, 0.75);
+  box-shadow: 0 1px 4px rgba(10, 48, 24, 0.55), 0 0 8px rgba(24, 152, 80, 0.45);
   pointer-events: none;
+}
+
+.burning-elite-flame-svg {
+  width: 12px;
+  height: 12px;
+  display: block;
 }
 
 /* Key Choice & Loot Cards */

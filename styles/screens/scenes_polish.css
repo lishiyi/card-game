@@ -449,79 +449,48 @@ button.main-menu-crest-avatar.is-featured::after {
   flex: 1 1 auto;
 }
 
-/* --- Tier 3: Map Act 1-4 Subtle Parchment & Atmospheric Tint --- */
+/* --- Tier 3: Map Dark Aged Stone Tabletop with Restrained Act Ambient Mood --- */
 
 .panel-stage.map-stage {
+  background-color: #16110d;
   background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 236, 200, 0.014) 0px,
-      rgba(255, 236, 200, 0.014) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    radial-gradient(ellipse 75% 40% at 50% 0%, hsla(38, 42%, 30%, 0.14), transparent 70%),
-    linear-gradient(180deg, var(--surface-raised), var(--surface-stone));
+    radial-gradient(ellipse 84% 48% at 50% 0%, rgba(126, 86, 44, 0.14), transparent 72%),
+    radial-gradient(ellipse 76% 42% at 50% 100%, rgba(62, 38, 18, 0.18), transparent 74%),
+    linear-gradient(180deg, #1d1610 0%, #140f0b 52%, #100c09 100%);
+  border-color: rgba(146, 108, 60, 0.36);
+  box-shadow: inset 0 0 42px rgba(5, 3, 1, 0.65), var(--shadow-soft);
 }
 
 .panel-stage.map-stage[data-act='1'] {
   background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(210, 245, 235, 0.016) 0px,
-      rgba(210, 245, 235, 0.016) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(172, 46%, 28%, 0.22), transparent 72%),
-    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(188, 36%, 20%, 0.18), transparent 74%),
-    linear-gradient(180deg, hsl(26, 15%, 15%), hsl(24, 14%, 11%));
-  border-color: hsla(172, 34%, 40%, 0.44);
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(58, 108, 98, 0.18), transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(42, 74, 72, 0.14), transparent 74%),
+    linear-gradient(180deg, #1b1612 0%, #13100d 100%);
+  border-color: rgba(94, 134, 122, 0.4);
 }
 
 .panel-stage.map-stage[data-act='2'] {
   background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 224, 170, 0.018) 0px,
-      rgba(255, 224, 170, 0.018) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(36, 62%, 34%, 0.24), transparent 72%),
-    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(24, 48%, 22%, 0.2), transparent 74%),
-    linear-gradient(180deg, hsl(28, 18%, 15%), hsl(24, 16%, 11%));
-  border-color: hsla(38, 48%, 44%, 0.48);
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(162, 114, 42, 0.2), transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(108, 68, 28, 0.16), transparent 74%),
+    linear-gradient(180deg, #1f1710 0%, #15100b 100%);
+  border-color: rgba(168, 124, 62, 0.44);
 }
 
 .panel-stage.map-stage[data-act='3'] {
   background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(220, 200, 255, 0.018) 0px,
-      rgba(220, 200, 255, 0.018) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(274, 52%, 34%, 0.26), transparent 72%),
-    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(252, 42%, 22%, 0.2), transparent 74%),
-    linear-gradient(180deg, hsl(264, 16%, 15%), hsl(256, 16%, 10%));
-  border-color: hsla(276, 44%, 48%, 0.48);
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(112, 74, 148, 0.2), transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(76, 52, 108, 0.16), transparent 74%),
+    linear-gradient(180deg, #1b1520 0%, #120e16 100%);
+  border-color: rgba(132, 96, 162, 0.44);
 }
 
 .panel-stage.map-stage[data-act='4'] {
   background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 175, 175, 0.018) 0px,
-      rgba(255, 175, 175, 0.018) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    radial-gradient(ellipse 76% 42% at 50% 0%, hsla(354, 62%, 32%, 0.28), transparent 72%),
-    radial-gradient(ellipse 64% 38% at 50% 100%, hsla(340, 48%, 20%, 0.22), transparent 74%),
-    linear-gradient(180deg, hsl(350, 18%, 14%), hsl(346, 18%, 10%));
-  border-color: hsla(354, 52%, 46%, 0.52);
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(146, 42, 42, 0.22), transparent 72%),
+    radial-gradient(ellipse 68% 36% at 50% 100%, rgba(102, 28, 32, 0.18), transparent 74%),
+    linear-gradient(180deg, #1e1314 0%, #140c0d 100%);
+  border-color: rgba(162, 62, 62, 0.46);
 }
 
 /* ==========================================================================

@@ -13,9 +13,35 @@ import {
   getCurrentBossName,
   hasPendingNeowBlessing,
 } from '../../engine/game.js';
-import { renderSceneArtMarkup } from '../art_manifest.js';
+import { getBitmapArtUrl, renderSceneArtMarkup } from '../art_manifest.js';
 import { escapeHtml } from '../helpers.js';
 import { getNodeIconSvg, getVitalIconSvg } from '../icons.js';
+
+/**
+ * Deterministic lightweight hash returning two signed floats in [-1, 1]
+ * for subtle hand-drawn charcoal curve variation between connected map nodes.
+ */
+function hashEdgeJitter(edgeKey) {
+  let h1 = 2166136261;
+  let h2 = 374761393;
+  for (let i = 0; i < edgeKey.length; i += 1) {
+    const ch = edgeKey.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 16777619);
+    h2 = Math.imul(h2 ^ (ch + i * 17), 2246822519);
+  }
+  const f1 = (((h1 >>> 0) % 2001) / 1000) - 1;
+  const f2 = (((h2 >>> 0) % 2001) / 1000) - 1;
+  return [f1, f2];
+}
+
+// Irregular hand-drawn vermilion brush circle (original Slay the Spire visited room ring)
+const HAND_DRAWN_VISITED_RING_SVG = `<svg class="node-brush-ring-svg" viewBox="0 0 56 56" width="56" height="56" fill="none" aria-hidden="true"><path d="M29.4 5.8C42.1 5.1 50.8 14.3 50.5 27.2C50.2 40.4 40.9 50.4 27.6 50.2C14.5 50.0 5.3 40.8 5.8 27.9C6.2 15.6 15.1 6.7 26.8 6.0C31.2 5.7 35.1 7.1 38.2 9.4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// Bold double-loop vermilion ink ring for the current floor room
+const HAND_DRAWN_CURRENT_RING_SVG = `<svg class="node-brush-ring-svg" viewBox="0 0 60 60" width="60" height="60" fill="none" aria-hidden="true"><path d="M31.2 5.2C45.0 4.6 54.6 14.8 54.2 29.1C53.8 43.4 43.7 54.4 29.2 54.2C14.8 54.0 5.1 43.8 5.6 29.6C6.1 16.0 15.8 6.4 28.6 5.4C33.8 5.0 38.8 6.6 42.6 9.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.8 9.2C38.4 7.8 49.4 16.1 50.3 28.4C51.2 40.6 42.3 50.8 29.8 51.1C17.4 51.4 8.5 42.2 9.1 29.9C9.6 18.8 17.6 10.6 28.2 9.3" stroke="currentColor" stroke-width="1.9" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// Crisp dark-emerald hand-drawn flame mark for burning elite rooms
+const BURNING_ELITE_FLAME_SVG = `<svg class="burning-elite-flame-svg" viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10.4 1.6C12.8 4.4 15.6 7.0 15.6 11.1C15.6 14.8 13.0 17.8 9.9 17.8C6.6 17.8 4.4 15.1 4.4 11.7C4.4 9.2 5.8 7.2 7.2 5.8C7.0 7.4 7.7 8.4 8.4 8.8C8.1 6.2 9.2 3.8 10.4 1.6ZM10.1 10.4C8.9 11.6 8.2 12.7 8.2 13.9C8.2 15.1 9.0 15.9 10.0 15.9C11.1 15.9 12.0 15.0 12.0 13.8C12.0 12.5 11.1 11.4 10.1 10.4Z"/></svg>`;
 
 function computeReachableGraph(state) {
   const reachableNodes = new Set();
@@ -356,7 +382,11 @@ export function renderMapBoardHtml(
   const baseGap = compact ? 18 : 24;
   const passedGap = 12;
   const NODE_HALF_H = 21;
+  const BOSS_NODE_HALF_H = compact ? 27 : 31;
   const PASSED_NODE_HALF_H = 16;
+  // Scroll paper head/foot margins keep torn paper edges and enlarged boss emblem safely inside .map-board
+  const TOP_PAD = compact ? 30 : 38;
+  const BOTTOM_PAD = compact ? 24 : 30;
 
   let currentRowIdx = -1;
   let nextRowIdx = -1;
@@ -373,20 +403,21 @@ export function renderMapBoardHtml(
   const gapAbove = state.map.map((_, rIdx) =>
     rIdx === totalRows - 1 ? 0 : isPassedRow(rIdx) ? passedGap : baseGap
   );
-  const totalHeight =
+  const contentHeight =
     rowHeights.reduce((sum, h) => sum + h, 0) + gapAbove.reduce((sum, g) => sum + g, 0);
+  const totalHeight = TOP_PAD + contentHeight + BOTTOM_PAD;
 
   const rowTops = [];
   let offsetFromBottom = 0;
   for (let rIdx = 0; rIdx < totalRows; rIdx += 1) {
-    rowTops[rIdx] = totalHeight - offsetFromBottom - rowHeights[rIdx];
+    rowTops[rIdx] = TOP_PAD + (contentHeight - offsetFromBottom - rowHeights[rIdx]);
     offsetFromBottom += rowHeights[rIdx] + gapAbove[rIdx];
   }
 
   const nodeCoords = new Map();
   state.map.forEach((row, rIdx) => {
     const centerY = rowTops[rIdx] + rowHeights[rIdx] / 2;
-    const halfH = isPassedRow(rIdx) ? PASSED_NODE_HALF_H : NODE_HALF_H;
+    const baseHalfH = isPassedRow(rIdx) ? PASSED_NODE_HALF_H : NODE_HALF_H;
     row.forEach((node, cIdx) => {
       const slotCol =
         typeof node.slotCol === 'number'
@@ -400,6 +431,7 @@ export function renderMapBoardHtml(
           : Number((14 + (slotCol / 3) * 72).toFixed(2))
         : Number((15 + (slotCol / 3) * 73).toFixed(2));
       const svgX = Number((xPct * 10).toFixed(1));
+      const halfH = node.type === 'boss' ? BOSS_NODE_HALF_H : baseHalfH;
       nodeCoords.set(node.id, { xPct, svgX, centerY, halfH });
     });
   });
@@ -423,7 +455,7 @@ export function renderMapBoardHtml(
         let stateClass = 'edge-unreachable';
         if (isActive) {
           priority = 3;
-          stateClass = 'edge-active';
+          stateClass = 'edge-active edge-available';
         } else if (isTraveled) {
           priority = 2;
           stateClass = 'edge-traveled';
@@ -434,8 +466,14 @@ export function renderMapBoardHtml(
 
         const y1 = Number((from.centerY - from.halfH).toFixed(1));
         const y2 = Number((to.centerY + to.halfH).toFixed(1));
-        const midY = Number(((y1 + y2) / 2).toFixed(1));
-        const d = `M ${from.svgX} ${y1} C ${from.svgX} ${midY}, ${to.svgX} ${midY}, ${to.svgX} ${y2}`;
+        const [j1, j2] = hashEdgeJitter(edgeKey);
+        const dx = to.svgX - from.svgX;
+        const dy = y2 - y1;
+        const c1x = Number((from.svgX + dx * 0.16 + j1 * 13).toFixed(1));
+        const c2x = Number((to.svgX - dx * 0.16 + j2 * 13).toFixed(1));
+        const c1y = Number((y1 + dy * (0.42 + j2 * 0.07)).toFixed(1));
+        const c2y = Number((y1 + dy * (0.58 - j1 * 0.07)).toFixed(1));
+        const d = `M ${from.svgX} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${to.svgX} ${y2}`;
 
         edgeRecords.push({
           priority,
@@ -463,6 +501,10 @@ export function renderMapBoardHtml(
   const pendingNeow = hasPendingNeowBlessing(state);
   const curAct = state.act ?? 1;
   const hasEmeraldKey = Boolean(state.keys?.emerald);
+  const parchmentUrl = getBitmapArtUrl('scenes', 'map_parchment');
+  const parchmentStyle = parchmentUrl
+    ? ` --map-parchment-tex: url('${escapeHtml(parchmentUrl)}');`
+    : '';
   const rowsHtml = state.map
     .map((row, rIdx) => {
       const nodesHtml = row
@@ -527,8 +569,9 @@ export function renderMapBoardHtml(
               aria-disabled="${interactive && isAvailable ? 'false' : 'true'}"
             >
               <span class="node-icon-wrap node-type-${escapeHtml(node.type)}">${getNodeIconSvg(node.type)}</span>
-              ${isBurningElite ? '<span class="burning-elite-flame" aria-hidden="true">🔥</span>' : ''}
-              ${node.visited && !isCurrent ? '<span class="node-visited-check" aria-hidden="true">✓</span>' : ''}
+              ${isBurningElite ? `<span class="burning-elite-flame" aria-hidden="true">${BURNING_ELITE_FLAME_SVG}</span>` : ''}
+              ${isCurrent ? `<span class="node-current-ring" aria-hidden="true">${HAND_DRAWN_CURRENT_RING_SVG}</span>` : ''}
+              ${node.visited && !isCurrent ? `<span class="node-visited-check" aria-hidden="true">${HAND_DRAWN_VISITED_RING_SVG}</span>` : ''}
             </button>
           `;
         })
@@ -545,19 +588,21 @@ export function renderMapBoardHtml(
         .filter(Boolean)
         .join(' ');
       const bossXPct = isBossRow ? nodeCoords.get(row[0].id)?.xPct ?? 50 : 50;
+      const bossLabelOffset = compact ? 36 : 44;
 
       return `
         <div class="${rowCls}" style="top: ${rowTops[rIdx]}px; height: ${rowHeights[rIdx]}px;">
           <span class="map-floor-tag">F${rIdx + 1}</span>
           ${nodesHtml}
-          ${isBossRow ? `<span class="map-boss-name" style="left: calc(${bossXPct}% + 40px);">${escapeHtml(bossName)}</span>` : ''}
+          ${isBossRow ? `<span class="map-boss-name" style="left: calc(${bossXPct}% + ${bossLabelOffset}px);">${escapeHtml(bossName)}</span>` : ''}
         </div>
       `;
     })
     .join('');
 
   return `
-    <div class="map-board ${interactive ? '' : 'map-readonly'} ${curAct === 4 ? 'map-board-act4' : ''} ${compact ? 'map-board-compact' : ''}" style="height: ${totalHeight}px;">
+    <div class="map-board ${interactive ? '' : 'map-readonly'} ${curAct === 4 ? 'map-board-act4' : ''} ${compact ? 'map-board-compact' : ''} ${parchmentUrl ? 'has-parchment-tex' : 'parchment-vector-fallback'}" data-act="${escapeHtml(curAct)}" style="height: ${totalHeight}px;${parchmentStyle}">
+      <div class="map-parchment-backdrop" aria-hidden="true"><div class="map-parchment-sheet"></div></div>
       <svg class="map-edges-svg" viewBox="0 0 1000 ${totalHeight}" preserveAspectRatio="none" aria-hidden="true">${edgePathsHtml}</svg>
       ${rowsHtml}
     </div>

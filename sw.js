@@ -1623,6 +1623,7 @@ const LAZY_MEDIA_MANIFEST = {
   './assets/art/scenes/boss_treasure.webp': '9acdfc56',
   './assets/art/scenes/campfire.webp': 'f92749ea',
   './assets/art/scenes/defeat.webp': '878762b6',
+  './assets/art/scenes/map_parchment.webp': '14b1365d',
   './assets/art/scenes/neow.webp': '354c1113',
   './assets/art/scenes/shop.webp': '50ea0bab',
   './assets/art/scenes/title.webp': 'da429a3c',

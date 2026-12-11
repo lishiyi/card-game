@@ -51,8 +51,8 @@
   }
 
   .map-node-btn.node-kind-boss {
-    width: 60px;
-    height: 60px;
+    width: 68px;
+    height: 68px;
   }
 
   .combat-arena {
@@ -706,7 +706,7 @@
 
   .map-board {
     padding: 0;
-    margin: 12px auto;
+    margin: 12px auto 14px;
   }
 
   .map-node-btn {
@@ -716,8 +716,8 @@
   }
 
   .map-node-btn.node-kind-boss {
-    width: 58px;
-    height: 58px;
+    width: 66px;
+    height: 66px;
   }
 
   .node-icon-wrap svg {
@@ -726,8 +726,8 @@
   }
 
   .map-node-btn.node-kind-boss .node-icon-wrap svg {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
   }
 
   .combat-arena {

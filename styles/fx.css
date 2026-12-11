@@ -137,10 +137,10 @@
 
 @keyframes nodePulseGlow {
   0%, 100% {
-    box-shadow: var(--shadow-soft), 0 0 0 0 hsla(38, 76%, 56%, 0.45);
+    transform: translate(-50%, -50%) scale(1);
   }
   50% {
-    box-shadow: var(--shadow-soft), 0 0 10px 2px hsla(38, 76%, 56%, 0.35);
+    transform: translate(-50%, -50%) scale(1.13);
   }
 }
 
@@ -816,22 +816,30 @@
   .fx-impact-svg,
   .fx-slash-arc,
   .fx-slash-arc-inner,
-  .fx-shock-ring {
+  .fx-shock-ring,
+  .map-node-btn.available,
+  .map-node-btn.node-burning-elite,
+  .map-board .map-node-btn.map-node-pending {
     animation: none !important;
   }
+}
+
+.map-node-btn.available:hover,
+.map-board.map-readonly .map-node-btn.available {
+  animation: none;
 }
 
 @keyframes burning-elite-pulse {
   0%,
   100% {
     box-shadow:
-      0 0 0 2px hsla(144, 92%, 52%, 0.72),
-      0 0 14px hsla(142, 96%, 50%, 0.62);
+      0 0 0 2px rgba(21, 122, 66, 0.62),
+      0 0 10px rgba(26, 148, 80, 0.42);
   }
   50% {
     box-shadow:
-      0 0 0 3px hsla(138, 100%, 64%, 0.92),
-      0 0 22px hsla(144, 100%, 54%, 0.85);
+      0 0 0 3.5px rgba(18, 146, 76, 0.85),
+      0 0 18px rgba(32, 168, 92, 0.62);
   }
 }
 

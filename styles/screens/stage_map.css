@@ -92,27 +92,190 @@
 }
 
 .legend-swatch.swatch-active {
-  border-top: 3px solid hsl(42, 95%, 64%);
-  box-shadow: 0 0 8px hsla(42, 95%, 60%, 0.65);
+  border-top: 3px solid #b8291e;
+  box-shadow: 0 0 4px rgba(184, 41, 30, 0.35);
 }
 
 .legend-swatch.swatch-traveled {
-  border-top: 2.5px solid hsl(152, 62%, 58%);
+  border-top: 2.8px solid #7a2319;
 }
 
 .legend-swatch.swatch-reachable {
-  border-top: 2px dashed hsl(36, 38%, 62%);
+  border-top: 2.2px dashed #4a3726;
 }
+
+/* === Aged Parchment Scroll Canvas (Original Slay the Spire Aesthetic) === */
 
 .map-board {
   position: relative;
+  isolation: isolate;
   width: min(820px, 100%);
-  margin: 10px auto;
+  margin: 12px auto 14px;
   padding: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 24px;
+  display: block;
+  background: transparent;
+  --parchment-act-edge: rgba(52, 88, 82, 0.16);
 }
+
+.map-board[data-act='1'] {
+  --parchment-act-edge: rgba(52, 88, 82, 0.16);
+}
+
+.map-board[data-act='2'] {
+  --parchment-act-edge: rgba(168, 112, 32, 0.16);
+}
+
+.map-board[data-act='3'] {
+  --parchment-act-edge: rgba(94, 62, 122, 0.18);
+}
+
+.map-board[data-act='4'] {
+  --parchment-act-edge: rgba(140, 32, 26, 0.22);
+}
+
+/* Top & bottom rolled scroll wooden rod shadows (strictly inset to prevent horizontal overflow) */
+.map-board::before,
+.map-board::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 14px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 999px;
+}
+
+.map-board::before {
+  top: -2px;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 10, 6, 0.88) 0%,
+    rgba(62, 40, 22, 0.56) 46%,
+    rgba(18, 11, 6, 0.42) 100%
+  );
+  box-shadow: 0 5px 12px rgba(6, 4, 2, 0.65);
+}
+
+.map-board::after {
+  bottom: -2px;
+  background: linear-gradient(
+    0deg,
+    rgba(16, 10, 6, 0.88) 0%,
+    rgba(62, 40, 22, 0.56) 46%,
+    rgba(18, 11, 6, 0.42) 100%
+  );
+  box-shadow: 0 -4px 12px rgba(6, 4, 2, 0.62);
+}
+
+/* Drop-shadow wrapper follows the exact organic torn paper silhouette */
+.map-parchment-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 24px rgba(7, 4, 2, 0.72)) drop-shadow(0 2px 5px rgba(10, 6, 2, 0.45));
+}
+
+.map-parchment-sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background-color: #d8c398;
+  /* Layered parchment: toasted vignette + fold creases + act tint + paper grain fallback */
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(82, 52, 22, 0.34) 0%,
+      rgba(116, 78, 36, 0.1) 5%,
+      transparent 14%,
+      transparent 86%,
+      rgba(116, 78, 36, 0.1) 95%,
+      rgba(82, 52, 22, 0.34) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(74, 46, 20, 0.34) 0%,
+      rgba(104, 68, 32, 0.08) 42px,
+      transparent 96px,
+      transparent calc(100% - 96px),
+      rgba(104, 68, 32, 0.09) calc(100% - 40px),
+      rgba(74, 46, 20, 0.36) 100%
+    ),
+    radial-gradient(ellipse 92% 18% at 50% 0%, var(--parchment-act-edge), transparent 76%),
+    radial-gradient(ellipse 92% 18% at 50% 100%, var(--parchment-act-edge), transparent 76%),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 236px,
+      rgba(96, 66, 32, 0.055) 238px,
+      rgba(255, 248, 226, 0.095) 240px,
+      transparent 244px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.085'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #e1d2ad 0%, #d9c499 48%, #cdb484 100%);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 160px 160px, 100% 100%;
+  box-shadow:
+    inset 0 0 28px rgba(72, 44, 18, 0.34),
+    inset 1px 0 0 rgba(255, 245, 218, 0.34),
+    inset -1px 0 0 rgba(70, 44, 18, 0.32);
+
+  /* Organic irregular torn paper top & bottom edges (never clips nodes thanks to TOP_PAD/BOTTOM_PAD) */
+  -webkit-mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='16' viewBox='0 0 360 16'%3E%3Cpath fill='%23fff' d='M0 8 L14 4 L29 10 L46 6 L61 11 L78 4 L95 9 L114 5 L129 12 L147 6 L166 10 L184 3 L203 9 L221 5 L238 11 L257 6 L274 10 L292 4 L311 9 L329 5 L346 11 L360 8 L360 16 L0 16 Z'/%3E%3C/svg%3E"),
+    linear-gradient(#fff, #fff),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='16' viewBox='0 0 360 16'%3E%3Cpath fill='%23fff' d='M0 0 L360 0 L360 8 L345 12 L326 6 L309 11 L291 5 L273 12 L254 7 L237 11 L218 5 L201 10 L182 6 L163 12 L145 7 L127 11 L108 4 L91 10 L74 6 L56 12 L38 7 L20 11 L0 8 Z'/%3E%3C/svg%3E");
+  -webkit-mask-position: 0 0, 0 15px, 0 100%;
+  -webkit-mask-size: 360px 16px, 100% calc(100% - 30px), 360px 16px;
+  -webkit-mask-repeat: repeat-x, no-repeat, repeat-x;
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='16' viewBox='0 0 360 16'%3E%3Cpath fill='%23fff' d='M0 8 L14 4 L29 10 L46 6 L61 11 L78 4 L95 9 L114 5 L129 12 L147 6 L166 10 L184 3 L203 9 L221 5 L238 11 L257 6 L274 10 L292 4 L311 9 L329 5 L346 11 L360 8 L360 16 L0 16 Z'/%3E%3C/svg%3E"),
+    linear-gradient(#fff, #fff),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='16' viewBox='0 0 360 16'%3E%3Cpath fill='%23fff' d='M0 0 L360 0 L360 8 L345 12 L326 6 L309 11 L291 5 L273 12 L254 7 L237 11 L218 5 L201 10 L182 6 L163 12 L145 7 L127 11 L108 4 L91 10 L74 6 L56 12 L38 7 L20 11 L0 8 Z'/%3E%3C/svg%3E");
+  mask-position: 0 0, 0 15px, 0 100%;
+  mask-size: 360px 16px, 100% calc(100% - 30px), 360px 16px;
+  mask-repeat: repeat-x, no-repeat, repeat-x;
+}
+
+/* Illustrated mode layers the seamless 512x512 WebP parchment fiber texture */
+.map-board.has-parchment-tex .map-parchment-sheet {
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(82, 52, 22, 0.34) 0%,
+      rgba(116, 78, 36, 0.1) 5%,
+      transparent 14%,
+      transparent 86%,
+      rgba(116, 78, 36, 0.1) 95%,
+      rgba(82, 52, 22, 0.34) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(74, 46, 20, 0.34) 0%,
+      rgba(104, 68, 32, 0.08) 42px,
+      transparent 96px,
+      transparent calc(100% - 96px),
+      rgba(104, 68, 32, 0.09) calc(100% - 40px),
+      rgba(74, 46, 20, 0.36) 100%
+    ),
+    radial-gradient(ellipse 92% 18% at 50% 0%, var(--parchment-act-edge), transparent 76%),
+    radial-gradient(ellipse 92% 18% at 50% 100%, var(--parchment-act-edge), transparent 76%),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 236px,
+      rgba(96, 66, 32, 0.055) 238px,
+      rgba(255, 248, 226, 0.095) 240px,
+      transparent 244px
+    ),
+    var(--map-parchment-tex),
+    linear-gradient(180deg, #dfcfa9 0%, #d6c195 50%, #cdb484 100%);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 384px 384px, 100% 100%;
+}
+
+/* === Charcoal / Ink Dotted Route Paths === */
 
 .map-edges-svg {
   position: absolute;
@@ -121,12 +284,12 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 
 .map-edge-glow {
   fill: none;
-  stroke: hsla(42, 96%, 62%, 0.32);
+  stroke: rgba(250, 242, 220, 0.82);
   stroke-width: 7px;
   stroke-linecap: round;
 }
@@ -138,37 +301,44 @@
 }
 
 .map-edge-path.edge-unreachable {
-  stroke: hsla(28, 14%, 38%, 0.34);
-  stroke-width: 1.5px;
-  stroke-dasharray: 4 6;
+  stroke: rgba(84, 68, 48, 0.24);
+  stroke-width: 1.6px;
+  stroke-dasharray: 3 6;
 }
 
 .map-edge-path.edge-reachable {
-  stroke: hsla(36, 38%, 64%, 0.78);
-  stroke-width: 2.1px;
-  stroke-dasharray: 6 5;
+  stroke: #4a3726;
+  stroke-width: 2.3px;
+  stroke-dasharray: 4 6;
+  opacity: 0.88;
 }
 
 .map-edge-path.edge-traveled {
-  stroke: hsl(152, 62%, 58%);
-  stroke-width: 2.8px;
-}
-
-.map-edge-path.edge-active {
-  stroke: hsl(42, 96%, 66%);
+  stroke: #7a2319;
   stroke-width: 3px;
 }
 
-.map-edge-path.edge-hover-highlight {
-  stroke: hsl(46, 100%, 74%);
-  stroke-width: 3.4px;
-  stroke-dasharray: none;
-  opacity: 1;
+.map-edge-path.edge-active,
+.map-edge-path.edge-available {
+  stroke: #b8291e;
+  stroke-width: 3.2px;
 }
 
+.map-edge-path.edge-hover-highlight {
+  stroke: #a11e14;
+  stroke-width: 3.6px;
+  stroke-dasharray: none;
+  opacity: 1;
+  filter: drop-shadow(0 0 2px rgba(250, 242, 220, 0.9));
+}
+
+/* === Floor Rows & Handwritten Floor Labels === */
+
 .map-row {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
   height: 52px;
   display: flex;
   align-items: center;
@@ -176,16 +346,23 @@
 
 .map-floor-tag {
   position: absolute;
-  left: 4px;
+  left: 10px;
+  z-index: 2;
   font-size: 0.76rem;
-  font-family: var(--font-mono);
-  color: var(--text-ash);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #665038;
+  text-shadow: 0 1px 0 rgba(255, 248, 228, 0.55);
   pointer-events: none;
 }
+
+/* === Ink-Stamped Map Nodes (Transparent Hitbox, Direct Paper Ink) === */
 
 .map-node-btn {
   position: absolute;
   top: 50%;
+  z-index: 2;
   transform: translate(-50%, -50%);
   width: 50px;
   height: 50px;
@@ -194,49 +371,16 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, hsl(28, 18%, 21%), hsl(24, 16%, 12%));
-  border: 1.5px solid hsla(34, 24%, 40%, 0.65);
-  color: var(--text-sand);
-  box-shadow: 0 3px 10px hsla(20, 30%, 4%, 0.55);
-  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
-}
-
-.map-node-btn.node-kind-combat {
-  border-color: hsla(156, 48%, 44%, 0.58);
-  background: radial-gradient(circle at 38% 30%, hsl(160, 26%, 19%), hsl(162, 18%, 11%));
+  background: transparent;
+  border: 2px solid transparent;
+  color: #231a13;
+  box-shadow: none;
+  transition: transform 0.16s ease, opacity 0.16s ease, filter 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .map-node-btn.node-kind-boss {
-  width: 64px;
-  height: 64px;
-  border-width: 2px;
-  border-color: hsla(38, 84%, 56%, 0.8);
-  background: radial-gradient(circle at 38% 30%, hsl(14, 46%, 24%), hsl(12, 34%, 12%));
-}
-
-.map-node-btn.node-kind-elite {
-  border-color: hsla(8, 66%, 48%, 0.68);
-  background: radial-gradient(circle at 38% 30%, hsl(8, 38%, 21%), hsl(10, 24%, 12%));
-}
-
-.map-node-btn.node-kind-rest {
-  border-color: hsla(26, 70%, 50%, 0.64);
-  background: radial-gradient(circle at 38% 30%, hsl(24, 34%, 21%), hsl(22, 22%, 12%));
-}
-
-.map-node-btn.node-kind-shop {
-  border-color: hsla(45, 72%, 50%, 0.64);
-  background: radial-gradient(circle at 38% 30%, hsl(42, 34%, 21%), hsl(34, 22%, 12%));
-}
-
-.map-node-btn.node-kind-event {
-  border-color: hsla(268, 56%, 54%, 0.62);
-  background: radial-gradient(circle at 38% 30%, hsl(268, 28%, 21%), hsl(262, 22%, 12%));
-}
-
-.map-node-btn.node-kind-treasure {
-  border-color: hsla(42, 82%, 54%, 0.75);
-  background: radial-gradient(circle at 38% 30%, hsl(38, 44%, 22%), hsl(32, 26%, 12%));
+  width: 74px;
+  height: 74px;
 }
 
 .map-node-btn[aria-disabled='true'] {
@@ -248,37 +392,49 @@
 }
 
 .map-node-btn.unreachable {
-  opacity: 0.36;
-  filter: saturate(0.45);
-  color: var(--text-ash);
+  opacity: 0.34;
+  filter: saturate(0.28) contrast(0.86);
 }
 
 .map-node-btn.visited {
-  border-color: hsla(152, 54%, 48%, 0.68);
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
 .map-node-btn.current-pos {
-  background: radial-gradient(circle at 35% 30%, hsl(154, 38%, 26%), hsl(152, 28%, 14%));
-  border-color: hsl(152, 72%, 58%);
-  border-width: 2px;
-  color: var(--text-ivory);
   opacity: 1;
-  box-shadow: 0 0 0 3px hsla(152, 72%, 54%, 0.42), 0 0 16px hsla(152, 70%, 48%, 0.36);
+  z-index: 4;
+  background: radial-gradient(circle, rgba(184, 41, 30, 0.16) 24%, rgba(255, 246, 220, 0.24) 58%, transparent 74%);
 }
 
 .map-node-btn.available {
-  border-color: hsl(42, 92%, 62%);
-  border-width: 2px;
-  color: var(--text-ivory);
-  box-shadow: 0 0 0 2px hsla(42, 92%, 58%, 0.32), var(--shadow-soft), var(--bevel-highlight);
+  z-index: 3;
+}
+
+.map-node-btn.available::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px dashed rgba(184, 41, 30, 0.72);
+  background: radial-gradient(circle, rgba(255, 249, 230, 0.62) 26%, rgba(184, 41, 30, 0.12) 66%, transparent 76%);
+  pointer-events: none;
+  transition: border-color 0.16s ease, border-style 0.16s ease, transform 0.16s ease, background 0.16s ease;
 }
 
 .map-node-btn.available:hover {
-  transform: translate(-50%, -50%) scale(1.1);
+  transform: translate(-50%, -50%) scale(1.18);
+  z-index: 5;
+}
+
+.map-node-btn.available:hover::before {
+  border-style: solid;
+  border-color: #b8291e;
+  background: radial-gradient(circle, rgba(255, 250, 234, 0.78) 30%, rgba(184, 41, 30, 0.18) 68%, transparent 78%);
 }
 
 .node-icon-wrap {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -292,15 +448,20 @@
 }
 
 .node-icon-wrap svg {
-  width: 28px;
-  height: 28px;
+  width: 29px;
+  height: 29px;
+}
+
+.map-board .node-icon-wrap svg {
+  filter: drop-shadow(0 1px 0 rgba(255, 248, 228, 0.62));
 }
 
 .map-node-btn.node-kind-boss .node-icon-wrap svg {
-  width: 36px;
-  height: 36px;
+  width: 46px;
+  height: 46px;
 }
 
+/* Bright icon defaults (used on dark surfaces such as #map-confirm-bar) */
 .node-icon-wrap.node-type-combat {
   color: hsl(156, 62%, 66%);
 }
@@ -329,22 +490,66 @@
   color: hsl(40, 100%, 68%);
 }
 
-.node-visited-check {
+/* High-contrast charcoal & dark-ink semantic pigments stamped directly onto aged parchment */
+.map-board .node-icon-wrap.node-type-combat {
+  color: #231a13;
+}
+
+.map-board .node-icon-wrap.node-type-elite {
+  color: #8c1d18;
+}
+
+.map-board .node-icon-wrap.node-type-rest {
+  color: #9c3d0c;
+}
+
+.map-board .node-icon-wrap.node-type-shop {
+  color: #7c520a;
+}
+
+.map-board .node-icon-wrap.node-type-event {
+  color: #4a2566;
+}
+
+.map-board .node-icon-wrap.node-type-treasure {
+  color: #6e470c;
+}
+
+.map-board .node-icon-wrap.node-type-boss {
+  color: #3a1210;
+}
+
+.map-board .map-node-btn.available:hover .node-icon-wrap {
+  filter: contrast(1.18) brightness(0.88);
+}
+
+/* Hand-drawn vermilion brush circle around visited & current rooms */
+.node-visited-check,
+.node-current-ring {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  inset: -4px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: hsl(152, 58%, 34%);
-  border: 1.5px solid hsl(152, 74%, 64%);
-  color: hsl(0, 0%, 100%);
-  font-size: 0.62rem;
-  font-weight: 800;
-  line-height: 1;
   pointer-events: none;
+  color: #b5261b;
 }
 
+.node-current-ring {
+  inset: -6px;
+  color: #b82218;
+  filter: drop-shadow(0 0 3px rgba(184, 34, 24, 0.34));
+}
+
+.node-visited-check .node-brush-ring-svg,
+.node-current-ring .node-brush-ring-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-node-btn.node-kind-boss .node-visited-check,
+.map-node-btn.node-kind-boss .node-current-ring {
+  inset: -5px;
+}
