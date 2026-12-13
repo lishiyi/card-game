@@ -1,0 +1,3 @@
+{
+  "install": "node -v && (python3 -c 'import PIL' 2>/dev/null || python3 -m pip install --user --quiet --no-input pillow) && npm run sync:sw -- --check"
+}
