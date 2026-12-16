@@ -666,7 +666,11 @@ export function createNewRun(options = {}) {
       ? [...new Set(getDailyModifierDefs(options.customModifierIds).map((m) => m.id))]
       : [];
 
-  const seed = dailySpec ? dailySpec.seed : normalizeSeed(options.seed);
+  const seed = dailySpec
+    ? dailySpec.seed
+    : normalizeSeed(options.seed, {
+        strict: Boolean(options.isChallengeRun || options.strictSeed),
+      });
   const characterId = normalizeCharacterId(dailySpec ? dailySpec.characterId : options.characterId);
   const charDef = getCharacterDef(characterId);
   const ascension = dailySpec

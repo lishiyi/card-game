@@ -15,7 +15,7 @@ import { ENEMY_TEMPLATES } from '../data/enemies.js';
 import { POTION_LIBRARY, RELIC_LIBRARY } from '../data/relics.js';
 import { getDailyModifierDefs, hasDailyModifier } from './daily.js';
 import { ensureAchievementsMap, evaluateAchievements } from './achievements.js';
-import { formatSeedCode } from './rng.js';
+import { formatSeedCode, parseStrictSeedInput } from './rng.js';
 
 export const MAX_ASCENSION = 10;
 export const MAX_RUN_HISTORY = 50;
@@ -1441,6 +1441,12 @@ export function validateSaveBackup(rawInput, expectedFloors = 16) {
       !Number.isFinite(r.player.maxHp)
     ) {
       return { ok: false, reason: '存档中的对局进度已损坏或不兼容。' };
+    }
+    if (r.seed !== undefined && parseStrictSeedInput(r.seed) === null) {
+      return { ok: false, reason: '存档中的对局种子无效或已损坏。' };
+    }
+    if (r.rngState !== undefined && (typeof r.rngState !== 'number' || !Number.isFinite(r.rngState))) {
+      return { ok: false, reason: '存档中的随机状态已损坏。' };
     }
     validatedRun = migrateLegacyRunCards(structuredClone(r));
   }

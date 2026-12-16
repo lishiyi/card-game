@@ -27,14 +27,17 @@ import {
   formatSeedCode,
   parseChallengeInput,
   parseSeedInput,
+  parseStrictSeedInput,
 } from '../../engine/rng.js';
 import { saveSettings } from '../settings.js';
 import {
   clearChallengeQueryFromLocation,
+  clearSavedRun,
+  hasIncomingChallengeQuery,
   loadSavedRun,
   persistRun,
   readIncomingChallengeFromLocation,
-  RUN_STORAGE_KEY,
+  resetPersistCache,
 } from './storage.js';
 
 export function buildNewRunOptions(meta, overrides = {}) {
@@ -51,8 +54,9 @@ export function buildNewRunOptions(meta, overrides = {}) {
 }
 
 export function resolveInitialRunSession({ meta, settings }) {
+  const hadChallengeQuery = hasIncomingChallengeQuery();
   const incomingChallenge = readIncomingChallengeFromLocation();
-  if (incomingChallenge) {
+  if (incomingChallenge || hadChallengeQuery) {
     clearChallengeQueryFromLocation();
   }
 
@@ -61,8 +65,14 @@ export function resolveInitialRunSession({ meta, settings }) {
   let initialModal = null;
   let initialPendingChallenge = null;
   let initialNotice = '';
+  let initialNoticeTone = 'normal';
   let initialShowCharacterSelect = false;
   let state = null;
+
+  if (!incomingChallenge && hadChallengeQuery) {
+    initialNotice = '挑战链接中的种子或日期无效，已忽略该链接，请核对后重试。';
+    initialNoticeTone = 'warn';
+  }
 
   if (incomingChallenge && !hasActiveSave) {
     if (incomingChallenge.isDaily && incomingChallenge.dailyDateKey) {
@@ -113,6 +123,7 @@ export function resolveInitialRunSession({ meta, settings }) {
     initialModal,
     initialPendingChallenge,
     initialNotice,
+    initialNoticeTone,
     initialShowCharacterSelect,
   };
 }
@@ -169,27 +180,47 @@ export function createRunLifecycle({
       return false;
     }
     const { backup, summary } = check;
-    setMeta(backup.meta);
-    saveMeta(backup.meta);
-    if (backup.settings) {
-      setSettings(backup.settings);
-      saveSettings(backup.settings);
-      fxManager.applyAnimSpeedAttr();
-      bgmEngine.syncSettings();
+    const prevMeta = getMeta();
+    if (!saveMeta(backup.meta)) {
+      ui.backupFeedback = '导入失败：本地存储空间不足或写入受限，未能保存存档，请清理浏览器缓存后重试。';
+      ui.backupFeedbackTone = 'warn';
+      soundEngine.play('error');
+      render();
+      return false;
     }
     if (backup.activeRun) {
+      resetPersistCache();
+      if (!persistRun(backup.activeRun)) {
+        if (prevMeta) {
+          saveMeta(prevMeta);
+        }
+        ui.backupFeedback = '导入失败：本地存储空间不足或写入受限，未能保存进行中对局，请清理浏览器缓存后重试。';
+        ui.backupFeedbackTone = 'warn';
+        soundEngine.play('error');
+        render();
+        return false;
+      }
+      setMeta(backup.meta);
+      if (backup.settings) {
+        setSettings(backup.settings);
+        saveSettings(backup.settings);
+        fxManager.applyAnimSpeedAttr();
+        bgmEngine.syncSettings();
+      }
       setState(backup.activeRun);
-      persistRun(backup.activeRun);
       ui.showCharacterSelect = false;
       ui.menuView = 'home';
       ui.selectedCharacterId = backup.activeRun.characterId || backup.meta.selectedCharacterId || 'ironclad';
     } else {
-      setState(null);
-      try {
-        window.localStorage.removeItem(RUN_STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
+      setMeta(backup.meta);
+      if (backup.settings) {
+        setSettings(backup.settings);
+        saveSettings(backup.settings);
+        fxManager.applyAnimSpeedAttr();
+        bgmEngine.syncSettings();
       }
+      setState(null);
+      clearSavedRun();
       ui.showCharacterSelect = true;
       ui.menuView = 'home';
       ui.selectedCharacterId = backup.meta.selectedCharacterId || 'ironclad';
@@ -213,6 +244,7 @@ export function createRunLifecycle({
     ui.selectedCharacterId = safeChar;
     ui.showCharacterSelect = false;
     ui.menuView = 'home';
+    resetPersistCache();
     setState(createNewRun(buildNewRunOptions(meta, { characterId: safeChar, ...overrides })));
     lastGameOverSummary = null;
     ui.pendingChallenge = null;
@@ -236,7 +268,14 @@ export function createRunLifecycle({
   function startChallengeRun(spec) {
     if (spec?.isDaily && spec?.dailyDateKey) {
       startDailyChallengeRun(spec.dailyDateKey);
-      return;
+      return true;
+    }
+    const validatedSeed = parseStrictSeedInput(spec?.seed);
+    if (validatedSeed === null) {
+      soundEngine.play('error');
+      setNotice('挑战种子无效，无法开启挑战对局。', 'warn');
+      render();
+      return false;
     }
     const meta = getMeta();
     const settings = getSettings();
@@ -256,7 +295,7 @@ export function createRunLifecycle({
     }
     const modDefs = Array.isArray(spec?.modifierIds) ? getDailyModifierDefs(spec.modifierIds) : [];
     launchRunForCharacter(targetChar, {
-      seed: spec.seed,
+      seed: validatedSeed,
       ascension: targetAsc,
       unlockAllOverride: true,
       isChallengeRun: true,
@@ -269,6 +308,7 @@ export function createRunLifecycle({
       `已进入好友种子挑战【${targetCharDef.name} · ${formatSeedCode(nextState.seed)} · 进阶 ${nextState.ascension}${modSuffix}】（不影响你的生涯解锁进度${autoEnabledExpansion ? '；已自动开启拓展角色' : ''}）！`
     );
     render();
+    return true;
   }
 
   function copySeedToClipboard(
@@ -347,7 +387,11 @@ export function createRunLifecycle({
     ui.seedInput = rawVal || '';
     const parsed = parseChallengeInput(rawVal, MAX_ASCENSION);
     if (!parsed) {
-      soundEngine.play('ui_click');
+      soundEngine.play('error');
+      if ((rawVal || '').trim()) {
+        setNotice('无效的种子代码或挑战链接，请检查格式（如 S-16 或有效挑战链接）。', 'warn');
+        render();
+      }
       if (inputEl) inputEl.focus();
       return false;
     }

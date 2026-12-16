@@ -13,8 +13,8 @@
  *    is warmed on demand via `WARM_CHARACTER_MEDIA` instead of downloading every class upfront.
  */
 
-const CACHE_VERSION = '__SW_CACHE_VERSION__';
-const CACHE_NAME = `sts-lite-pwa-${CACHE_VERSION}`;
+const RAW_CACHE_VERSION = '__SW_CACHE_VERSION__';
+const UNINJECTED_VERSION_SENTINEL = '__SW_CACHE_' + 'VERSION__';
 const MEDIA_CACHE_NAME = 'sts-lite-media-v1';
 const MEDIA_MANIFEST_KEY = './__media_manifest__';
 
@@ -1779,6 +1779,34 @@ const LAZY_MEDIA_MANIFEST = {
 };
 
 const ALL_MEDIA_MANIFEST = Object.assign({}, CORE_MEDIA_MANIFEST, LAZY_MEDIA_MANIFEST);
+
+function computeManifestFallbackVersion() {
+  let h1 = 2166136261 >>> 0;
+  let h2 = 0x811c9dc5 >>> 0;
+  const feed = (str) => {
+    for (let i = 0; i < str.length; i += 1) {
+      const ch = str.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 ^= ch + (i & 0xff);
+      h2 = Math.imul(h2, 16777619) >>> 0;
+    }
+    h1 ^= 0xff;
+    h1 = Math.imul(h1, 16777619) >>> 0;
+  };
+  for (const url of PRECACHE_URLS) feed(url);
+  for (const url of LAZY_PRECACHE_URLS) feed(url);
+  for (const [url, hash] of Object.entries(ALL_MEDIA_MANIFEST)) {
+    feed(`${url}:${hash}`);
+  }
+  return `dev-${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0').slice(0, 4)}`;
+}
+
+const CACHE_VERSION =
+  !RAW_CACHE_VERSION || RAW_CACHE_VERSION === UNINJECTED_VERSION_SENTINEL
+    ? computeManifestFallbackVersion()
+    : RAW_CACHE_VERSION;
+const CACHE_NAME = `sts-lite-pwa-${CACHE_VERSION}`;
 
 function stripUrlQuery(rawUrl) {
   try {

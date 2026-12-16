@@ -12,7 +12,7 @@ import {
   saveMeta,
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
-import { formatSeedCode, parseSeedInput } from '../../engine/rng.js';
+import { formatSeedCode, parseStrictSeedInput } from '../../engine/rng.js';
 import { saveSettings } from '../settings.js';
 
 export const MENU_ACTIONS = {
@@ -203,7 +203,13 @@ export const MENU_ACTIONS = {
 
   'replay-history-seed'(ctx, target) {
     const { meta, soundEngine } = ctx;
-    const seedVal = parseSeedInput(target.dataset.seed);
+    const seedVal = parseStrictSeedInput(target.dataset.seed);
+    if (seedVal === null) {
+      soundEngine.play('error');
+      ctx.setNotice('该历史战绩缺少有效种子，无法复现同图挑战。', 'warn');
+      ctx.render();
+      return;
+    }
     const reqChar = normalizeCharacterId(target.dataset.characterId || ctx.state?.characterId);
     const maxAllowed = getMaxAscensionForCharacter(meta, reqChar);
     const reqAsc = Number(target.dataset.ascension ?? 0);
@@ -213,7 +219,7 @@ export const MENU_ACTIONS = {
     meta.selectedAscension = safeAsc;
     saveMeta(meta);
     ctx.launchRunForCharacter(reqChar, {
-      seed: seedVal ?? undefined,
+      seed: seedVal,
       ascension: safeAsc,
     });
     soundEngine.play('upgrade');

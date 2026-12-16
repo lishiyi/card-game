@@ -119,7 +119,10 @@ class MockResponse {
 }
 
 function loadSwInstance({ cacheStorage, version, transformSource = null }) {
-  let code = fs.readFileSync(SW_PATH, 'utf8').replace('__SW_CACHE_VERSION__', version);
+  let code = fs.readFileSync(SW_PATH, 'utf8');
+  if (version !== null && version !== undefined) {
+    code = code.replace('__SW_CACHE_VERSION__', version);
+  }
   if (typeof transformSource === 'function') {
     code = transformSource(code);
   }
@@ -318,7 +321,7 @@ test('R0 Service Worker: persistent cross-deploy media cache avoids re-downloadi
       src
         .replace(new RegExp(`('${changedCore.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\\s*')[0-9a-f]{8}'`), `$1ffffffff'`)
         .replace(new RegExp(`('${changedLazy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\\s*')[0-9a-f]{8}'`), `$1eeeeeeee'`)
-        .replace(new RegExp(`\\s*'${removedLazy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\\s*'[0-9a-f]{8}',\\n`), '\n'),
+        .replace(new RegExp(`\\s*'${removedLazy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}':\\s*'[0-9a-f]{8}',\\r?\\n`), '\n'),
   });
 
   await sw3.dispatchLifecycle('install');
@@ -348,6 +351,53 @@ test('R0 Service Worker: persistent cross-deploy media cache avoids re-downloadi
   assert.equal(await refreshedCore.text(), `body:v3:${toAbsUrl(changedCore)}`);
   const refreshedLazy = await mediaBucket.match(changedLazy);
   assert.equal(await refreshedLazy.text(), `body:v3:${toAbsUrl(changedLazy)}`);
+});
+
+test('SW un-injected cache version placeholder falls back to deterministic manifest hash and preserves injected behavior', async () => {
+  const caches = createMemoryCacheStorage();
+  const literalPlaceholderCache = `sts-lite-pwa-${'__SW_CACHE_' + 'VERSION__'}`;
+
+  // 1. Without CI placeholder injection, cache name must NOT be literal placeholder
+  const swDevA = loadSwInstance({ cacheStorage: caches, version: null });
+  await swDevA.dispatchLifecycle('install');
+  await swDevA.dispatchLifecycle('activate');
+
+  const devShellBucketsA = [...caches._buckets.keys()].filter((k) => k.startsWith('sts-lite-pwa-'));
+  assert.equal(devShellBucketsA.length, 1);
+  assert.notEqual(devShellBucketsA[0], literalPlaceholderCache);
+  assert.match(devShellBucketsA[0], /^sts-lite-pwa-dev-[0-9a-f]{12}$/);
+
+  // 2. Same un-injected SW produces identical deterministic fallback cache name
+  const cachesSame = createMemoryCacheStorage();
+  const swDevSame = loadSwInstance({ cacheStorage: cachesSame, version: null });
+  await swDevSame.dispatchLifecycle('install');
+  const devShellBucketsSame = [...cachesSame._buckets.keys()].filter((k) => k.startsWith('sts-lite-pwa-'));
+  assert.deepEqual(devShellBucketsSame, devShellBucketsA);
+
+  // 3. Modifying a manifest entry changes the fallback cache name and prunes old fallback cache on activate
+  const swDevModified = loadSwInstance({
+    cacheStorage: caches,
+    version: null,
+    transformSource: (src) =>
+      src.replace(
+        /('\.\/assets\/art\/heroes\/ironclad\.webp':\s*')[0-9a-f]{8}'/,
+        `$1deadbeef'`
+      ),
+  });
+  await swDevModified.dispatchLifecycle('install');
+  await swDevModified.dispatchLifecycle('activate');
+
+  const devShellBucketsB = [...caches._buckets.keys()].filter((k) => k.startsWith('sts-lite-pwa-'));
+  assert.equal(devShellBucketsB.length, 1);
+  assert.notEqual(devShellBucketsB[0], devShellBucketsA[0]);
+  assert.match(devShellBucketsB[0], /^sts-lite-pwa-dev-[0-9a-f]{12}$/);
+
+  // 4. Explicit CI-injected version still uses exact injected cache name
+  const swInjected = loadSwInstance({ cacheStorage: caches, version: 'release-99' });
+  await swInjected.dispatchLifecycle('install');
+  await swInjected.dispatchLifecycle('activate');
+  assert.equal(caches._buckets.has('sts-lite-pwa-release-99'), true);
+  assert.equal(caches._buckets.has(devShellBucketsB[0]), false);
 });
 
 test('R0 Client Warm Helper: deduplicates WARM_CHARACTER_MEDIA per controller and respects vector/standalone modes', () => {

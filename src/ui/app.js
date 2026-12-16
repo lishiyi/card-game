@@ -84,6 +84,7 @@ export function mountSpireApp(rootEl) {
     initialModal,
     initialPendingChallenge,
     initialNotice,
+    initialNoticeTone,
     initialShowCharacterSelect,
   } = resolveInitialRunSession({ meta, settings });
   let state = initialState;
@@ -170,7 +171,7 @@ export function mountSpireApp(rootEl) {
     backupJsonDraft: '',
     seedInput: '',
     notice: initialNotice,
-    noticeTone: 'normal',
+    noticeTone: initialNoticeTone || 'normal',
   };
 
   let lastRenderedScreen = null;
@@ -704,6 +705,18 @@ export function mountSpireApp(rootEl) {
         render();
       },
       winOpts
+    );
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const docOpts = lifecycleSignal ? { signal: lifecycleSignal } : undefined;
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.visibilityState === 'hidden') {
+          flushPendingPersistRun();
+        }
+      },
+      docOpts
     );
   }
 

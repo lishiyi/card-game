@@ -7,28 +7,42 @@ export function formatSeedCode(seed) {
   return `S-${normalized.toString(36).toUpperCase()}`;
 }
 
-export function parseSeedInput(rawInput) {
-  if (typeof rawInput === 'number' && Number.isFinite(rawInput)) {
-    return (rawInput >>> 0) || 0x9e3779b9;
+export function parseStrictSeedInput(rawInput) {
+  if (typeof rawInput === 'number') {
+    return Number.isFinite(rawInput) ? (rawInput >>> 0) || 0x9e3779b9 : null;
   }
   if (typeof rawInput !== 'string') {
     return null;
   }
   const trimmed = rawInput.trim();
-  if (!trimmed) {
+  if (!trimmed || trimmed.length > 64) {
     return null;
   }
-  if (/^S-[0-9A-Z]+$/i.test(trimmed)) {
+  if (/^(?:nan|infinity|-infinity|undefined|null)$/i.test(trimmed)) {
+    return null;
+  }
+  if (/^C1-/i.test(trimmed)) {
+    return null;
+  }
+  if (/^S-/i.test(trimmed)) {
+    if (!/^S-[0-9A-Z]+$/i.test(trimmed)) {
+      return null;
+    }
     const parsed36 = Number.parseInt(trimmed.slice(2), 36);
     if (Number.isFinite(parsed36)) {
       return (parsed36 >>> 0) || 0x9e3779b9;
     }
+    return null;
   }
   if (/^\d+$/.test(trimmed)) {
     const parsed10 = Number(trimmed);
     if (Number.isFinite(parsed10)) {
       return (parsed10 >>> 0) || 0x9e3779b9;
     }
+    return null;
+  }
+  if (!/^[\p{L}\p{N}_:-]+$/u.test(trimmed) || !/[\p{L}\p{N}]/u.test(trimmed)) {
+    return null;
   }
   const upper = trimmed.toUpperCase();
   let h = 2166136261 >>> 0;
@@ -37,6 +51,10 @@ export function parseSeedInput(rawInput) {
     h = Math.imul(h, 16777619) >>> 0;
   }
   return h || 0x9e3779b9;
+}
+
+export function parseSeedInput(rawInput) {
+  return parseStrictSeedInput(rawInput);
 }
 
 export const SHARE_CODE_MODIFIER_ORDER = Object.freeze([
@@ -317,12 +335,20 @@ export function buildDailyChallengeUrl(baseHref, dateKey) {
   }
 }
 
-export function normalizeSeed(seed) {
-  const parsed = parseSeedInput(seed);
+export function normalizeSeed(seed, { strict = false } = {}) {
+  const isEmpty =
+    seed === undefined || seed === null || (typeof seed === 'string' && seed.trim() === '');
+  if (isEmpty) {
+    if (strict) {
+      throw new Error('Missing required seed');
+    }
+    return (Date.now() >>> 0) || 0x9e3779b9;
+  }
+  const parsed = parseStrictSeedInput(seed);
   if (parsed !== null) {
     return parsed;
   }
-  return (Date.now() >>> 0) || 0x9e3779b9;
+  throw new Error(`Invalid seed input: ${String(seed)}`);
 }
 
 export function nextRandom(state) {
