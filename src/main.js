@@ -1,5 +1,6 @@
 import { mountSpireApp } from './ui/app.js';
 import { flushPendingSwCharacterMediaWarm } from './ui/art_manifest.js';
+import { createPwaController } from './ui/pwa_env.js';
 
 function updateBootSplash(pct, label) {
   if (typeof document === 'undefined') return;
@@ -70,26 +71,6 @@ function triggerSwReload(worker = null) {
   }
 }
 
-let knownBuildId = null;
-function checkVersionManifestForUpdate(registration) {
-  if (typeof fetch !== 'function') return;
-  fetch('./version.json', { cache: 'no-store' })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      const remoteBuildId = data?.buildId;
-      if (!remoteBuildId) return;
-      if (knownBuildId === null) {
-        knownBuildId = remoteBuildId;
-        return;
-      }
-      if (remoteBuildId !== knownBuildId) {
-        knownBuildId = remoteBuildId;
-        registration?.update?.().catch(() => {});
-      }
-    })
-    .catch(() => {});
-}
-
 function isWaitingServiceWorker(worker) {
   if (!worker || typeof worker.postMessage !== 'function') return false;
   const controller = typeof navigator !== 'undefined' ? navigator.serviceWorker?.controller : null;
@@ -153,8 +134,18 @@ function showSwUpdateBanner(waitingWorker = null) {
   return banner;
 }
 
+const pwaController = createPwaController({
+  showUpdateBanner: showSwUpdateBanner,
+  isWaitingWorker: isWaitingServiceWorker,
+});
+
 if (typeof window !== 'undefined') {
   window.__SPIRE_SHOW_SW_UPDATE__ = showSwUpdateBanner;
+  window.__SPIRE_PWA__ = {
+    getStatus: () => pwaController.getStatus(),
+    checkForUpdates: () => pwaController.checkForUpdates(),
+    resetOfflineCaches: () => pwaController.resetOfflineCaches(),
+  };
 }
 
 if (
@@ -190,9 +181,11 @@ if (
   });
 
   const registerSpireServiceWorker = () => {
+    pwaController.seedBuildIdFromManifest();
     navigator.serviceWorker
       .register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((registration) => {
+        pwaController.setRegistration(registration);
         registration.update().catch(() => {});
         flushPendingSwCharacterMediaWarm();
 
@@ -224,7 +217,7 @@ if (
           if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60000) {
             lastCheck = Date.now();
             registration.update().catch(() => {});
-            checkVersionManifestForUpdate(registration);
+            pwaController.checkVersionManifestSilently(registration);
           }
         });
 

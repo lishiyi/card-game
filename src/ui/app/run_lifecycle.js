@@ -29,6 +29,11 @@ import {
   parseSeedInput,
   parseStrictSeedInput,
 } from '../../engine/rng.js';
+import {
+  isIosStandalonePwa,
+  isTouchMobileContext,
+  tryNativeShare,
+} from '../pwa_env.js';
 import { saveSettings } from '../settings.js';
 import {
   clearChallengeQueryFromLocation,
@@ -320,13 +325,39 @@ export function createRunLifecycle({
     const state = getState();
     const ui = getUi();
     const dailyKey = (dailyDateKeyOverride || '').trim();
+    const canPreferNativeShare =
+      (isIosStandalonePwa() || isTouchMobileContext()) &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function';
+
     if (dailyKey) {
       const dailyUrl = buildDailyChallengeUrl(window.location?.href || '', dailyKey);
-      writeTextToClipboard(dailyUrl);
       ui.seedInput = dailyUrl;
-      soundEngine.play('ui_click');
-      setNotice(`已复制每日挑战链接（${dailyKey}）：${dailyUrl}`);
-      render();
+      const fallbackCopy = () => {
+        writeTextToClipboard(dailyUrl);
+        soundEngine.play('ui_click');
+        setNotice(`已复制每日挑战链接（${dailyKey}）：${dailyUrl}`);
+        render();
+      };
+      if (canPreferNativeShare) {
+        return tryNativeShare({
+          title: '杀戮尖塔每日挑战',
+          text: `每日挑战（${dailyKey}）`,
+          url: dailyUrl,
+        }).then((res) => {
+          if (res.status === 'shared') {
+            soundEngine.play('ui_click');
+            setNotice(`已分享每日挑战链接（${dailyKey}）！`);
+            render();
+            return;
+          }
+          if (res.status === 'aborted') {
+            return;
+          }
+          fallbackCopy();
+        });
+      }
+      fallbackCopy();
       return;
     }
 
@@ -351,11 +382,32 @@ export function createRunLifecycle({
       MAX_ASCENSION,
       charId
     );
-    writeTextToClipboard(shareUrl);
     ui.seedInput = shareUrl;
-    soundEngine.play('ui_click');
-    setNotice(`已复制挑战链接（${charDef.name} · 种子 ${code} · 进阶 ${safeAsc}）：${shareUrl}`);
-    render();
+    const fallbackCopy = () => {
+      writeTextToClipboard(shareUrl);
+      soundEngine.play('ui_click');
+      setNotice(`已复制挑战链接（${charDef.name} · 种子 ${code} · 进阶 ${safeAsc}）：${shareUrl}`);
+      render();
+    };
+    if (canPreferNativeShare) {
+      return tryNativeShare({
+        title: '杀戮尖塔同图挑战',
+        text: `${charDef.name} · 种子 ${code} · 进阶 ${safeAsc}`,
+        url: shareUrl,
+      }).then((res) => {
+        if (res.status === 'shared') {
+          soundEngine.play('ui_click');
+          setNotice(`已分享挑战链接（${charDef.name} · 种子 ${code} · 进阶 ${safeAsc}）！`);
+          render();
+          return;
+        }
+        if (res.status === 'aborted') {
+          return;
+        }
+        fallbackCopy();
+      });
+    }
+    fallbackCopy();
   }
 
   function copyBattleReportToClipboard(report) {
@@ -372,10 +424,35 @@ export function createRunLifecycle({
         );
     const text = formatShareableBattleReport(report, shareUrl);
     ui.lastCopiedReport = text;
-    writeTextToClipboard(text);
-    soundEngine.play('upgrade');
-    setNotice(`已复制战绩卡到剪贴板（评分 ${report.score ?? 0} · ${report.grade || ''}），可直接粘贴分享给好友！`);
-    render();
+    const fallbackCopy = () => {
+      writeTextToClipboard(text);
+      soundEngine.play('upgrade');
+      setNotice(`已复制战绩卡到剪贴板（评分 ${report.score ?? 0} · ${report.grade || ''}），可直接粘贴分享给好友！`);
+      render();
+    };
+    const canPreferNativeShare =
+      (isIosStandalonePwa() || isTouchMobileContext()) &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function';
+    if (canPreferNativeShare) {
+      return tryNativeShare({
+        title: '杀戮尖塔战绩卡',
+        text,
+        url: shareUrl,
+      }).then((res) => {
+        if (res.status === 'shared') {
+          soundEngine.play('upgrade');
+          setNotice(`已分享战绩卡（评分 ${report.score ?? 0} · ${report.grade || ''}）！`);
+          render();
+          return;
+        }
+        if (res.status === 'aborted') {
+          return;
+        }
+        fallbackCopy();
+      });
+    }
+    fallbackCopy();
   }
 
   function startSeededRunFromInput(inputSelector = '#seed-input-box') {

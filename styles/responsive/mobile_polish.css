@@ -1036,6 +1036,34 @@
   }
 }
 
+/* iOS standalone PWA (Add to Home Screen): lock root document scroll on all remaining
+   non-map, non-combat screens (main menu, shop, rest, event, treasure, rewards, game over)
+   so .spire-shell acts as the fixed viewport inner scroller without rubber-band bounce.
+   Uses inset: 0 so inherited .spire-shell safe-top padding applies exactly once. */
+@media (display-mode: standalone) and (max-width: 720px) {
+  html:has(.spire-shell:not([data-screen='map']):not([data-screen='combat'])),
+  body:has(.spire-shell:not([data-screen='map']):not([data-screen='combat'])) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .spire-shell:not([data-screen='map']):not([data-screen='combat']) {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  body.spire-modal-open .spire-shell:not([data-screen='map']):not([data-screen='combat']) {
+    overflow-y: hidden !important;
+  }
+}
+
 /* ==========================================================================
    Phase 6: Mobile Responsive Overrides (<= 768px)
    ========================================================================== */

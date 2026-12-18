@@ -3,6 +3,7 @@ import { formatSeedCode } from '../../../engine/rng.js';
 import { BGM_TRACK_CATEGORIES, BGM_TRACK_LABELS, BGM_TRACK_ORDER } from '../../audio_manifest.js';
 import { escapeHtml } from '../../helpers.js';
 import { getUiIconSvg } from '../../icons.js';
+import { isSingleFileStandaloneBuild, isStandalonePwa } from '../../pwa_env.js';
 import { ANIM_SPEED_OPTIONS, ART_STYLE_OPTIONS, AUDIO_MODE_OPTIONS } from '../../settings.js';
 
 export function renderSettingsModal({ settings, ui, state }) {
@@ -489,6 +490,87 @@ export function renderSettingsModal({ settings, ui, state }) {
               </div>
             </section>
           </div>
+          ${(() => {
+            const isSingleFile = isSingleFileStandaloneBuild();
+            const pwaStatus =
+              typeof window !== 'undefined' && typeof window.__SPIRE_PWA__?.getStatus === 'function'
+                ? window.__SPIRE_PWA__.getStatus()
+                : { standalone: isStandalonePwa(), buildId: null };
+            const modeLabel = isSingleFile
+              ? '单文件离线版'
+              : pwaStatus?.standalone
+                ? '主屏幕全屏模式'
+                : '浏览器模式';
+            const buildId = pwaStatus?.buildId ? String(pwaStatus.buildId) : '';
+            const pwaFeedback = ui?.pwaFeedback || '';
+            const pwaTone = ui?.pwaFeedbackTone === 'warn' ? 'warn' : 'ok';
+            const pwaChecking = Boolean(ui?.pwaChecking);
+            const pwaResetConfirm = Boolean(ui?.pwaResetConfirm);
+
+            return `
+              <div class="settings-pwa-box" id="settings-pwa-box">
+                <div class="settings-pwa-head">
+                  <div class="settings-label">应用与离线</div>
+                  <div class="settings-pwa-meta">
+                    <span id="settings-pwa-mode-badge" class="settings-pwa-badge${pwaStatus?.standalone ? ' is-standalone' : ''}">${escapeHtml(modeLabel)}</span>
+                    ${buildId ? `<span id="settings-pwa-version-badge" class="settings-pwa-badge is-version">版本 ${escapeHtml(buildId)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="settings-desc">${
+                  isSingleFile
+                    ? '当前为单文件离线版，存档保存在本机本地数据中。'
+                    : '可手动检查最新内容，或在画面、资源异常时清理离线缓存并重新加载。'
+                }</div>
+                ${
+                  isSingleFile
+                    ? ''
+                    : `
+                      <div class="settings-pwa-actions">
+                        <button
+                          type="button"
+                          id="btn-pwa-check-update"
+                          class="btn-stone btn-compact"
+                          data-action="pwa-check-update"
+                          ${pwaChecking ? 'disabled' : ''}
+                        >
+                          ${pwaChecking ? '正在检查…' : '🔄 检查更新'}
+                        </button>
+                        <button
+                          type="button"
+                          id="btn-pwa-reset-cache"
+                          class="btn-stone btn-compact"
+                          data-action="pwa-reset-cache-request"
+                        >
+                          🧹 重置离线缓存
+                        </button>
+                      </div>
+                      ${
+                        pwaResetConfirm
+                          ? `
+                            <div class="settings-pwa-confirm" id="settings-pwa-reset-confirm" role="alert">
+                              <p class="settings-pwa-confirm-text">仅清理离线资源缓存并重新加载，不会删除本地存档与战绩。</p>
+                              <div class="settings-pwa-confirm-actions">
+                                <button type="button" id="btn-pwa-reset-confirm" class="btn-brass btn-compact" data-action="pwa-reset-cache-confirm">
+                                  确认清理并重载
+                                </button>
+                                <button type="button" id="btn-pwa-reset-cancel" class="btn-stone btn-compact" data-action="pwa-reset-cache-cancel">
+                                  取消
+                                </button>
+                              </div>
+                            </div>
+                          `
+                          : ''
+                      }
+                      ${
+                        pwaFeedback
+                          ? `<div id="settings-pwa-feedback" class="settings-backup-feedback tone-${pwaTone}" role="status">${escapeHtml(pwaFeedback)}</div>`
+                          : ''
+                      }
+                    `
+                }
+              </div>
+            `;
+          })()}
         </div>
       </div>
     </div>

@@ -8,6 +8,12 @@ import { getLocalDateKey } from '../../engine/daily.js';
 import { exportSaveBackup } from '../../engine/meta.js';
 import { setActiveArtStyle } from '../art_manifest.js';
 import { setActiveAudioMode } from '../audio_manifest.js';
+import {
+  canShareFiles,
+  isAbortError,
+  isIosStandalonePwa,
+  isTouchMobileContext,
+} from '../pwa_env.js';
 import { CURRENT_SETTINGS_VERSION, saveSettings } from '../settings.js';
 
 export const MODAL_ACTIONS = {
@@ -395,6 +401,9 @@ export const MODAL_ACTIONS = {
     const nextModal = target.dataset.modal || null;
     if (nextModal === 'settings') {
       ui.backupFeedback = '';
+      ui.pwaFeedback = '';
+      ui.pwaResetConfirm = false;
+      ui.pwaChecking = false;
       ui.settingsTab = 'audio';
     }
     if (nextModal === 'meta') {
@@ -439,25 +448,82 @@ export const MODAL_ACTIONS = {
   'export-save-file'(ctx) {
     const { ui, meta, settings, state, soundEngine } = ctx;
     const jsonStr = exportSaveBackup({ meta, settings, activeRun: state });
-    try {
-      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `sts-lite-backup-${getLocalDateKey()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      ui.backupFeedback = '✓ 已导出存档文件。';
-      ui.backupFeedbackTone = 'ok';
-    } catch {
+    const filename = `sts-lite-backup-${getLocalDateKey()}.json`;
+    const iosStandalone = isIosStandalonePwa();
+    const mobileTouch = isTouchMobileContext();
+
+    const applyIosStandaloneClipboardFallback = () => {
+      ctx.writeTextToClipboard(jsonStr);
       ui.backupJsonDraft = jsonStr;
-      ui.backupFeedback = '无法自动下载文件，已将存档内容填入下方文本框，可手动复制保存。';
-      ui.backupFeedbackTone = 'warn';
+      ui.backupFeedback = '已复制到剪贴板并填入下方文本框，可粘贴至备忘录或文件保存。';
+      ui.backupFeedbackTone = 'ok';
+      soundEngine.play('upgrade');
+      ctx.render();
+    };
+
+    const runBlobDownload = () => {
+      try {
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        ui.backupFeedback = '✓ 已导出存档文件。';
+        ui.backupFeedbackTone = 'ok';
+      } catch {
+        ui.backupJsonDraft = jsonStr;
+        ui.backupFeedback = '无法自动下载文件，已将存档内容填入下方文本框，可手动复制保存。';
+        ui.backupFeedbackTone = 'warn';
+      }
+      soundEngine.play('upgrade');
+      ctx.render();
+    };
+
+    if (iosStandalone || mobileTouch) {
+      let shareFile = null;
+      if (typeof File === 'function') {
+        try {
+          shareFile = new File([jsonStr], filename, { type: 'application/json' });
+        } catch {
+          shareFile = null;
+        }
+      }
+      if (shareFile && canShareFiles([shareFile])) {
+        return Promise.resolve(
+          navigator.share({ files: [shareFile], title: '杀戮尖塔存档备份' })
+        ).then(
+          () => {
+            ui.backupFeedback = '✓ 已通过系统分享导出存档文件。';
+            ui.backupFeedbackTone = 'ok';
+            soundEngine.play('upgrade');
+            ctx.render();
+          },
+          (err) => {
+            if (isAbortError(err)) {
+              ui.backupFeedback = '已取消导出。';
+              ui.backupFeedbackTone = 'ok';
+              ctx.render();
+              return;
+            }
+            if (iosStandalone) {
+              applyIosStandaloneClipboardFallback();
+            } else {
+              runBlobDownload();
+            }
+          }
+        );
+      }
+      if (iosStandalone) {
+        applyIosStandaloneClipboardFallback();
+        return;
+      }
     }
-    soundEngine.play('upgrade');
-    ctx.render();
+
+    runBlobDownload();
   },
 
   'copy-save-json'(ctx) {
@@ -483,6 +549,87 @@ export const MODAL_ACTIONS = {
     const ta = rootEl.querySelector('#input-import-save-json');
     const raw = ta instanceof HTMLTextAreaElement ? ta.value : ui.backupJsonDraft || '';
     ctx.applyImportedBackup(raw);
+  },
+
+  'pwa-check-update'(ctx) {
+    const { ui, soundEngine } = ctx;
+    if (ui.pwaChecking) return;
+    const pwa = typeof window !== 'undefined' ? window.__SPIRE_PWA__ : null;
+    if (!pwa || typeof pwa.checkForUpdates !== 'function') {
+      ui.pwaFeedback = '当前环境暂不支持在线检查更新。';
+      ui.pwaFeedbackTone = 'warn';
+      soundEngine.play('ui_click');
+      ctx.render();
+      return;
+    }
+    ui.pwaChecking = true;
+    ui.pwaResetConfirm = false;
+    ui.pwaFeedback = '正在检查…';
+    ui.pwaFeedbackTone = 'ok';
+    soundEngine.play('ui_click');
+    ctx.render();
+
+    return Promise.resolve(pwa.checkForUpdates()).then(
+      (res) => {
+        ui.pwaChecking = false;
+        const status = res?.status || 'unavailable';
+        if (status === 'update-available') {
+          ui.pwaFeedback = '✨ 发现新版本，请点击底部提示条立即刷新。';
+          ui.pwaFeedbackTone = 'ok';
+          soundEngine.play('upgrade');
+        } else if (status === 'up-to-date') {
+          ui.pwaFeedback = '✓ 当前已是最新版本。';
+          ui.pwaFeedbackTone = 'ok';
+        } else if (status === 'offline') {
+          ui.pwaFeedback = '当前处于离线状态，联网后可检查更新。';
+          ui.pwaFeedbackTone = 'warn';
+        } else {
+          ui.pwaFeedback = '暂时无法检查更新，请稍后再试。';
+          ui.pwaFeedbackTone = 'warn';
+        }
+        ctx.render();
+        return res;
+      },
+      () => {
+        ui.pwaChecking = false;
+        ui.pwaFeedback = '暂时无法检查更新，请稍后再试。';
+        ui.pwaFeedbackTone = 'warn';
+        ctx.render();
+        return { status: 'error' };
+      }
+    );
+  },
+
+  'pwa-reset-cache-request'(ctx) {
+    const { ui, soundEngine } = ctx;
+    ui.pwaResetConfirm = true;
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
+  'pwa-reset-cache-cancel'(ctx) {
+    const { ui, soundEngine } = ctx;
+    ui.pwaResetConfirm = false;
+    soundEngine.play('ui_click');
+    ctx.render();
+  },
+
+  'pwa-reset-cache-confirm'(ctx) {
+    const { ui, soundEngine } = ctx;
+    const pwa = typeof window !== 'undefined' ? window.__SPIRE_PWA__ : null;
+    ui.pwaResetConfirm = false;
+    if (!pwa || typeof pwa.resetOfflineCaches !== 'function') {
+      ui.pwaFeedback = '当前环境暂不支持离线缓存重置。';
+      ui.pwaFeedbackTone = 'warn';
+      soundEngine.play('ui_click');
+      ctx.render();
+      return;
+    }
+    ui.pwaFeedback = '正在清理离线资源缓存并重新加载…';
+    ui.pwaFeedbackTone = 'ok';
+    soundEngine.play('ui_click');
+    ctx.render();
+    return Promise.resolve(pwa.resetOfflineCaches());
   },
 
   'close-modal'(ctx) {

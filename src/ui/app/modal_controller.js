@@ -82,6 +82,9 @@ export function createModalController({
     if (ui.modal === 'seed_challenge' && ui.noticeTone === 'warn') {
       setNotice('');
     }
+    if (ui.modal === 'settings') {
+      ui.pwaResetConfirm = false;
+    }
     ui.modal = null;
     soundEngine.play('ui_click');
     render();

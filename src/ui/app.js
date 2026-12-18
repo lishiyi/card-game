@@ -169,6 +169,10 @@ export function mountSpireApp(rootEl) {
     backupFeedback: '',
     backupFeedbackTone: 'ok',
     backupJsonDraft: '',
+    pwaFeedback: '',
+    pwaFeedbackTone: 'ok',
+    pwaChecking: false,
+    pwaResetConfirm: false,
     seedInput: '',
     notice: initialNotice,
     noticeTone: initialNoticeTone || 'normal',
@@ -178,6 +182,17 @@ export function mountSpireApp(rootEl) {
   let lastRenderedModal = null;
   let lastRenderedModalKey = '';
   let lastRenderedModalScrollKey = '';
+
+  function resetNonMapShellScrollTop() {
+    const shell = rootEl.querySelector('.spire-shell');
+    if (!shell || shell.dataset?.screen === 'map') return;
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      const oy = window.getComputedStyle(shell)?.overflowY;
+      if (oy === 'auto' || oy === 'scroll') {
+        shell.scrollTop = 0;
+      }
+    }
+  }
 
   function setNotice(msg, tone = 'normal') {
     ui.notice = msg || '';
@@ -402,8 +417,11 @@ export function mountSpireApp(rootEl) {
       });
       restoreModalBodyScroll();
       clearCombatTacticsUI(rootEl);
-      if (screenChanged && !ui.modal && typeof window.scrollTo === 'function') {
-        window.scrollTo(0, 0);
+      if (screenChanged && !ui.modal) {
+        resetNonMapShellScrollTop();
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo(0, 0);
+        }
       }
       return;
     }
@@ -599,13 +617,19 @@ export function mountSpireApp(rootEl) {
 
     if (state.screen === 'combat') {
       combatBridge.syncCombatTactics();
-      if (screenChanged && !ui.modal && typeof window.scrollTo === 'function') {
-        window.scrollTo(0, 0);
+      if (screenChanged && !ui.modal) {
+        resetNonMapShellScrollTop();
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo(0, 0);
+        }
       }
     } else if (state.screen === 'map' && !ui.modal) {
       mapController.syncMapAutoScroll({ screenChanged });
-    } else if (screenChanged && !ui.modal && typeof window.scrollTo === 'function') {
-      window.scrollTo(0, 0);
+    } else if (screenChanged && !ui.modal) {
+      resetNonMapShellScrollTop();
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo(0, 0);
+      }
     }
   }
 
