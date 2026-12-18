@@ -379,7 +379,7 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
   }
 
   // Strip external PWA asset links so standalone HTML remains 100% self-contained
-  html = html.replace(/^\s*<link rel="(manifest|apple-touch-icon)"[^>]*>\r?\n/gm, '');
+  html = html.replace(/^\s*<link rel="(manifest|apple-touch-icon|apple-touch-startup-image)"[^>]*>\r?\n/gm, '');
 
   // Replace the first stylesheet link with the combined <style> block and strip subsequent links.
   // Use function replacers so `$` characters inside CSS or JS are never interpreted as replacement patterns!

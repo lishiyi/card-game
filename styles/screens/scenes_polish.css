@@ -836,6 +836,72 @@ html[data-anim-speed='off'] .bgm-eq-bars i {
   margin-left: 1px;
 }
 
+@keyframes audioResumePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 hsla(43, 88%, 64%, 0.16), inset 0 0 6px hsla(43, 88%, 64%, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 11px 2px hsla(43, 88%, 64%, 0.42), inset 0 0 9px hsla(43, 88%, 64%, 0.32);
+  }
+}
+
+.menu-audio-btn[data-audio-needs-resume='true'] {
+  background: hsla(42, 76%, 52%, 0.16);
+  animation: audioResumePulse 2.1s ease-in-out infinite;
+}
+
+html[data-anim-speed='off'] .menu-audio-btn[data-audio-needs-resume='true'] {
+  animation: none;
+  box-shadow: 0 0 0 1px hsla(43, 88%, 64%, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-audio-btn[data-audio-needs-resume='true'] {
+    animation: none;
+    box-shadow: 0 0 0 1px hsla(43, 88%, 64%, 0.45);
+  }
+}
+
+.ios-install-tip {
+  margin-top: 8px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(28, 24, 18, 0.72), rgba(16, 15, 19, 0.84));
+  border: 1px solid hsla(40, 56%, 54%, 0.34);
+  color: rgba(242, 224, 182, 0.9);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.ios-install-tip-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.ios-install-tip-dismiss {
+  appearance: none;
+  flex-shrink: 0;
+  border: 1px solid hsla(40, 48%, 54%, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e7c989;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.ios-install-tip-dismiss:hover,
+.ios-install-tip-dismiss:focus-visible {
+  background: hsla(40, 62%, 50%, 0.18);
+  outline: none;
+}
+
 /* --- M1: Desktop (>= 960px) Open-Vista Main Menu Hall --- */
 
 @media (min-width: 960px) {

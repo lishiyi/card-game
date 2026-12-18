@@ -4,8 +4,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { MENU_ACTIONS } from '../src/ui/actions/menu.js';
 import { MODAL_ACTIONS } from '../src/ui/actions/modals.js';
-import { createPwaController, isIosStandalonePwa, isStandalonePwa } from '../src/ui/pwa_env.js';
+import { createSoundEngine } from '../src/ui/audio.js';
+import {
+  createPwaController,
+  dismissIosSafariInstallTip,
+  IOS_INSTALL_TIP_DISMISSED_KEY,
+  isIosSafariBrowser,
+  isIosStandalonePwa,
+  isStandalonePwa,
+  shouldShowIosSafariInstallTip,
+  syncThemeColorMeta,
+  THEME_COLORS,
+} from '../src/ui/pwa_env.js';
+import { renderCharacterSelectScreen } from '../src/ui/screens/character_select.js';
 import { renderSettingsModal } from '../src/ui/screens/modals/settings.js';
 import { createDefaultMeta } from '../src/engine/meta.js';
 import { loadSettings } from '../src/ui/settings.js';
@@ -251,4 +264,203 @@ test('window.__SPIRE_PWA__ checkForUpdates & resetOfflineCaches preserve localSt
     assert.match(html, /单文件离线版/);
     assert.doesNotMatch(html, /btn-pwa-(check-update|reset-cache)/);
   });
+});
+
+test('syncThemeColorMeta switches meta[name="theme-color"] across main menu and Acts 1-4', () => {
+  let content = '#161412';
+  const metaEl = {
+    getAttribute: (name) => (name === 'content' ? content : null),
+    setAttribute: (name, val) => {
+      if (name === 'content') content = val;
+    },
+  };
+  const fakeDoc = {
+    querySelector: (sel) => (sel === 'meta[name="theme-color"]' ? metaEl : null),
+  };
+
+  assert.equal(syncThemeColorMeta('menu', fakeDoc), THEME_COLORS.menu);
+  assert.equal(content, THEME_COLORS.menu);
+
+  for (const act of [1, 2, 3, 4]) {
+    assert.equal(syncThemeColorMeta(act, fakeDoc), THEME_COLORS[act]);
+    assert.equal(content, THEME_COLORS[act]);
+  }
+  assert.equal(syncThemeColorMeta(null, fakeDoc), THEME_COLORS.menu);
+  assert.equal(content, THEME_COLORS.menu);
+
+  // Verify Home Indicator gesture buffer and landscape short-screen hint rules exist
+  const mobilePolishCss = readText('styles/responsive/mobile_polish.css');
+  assert.match(
+    mobilePolishCss,
+    /\.spire-shell\[data-screen='combat'\]\s+#hand-tray\s*\{[\s\S]*?padding-bottom:\s*calc\(max\(var\(--safe-bottom\),\s*14px\)\s*\+\s*6px\)/
+  );
+  assert.match(
+    mobilePolishCss,
+    /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*480px\)\s*\{[\s\S]*?\.landscape-orientation-hint:not\(\[hidden\]\)/
+  );
+  const scenesPolishCss = readText('styles/screens/scenes_polish.css');
+  assert.match(scenesPolishCss, /\.menu-audio-btn\[data-audio-needs-resume='true'\]/);
+});
+
+test('sound engine configures navigator.audioSession.type = "ambient" and degrades cleanly when absent or throwing', () => {
+  class FakeAudioContext {
+    constructor() {
+      this.state = 'running';
+      this.currentTime = 0;
+      this.destination = {};
+    }
+    createGain() {
+      return { gain: { value: 1, setValueAtTime() {} }, connect() {} };
+    }
+    createDynamicsCompressor() {
+      return {
+        threshold: { value: 0 },
+        knee: { value: 0 },
+        ratio: { value: 1 },
+        attack: { value: 0 },
+        release: { value: 0 },
+        connect() {},
+      };
+    }
+    addEventListener() {}
+    resume() {
+      return Promise.resolve();
+    }
+  }
+
+  // Case 1: iOS 17+ audioSession present -> sets type = 'ambient'
+  const session = { type: 'auto' };
+  withGlobals(
+    {
+      window: { AudioContext: FakeAudioContext },
+      navigator: { audioSession: session },
+    },
+    () => {
+      const engine = createSoundEngine(() => ({ soundEnabled: true, volume: 65 }));
+      const ctx = engine.getAudioContext();
+      assert.ok(ctx);
+      assert.equal(session.type, 'ambient');
+    }
+  );
+
+  // Case 2: audioSession setter throws -> does not break AudioContext creation
+  const throwingSession = {};
+  Object.defineProperty(throwingSession, 'type', {
+    set() {
+      throw new Error('Read-only audioSession');
+    },
+    get() {
+      return 'auto';
+    },
+  });
+  withGlobals(
+    {
+      window: { AudioContext: FakeAudioContext },
+      navigator: { audioSession: throwingSession },
+    },
+    () => {
+      const engine = createSoundEngine(() => ({ soundEnabled: true, volume: 65 }));
+      assert.ok(engine.getAudioContext());
+    }
+  );
+
+  // Case 3: audioSession absent -> degrades cleanly
+  withGlobals(
+    {
+      window: { AudioContext: FakeAudioContext },
+      navigator: {},
+    },
+    () => {
+      const engine = createSoundEngine(() => ({ soundEnabled: true, volume: 65 }));
+      assert.ok(engine.getAudioContext());
+    }
+  );
+});
+
+test('iOS Safari install tip displays only in non-standalone iOS Safari and permanently dismisses via localStorage', () => {
+  const iosSafariUa =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  const iosChromeUa =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1';
+  const desktopUa = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36';
+
+  assert.equal(isIosSafariBrowser({ userAgent: iosSafariUa }), true);
+  assert.equal(isIosSafariBrowser({ userAgent: iosChromeUa }), false);
+  assert.equal(isIosSafariBrowser({ userAgent: desktopUa }), false);
+
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  const nonStandaloneWin = { matchMedia: () => ({ matches: false }) };
+  const standaloneWin = { matchMedia: (q) => ({ matches: q === '(display-mode: standalone)' }) };
+
+  assert.equal(
+    shouldShowIosSafariInstallTip({
+      win: nonStandaloneWin,
+      nav: { userAgent: iosSafariUa, standalone: false },
+      storage: mockStorage,
+    }),
+    true
+  );
+  assert.equal(
+    shouldShowIosSafariInstallTip({
+      win: standaloneWin,
+      nav: { userAgent: iosSafariUa, standalone: true },
+      storage: mockStorage,
+    }),
+    false
+  );
+  assert.equal(
+    shouldShowIosSafariInstallTip({
+      win: { ...nonStandaloneWin, __SPIRE_STANDALONE__: true },
+      nav: { userAgent: iosSafariUa, standalone: false },
+      storage: mockStorage,
+    }),
+    false
+  );
+
+  // Render main menu in iOS Safari non-standalone mode -> shows tip, then dismiss action hides it permanently
+  withGlobals(
+    {
+      window: nonStandaloneWin,
+      navigator: { userAgent: iosSafariUa, standalone: false },
+      localStorage: mockStorage,
+    },
+    () => {
+      const htmlBefore = renderCharacterSelectScreen({
+        state: null,
+        meta: createDefaultMeta(),
+        settings: loadSettings(),
+        ui: { menuView: 'home' },
+        hasActiveRun: false,
+      });
+      assert.match(htmlBefore, /id="ios-install-tip"/);
+      assert.match(htmlBefore, /添加到主屏幕/);
+      assert.match(htmlBefore, /data-action="dismiss-ios-install-tip"/);
+
+      let rendered = 0;
+      MENU_ACTIONS['dismiss-ios-install-tip']({
+        soundEngine: { play() {} },
+        render() {
+          rendered += 1;
+        },
+      });
+      assert.equal(rendered, 1);
+      assert.equal(store.get(IOS_INSTALL_TIP_DISMISSED_KEY), '1');
+
+      const htmlAfter = renderCharacterSelectScreen({
+        state: null,
+        meta: createDefaultMeta(),
+        settings: loadSettings(),
+        ui: { menuView: 'home' },
+        hasActiveRun: false,
+      });
+      assert.doesNotMatch(htmlAfter, /id="ios-install-tip"/);
+    }
+  );
+
+  // Direct dismiss helper returns true
+  assert.equal(dismissIosSafariInstallTip(mockStorage), true);
 });

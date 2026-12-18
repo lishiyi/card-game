@@ -1,6 +1,6 @@
 import { mountSpireApp } from './ui/app.js';
 import { flushPendingSwCharacterMediaWarm } from './ui/art_manifest.js';
-import { createPwaController } from './ui/pwa_env.js';
+import { createPwaController, isSingleFileStandaloneBuild } from './ui/pwa_env.js';
 
 function updateBootSplash(pct, label) {
   if (typeof document === 'undefined') return;
@@ -146,6 +146,16 @@ if (typeof window !== 'undefined') {
     checkForUpdates: () => pwaController.checkForUpdates(),
     resetOfflineCaches: () => pwaController.resetOfflineCaches(),
   };
+
+  if (
+    !isSingleFileStandaloneBuild(window) &&
+    !window.location?.pathname?.endsWith('slay_the_spire_lite.html') &&
+    typeof navigator !== 'undefined' &&
+    navigator.storage &&
+    typeof navigator.storage.persist === 'function'
+  ) {
+    navigator.storage.persist().catch(() => {});
+  }
 }
 
 if (
@@ -220,10 +230,6 @@ if (
             pwaController.checkVersionManifestSilently(registration);
           }
         });
-
-        if (navigator.storage && typeof navigator.storage.persist === 'function') {
-          navigator.storage.persist().catch(() => {});
-        }
       })
       .catch(() => {
         // Ignore SW registration failures on restricted contexts

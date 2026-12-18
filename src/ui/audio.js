@@ -345,6 +345,13 @@ export function createSoundEngine(getSettings, { onDuck, onContextStateChange } 
       resetDeadContext();
     }
     if (!ctx) {
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        try {
+          navigator.audioSession.type = 'ambient';
+        } catch {
+          // Ignore unsupported or read-only audioSession implementations
+        }
+      }
       try {
         ctx = new AudioCtx();
         setupAudioGraph(ctx);

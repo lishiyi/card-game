@@ -80,12 +80,18 @@ test('PWA sticky/fixed top overlays offset by --safe-top', () => {
   assert.match(scenesPolishCss, /\.menu-quick-audio-bar\s*\{[\s\S]*?top:\s*calc\(var\(--safe-top\)\s*\+\s*12px\)/);
 });
 
-test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions and manifest/HTML wiring', () => {
+test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions, size budgets, and manifest/HTML wiring', async () => {
+  const dim180 = readPngDimensions('icons/icon-180.png');
+  assert.deepEqual(dim180, { width: 180, height: 180 });
+  assert.ok(fs.statSync(path.join(repoRoot, 'icons/icon-180.png')).size <= 30 * 1024, 'icon-180.png must be <= 30 KB');
+
   const dim192 = readPngDimensions('icons/icon-192.png');
   assert.deepEqual(dim192, { width: 192, height: 192 });
+  assert.ok(fs.statSync(path.join(repoRoot, 'icons/icon-192.png')).size <= 35 * 1024, 'icon-192.png must be <= 35 KB');
 
   const dim512 = readPngDimensions('icons/icon-512.png');
   assert.deepEqual(dim512, { width: 512, height: 512 });
+  assert.ok(fs.statSync(path.join(repoRoot, 'icons/icon-512.png')).size <= 120 * 1024, 'icon-512.png must be <= 120 KB');
 
   const svg = readText('icons/icon.svg');
   assert.match(svg, /<svg[^>]+viewBox="0 0 512 512"/);
@@ -94,7 +100,48 @@ test('Redesigned Slay the Spire PWA app icons have valid PNG dimensions and mani
   const indexHtml = readText('index.html');
   assert.match(indexHtml, /viewport-fit=cover/);
   assert.match(indexHtml, /apple-mobile-web-app-status-bar-style"\s+content="black"/);
-  assert.match(indexHtml, /rel="apple-touch-icon"[^>]+href="\.\/icons\/icon-512\.png"/);
+  const touchIconMatches = [...indexHtml.matchAll(/<link\s+rel="apple-touch-icon"[^>]+href="([^"]+)"/g)].map(
+    (m) => m[1]
+  );
+  assert.equal(touchIconMatches[0], './icons/icon-180.png', '180x180 apple-touch-icon must come first');
+  assert.ok(touchIconMatches.includes('./icons/icon-512.png'));
+  assert.ok(touchIconMatches.includes('./icons/icon-192.png'));
+
+  const expectedSplashes = [
+    ['splash-750x1334.png', 750, 1334],
+    ['splash-1125x2436.png', 1125, 2436],
+    ['splash-1170x2532.png', 1170, 2532],
+    ['splash-1179x2556.png', 1179, 2556],
+    ['splash-1206x2622.png', 1206, 2622],
+    ['splash-1284x2778.png', 1284, 2778],
+    ['splash-1290x2796.png', 1290, 2796],
+    ['splash-1320x2868.png', 1320, 2868],
+  ];
+  let totalSplashBytes = 0;
+  for (const [fileName, width, height] of expectedSplashes) {
+    const rel = `icons/splash/${fileName}`;
+    const dim = readPngDimensions(rel);
+    assert.deepEqual(dim, { width, height }, `${rel} dimensions mismatch`);
+    const bytes = fs.statSync(path.join(repoRoot, rel)).size;
+    assert.ok(bytes <= 25 * 1024, `${rel} (${bytes} B) must be <= 25 KB`);
+    totalSplashBytes += bytes;
+    assert.ok(
+      indexHtml.includes(`rel="apple-touch-startup-image"`) && indexHtml.includes(`./${rel}`),
+      `index.html must mount apple-touch-startup-image for ${rel}`
+    );
+  }
+  assert.ok(totalSplashBytes <= 180 * 1024, `Total splash size (${totalSplashBytes} B) must be <= 180 KB`);
+
+  const { buildStandaloneHtml, computeExpectedPrecacheUrls } = await import('../scripts/build-standalone.mjs');
+  const precacheUrls = computeExpectedPrecacheUrls(repoRoot);
+  assert.ok(
+    precacheUrls.every((u) => !u.includes('icons/splash/')),
+    'PRECACHE_URLS must not include icons/splash/*.png'
+  );
+  const { html: standaloneHtml } = buildStandaloneHtml(repoRoot);
+  assert.doesNotMatch(standaloneHtml, /apple-touch-startup-image/);
+  assert.doesNotMatch(standaloneHtml, /apple-touch-icon/);
+  assert.doesNotMatch(standaloneHtml, /icons\/splash\//);
 
   const manifest = JSON.parse(readText('manifest.webmanifest'));
   assert.equal(manifest.display, 'standalone');

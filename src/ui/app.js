@@ -55,6 +55,7 @@ import {
   renderShopScreen,
   renderTreasureScreen,
 } from './screens/outpost.js';
+import { syncThemeColorMeta } from './pwa_env.js';
 import { loadSettings } from './settings.js';
 import { createAudioBridge } from './app/audio_bridge.js';
 import { createCombatUiBridge } from './app/combat_ui_bridge.js';
@@ -108,9 +109,41 @@ export function mountSpireApp(rootEl) {
   tooltipEl.setAttribute('role', 'tooltip');
   tooltipEl.hidden = true;
 
-  rootEl.append(stageRoot, fxLayerEl, dragLayerEl, tooltipEl);
+  const landscapeHintEl = document.createElement('div');
+  landscapeHintEl.id = 'landscape-orientation-hint';
+  landscapeHintEl.className = 'landscape-orientation-hint';
+  landscapeHintEl.setAttribute('role', 'status');
+  landscapeHintEl.setAttribute('aria-live', 'polite');
+  landscapeHintEl.innerHTML =
+    '<span>建议竖屏游玩以获得更佳手牌视野</span>' +
+    '<button type="button" id="btn-dismiss-landscape-hint" class="landscape-orientation-hint-close" aria-label="关闭横屏提示">关闭</button>';
+  const dismissLandscapeBtn = landscapeHintEl.querySelector('#btn-dismiss-landscape-hint');
+  if (dismissLandscapeBtn) {
+    dismissLandscapeBtn.addEventListener('click', () => {
+      landscapeHintEl.hidden = true;
+    });
+  }
 
-  const { soundEngine, bgmEngine } = createAudioBridge({ getSettings: () => settings });
+  rootEl.append(stageRoot, fxLayerEl, dragLayerEl, tooltipEl, landscapeHintEl);
+
+  function syncAudioResumeHintAttr(active) {
+    const toggleBtn = rootEl.querySelector('#btn-menu-toggle-bgm');
+    if (!toggleBtn) return;
+    if (active) {
+      toggleBtn.dataset.audioNeedsResume = 'true';
+    } else {
+      delete toggleBtn.dataset.audioNeedsResume;
+    }
+  }
+
+  const {
+    soundEngine,
+    bgmEngine,
+    isResumeHintActive: isAudioResumeHintActive,
+  } = createAudioBridge({
+    getSettings: () => settings,
+    onRecoveryHintChange: syncAudioResumeHintAttr,
+  });
   const fxManager = createFxManager(rootEl, fxLayerEl, () => settings);
   fxManager.applyAnimSpeedAttr();
   const tooltip = createTooltipController({ tooltipEl });
@@ -395,6 +428,7 @@ export function mountSpireApp(rootEl) {
         musicEnabled: settings.musicEnabled !== false,
         activeTrackLabel: bgmEngine.getActiveTrackLabel(),
         previewActive: Boolean(bgmEngine.getMenuPreviewTrackId()),
+        audioNeedsResume: isAudioResumeHintActive(),
       };
       stageRoot.innerHTML = `
         <div class="spire-shell${titleBackdropHtml ? ' has-menu-title-art' : ''}" data-character="${escapeHtml(previewCharId)}" data-menu-view="${escapeHtml(menuView)}">
@@ -410,6 +444,7 @@ export function mountSpireApp(rootEl) {
       if (typeof document !== 'undefined' && document.body) {
         delete document.body.dataset.act;
       }
+      syncThemeColorMeta('menu');
       bgmEngine.syncScene({ state, ui });
       lastRenderedModal = ui.modal;
       modalController.syncModalScrollLock(Boolean(rootEl.querySelector('#modal-backdrop')), {
@@ -505,6 +540,7 @@ export function mountSpireApp(rootEl) {
     if (typeof document !== 'undefined' && document.body) {
       document.body.dataset.act = String(activeAct);
     }
+    syncThemeColorMeta(activeAct);
     bgmEngine.syncScene({ state, ui });
     const hudHtml = renderTopHud({ state, ui });
     const modalHtml = renderModal({ state, meta, settings, ui, animateEnter: animateModalEnter });

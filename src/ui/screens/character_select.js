@@ -31,6 +31,7 @@ import { isBitmapArtEnabled, renderPotionArtMarkup, renderRelicArtMarkup, render
 import { escapeHtml } from '../helpers.js';
 import { getCharacterSvg, getPotionIconSvg, getUiIconSvg } from '../icons.js';
 import { getRelicSvg } from '../lazy_art.js';
+import { shouldShowIosSafariInstallTip } from '../pwa_env.js';
 
 export function renderCharacterSelectHeader({ menuView = 'home' } = {}) {
   if (menuView === 'home') {
@@ -89,13 +90,14 @@ export function renderMenuQuickAudioBar({ settings, bgmInfo } = {}) {
   const musicOn = bgmInfo ? Boolean(bgmInfo.musicEnabled) : settings?.musicEnabled !== false;
   const activeTrackLabel = bgmInfo?.activeTrackLabel || '尖塔序曲';
   const previewActive = Boolean(bgmInfo?.previewActive);
+  const audioNeedsResume = Boolean(bgmInfo?.audioNeedsResume);
   return `
     <div class="menu-quick-audio-bar${musicOn ? ' is-playing' : ' is-muted'}${previewActive ? ' is-previewing' : ''}" id="menu-quick-audio-bar" role="group" aria-label="背景音乐快捷控制">
       <button
         type="button"
         id="btn-menu-toggle-bgm"
         class="menu-audio-btn menu-audio-toggle${musicOn ? ' is-on' : ' is-off'}"
-        data-action="toggle-menu-bgm"
+        data-action="toggle-menu-bgm"${audioNeedsResume ? ' data-audio-needs-resume="true"' : ''}
         aria-pressed="${musicOn ? 'true' : 'false'}"
         aria-label="${musicOn ? '静音背景音乐' : '开启背景音乐'}"
         title="${musicOn ? '点击静音背景音乐' : '点击开启背景音乐'}"
@@ -526,6 +528,21 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
         </div>
 
         <p class="main-menu-bottom-note">${escapeHtml(bottomNoteText)}</p>
+        ${
+          shouldShowIosSafariInstallTip()
+            ? `
+              <div class="ios-install-tip" id="ios-install-tip" role="note" aria-label="添加到主屏幕提示">
+                <span class="ios-install-tip-text">轻点底部分享图标，选择「添加到主屏幕」以获得全屏离线体验</span>
+                <button
+                  type="button"
+                  id="btn-dismiss-ios-install-tip"
+                  class="ios-install-tip-dismiss"
+                  data-action="dismiss-ios-install-tip"
+                >不再提示</button>
+              </div>
+            `
+            : ''
+        }
       </div>
     </section>
   `;

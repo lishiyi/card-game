@@ -50,6 +50,95 @@ export function isIosStandalonePwa(win = defaultWindow(), nav = defaultNavigator
   return isStandalonePwa(win, nav) && isIosDevice(nav);
 }
 
+export const THEME_COLORS = Object.freeze({
+  menu: '#10131c',
+  1: '#15110f',
+  2: '#10131a',
+  3: '#110e16',
+  4: '#130b0d',
+});
+
+export function resolveThemeColor(actOrMenu = 'menu') {
+  if (actOrMenu === 'menu' || actOrMenu === null || actOrMenu === undefined || actOrMenu === '') {
+    return THEME_COLORS.menu;
+  }
+  const actNum = Math.max(1, Math.min(4, Number(actOrMenu) || 1));
+  return THEME_COLORS[actNum] || THEME_COLORS.menu;
+}
+
+export function syncThemeColorMeta(
+  actOrMenu = 'menu',
+  doc = typeof document !== 'undefined' ? document : null
+) {
+  const color = resolveThemeColor(actOrMenu);
+  if (!doc || typeof doc.querySelector !== 'function') return color;
+  const meta = doc.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    const current =
+      typeof meta.getAttribute === 'function' ? meta.getAttribute('content') : meta.content;
+    if (current !== color) {
+      if (typeof meta.setAttribute === 'function') {
+        meta.setAttribute('content', color);
+      } else {
+        meta.content = color;
+      }
+    }
+  }
+  return color;
+}
+
+export const IOS_INSTALL_TIP_DISMISSED_KEY = 'sts_lite_ios_install_tip_dismissed_v1';
+
+function defaultLocalStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isIosSafariBrowser(nav = defaultNavigator()) {
+  if (!isIosDevice(nav)) return false;
+  const ua = String(nav?.userAgent || '');
+  if (!/Safari/i.test(ua) || !/AppleWebKit/i.test(ua)) return false;
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA|FBAN|FBAV|MicroMessenger|Line\//i.test(ua)) {
+    return false;
+  }
+  return true;
+}
+
+export function shouldShowIosSafariInstallTip({
+  win = defaultWindow(),
+  nav = defaultNavigator(),
+  storage = defaultLocalStorage(),
+} = {}) {
+  if (isSingleFileStandaloneBuild(win)) return false;
+  if (isStandalonePwa(win, nav)) return false;
+  if (!isIosSafariBrowser(nav)) return false;
+  try {
+    if (storage && typeof storage.getItem === 'function') {
+      if (storage.getItem(IOS_INSTALL_TIP_DISMISSED_KEY) === '1') {
+        return false;
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return true;
+}
+
+export function dismissIosSafariInstallTip(storage = defaultLocalStorage()) {
+  try {
+    if (storage && typeof storage.setItem === 'function') {
+      storage.setItem(IOS_INSTALL_TIP_DISMISSED_KEY, '1');
+      return true;
+    }
+  } catch {
+    // Ignore storage write errors
+  }
+  return false;
+}
+
 export function isTouchMobileContext(win = defaultWindow(), nav = defaultNavigator()) {
   if (isStandalonePwa(win, nav)) return true;
   try {

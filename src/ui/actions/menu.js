@@ -13,9 +13,16 @@ import {
   UNLOCK_TIERS,
 } from '../../engine/meta.js';
 import { formatSeedCode, parseStrictSeedInput } from '../../engine/rng.js';
+import { dismissIosSafariInstallTip } from '../pwa_env.js';
 import { saveSettings } from '../settings.js';
 
 export const MENU_ACTIONS = {
+  'dismiss-ios-install-tip'(ctx) {
+    dismissIosSafariInstallTip();
+    ctx.soundEngine?.play?.('ui_click');
+    ctx.render?.();
+  },
+
   'toggle-menu-bgm'(ctx) {
     const { settings, soundEngine, bgmEngine } = ctx;
     settings.musicEnabled = settings.musicEnabled === false;

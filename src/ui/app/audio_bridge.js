@@ -6,10 +6,41 @@
 import { createSoundEngine } from '../audio.js';
 import { createBgmEngine } from '../bgm.js';
 
-export function createAudioBridge({ getSettings }) {
+export function createAudioBridge({ getSettings, onRecoveryHintChange } = {}) {
   let bgmEngine = null;
   let audioGestureUnlocked = false;
   let needsAudioGestureRecovery = false;
+  let audioResumeHintActive = false;
+  let resumeHintTimer = null;
+
+  function clearResumeHintTimer() {
+    if (resumeHintTimer !== null) {
+      clearTimeout(resumeHintTimer);
+      resumeHintTimer = null;
+    }
+  }
+
+  function setAudioResumeHint(active) {
+    const next = Boolean(active);
+    if (audioResumeHintActive === next) return;
+    audioResumeHintActive = next;
+    if (typeof onRecoveryHintChange === 'function') {
+      onRecoveryHintChange(next);
+    }
+  }
+
+  function scheduleResumeHintCheck() {
+    clearResumeHintTimer();
+    if (!audioGestureUnlocked || !needsAudioGestureRecovery) return;
+    if (typeof setTimeout !== 'function') return;
+    resumeHintTimer = setTimeout(() => {
+      resumeHintTimer = null;
+      const isHidden = typeof document !== 'undefined' && Boolean(document.hidden);
+      if (!isHidden && audioGestureUnlocked && needsAudioGestureRecovery) {
+        setAudioResumeHint(true);
+      }
+    }, 1200);
+  }
 
   const soundEngine = createSoundEngine(getSettings, {
     onDuck: (cue) => {
@@ -25,6 +56,8 @@ export function createAudioBridge({ getSettings }) {
       const isHidden = typeof document !== 'undefined' && Boolean(document.hidden);
       if (ctxState === 'running' && !isHidden) {
         needsAudioGestureRecovery = false;
+        clearResumeHintTimer();
+        setAudioResumeHint(false);
         bgmEngine?.setPageHidden(false);
         bgmEngine?.recoverPlayback();
       } else if (
@@ -42,6 +75,8 @@ export function createAudioBridge({ getSettings }) {
 
   function ensureAudioReadyOnGesture() {
     if (typeof document !== 'undefined' && document.hidden) return;
+    clearResumeHintTimer();
+    setAudioResumeHint(false);
     if (!audioGestureUnlocked) {
       audioGestureUnlocked = true;
       needsAudioGestureRecovery = false;
@@ -79,6 +114,8 @@ export function createAudioBridge({ getSettings }) {
   }
 
   function handlePageBackgrounded() {
+    clearResumeHintTimer();
+    setAudioResumeHint(false);
     if (audioGestureUnlocked) {
       needsAudioGestureRecovery = true;
     }
@@ -90,10 +127,13 @@ export function createAudioBridge({ getSettings }) {
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!audioGestureUnlocked) return;
     needsAudioGestureRecovery = true;
+    scheduleResumeHintCheck();
     soundEngine.resume().then((running) => {
       if (typeof document !== 'undefined' && document.hidden) return;
       if (running) {
         needsAudioGestureRecovery = false;
+        clearResumeHintTimer();
+        setAudioResumeHint(false);
         bgmEngine.setPageHidden(false);
         bgmEngine.recoverPlayback();
       }
@@ -123,5 +163,9 @@ export function createAudioBridge({ getSettings }) {
     });
   }
 
-  return { soundEngine, bgmEngine };
+  return {
+    soundEngine,
+    bgmEngine,
+    isResumeHintActive: () => audioResumeHintActive,
+  };
 }
