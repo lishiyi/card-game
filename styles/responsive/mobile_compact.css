@@ -1474,8 +1474,23 @@
   }
 
   .main-menu-ledger {
-    padding-top: 10px;
-    gap: 8px;
+    padding-top: 7px;
+    gap: 6px;
+  }
+
+  .main-menu-footer-notes {
+    margin-top: 0;
+    gap: 1px;
+  }
+
+  .main-menu-bottom-note {
+    font-size: 0.68rem;
+    line-height: 1.18;
+  }
+
+  .main-menu-fan-disclaimer {
+    font-size: 0.6rem;
+    line-height: 1.15;
   }
 
   .main-menu-stat-strip {
@@ -1483,7 +1498,7 @@
   }
 
   .main-menu-stat-pill {
-    padding: 6px 6px 5px;
+    padding: 5px 6px 4px;
   }
 
   .main-menu-stat-val {
@@ -1999,21 +2014,32 @@
   }
 
   .main-menu-ledger {
-    padding-top: 8px;
-    gap: 6px;
+    padding-top: 6px;
+    gap: 5px;
   }
 
   .main-menu-stat-pill {
-    padding: 5px 5px 4px;
+    padding: 4px 5px 4px;
   }
 
   .main-menu-hero-asc-btn {
-    padding: 3.5px 7px;
+    padding: 3px 7px;
     font-size: 0.69rem;
   }
 
+  .main-menu-footer-notes {
+    margin-top: 0;
+    gap: 1px;
+  }
+
   .main-menu-bottom-note {
-    font-size: 0.67rem;
+    font-size: 0.64rem;
+    line-height: 1.15;
+  }
+
+  .main-menu-fan-disclaimer {
+    font-size: 0.58rem;
+    line-height: 1.12;
   }
 
   .character-select-stage,

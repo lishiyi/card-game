@@ -24,7 +24,13 @@ import {
   countExhaustedSouls,
   countOtherOstyAttackCardsInCombat,
 } from '../../src/engine/combat/necrobinder_mechanics.js';
-import { calculateAttackDamage, calculateCardBlock } from '../../src/engine/math.js';
+import {
+  calculateAttackDamage,
+  calculateCardBlock,
+  getDeadOnRepeatCount,
+  isCardDeadOnInHand,
+  isHandIndexDeadOn,
+} from '../../src/engine/math.js';
 import {
   buyShopCard,
   buyShopPotion,
@@ -349,6 +355,73 @@ const CARD_DRAFT_SCORES = {
   friendship: 60,
   neurosurge: 58,
   borrowed_time: 56,
+  // Hermit (The Hermit / 亡命之徒)
+  take_aim: 96,
+  combo: 94,
+  deadeye: 94,
+  enervate: 92,
+  dive: 92,
+  headshot: 90,
+  vantage: 90,
+  big_shot: 90,
+  ghostly_presence: 89,
+  roughhouse: 88,
+  tracking_shot: 88,
+  flash_powder: 88,
+  glare: 87,
+  maintenance: 87,
+  dissolve: 87,
+  gestalt: 86,
+  roundhouse_kick: 86,
+  eye_of_the_storm: 86,
+  magnum: 85,
+  high_noon: 85,
+  shadow_cloak: 85,
+  determination: 84,
+  snipe: 84,
+  itchy_trigger: 84,
+  ricochet: 84,
+  quickdraw: 83,
+  pistol_whip: 82,
+  feint: 82,
+  horror: 82,
+  low_profile: 82,
+  hole_up: 81,
+  cheat: 81,
+  malice: 80,
+  adapt: 80,
+  eternal_form: 80,
+  brawl: 80,
+  reprieve: 80,
+  golden_bullet: 79,
+  no_holds_barred: 79,
+  body_armor: 78,
+  coalescence: 78,
+  called_shot: 78,
+  wide_open: 78,
+  high_caliber: 78,
+  spray_and_pray: 77,
+  scavenge: 77,
+  luck_of_the_draw: 77,
+  gambit: 76,
+  showdown: 76,
+  desperado: 75,
+  virtue: 74,
+  heroic_bravado: 74,
+  from_beyond: 74,
+  shortfuse: 74,
+  grudge: 73,
+  overwhelming_power: 72,
+  fatal_desire: 72,
+  black_wind: 72,
+  dead_or_alive: 72,
+  spite: 70,
+  midnight: 68,
+  manifest: 66,
+  misfire: 66,
+  roulette: 66,
+  purgatory: 65,
+  cursed_weapon: 64,
   // Colorless standouts
   apotheosis: 100,
   master_of_strategy: 95,
@@ -412,6 +485,29 @@ const UPGRADE_PRIORITY = {
   battle_trance: 94,
   flame_barrier: 94,
   offering: 96,
+  // Hermit
+  take_aim: 114,
+  combo: 110,
+  deadeye: 108,
+  enervate: 106,
+  dive: 104,
+  headshot: 104,
+  vantage: 102,
+  big_shot: 102,
+  ghostly_presence: 100,
+  snapshot: 98,
+  covet: 96,
+  tracking_shot: 98,
+  magnum: 98,
+  roughhouse: 98,
+  flash_powder: 96,
+  maintenance: 96,
+  gestalt: 96,
+  dissolve: 96,
+  roundhouse_kick: 96,
+  glare: 94,
+  ricochet: 94,
+  itchy_trigger: 94,
   // Necrobinder
   reaper_form: 112,
   demesne: 112,
@@ -468,6 +564,11 @@ const BOSS_RELIC_PRIORITY = {
     'nuclear_battery', 'frozen_core', 'inserter', 'runic_pyramid', 'cursed_key',
     'coffee_dripper', 'fusion_hammer', 'sozu', 'slavers_collar', 'philosophers_stone',
     'snecko_eye', 'black_star', 'sacred_bark', 'velvet_choker', 'ectoplasm',
+  ],
+  hermit: [
+    'clasped_locket', 'dented_plate', 'cursed_key', 'coffee_dripper', 'fusion_hammer',
+    'runic_pyramid', 'slavers_collar', 'sozu', 'bartender_glass', 'philosophers_stone',
+    'snecko_eye', 'sacred_bark', 'black_star', 'velvet_choker', 'ectoplasm',
   ],
   necrobinder: [
     'phylactery_unbound', 'runic_pyramid', 'cursed_key', 'coffee_dripper', 'fusion_hammer',
@@ -613,19 +714,48 @@ function estimateCardDirectDamage(state, cardInstance, targetEnemy, stanceOverri
   let baseDmg = stats.damage ?? 0;
   if (stats.damageFromBlock) baseDmg = state.player.block ?? 0;
   if (stats.damagePerOrb) baseDmg = (state.player.orbs?.length ?? 0) * stats.damagePerOrb;
+  if (stats.damageFromMissingHp) {
+    baseDmg = Math.max(0, (state.player.maxHp ?? 0) - (state.player.hp ?? 0));
+  }
+  if (stats.damagePerDeckCurse) {
+    const curses = (state.player.deck || []).filter((c) => getCardStats(c)?.type === 'curse').length;
+    baseDmg += curses * stats.damagePerDeckCurse;
+  }
   if (baseDmg <= 0) return 0;
-  const hits = stats.xCost
-    ? Math.max(0, state.player.energy + (hasRelic(state, 'chemical_x') ? 2 : 0))
-    : Math.max(1, stats.hits ?? 1);
-  if (stats.target === 'all') {
+
+  let hits =
+    stats.xCost || stats.isXCost
+      ? Math.max(0, state.player.energy + (hasRelic(state, 'chemical_x') ? 2 : 0))
+      : Math.max(1, stats.hits ?? 1);
+  if (stats.magnumDiscardCount) {
+    const otherHandCount = Math.max(0, (state.combat?.hand?.length ?? 1) - 1);
+    hits = Math.min(stats.magnumDiscardCount, otherHandCount);
+    if (hits <= 0) return 0;
+  }
+  if (stats.hitsPerHandCurse) {
+    const handCurses = (state.combat?.hand || []).filter((c) => getCardStats(c)?.type === 'curse').length;
+    hits = Math.max(0, handCurses);
+    if (hits <= 0) return 0;
+  }
+  if (stats.ricochetPerDeadOnThisTurn) {
+    hits = 1 + (state.combat?.deadOnTriggeredThisTurn ?? 0);
+  }
+
+  const deadOnMultiplier =
+    stats.deadOnDoubleDamage && isCardDeadOnInHand(state.combat, state.player, cardInstance)
+      ? 2
+      : 1;
+  const calcOpts = deadOnMultiplier > 1 ? { deadOnMultiplier } : {};
+
+  if (stats.target === 'all' || stats.target === 'all_enemies') {
     let sum = 0;
     for (const e of state.combat.enemies) {
       if (e.hp <= 0) continue;
-      sum += calculateAttackDamage(baseDmg, simPlayer, e) * hits;
+      sum += calculateAttackDamage(baseDmg, simPlayer, e, calcOpts) * hits;
     }
     return sum;
   }
-  return calculateAttackDamage(baseDmg, simPlayer, targetEnemy) * hits;
+  return calculateAttackDamage(baseDmg, simPlayer, targetEnemy, calcOpts) * hits;
 }
 
 export function estimateNecroCardDamage(state, cardInstance, targetEnemy) {
@@ -800,7 +930,7 @@ function hasAffordableWrathExitInHand(state, entryCard, energyAfterEntry, enemie
 
 // === Pending Choice Resolver ===
 
-function resolvePendingChoices(state) {
+export function resolvePendingChoices(state) {
   let guard = 0;
   while (hasPendingCardChoice(state.combat) && guard < 16) {
     guard += 1;
@@ -825,9 +955,13 @@ function resolvePendingChoices(state) {
 
     if (pending.mode === 'wish') {
       const combatRole = state.combat.role || state.combat.encounterType;
-      const opt =
-        (pending.options && pending.options[0]?.id) ||
-        (combatRole === 'boss' ? 'strength' : 'plated_armor');
+      const desiredKey = combatRole === 'boss' ? 'strength' : 'platedArmor';
+      const candidates = Array.isArray(pending.candidates) ? pending.candidates : [];
+      const chosen =
+        candidates.find((c) => c.wishKey === desiredKey) ||
+        candidates[0] ||
+        null;
+      const opt = chosen?.instanceId ?? (pending.options && pending.options[0]?.id) ?? desiredKey;
       const r = runResolveCardChoice(state, opt);
       if (!r?.ok) break;
       continue;
@@ -844,17 +978,23 @@ function resolvePendingChoices(state) {
       pending.mode === 'exhaust_multi' ||
       pending.mode === 'retain' ||
       pending.mode === 'retrieve_discard_retain' ||
-      pending.mode === 'hand_to_draw_bottom_multi';
+      pending.mode === 'hand_to_draw_bottom_multi' ||
+      pending.mode === 'transform_hand_multi_to' ||
+      pending.mode === 'magnum';
 
     if (isMultiConfirm) {
-      const limit = Math.min(pending.remaining ?? pending.count ?? 1, pool.length);
+      const requiredCount = Math.min(pending.count ?? pending.remaining ?? 1, pool.length);
       const isBadMode =
-        pending.mode === 'exhaust_multi' || pending.mode === 'hand_to_draw_bottom_multi';
+        pending.mode === 'exhaust_multi' ||
+        pending.mode === 'hand_to_draw_bottom_multi' ||
+        pending.mode === 'transform_hand_multi_to' ||
+        pending.mode === 'magnum';
       const sorted = [...pool].sort((a, b) => {
         const rank = (c) => {
           const st = getCardStats(c);
           if (isBadMode) {
             if (st.type === 'curse' || st.type === 'status') return -100;
+            if (pending.mode === 'magnum' && (c.cardId === 'tactician' || c.cardId === 'reflex')) return -120;
             if (c.cardId === 'strike') return -30;
             if (c.cardId === 'defend') return -20;
             return CARD_DRAFT_SCORES[c.cardId] ?? 50;
@@ -864,17 +1004,36 @@ function resolvePendingChoices(state) {
         return rank(a) - rank(b);
       });
       const wantCount =
-        pending.mode === 'exhaust_multi'
+        pending.mode === 'exhaust_multi' && pending.optional !== false
           ? sorted.filter((c) => {
               const st = getCardStats(c);
               return st.type === 'curse' || st.type === 'status';
             }).length
-          : limit;
-      const toToggle = Math.min(limit, wantCount);
-      for (let i = 0; i < toToggle; i += 1) {
-        runTogglePendingCardChoice(state, sorted[i].instanceId);
+          : requiredCount;
+      const targetCount = Math.min(requiredCount, wantCount);
+      const alreadySelected = new Set(Array.isArray(pending.selectedIds) ? pending.selectedIds : []);
+      let needMore = Math.max(0, targetCount - alreadySelected.size);
+      for (const c of sorted) {
+        if (needMore <= 0) break;
+        if (alreadySelected.has(c.instanceId)) continue;
+        const tRes = runTogglePendingCardChoice(state, c.instanceId);
+        if (tRes?.ok) {
+          alreadySelected.add(c.instanceId);
+          needMore -= 1;
+        }
       }
-      const res = runConfirmPendingCardChoice(state);
+      let res = runConfirmPendingCardChoice(state);
+      if (!res?.ok) {
+        // Fallback: fill up to requiredCount in case confirm requires exact count
+        for (const c of sorted) {
+          if (alreadySelected.size >= requiredCount) break;
+          if (alreadySelected.has(c.instanceId)) continue;
+          if (runTogglePendingCardChoice(state, c.instanceId)?.ok) {
+            alreadySelected.add(c.instanceId);
+          }
+        }
+        res = runConfirmPendingCardChoice(state);
+      }
       if (!res?.ok) break;
       continue;
     }
@@ -884,13 +1043,16 @@ function resolvePendingChoices(state) {
     if (
       pending.mode === 'discard' ||
       pending.mode === 'exhaust' ||
+      pending.mode === 'malice' ||
       pending.mode === 'hand_to_draw' ||
       pending.mode === 'hand_to_draw_bottom' ||
-      pending.mode === 'transform_draw_to'
+      pending.mode === 'transform_draw_to' ||
+      pending.mode === 'transform_hand_to'
     ) {
       pick = [...pool].sort((a, b) => {
         const score = (c) => {
           const st = getCardStats(c);
+          if (pending.mode === 'malice' && st.type === 'curse') return -200;
           if (st.type === 'curse' || st.type === 'status') return -100;
           if (pending.mode === 'discard' && (c.cardId === 'tactician' || c.cardId === 'reflex')) return -120;
           if (c.cardId === 'strike') return -30;
@@ -901,8 +1063,17 @@ function resolvePendingChoices(state) {
       })[0];
     } else if (pending.mode === 'upgrade') {
       pick = [...pool].sort((a, b) => (UPGRADE_PRIORITY[b.cardId] ?? 50) - (UPGRADE_PRIORITY[a.cardId] ?? 50))[0];
+    } else if (pending.mode === 'lone_wolf') {
+      // Keep highest-value / high-cost playable card in hand (made 0-cost & retained)
+      pick = [...pool].sort((a, b) => {
+        const sa = getCardStats(a);
+        const sb = getCardStats(b);
+        const va = (CARD_DRAFT_SCORES[a.cardId] ?? 50) + (typeof sa?.cost === 'number' ? sa.cost * 12 : 0);
+        const vb = (CARD_DRAFT_SCORES[b.cardId] ?? 50) + (typeof sb?.cost === 'number' ? sb.cost * 12 : 0);
+        return vb - va;
+      })[0];
     } else {
-      // pick_from_draw, omniscience, dual_wield, nightmare, retrieve_*, discover_card, discard_to_draw
+      // pick_from_draw, omniscience, dual_wield, nightmare, retrieve_*, discover_card, discard_to_draw, cheat
       pick = [...pool].sort((a, b) => (CARD_DRAFT_SCORES[b.cardId] ?? 50) - (CARD_DRAFT_SCORES[a.cardId] ?? 50))[0];
     }
     const r = runResolveCardChoice(state, pick.instanceId);
@@ -976,7 +1147,7 @@ function pickBestEnemyTarget(state, cardStats = null) {
 
 // === Combat Card Scoring ===
 
-function scoreCardPlay(state, cardInstance, targetEnemy) {
+export function scoreCardPlay(state, cardInstance, targetEnemy) {
   const stats = getCardStats(cardInstance);
   if (!stats) return -9999;
   const combat = state.combat;
@@ -1081,6 +1252,18 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
         like_water: 135,
         devotion: 140,
         establishment: 135,
+        // Hermit powers
+        take_aim: 190,
+        combo: 175,
+        big_shot: 170,
+        determination: 160,
+        shadow_cloak: 155,
+        high_noon: 155,
+        brawl: 150,
+        eternal_form: 155,
+        adapt: 145,
+        fatal_desire: 145,
+        overwhelming_power: 120,
         // Necrobinder powers
         reaper_form: 200,
         demesne: 195,
@@ -1538,10 +1721,189 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
     }
   }
 
+  // === HERMIT (DEAD ON & MECHANICS) ===
+  const isHermitContext = state.characterId === 'hermit' || stats.character === 'hermit';
+  if (isHermitContext) {
+    const hand = combat.hand || [];
+    const handLen = hand.length;
+    const myIdx = hand.findIndex((c) => c.instanceId === cardInstance.instanceId);
+    const hasConcentration = (player.statuses?.concentration ?? 0) > 0;
+    const deadOnRepeat = getDeadOnRepeatCount(player);
+    const deadOnPassiveBonus =
+      ((player.statuses?.smokingBarrel ?? 0) > 0 ? 18 : 0) +
+      ((player.statuses?.combo ?? 0) > 0 ? 22 : 0) +
+      (hasRelic(state, 'black_powder') ? 16 : 0);
+
+    const getDeadOnBonusValue = (dStats) => {
+      let val = 45;
+      if (dStats.deadOnStrength) val = 105;
+      else if (dStats.deadOnEnergyAndDraw) val = 100;
+      else if (dStats.deadOnPlatedArmor) val = 95;
+      else if (dStats.deadOnDoubleDamage) val = 90;
+      else if (dStats.deadOnBlock) val = incomingNow > 0 ? 95 : 40;
+      else if (dStats.deadOnDrawAndUpgrade) val = 88;
+      else if (dStats.cheatTopDraw) val = 85;
+      else if (dStats.deadOnWeakAll) val = incomingNow > 0 ? 85 : 35;
+      else if (dStats.deadOnReduceRandomHandCost) val = 72;
+      else if (dStats.deadOnGainGold) val = 68;
+      else if (dStats.deadOnBlockFromUnblockedDamage) val = incomingNow > 0 ? 68 : 35;
+      return val * deadOnRepeat + deadOnPassiveBonus;
+    };
+
+    const canCardShiftTargetIntoDeadOn = (moverIdx, targetIdx, len) => {
+      if (moverIdx === -1 || targetIdx === -1 || moverIdx === targetIdx || len <= 1) return false;
+      const newTargetIdx = moverIdx < targetIdx ? targetIdx - 1 : targetIdx;
+      return isHandIndexDeadOn(newTargetIdx, len - 1);
+    };
+
+    // 1) Self is a Dead On card (excluding unplayable Impending Doom curse)
+    if (stats.deadOn && stats.type !== 'curse' && myIdx !== -1) {
+      const activeNow = isCardDeadOnInHand(combat, player, cardInstance);
+      const deadOnVal = getDeadOnBonusValue(stats);
+      if (activeNow) {
+        // Strongly prioritize firing already-aligned Dead On cards before other cards shift hand indices
+        score += deadOnVal + 55;
+      } else {
+        // Check if another affordable non-draw card in hand can slide this card into Dead On position
+        const canSetupThisTurn = hand.some((other, otherIdx) => {
+          if (otherIdx === myIdx) return false;
+          if (!canPlayCard(state, other.instanceId).playable) return false;
+          const oStats = getCardStats(other);
+          if (!oStats || (oStats.draw ?? 0) > 0 || oStats.discardAllHand) return false;
+          const oRawCost = getEffectiveCardCost(other, player, combat);
+          const oCost = oRawCost === 'X' ? player.energy : typeof oRawCost === 'number' ? oRawCost : 99;
+          if (oCost + cost > player.energy) return false;
+          return canCardShiftTargetIntoDeadOn(otherIdx, myIdx, handLen);
+        });
+        if (canSetupThisTurn) {
+          // Hold this Dead On card so the setup card plays first and aligns it!
+          score -= 70;
+        }
+      }
+    }
+
+    // 2) Position-shift impact on OTHER Dead On cards in hand (when Concentration is not already active)
+    if (!hasConcentration && myIdx !== -1 && handLen > 1 && !(stats.draw > 0) && !stats.discardAllHand) {
+      let setupBonus = 0;
+      let disruptPenalty = 0;
+      for (let dIdx = 0; dIdx < handLen; dIdx += 1) {
+        if (dIdx === myIdx) continue;
+        const other = hand[dIdx];
+        const oStats = getCardStats(other);
+        if (!oStats?.deadOn) continue;
+
+        // Special hazard: Impending Doom curse triggers 13 self-damage at end of turn if Dead On!
+        if (oStats.type === 'curse' && oStats.impendingDoomDamage) {
+          const doomActiveBefore = isHandIndexDeadOn(dIdx, handLen);
+          const doomActiveAfter = canCardShiftTargetIntoDeadOn(myIdx, dIdx, handLen);
+          if (doomActiveBefore && !doomActiveAfter) setupBonus += 45;
+          else if (!doomActiveBefore && doomActiveAfter) disruptPenalty += 30;
+          continue;
+        }
+
+        if (oStats.type === 'curse') continue;
+        const oRawCost = getEffectiveCardCost(other, player, combat);
+        const oCost = oRawCost === 'X' ? player.energy : typeof oRawCost === 'number' ? oRawCost : 99;
+        if (oCost > player.energy - cost) continue;
+        if (!canPlayCard(state, other.instanceId).playable) continue;
+
+        const wasDeadOn = isHandIndexDeadOn(dIdx, handLen);
+        const willBeDeadOn = canCardShiftTargetIntoDeadOn(myIdx, dIdx, handLen);
+        if (!wasDeadOn && willBeDeadOn) {
+          setupBonus = Math.max(setupBonus, 80);
+        } else if (wasDeadOn && !willBeDeadOn) {
+          disruptPenalty = Math.max(disruptPenalty, 65);
+        }
+      }
+      score += setupBonus - disruptPenalty;
+    }
+
+    // 3) Hermit core mechanics & utility card valuation
+    if (stats.applySelfStatuses?.concentration && !hasConcentration) {
+      const hasUnalignedDeadOn = hand.some((c) => {
+        if (c.instanceId === cardInstance.instanceId) return false;
+        const st = getCardStats(c);
+        return st?.deadOn && st.type !== 'curse' && !isCardDeadOnInHand(combat, player, c);
+      });
+      score += hasUnalignedDeadOn ? 95 : 35;
+    }
+    if (stats.applySelfStatuses?.snipe) {
+      const hasAffordableDeadOn = hand.some((c) => {
+        if (c.instanceId === cardInstance.instanceId) return false;
+        const st = getCardStats(c);
+        if (!st?.deadOn || st.type === 'curse') return false;
+        const cCost = getEffectiveCardCost(c, player, combat);
+        return typeof cCost === 'number' && cCost <= player.energy - cost;
+      });
+      score += hasAffordableDeadOn ? 115 : -25;
+    }
+    if (stats.applySelfStatuses?.rugged) {
+      const ruggedAmt = stats.applySelfStatuses.rugged;
+      if (incomingNow >= 10) {
+        score += 110 + ruggedAmt * 35;
+      } else if (incomingNow >= 6) {
+        score += 55 + ruggedAmt * 15;
+      } else {
+        score -= 25;
+      }
+    }
+    if (stats.applyEnemyStatuses?.bruise && targetEnemy) {
+      score += stats.applyEnemyStatuses.bruise * 10;
+    }
+    if (stats.applyEnemyStatuses?.horror && targetEnemy) {
+      score += 45;
+    }
+    if (stats.applyEnemyStatuses?.weak && targetEnemy?.intent?.damage > 0 && (targetEnemy.statuses?.weak ?? 0) === 0) {
+      score += 65;
+    }
+    if (stats.applyEnemyStatuses?.vulnerable && targetEnemy && (targetEnemy.statuses?.vulnerable ?? 0) === 0) {
+      score += 65;
+    }
+    if (stats.applyEnemyStatuses?.strength < 0 && targetEnemy?.intent?.damage > 0) {
+      score += Math.abs(stats.applyEnemyStatuses.strength) * 28;
+    }
+    if (stats.healHp && player.hp < player.maxHp) {
+      score += Math.min(stats.healHp, player.maxHp - player.hp) * 9;
+    }
+    if (stats.refillEnergyToMax) {
+      const missingEnergy = Math.max(0, (player.maxEnergy ?? 3) - (player.energy - cost));
+      score += missingEnergy >= 2 ? 120 : 25;
+    }
+    if (stats.stunNonAttackingEnemies) {
+      const hasNonAttacking = alive.some((e) => !e.intent?.damage);
+      if (hasNonAttacking) score += 65;
+    }
+    if (stats.fromBeyondHpLossPerExhaust) {
+      const exhCount = combat.exhaustPile?.length ?? 0;
+      score += exhCount * stats.fromBeyondHpLossPerExhaust * 2.5 - (exhCount === 0 ? 50 : 0);
+    }
+    if (stats.discardChoose && stats.drawAfterDiscard) {
+      // Covet: great for cycling curses/statuses or low-value cards
+      const hasJunk = hand.some((c) => {
+        if (c.instanceId === cardInstance.instanceId) return false;
+        const st = getCardStats(c);
+        return st?.type === 'curse' || st?.type === 'status' || c.cardId === 'strike';
+      });
+      score += hasJunk ? 65 : 20;
+    }
+    if (stats.applySelfStatuses?.maintenanceStrike) {
+      score += 65;
+    }
+    if (stats.reduceAllDebuffs) {
+      const debuffCount = ['weak', 'frail', 'vulnerable'].reduce((acc, k) => acc + ((player.statuses?.[k] ?? 0) > 0 ? 1 : 0), 0);
+      score += debuffCount > 0 ? 60 * debuffCount : -30;
+    }
+    if (stats.magnumDiscardCount && handLen <= 1) {
+      score -= 80; // Nothing to discard for Magnum
+    }
+  }
+
   // === GENERAL BLOCK vs DAMAGE SCORING ===
   const blockGain = stats.block ? calculateCardBlock(stats.block, player) : 0;
   if (blockGain > 0) {
-    if (incomingNow > 0) {
+    if ((combat.turn ?? 1) >= 45 && stats.type !== 'attack') {
+      score -= 120; // Break unkillable pure-block stalemates (e.g. exhausted all attacks vs Spheric Guardian)
+    } else if (incomingNow > 0) {
       const usefulBlock = Math.min(incomingNow, blockGain);
       score += usefulBlock * 5.2;
       if (usefulBlock >= incomingNow) score += 30;
@@ -1566,6 +1928,10 @@ function scoreCardPlay(state, cardInstance, targetEnemy) {
       ? estimateNecroCardDamage(state, cardInstance, targetEnemy)
       : estimateCardDirectDamage(state, cardInstance, targetEnemy, stance);
     score += dmg * 3.1;
+    // Stalemate breaker: if a fight drags past turn 25 (e.g. Plated Armor vs high block), push offense
+    if ((combat.turn ?? 1) >= 25 && dmg > 0) {
+      score += Math.min(180, (combat.turn - 24) * 12);
+    }
     // Lethal kill bonus!
     if (targetEnemy) {
       const targetEffHp = getEffectiveHpRemaining(targetEnemy);
@@ -2115,5 +2481,8 @@ export function simulateFullRun({
     elitesKilled: state.stats?.elitesKilled ?? 0,
     bossesKilled: state.stats?.bossesKilled ?? 0,
     defeatEncounter: state.lastEncounterId || null,
+    screen: state.screen,
+    pendingMode: state.combat?.pendingCardChoice?.mode || null,
+    combatTurn: state.combat?.turn ?? 0,
   };
 }

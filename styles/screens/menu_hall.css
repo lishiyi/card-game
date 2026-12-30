@@ -983,12 +983,30 @@ html[data-anim-speed='off'] .mm-spire-embers circle {
   outline: none;
 }
 
+.main-menu-footer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 1px;
+}
+
 .main-menu-bottom-note {
-  margin: 2px 0 0;
+  margin: 0;
   text-align: center;
   font-size: 0.72rem;
+  line-height: 1.25;
   color: var(--text-ash, #8e97a8);
   letter-spacing: 0.02em;
+}
+
+.main-menu-fan-disclaimer {
+  margin: 0;
+  text-align: center;
+  font-size: 0.64rem;
+  line-height: 1.2;
+  color: var(--text-ash, #8e97a8);
+  opacity: 0.6;
+  letter-spacing: 0.015em;
 }
 
 /* Dedicated Seed / Challenge Link Modal */

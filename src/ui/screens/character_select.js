@@ -527,7 +527,10 @@ function renderMainMenuScreen({ state, meta, settings, ui, hasActiveRun }) {
           </div>
         </div>
 
-        <p class="main-menu-bottom-note">${escapeHtml(bottomNoteText)}</p>
+        <div class="main-menu-footer-notes">
+          <p class="main-menu-bottom-note">${escapeHtml(bottomNoteText)}</p>
+          <p class="main-menu-fan-disclaimer">非官方开源同人项目 · 与 Mega Crit 无关，仅作学习与交流使用</p>
+        </div>
         ${
           shouldShowIosSafariInstallTip()
             ? `
