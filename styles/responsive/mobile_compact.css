@@ -893,6 +893,7 @@
   .hand-tray .game-card .card-top {
     gap: 3px;
     margin-bottom: 4px;
+    padding: 1.5px 3px 1.5px 1.5px;
   }
 
   .hand-tray .game-card .card-cost {
@@ -955,7 +956,7 @@
   .hand-tray .game-card .card-desc {
     font-size: 0.72rem;
     line-height: 1.32;
-    padding: 0 1px;
+    padding: 3px 4px;
   }
 
   .hand-tray .game-card:not(.selected-card):not(.inspected-card) .card-footer {

@@ -1358,8 +1358,22 @@ export function renderCombatScreen({ state, ui, settings, getPreviewTargetEnemy 
         </div>
 
         <div class="dock-main-row pile-group">
-          <div class="energy-orb" id="energy-orb" aria-label="当前能量">
-            ${escapeHtml(state.player.energy)}/${escapeHtml(state.player.maxEnergy)}
+          <div
+            class="energy-orb${state.player.energy <= 0 ? ' is-empty' : ''}"
+            id="energy-orb"
+            data-energy-empty="${state.player.energy <= 0 ? 'true' : 'false'}"
+            aria-label="当前能量"
+          >
+            <svg class="energy-orb-filigree energy-orb-ring-outer" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="10 5 3 5" opacity="0.72" />
+              <path d="M32 3 L34.5 9 L29.5 9 Z M61 32 L55 34.5 L55 29.5 Z M32 61 L29.5 55 L34.5 55 Z M3 32 L9 29.5 L9 34.5 Z" fill="currentColor" opacity="0.88" />
+            </svg>
+            <svg class="energy-orb-filigree energy-orb-ring-inner" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.58" />
+              <path d="M16 18 A22 22 0 0 1 46 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />
+              <path d="M48 46 A22 22 0 0 1 18 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.55" />
+            </svg>
+            <strong class="energy-orb-val">${escapeHtml(state.player.energy)}/${escapeHtml(state.player.maxEnergy)}</strong>
             <span>能量</span>
           </div>
           ${

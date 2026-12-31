@@ -420,31 +420,54 @@ export function createCombatDragController({
 
   function renderAimArrow(startX, startY, endX, endY, lockedOnEnemy) {
     const midX = (startX + endX) / 2;
-    const controlY = Math.min(startY, endY) - Math.max(55, Math.abs(endX - startX) * 0.25);
-    const angle = Math.atan2(endY - controlY, endX - midX);
-    const headLen = 15;
-    const ax1 = endX - headLen * Math.cos(angle - Math.PI / 6);
-    const ay1 = endY - headLen * Math.sin(angle - Math.PI / 6);
-    const ax2 = endX - headLen * Math.cos(angle + Math.PI / 6);
-    const ay2 = endY - headLen * Math.sin(angle + Math.PI / 6);
-    const stroke = lockedOnEnemy ? 'hsl(10, 88%, 62%)' : 'hsl(38, 86%, 60%)';
+    const controlY = Math.min(startY, endY) - Math.max(60, Math.abs(endX - startX) * 0.26);
+    const fill = lockedOnEnemy ? 'hsl(8, 96%, 62%)' : 'hsl(42, 96%, 62%)';
+    const edge = lockedOnEnemy ? 'hsl(4, 72%, 22%)' : 'hsl(30, 68%, 22%)';
+    const core = lockedOnEnemy ? 'hsl(32, 100%, 84%)' : 'hsl(48, 100%, 88%)';
+
+    const segCount = 11;
+    const chevrons = [];
+    for (let i = 1; i <= segCount; i += 1) {
+      const t = i / (segCount + 1.15);
+      const omt = 1 - t;
+      const x = omt * omt * startX + 2 * omt * t * midX + t * t * endX;
+      const y = omt * omt * startY + 2 * omt * t * controlY + t * t * endY;
+      const dx = 2 * omt * (midX - startX) + 2 * t * (endX - midX);
+      const dy = 2 * omt * (controlY - startY) + 2 * t * (endY - controlY);
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const scale = 0.56 + t * 0.62;
+      const opacity = (0.45 + t * 0.55).toFixed(2);
+      chevrons.push(
+        `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${scale.toFixed(2)})" opacity="${opacity}">` +
+          `<path d="M -8 -6.5 L 5 0 L -8 6.5 L -4.2 0 Z" fill="${fill}" stroke="${edge}" stroke-width="1.35" stroke-linejoin="round" />` +
+          `<path d="M -5.2 -2.6 L 2.2 0 L -5.2 2.6 L -3.2 0 Z" fill="${core}" opacity="0.65" />` +
+        `</g>`
+      );
+    }
+
+    const headDeg = (Math.atan2(endY - controlY, endX - midX) * 180) / Math.PI;
+    const headScale = lockedOnEnemy ? 1.2 : 1.02;
+    const reticleHtml = lockedOnEnemy
+      ? `<g transform="translate(${endX.toFixed(1)} ${endY.toFixed(1)})" class="drag-aim-reticle">` +
+          `<circle cx="0" cy="0" r="14" fill="none" stroke="${fill}" stroke-width="2.4" stroke-dasharray="6 4" />` +
+          `<circle cx="0" cy="0" r="7" fill="none" stroke="${core}" stroke-width="1.6" opacity="0.88" />` +
+          `<line x1="-19" y1="0" x2="-10" y2="0" stroke="${fill}" stroke-width="2.2" stroke-linecap="round" />` +
+          `<line x1="10" y1="0" x2="19" y2="0" stroke="${fill}" stroke-width="2.2" stroke-linecap="round" />` +
+          `<line x1="0" y1="-19" x2="0" y2="-10" stroke="${fill}" stroke-width="2.2" stroke-linecap="round" />` +
+          `<line x1="0" y1="10" x2="0" y2="19" stroke="${fill}" stroke-width="2.2" stroke-linecap="round" />` +
+        `</g>`
+      : `<circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="6" fill="none" stroke="${fill}" stroke-width="2" opacity="0.85" />`;
 
     return `
       <svg class="drag-aim-svg" viewBox="0 0 ${window.innerWidth} ${window.innerHeight}" width="${window.innerWidth}" height="${window.innerHeight}" aria-hidden="true">
-        <path
-          d="M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${midX.toFixed(1)} ${controlY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}"
-          fill="none"
-          stroke="${stroke}"
-          stroke-width="${lockedOnEnemy ? 5 : 4}"
-          stroke-dasharray="10 7"
-          stroke-linecap="round"
-          class="drag-aim-path ${lockedOnEnemy ? 'locked' : ''}"
-        />
-        <polygon
-          points="${endX.toFixed(1)},${endY.toFixed(1)} ${ax1.toFixed(1)},${ay1.toFixed(1)} ${ax2.toFixed(1)},${ay2.toFixed(1)}"
-          fill="${stroke}"
-        />
-        <circle cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="${lockedOnEnemy ? 9 : 5}" fill="none" stroke="${stroke}" stroke-width="2.2" />
+        <g class="drag-aim-path ${lockedOnEnemy ? 'locked' : ''}">
+          ${chevrons.join('')}
+          <g transform="translate(${endX.toFixed(1)} ${endY.toFixed(1)}) rotate(${headDeg.toFixed(1)}) scale(${headScale})">
+            <path d="M -16 -10 L 4 0 L -16 10 L -10 0 Z" fill="${fill}" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M -11 -4.4 L 0.5 0 L -11 4.4 L -7.6 0 Z" fill="${core}" opacity="0.78" />
+          </g>
+          ${reticleHtml}
+        </g>
       </svg>
     `;
   }

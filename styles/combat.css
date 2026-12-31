@@ -1108,26 +1108,127 @@
 }
 
 .energy-orb {
-  width: 58px;
-  height: 58px;
+  --orb-ring: hsl(42, 92%, 74%);
+  --orb-glow: hsla(16, 88%, 50%, 0.5);
+  position: relative;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 32%, hsl(40, 82%, 62%), hsl(30, 68%, 32%) 72%, hsl(24, 48%, 18%));
-  border: 2px solid hsl(38, 44%, 48%);
-  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 32% 24%, hsla(48, 100%, 92%, 0.36), transparent 44%),
+    radial-gradient(circle at 35% 32%, hsl(14, 86%, 54%), hsl(6, 76%, 30%) 68%, hsl(4, 62%, 14%));
+  border: 2.5px solid hsl(38, 76%, 58%);
+  box-shadow:
+    0 0 20px var(--orb-glow),
+    0 6px 14px hsla(0, 0%, 0%, 0.65),
+    inset 0 2px 3px hsla(48, 100%, 92%, 0.38),
+    inset 0 -4px 8px hsla(0, 0%, 0%, 0.62);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 1.08rem;
+  font-weight: 900;
+  font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
-  color: hsl(42, 40%, 96%);
+  color: hsl(46, 100%, 96%);
+  user-select: none;
+  transition: filter 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.energy-orb::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1px solid hsla(46, 92%, 88%, 0.28);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.energy-orb-filigree {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  color: var(--orb-ring);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.energy-orb-ring-outer {
+  animation: energyOrbSpinCW 22s linear infinite;
+}
+
+.energy-orb-ring-inner {
+  animation: energyOrbSpinCCW 14s linear infinite;
+}
+
+.energy-orb-val {
+  position: relative;
+  z-index: 3;
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1.05;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 -1px 0 rgba(0, 0, 0, 0.85),
+    1px 0 0 rgba(0, 0, 0, 0.85),
+    -1px 0 0 rgba(0, 0, 0, 0.85),
+    0 2px 5px rgba(0, 0, 0, 0.92);
 }
 
 .energy-orb span {
-  font-size: 0.66rem;
-  font-weight: 600;
-  opacity: 0.88;
+  position: relative;
+  z-index: 3;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.92;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.energy-orb.is-empty {
+  filter: saturate(0.26) brightness(0.62);
+  box-shadow:
+    0 4px 10px hsla(0, 0%, 0%, 0.58),
+    inset 0 2px 6px hsla(0, 0%, 0%, 0.65);
+}
+
+.energy-orb.is-empty .energy-orb-ring-outer,
+.energy-orb.is-empty .energy-orb-ring-inner {
+  animation-play-state: paused;
+  opacity: 0.35;
+}
+
+@keyframes energyOrbSpinCW {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes energyOrbSpinCCW {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+[data-anim-speed='off'] .energy-orb-ring-outer,
+[data-anim-speed='off'] .energy-orb-ring-inner {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energy-orb-ring-outer,
+  .energy-orb-ring-inner {
+    animation: none;
+  }
 }
 
 .star-orb {
@@ -1201,6 +1302,144 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* === Desktop Slay the Spire 2 Arched Fan Hand === */
+@media (min-width: 901px) {
+  #hand-tray[data-hand-layout='fan'] {
+    min-height: 248px;
+    padding: 24px 18px 18px;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card {
+    flex: 0 0 152px;
+    z-index: var(--fan-z, 1);
+    transform-origin: center bottom;
+    transform: translateY(calc(var(--fan-y, 0px) * 2.5)) rotate(calc(var(--fan-rot, 0deg) * 2.1));
+    transition:
+      transform 0.18s cubic-bezier(0.2, 0.85, 0.25, 1),
+      box-shadow 0.16s ease,
+      border-color 0.16s ease,
+      filter 0.16s ease;
+  }
+
+  /* Adaptive gentle overlap only when hand has 6+ cards so all 10 cards stay on a single majestic arc */
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='7'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='8'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='9'],
+  #hand-tray[data-hand-layout='fan'][data-hand-count='10'] {
+    gap: 0;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'] .game-card + .game-card {
+    margin-left: -10px;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='7'] .game-card + .game-card {
+    margin-left: -24px;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='8'] .game-card + .game-card {
+    margin-left: -38px;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='9'] .game-card + .game-card {
+    margin-left: -48px;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='10'] .game-card + .game-card {
+    margin-left: -58px;
+  }
+
+  /* Keep unplayable cards clearly dimmed; switch to opaque dim only when 6+ cards overlap */
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim {
+    opacity: 0.42;
+    filter: saturate(0.24) brightness(0.76);
+    transform: translateY(calc(var(--fan-y, 0px) * 2.5 + 8px)) rotate(calc(var(--fan-rot, 0deg) * 2.1)) scale(0.96);
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'] .game-card.unplayable-dim,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='7'] .game-card.unplayable-dim,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='8'] .game-card.unplayable-dim,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='9'] .game-card.unplayable-dim,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='10'] .game-card.unplayable-dim {
+    opacity: 1;
+    filter: saturate(0.26) brightness(0.58);
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim:hover {
+    opacity: 0.62;
+    filter: saturate(0.48) brightness(0.84);
+    transform: translateY(-10px) rotate(0deg) scale(1.03);
+    z-index: 26;
+  }
+
+  #hand-tray[data-hand-layout='fan'][data-hand-count='6'] .game-card.unplayable-dim:hover,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='7'] .game-card.unplayable-dim:hover,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='8'] .game-card.unplayable-dim:hover,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='9'] .game-card.unplayable-dim:hover,
+  #hand-tray[data-hand-layout='fan'][data-hand-count='10'] .game-card.unplayable-dim:hover {
+    opacity: 1;
+    filter: saturate(0.54) brightness(0.82);
+  }
+
+  /* Playable / focused / tilting hover lift & straighten */
+  #hand-tray[data-hand-layout='fan'] .game-card.playable:hover,
+  #hand-tray[data-hand-layout='fan'] .game-card.playable.is-tilting {
+    transform: perspective(760px) translateY(-22px) rotate(0deg) scale(1.08)
+      rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+    z-index: 30;
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card.selected-card,
+  #hand-tray[data-hand-layout='fan'] .game-card.inspected-card,
+  #hand-tray[data-hand-layout='fan'] .game-card.is-aiming-source {
+    transform: translateY(-24px) rotate(0deg) scale(1.09);
+    z-index: 32;
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card.unplayable-dim.inspected-card {
+    opacity: 1;
+    filter: saturate(0.76) brightness(0.95);
+    transform: translateY(-22px) rotate(0deg) scale(1.08);
+    z-index: 32;
+  }
+
+  /* Classic StS neighbor parting around hovered / selected card */
+  #hand-tray[data-hand-layout='fan']
+    .game-card:is(:hover, .selected-card, .inspected-card, .is-aiming-source)
+    + .game-card {
+    transform: translateX(16px) translateY(calc(var(--fan-y, 0px) * 2.5)) rotate(calc(var(--fan-rot, 0deg) * 2.1));
+  }
+
+  #hand-tray[data-hand-layout='fan']
+    .game-card:is(:hover, .selected-card, .inspected-card, .is-aiming-source)
+    + .game-card.unplayable-dim {
+    transform: translateX(16px) translateY(calc(var(--fan-y, 0px) * 2.5 + 8px))
+      rotate(calc(var(--fan-rot, 0deg) * 2.1)) scale(0.96);
+  }
+
+  #hand-tray[data-hand-layout='fan']
+    .game-card:has(+ .game-card:is(:hover, .selected-card, .inspected-card, .is-aiming-source)) {
+    transform: translateX(-16px) translateY(calc(var(--fan-y, 0px) * 2.5)) rotate(calc(var(--fan-rot, 0deg) * 2.1));
+  }
+
+  #hand-tray[data-hand-layout='fan']
+    .game-card.unplayable-dim:has(+ .game-card:is(:hover, .selected-card, .inspected-card, .is-aiming-source)) {
+    transform: translateX(-16px) translateY(calc(var(--fan-y, 0px) * 2.5 + 8px))
+      rotate(calc(var(--fan-rot, 0deg) * 2.1)) scale(0.96);
+  }
+
+  #hand-tray[data-hand-layout='fan'] .game-card.is-dragging-source {
+    opacity: 0.24;
+    transform: translateY(8px) rotate(0deg) scale(0.94);
+  }
 }
 
 /* === Combat Log Strip === */
@@ -1502,40 +1741,67 @@ body.spire-dragging {
   color: hsl(160, 92%, 86%);
 }
 
+.spire-shell[data-character='ironclad'] .energy-orb {
+  --orb-ring: hsl(42, 96%, 72%);
+  --orb-glow: hsla(10, 92%, 48%, 0.56);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(48, 100%, 92%, 0.4), transparent 44%),
+    radial-gradient(circle at 34% 32%, hsl(10, 88%, 54%), hsl(4, 78%, 28%) 68%, hsl(2, 66%, 12%));
+  border-color: hsl(36, 86%, 58%);
+}
+
 .spire-shell[data-character='silent'] .energy-orb {
-  background: radial-gradient(circle at 34% 30%, hsl(146, 72%, 44%), hsl(160, 58%, 19%));
-  border-color: hsl(146, 78%, 58%);
-  box-shadow: 0 0 20px hsla(148, 76%, 46%, 0.42), inset 0 1px 0 hsla(146, 95%, 82%, 0.35);
+  --orb-ring: hsl(136, 94%, 74%);
+  --orb-glow: hsla(148, 82%, 44%, 0.5);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(140, 100%, 90%, 0.36), transparent 44%),
+    radial-gradient(circle at 34% 30%, hsl(146, 76%, 44%), hsl(158, 66%, 20%) 68%, hsl(164, 58%, 10%));
+  border-color: hsl(144, 76%, 58%);
 }
 
 .spire-shell[data-character='watcher'] .energy-orb {
-  background: radial-gradient(circle at 34% 30%, hsl(282, 68%, 50%), hsl(270, 58%, 22%));
-  border-color: hsl(44, 86%, 64%);
-  box-shadow: 0 0 22px hsla(284, 78%, 54%, 0.48), inset 0 1px 0 hsla(44, 96%, 84%, 0.42);
+  --orb-ring: hsl(46, 100%, 76%);
+  --orb-glow: hsla(284, 82%, 54%, 0.52);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(48, 100%, 92%, 0.38), transparent 44%),
+    radial-gradient(circle at 34% 30%, hsl(284, 72%, 52%), hsl(270, 62%, 24%) 68%, hsl(266, 56%, 12%));
+  border-color: hsl(44, 90%, 64%);
 }
 
 .spire-shell[data-character='defect'] .energy-orb {
-  background: radial-gradient(circle at 34% 30%, hsl(196, 86%, 52%), hsl(214, 68%, 22%));
+  --orb-ring: hsl(188, 100%, 82%);
+  --orb-glow: hsla(198, 92%, 52%, 0.54);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(190, 100%, 94%, 0.42), transparent 44%),
+    radial-gradient(circle at 34% 30%, hsl(196, 90%, 54%), hsl(212, 74%, 24%) 68%, hsl(220, 66%, 12%));
   border-color: hsl(192, 92%, 68%);
-  box-shadow: 0 0 22px hsla(198, 88%, 52%, 0.5), inset 0 1px 0 hsla(190, 100%, 88%, 0.45);
 }
 
 .spire-shell[data-character='hermit'] .energy-orb {
-  background: radial-gradient(circle at 34% 30%, hsl(34, 86%, 50%), hsl(22, 64%, 20%));
+  --orb-ring: hsl(46, 98%, 76%);
+  --orb-glow: hsla(32, 92%, 48%, 0.52);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(48, 100%, 92%, 0.38), transparent 44%),
+    radial-gradient(circle at 34% 30%, hsl(34, 88%, 52%), hsl(22, 70%, 22%) 68%, hsl(16, 62%, 11%));
   border-color: hsl(42, 92%, 64%);
-  box-shadow: 0 0 22px hsla(34, 88%, 48%, 0.48), inset 0 1px 0 hsla(46, 100%, 86%, 0.44);
 }
 
 .spire-shell[data-character='regent'] .energy-orb {
-  background: radial-gradient(circle at 34% 30%, hsl(228, 78%, 52%), hsl(244, 68%, 22%));
+  --orb-ring: hsl(46, 100%, 76%);
+  --orb-glow: hsla(228, 88%, 54%, 0.56);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(48, 100%, 94%, 0.4), transparent 44%),
+    radial-gradient(circle at 34% 30%, hsl(228, 82%, 54%), hsl(242, 72%, 24%) 68%, hsl(248, 64%, 12%));
   border-color: hsl(45, 96%, 66%);
-  box-shadow: 0 0 22px hsla(228, 86%, 54%, 0.52), inset 0 1px 0 hsla(48, 100%, 88%, 0.46);
 }
 
 .spire-shell[data-character='necrobinder'] .energy-orb {
-  background: radial-gradient(circle at 34% 30%, hsl(164, 74%, 44%), hsl(274, 58%, 22%));
-  border-color: hsl(162, 82%, 62%);
-  box-shadow: 0 0 22px hsla(164, 82%, 48%, 0.48), inset 0 1px 0 hsla(164, 100%, 86%, 0.44);
+  --orb-ring: hsl(162, 98%, 76%);
+  --orb-glow: hsla(164, 86%, 46%, 0.52);
+  background:
+    radial-gradient(circle at 32% 24%, hsla(162, 100%, 92%, 0.38), transparent 44%),
+    radial-gradient(circle at 34% 30%, hsl(164, 78%, 46%), hsl(212, 54%, 22%) 62%, hsl(274, 58%, 14%));
+  border-color: hsl(162, 84%, 62%);
 }
 
 /* === Necrobinder Osty Companion & Doom Visuals === */
