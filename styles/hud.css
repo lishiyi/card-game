@@ -354,6 +354,7 @@
   justify-content: center;
   min-height: 36px;
   padding: 7px 14px;
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.25;
